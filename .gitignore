@@ -1,0 +1,21 @@
+# Flutter / Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/*.iml
+
+# Environment & secrets — every client company gets its OWN .env / cloud database.
+# Never commit credentials to the frame.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Node
+**/node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
