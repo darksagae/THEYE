@@ -18,6 +18,16 @@ system for their company — no rebuild by the developer needed.
 Each product is an **independent, downloadable, customizable** project.
 They share only the glass/liquid **theme** (`shared/themes`).
 
+## Store & distribution
+
+- `store_website/` — the software.7void.uk site (Next.js): product downloads
+  plus `POST /api/notify`, which receives domain-registration and
+  custom-invoice-format requests from installed apps (webhook/e-mail
+  delivery, see its README).
+- `scripts/build_linux_releases.sh` — packages Linux release zips into
+  `dist/` with the exact filenames the store links to. Windows zips are built
+  on a Windows machine (`flutter build windows --release`).
+
 ## Rules of this repo
 
 - The original NSB project at `~/Desktop/NSB` is the reference frame. It is
