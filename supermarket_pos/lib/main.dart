@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'config/pos_config.dart';
+import 'screens/login_screen.dart';
+import 'screens/setup_wizard_screen.dart';
+import 'theme/glass_liquid_theme.dart';
+import 'theme/theme_provider.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+  final setupDone = await PosConfig.instance.load();
+  runApp(SupermarketPosApp(setupComplete: setupDone));
+}
+
+class SupermarketPosApp extends StatelessWidget {
+  final bool setupComplete;
+  const SupermarketPosApp({super.key, required this.setupComplete});
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => ThemeProvider()..loadFromPrefs(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, theme, _) => MaterialApp(
+          title: PosConfig.instance.profile.companyName.isEmpty
+              ? 'THEYE Supermarket POS'
+              : PosConfig.instance.profile.companyName,
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
+            textTheme:
+                GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: GlassLiquidTheme.accentBlue,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          home: setupComplete
+              ? const LoginScreen()
+              : const SetupWizardScreen(),
+        ),
+      ),
+    );
+  }
+}

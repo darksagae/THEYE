@@ -1,0 +1,171 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+enum OperationMode { offlineOnly, onlineOnly, both }
+
+enum ControlCenterChoice { phoneApp, desktopApp, both }
+
+/// How the produce business is staffed: many owners run everything alone,
+/// so account separation is optional.
+enum StaffingMode { ownerOnly, managerAndStaff }
+
+class ProduceProfile {
+  String companyName;
+  String logoPath;
+  OperationMode mode;
+  String addressLine;
+  String phone1;
+  String email;
+  ControlCenterChoice controlCenter;
+  bool websiteEnabled;
+  String websiteDomain;
+  StaffingMode staffing;
+  // Worker pay rules: bags under the threshold pay the lower rate.
+  // Editable because these rates change over time.
+  double bagThresholdKg;
+  double payBelowThreshold;
+  double payAtOrAboveThreshold;
+  String currency;
+  String neonDatabaseUrl;
+  bool setupComplete;
+
+  ProduceProfile({
+    this.companyName = '',
+    this.logoPath = '',
+    this.mode = OperationMode.offlineOnly,
+    this.addressLine = '',
+    this.phone1 = '',
+    this.email = '',
+    this.controlCenter = ControlCenterChoice.desktopApp,
+    this.websiteEnabled = false,
+    this.websiteDomain = '',
+    this.staffing = StaffingMode.ownerOnly,
+    this.bagThresholdKg = 150,
+    this.payBelowThreshold = 1000,
+    this.payAtOrAboveThreshold = 1500,
+    this.currency = 'UGX',
+    this.neonDatabaseUrl = '',
+    this.setupComplete = false,
+  });
+
+  /// Worker pay for one bag of the given weight.
+  double payForBag(double kg) =>
+      kg < bagThresholdKg ? payBelowThreshold : payAtOrAboveThreshold;
+
+  Map<String, dynamic> toJson() => {
+        'companyName': companyName,
+        'logoPath': logoPath,
+        'mode': mode.name,
+        'addressLine': addressLine,
+        'phone1': phone1,
+        'email': email,
+        'controlCenter': controlCenter.name,
+        'websiteEnabled': websiteEnabled,
+        'websiteDomain': websiteDomain,
+        'staffing': staffing.name,
+        'bagThresholdKg': bagThresholdKg,
+        'payBelowThreshold': payBelowThreshold,
+        'payAtOrAboveThreshold': payAtOrAboveThreshold,
+        'currency': currency,
+        'neonDatabaseUrl': neonDatabaseUrl,
+        'setupComplete': setupComplete,
+      };
+
+  factory ProduceProfile.fromJson(Map<String, dynamic> j) => ProduceProfile(
+        companyName: j['companyName'] ?? '',
+        logoPath: j['logoPath'] ?? '',
+        mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
+            orElse: () => OperationMode.offlineOnly),
+        addressLine: j['addressLine'] ?? '',
+        phone1: j['phone1'] ?? '',
+        email: j['email'] ?? '',
+        controlCenter: ControlCenterChoice.values.firstWhere(
+            (c) => c.name == j['controlCenter'],
+            orElse: () => ControlCenterChoice.desktopApp),
+        websiteEnabled: j['websiteEnabled'] ?? false,
+        websiteDomain: j['websiteDomain'] ?? '',
+        staffing: StaffingMode.values.firstWhere(
+            (s) => s.name == j['staffing'],
+            orElse: () => StaffingMode.ownerOnly),
+        bagThresholdKg: (j['bagThresholdKg'] ?? 150).toDouble(),
+        payBelowThreshold: (j['payBelowThreshold'] ?? 1000).toDouble(),
+        payAtOrAboveThreshold:
+            (j['payAtOrAboveThreshold'] ?? 1500).toDouble(),
+        currency: j['currency'] ?? 'UGX',
+        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        setupComplete: j['setupComplete'] ?? false,
+      );
+}
+
+class ProduceConfig {
+  ProduceConfig._();
+  static final ProduceConfig instance = ProduceConfig._();
+
+  ProduceProfile profile = ProduceProfile();
+  Directory? _dir;
+  Uint8List? _logoCache;
+
+  static const String logoSpec =
+      'PNG with transparent background, square, 512×512 px minimum, max 1 MB.';
+
+  Future<Directory> _profileDir() async {
+    if (_dir != null) return _dir!;
+    final support = await getApplicationSupportDirectory();
+    final dir = Directory(p.join(support.path, 'company'));
+    if (!await dir.exists()) await dir.create(recursive: true);
+    _dir = dir;
+    return dir;
+  }
+
+  Future<bool> load() async {
+    try {
+      final dir = await _profileDir();
+      final f = File(p.join(dir.path, 'produce_profile.json'));
+      if (!await f.exists()) return false;
+      profile = ProduceProfile.fromJson(jsonDecode(await f.readAsString()));
+      _logoCache = null;
+      return profile.setupComplete;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> save() async {
+    final dir = await _profileDir();
+    await File(p.join(dir.path, 'produce_profile.json')).writeAsString(
+        const JsonEncoder.withIndent('  ').convert(profile.toJson()));
+  }
+
+  Future<String> importLogo(String sourcePath) async {
+    final dir = await _profileDir();
+    final dest = p.join(dir.path, 'logo${p.extension(sourcePath)}');
+    await File(sourcePath).copy(dest);
+    _logoCache = null;
+    return dest;
+  }
+
+  Future<Uint8List> logoBytes() async {
+    if (_logoCache != null) return _logoCache!;
+    if (profile.logoPath.isNotEmpty) {
+      final f = File(profile.logoPath);
+      if (await f.exists()) {
+        _logoCache = await f.readAsBytes();
+        return _logoCache!;
+      }
+    }
+    return Uint8List(0);
+  }
+
+  static String? validateCompanyName(String? v) {
+    final t = (v ?? '').trim();
+    if (t.length < 4) return 'Company name must be at least 4 characters';
+    if (t.split(RegExp(r'\s+')).length > 10) {
+      return 'Company name must be at most 10 words';
+    }
+    return null;
+  }
+}
