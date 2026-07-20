@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
 import '../theme/theme_provider.dart';
+import '../widgets/glass_ui.dart';
 
 /// Theme, my credentials, pay-rule editing, and (in manager+staff mode)
 /// account management for the manager.
@@ -126,58 +130,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          text,
+          style: GoogleFonts.poppins(
+              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+      );
+
+  InputDecoration _fieldDecoration(String label) => InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.25)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
     final p = ProduceConfig.instance.profile;
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Settings',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+    return GlassScreen(
+      header: const GlassHeader(icon: Icons.settings, title: 'Settings'),
+      child: ListView(children: [
+        GlassListCard(
+          icon: FontAwesomeIcons.key,
+          iconColor: GlassLiquidTheme.accentBlue,
+          title: 'Change my username & password',
+          subtitle: 'Signed in as ${Session.instance.username}',
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+          onTap: () => _editAccount(selfOnly: true),
+        ),
+        GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Theme',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
+            _sectionTitle('Theme'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final name in theme.availableThemes)
-                ChoiceChip(
-                  label: Text(name.replaceAll('_', ' ')),
+                _ThemeChip(
+                  label: name.replaceAll('_', ' '),
                   selected: theme.currentTheme == name,
-                  onSelected: (_) => theme.setTheme(name),
+                  onTap: () => theme.setTheme(name),
                 ),
             ]),
           ]),
         ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.key),
-          title: const Text('Change my username & password'),
-          subtitle: Text('Signed in as ${Session.instance.username}'),
-          onTap: () => _editAccount(selfOnly: true),
-        ),
-      ),
-      if (Session.instance.isManager)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        if (Session.instance.isManager)
+          GlassPanel(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Worker pay rules',
-                  style:
-                      TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
+              _sectionTitle('Worker pay rules'),
               Row(children: [
                 Expanded(
                   child: TextFormField(
                     initialValue: p.bagThresholdKg.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Threshold (kg)',
-                        border: OutlineInputBorder()),
+                    style: GoogleFonts.poppins(color: Colors.white),
+                    decoration: _fieldDecoration('Threshold (kg)'),
                     onChanged: (v) =>
                         p.bagThresholdKg = double.tryParse(v) ?? 150,
                   ),
@@ -187,9 +201,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: TextFormField(
                     initialValue: p.payBelowThreshold.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Below rate',
-                        border: OutlineInputBorder()),
+                    style: GoogleFonts.poppins(color: Colors.white),
+                    decoration: _fieldDecoration('Below rate'),
                     onChanged: (v) =>
                         p.payBelowThreshold = double.tryParse(v) ?? 1000,
                   ),
@@ -197,65 +210,144 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
-                    initialValue:
-                        p.payAtOrAboveThreshold.toStringAsFixed(0),
+                    initialValue: p.payAtOrAboveThreshold.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'At/above rate',
-                        border: OutlineInputBorder()),
+                    style: GoogleFonts.poppins(color: Colors.white),
+                    decoration: _fieldDecoration('At/above rate'),
                     onChanged: (v) =>
                         p.payAtOrAboveThreshold = double.tryParse(v) ?? 1500,
                   ),
                 ),
               ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton(
-                    onPressed: () async {
-                      await ProduceConfig.instance.save();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('Pay rules saved')));
-                      }
-                    },
-                    child: const Text('Save pay rules')),
+                child: GlassActionButton(
+                  icon: FontAwesomeIcons.floppyDisk,
+                  label: 'Save pay rules',
+                  onPressed: () async {
+                    await ProduceConfig.instance.save();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Pay rules saved')));
+                    }
+                  },
+                ),
               ),
             ]),
           ),
-        ),
-      if (_separated && Session.instance.isManager)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Text('Accounts',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                const Spacer(),
-                FilledButton.icon(
-                    onPressed: () => _editAccount(),
-                    icon: const Icon(Icons.person_add),
-                    label: const Text('Register')),
-              ]),
-              for (final a in _accounts)
-                ListTile(
-                  dense: true,
-                  leading: Icon(a['role'] == 'manager'
-                      ? Icons.admin_panel_settings
-                      : Icons.person),
-                  title: Text('${a['username']} (${a['role']})'),
-                  subtitle: Text('Password: ${a['password_plain']}'),
-                  trailing: IconButton(
-                      icon: const Icon(Icons.key),
-                      onPressed: () => _editAccount(existing: a)),
-                ),
+        if (_separated && Session.instance.isManager) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(children: [
+              Text('Accounts',
+                  style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white)),
+              const Spacer(),
+              GlassActionButton(
+                icon: FontAwesomeIcons.userPlus,
+                label: 'Register',
+                onPressed: () => _editAccount(),
+              ),
             ]),
           ),
+          for (final a in _accounts)
+            GlassListCard(
+              icon: a['role'] == 'manager'
+                  ? FontAwesomeIcons.userShield
+                  : FontAwesomeIcons.user,
+              iconColor: a['role'] == 'manager'
+                  ? GlassLiquidTheme.accentPurple
+                  : GlassLiquidTheme.accentBlue,
+              title: a['username'] as String,
+              chips: [
+                GlassChip(
+                  label: '${a['role']}'.toUpperCase(),
+                  color: a['role'] == 'manager'
+                      ? GlassLiquidTheme.accentPurple
+                      : GlassLiquidTheme.accentBlue,
+                ),
+              ],
+              subtitle: 'Password: ${a['password_plain']}',
+              trailing: IconButton(
+                  icon: const Icon(Icons.key),
+                  onPressed: () => _editAccount(existing: a)),
+            ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Theme picker chip in the glass language — ChoiceChip renders as an opaque
+/// Material pill and reads as foreign on these panels.
+class _ThemeChip extends StatefulWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ThemeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  State<_ThemeChip> createState() => _ThemeChipState();
+}
+
+class _ThemeChipState extends State<_ThemeChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.selected;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: _hover
+                ? kGlassHoverFill
+                : (active
+                    ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                    : Colors.white.withOpacity(0.08)),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _hover
+                  ? kGlassHoverBorder
+                  : (active
+                      ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                      : Colors.white.withOpacity(0.25)),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (active) ...[
+                Icon(Icons.check,
+                    size: 14, color: _hover ? Colors.black : Colors.white),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                widget.label,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                  color: _hover ? Colors.black : Colors.white,
+                ),
+              ),
+            ],
+          ),
         ),
-    ]);
+      ),
+    );
   }
 }

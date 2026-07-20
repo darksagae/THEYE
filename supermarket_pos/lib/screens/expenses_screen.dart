@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -15,6 +19,18 @@ class ExpensesScreen extends StatefulWidget {
 class _ExpensesScreenState extends State<ExpensesScreen> {
   final _money = NumberFormat('#,##0');
   List<Map<String, dynamic>> _rows = [];
+  String _filter = '';
+
+  List<Map<String, dynamic>> get _visible {
+    if (_filter.trim().isEmpty) return _rows;
+    final q = _filter.toLowerCase();
+    return _rows
+        .where((r) =>
+            '${r['description']}'.toLowerCase().contains(q) ||
+            '${r['category']}'.toLowerCase().contains(q) ||
+            '${r['operator']}'.toLowerCase().contains(q))
+        .toList();
+  }
 
   Future<void> _load() async {
     final d = await PosDatabase.instance.db;
@@ -79,43 +95,50 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currency = PosConfig.instance.profile.currency;
     final total = _rows.fold(0.0, (a, r) => a + (r['amount'] as num).toDouble());
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Text('Expenses',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const Spacer(),
-          Text(
-              'Total: ${PosConfig.instance.profile.currency} ${_money.format(total)}',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(width: 12),
-          FilledButton.icon(
-              onPressed: _add,
-              icon: const Icon(Icons.add),
-              label: const Text('Add expense')),
-        ]),
-        const SizedBox(height: 10),
-        Expanded(
-          child: ListView.builder(
-            itemCount: _rows.length,
-            itemBuilder: (_, i) {
-              final r = _rows[i];
-              return Card(
-                child: ListTile(
-                  title: Text(r['description'] as String),
-                  subtitle: Text(
-                      '${DateFormat('dd MMM HH:mm').format(DateTime.parse(r['at'] as String))} · ${r['category']} · ${r['operator']}'),
-                  trailing: Text(
-                      '${PosConfig.instance.profile.currency} ${_money.format(r['amount'] as num)}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                ),
-              );
-            },
+    final rows = _visible;
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.payments,
+        title: 'Expenses',
+        pill: 'Total: $currency ${_money.format(total)}',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.plus,
+            label: 'Add expense',
+            onPressed: _add,
           ),
-        ),
-      ]),
+        ],
+      ),
+      search: GlassSearchBar(
+        hintText: 'Search expenses...',
+        onChanged: (v) => setState(() => _filter = v),
+      ),
+      child: rows.isEmpty
+          ? const GlassEmptyState(
+              icon: FontAwesomeIcons.moneyBillWave,
+              title: 'No expenses recorded',
+              subtitle: 'Add your first expense to start tracking outgoings',
+            )
+          : ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (_, i) {
+                final r = rows[i];
+                return GlassListCard(
+                  icon: FontAwesomeIcons.moneyBillWave,
+                  iconColor: GlassLiquidTheme.accentOrange,
+                  title: r['description'] as String,
+                  subtitle:
+                      '${DateFormat('dd MMM HH:mm').format(DateTime.parse(r['at'] as String))} · ${r['category']} · ${r['operator']}',
+                  trailing: Text(
+                    '$currency ${_money.format(r['amount'] as num)}',
+                    style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/receipt_service.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
   const SalesLedgerScreen({super.key});
@@ -65,68 +68,69 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
     await ReceiptService.print(bytes);
   }
 
+  Future<void> _pickDay() async {
+    final picked = await showDatePicker(
+        context: context,
+        firstDate: DateTime(2024),
+        lastDate: DateTime.now(),
+        initialDate: _day);
+    if (picked != null) {
+      setState(() => _day = picked);
+      _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currency = PosConfig.instance.profile.currency;
     final total =
         _sales.fold(0.0, (a, s) => a + (s['total'] as num).toDouble());
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text('Sales Ledger — ${DateFormat('EEE dd MMM yyyy').format(_day)}',
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.event),
-            label: const Text('Pick day'),
-            onPressed: () async {
-              final picked = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(2024),
-                  lastDate: DateTime.now(),
-                  initialDate: _day);
-              if (picked != null) {
-                setState(() => _day = picked);
-                _load();
-              }
-            },
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.receipt_long,
+        title: 'Sales Ledger',
+        pill: 'Day total: $currency ${_money.format(total)}',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.calendarDay,
+            label: DateFormat('EEE dd MMM yyyy').format(_day),
+            onPressed: _pickDay,
           ),
-          const Spacer(),
-          Text(
-              'Day total: ${PosConfig.instance.profile.currency} ${_money.format(total)}',
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.greenAccent)),
-        ]),
-        const SizedBox(height: 10),
-        Expanded(
-          child: ListView.builder(
-            itemCount: _sales.length,
-            itemBuilder: (_, i) {
-              final s = _sales[i];
-              return Card(
-                child: ListTile(
-                  leading: Icon(switch (s['channel'] as String) {
-                    'cash' => Icons.payments,
-                    'mobile' => Icons.phone_iphone,
-                    _ => Icons.credit_score,
-                  }),
-                  title: Text(
-                      '${s['receipt_no']} · ${PosConfig.instance.profile.currency} ${_money.format(s['total'] as num)}'),
-                  subtitle: Text(
-                      '${DateFormat('HH:mm').format(DateTime.parse(s['at'] as String))} · ${s['operator']} · ${(s['channel'] as String).toUpperCase()}'),
+        ],
+      ),
+      child: _sales.isEmpty
+          ? const GlassEmptyState(
+              icon: FontAwesomeIcons.receipt,
+              title: 'No sales on this day',
+              subtitle: 'Pick another day or ring up a sale to get started',
+            )
+          : ListView.builder(
+              itemCount: _sales.length,
+              itemBuilder: (_, i) {
+                final s = _sales[i];
+                final channel = s['channel'] as String;
+                return GlassListCard(
+                  icon: switch (channel) {
+                    'cash' => FontAwesomeIcons.moneyBill,
+                    'mobile' => FontAwesomeIcons.mobileScreen,
+                    _ => FontAwesomeIcons.creditCard,
+                  },
+                  iconColor: switch (channel) {
+                    'cash' => GlassLiquidTheme.accentGreen,
+                    'mobile' => GlassLiquidTheme.accentPurple,
+                    _ => GlassLiquidTheme.accentBlue,
+                  },
+                  title:
+                      '${s['receipt_no']} · $currency ${_money.format(s['total'] as num)}',
+                  subtitle:
+                      '${DateFormat('HH:mm').format(DateTime.parse(s['at'] as String))} · ${s['operator']} · ${channel.toUpperCase()}',
                   trailing: IconButton(
                       tooltip: 'Reprint receipt',
                       icon: const Icon(Icons.print),
                       onPressed: () => _reprint(s)),
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
+                );
+              },
+            ),
     );
   }
 }

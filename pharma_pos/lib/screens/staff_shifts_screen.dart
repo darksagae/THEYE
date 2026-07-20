@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 /// Manager view: register staff, see usernames AND passwords, open a staff
 /// member's activity, change credentials, and review login shifts.
@@ -18,6 +22,7 @@ class StaffShiftsScreen extends StatefulWidget {
 class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
   List<Map<String, dynamic>> _staff = [];
   List<Map<String, dynamic>> _shifts = [];
+  String _filter = '';
 
   Future<void> _load() async {
     final d = await PosDatabase.instance.db;
@@ -150,92 +155,130 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
     );
   }
 
+  List<Map<String, dynamic>> get _visibleStaff {
+    if (_filter.trim().isEmpty) return _staff;
+    final q = _filter.toLowerCase();
+    return _staff
+        .where((s) =>
+            '${s['username']}'.toLowerCase().contains(q) ||
+            '${s['role']}'.toLowerCase().contains(q))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    final staff = _visibleStaff;
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.groups,
+        title: 'Staff & Shifts',
+        pill: '${_staff.length} accounts',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.userPlus,
+            label: 'Register',
+            onPressed: () => _registerOrEdit(),
+          ),
+        ],
+      ),
+      search: GlassSearchBar(
+        hintText: 'Search staff...',
+        onChanged: (v) => setState(() => _filter = v),
+      ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Staff accounts
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  const Text('Accounts',
-                      style: TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold)),
-                  const Spacer(),
-                  FilledButton.icon(
-                      onPressed: () => _registerOrEdit(),
-                      icon: const Icon(Icons.person_add),
-                      label: const Text('Register')),
-                ]),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: _staff.length,
-                    itemBuilder: (_, i) {
-                      final s = _staff[i];
-                      return Card(
-                        child: ListTile(
-                          leading: Icon(s['role'] == 'manager'
-                              ? Icons.admin_panel_settings
-                              : Icons.person),
-                          title: Text('${s['username']} (${s['role']})'),
-                          subtitle:
-                              Text('Password: ${s['password_plain']}'),
-                          trailing:
-                              Row(mainAxisSize: MainAxisSize.min, children: [
-                            IconButton(
-                                tooltip: 'Open activity',
-                                icon: const Icon(Icons.visibility),
-                                onPressed: () => _openActivity(s)),
-                            IconButton(
-                                tooltip: 'Change credentials',
-                                icon: const Icon(Icons.key),
-                                onPressed: () =>
-                                    _registerOrEdit(existing: s)),
-                          ]),
+          child: staff.isEmpty
+              ? const GlassEmptyState(
+                  icon: FontAwesomeIcons.userGroup,
+                  title: 'No staff accounts',
+                  subtitle: 'Register an account to give someone a login',
+                )
+              : ListView.builder(
+                  itemCount: staff.length,
+                  itemBuilder: (_, i) {
+                    final s = staff[i];
+                    final isManager = s['role'] == 'manager';
+                    return GlassListCard(
+                      icon: isManager
+                          ? FontAwesomeIcons.userShield
+                          : FontAwesomeIcons.user,
+                      iconColor: isManager
+                          ? GlassLiquidTheme.accentPurple
+                          : GlassLiquidTheme.accentBlue,
+                      title: s['username'] as String,
+                      chips: [
+                        GlassChip(
+                          label: '${s['role']}'.toUpperCase(),
+                          color: isManager
+                              ? GlassLiquidTheme.accentPurple
+                              : GlassLiquidTheme.accentBlue,
                         ),
-                      );
-                    },
-                  ),
+                      ],
+                      subtitle: 'Password: ${s['password_plain']}',
+                      trailing:
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                            tooltip: 'Open activity',
+                            icon: const Icon(Icons.visibility),
+                            onPressed: () => _openActivity(s)),
+                        IconButton(
+                            tooltip: 'Change credentials',
+                            icon: const Icon(Icons.key),
+                            onPressed: () => _registerOrEdit(existing: s)),
+                      ]),
+                    );
+                  },
                 ),
-              ]),
         ),
         const SizedBox(width: 16),
         // Shifts
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Shifts',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
+                Text('Shifts',
+                    style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white)),
+                const SizedBox(height: 12),
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: _shifts.length,
-                    itemBuilder: (_, i) {
-                      final sh = _shifts[i];
-                      final login = DateTime.parse(sh['login_at'] as String);
-                      final logout = sh['logout_at'] == null
-                          ? null
-                          : DateTime.parse(sh['logout_at'] as String);
-                      return ListTile(
-                        dense: true,
-                        leading: Icon(
-                            logout == null
-                                ? Icons.play_circle
-                                : Icons.stop_circle,
-                            color: logout == null
-                                ? Colors.greenAccent
-                                : Colors.white38),
-                        title: Text(sh['username'] as String),
-                        subtitle: Text(
-                            '${DateFormat('dd MMM HH:mm').format(login)}'
-                            '${logout == null ? ' — on shift' : ' → ${DateFormat('HH:mm').format(logout)}'}'),
-                      );
-                    },
-                  ),
+                  child: _shifts.isEmpty
+                      ? const GlassEmptyState(
+                          icon: FontAwesomeIcons.userClock,
+                          title: 'No shifts yet',
+                        )
+                      : ListView.builder(
+                          itemCount: _shifts.length,
+                          itemBuilder: (_, i) {
+                            final sh = _shifts[i];
+                            final login =
+                                DateTime.parse(sh['login_at'] as String);
+                            final logout = sh['logout_at'] == null
+                                ? null
+                                : DateTime.parse(sh['logout_at'] as String);
+                            final onShift = logout == null;
+                            return GlassListCard(
+                              icon: onShift
+                                  ? FontAwesomeIcons.circlePlay
+                                  : FontAwesomeIcons.circleStop,
+                              iconColor: onShift
+                                  ? GlassLiquidTheme.accentGreen
+                                  : GlassLiquidTheme.accentBlue,
+                              title: sh['username'] as String,
+                              chips: [
+                                if (onShift)
+                                  const GlassChip(
+                                      label: 'ON SHIFT',
+                                      color: GlassLiquidTheme.accentGreen),
+                              ],
+                              subtitle:
+                                  '${DateFormat('dd MMM HH:mm').format(login)}'
+                                  '${onShift ? '' : ' → ${DateFormat('HH:mm').format(logout)}'}',
+                            );
+                          },
+                        ),
                 ),
               ]),
         ),

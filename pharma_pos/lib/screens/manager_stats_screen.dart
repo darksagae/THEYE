@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 /// The manager's one-glance view: today, this week, stock alerts, loans.
 class ManagerStatsScreen extends StatefulWidget {
@@ -72,83 +76,92 @@ class _ManagerStatsScreenState extends State<ManagerStatsScreen> {
     _load();
   }
 
-  Widget _card(String label, String value, IconData icon, Color color) =>
+  Widget _card(String label, String value, IconData icon, Color color,
+          {String? badge}) =>
       Expanded(
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(height: 8),
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold)),
-              Text(label,
-                  style:
-                      const TextStyle(fontSize: 12, color: Colors.white54)),
-            ]),
-          ),
+        child: GlassStatCard(
+          title: label,
+          value: value,
+          icon: icon,
+          color: color,
+          badge: badge,
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     final cur = PosConfig.instance.profile.currency;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [
-          const Text('Manager Stats',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const Spacer(),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          _card('Sales today ($_salesToday receipts)',
-              '$cur ${_money.format(_today)}', Icons.today, Colors.greenAccent),
-          const SizedBox(width: 10),
-          _card('This week', '$cur ${_money.format(_week)}',
-              Icons.calendar_view_week, Colors.lightBlueAccent),
-          const SizedBox(width: 10),
-          _card('Expenses this month', '$cur ${_money.format(_expensesMonth)}',
-              Icons.payments, Colors.redAccent),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          _card('Open loans ($_openLoans)',
-              '$cur ${_money.format(_outstanding)}', Icons.credit_score,
-              Colors.orangeAccent),
-          const SizedBox(width: 10),
-          _card('Low stock items', '$_lowStock', Icons.warning_amber,
-              Colors.orangeAccent),
-          const SizedBox(width: 10),
-          _card('Expiring within 90 days', '$_expiringSoon', Icons.event_busy,
-              Colors.redAccent),
-        ]),
-        const SizedBox(height: 16),
-        const Text('Top sellers this week',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        Card(
-          child: Column(children: [
-            for (final t in _topProducts)
-              ListTile(
-                dense: true,
-                title: Text(t['name'] as String),
-                subtitle: Text('${_money.format(t['q'] as num)} sold'),
-                trailing: Text('$cur ${_money.format(t['t'] as num)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            if (_topProducts.isEmpty)
-              const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('No sales yet this week',
-                      style: TextStyle(color: Colors.white38))),
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.insights,
+        title: 'Manager Stats',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.arrowsRotate,
+            label: 'Refresh',
+            onPressed: _load,
+          ),
+        ],
+      ),
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _card('Sales today ($_salesToday receipts)',
+                '$cur ${_money.format(_today)}', FontAwesomeIcons.cashRegister,
+                GlassLiquidTheme.accentGreen,
+                badge: 'TODAY'),
+            const SizedBox(width: 16),
+            _card('This week', '$cur ${_money.format(_week)}',
+                FontAwesomeIcons.calendarWeek, GlassLiquidTheme.accentBlue),
+            const SizedBox(width: 16),
+            _card(
+                'Expenses this month',
+                '$cur ${_money.format(_expensesMonth)}',
+                FontAwesomeIcons.moneyBillWave,
+                GlassLiquidTheme.accentRed),
           ]),
-        ),
-      ]),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _card('Open loans ($_openLoans)',
+                '$cur ${_money.format(_outstanding)}',
+                FontAwesomeIcons.handHoldingDollar,
+                GlassLiquidTheme.accentOrange),
+            const SizedBox(width: 16),
+            _card('Low stock items', '$_lowStock',
+                FontAwesomeIcons.triangleExclamation,
+                GlassLiquidTheme.accentOrange),
+            const SizedBox(width: 16),
+            _card('Expiring within 90 days', '$_expiringSoon',
+                FontAwesomeIcons.calendarXmark, GlassLiquidTheme.accentRed),
+          ]),
+          const SizedBox(height: 16),
+          Text('Top sellers this week',
+              style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white)),
+          const SizedBox(height: 12),
+          if (_topProducts.isEmpty)
+            const GlassPanel(
+              child: Text('No sales yet this week',
+                  style: TextStyle(color: Colors.white38)),
+            )
+          else
+            for (final t in _topProducts)
+              GlassListCard(
+                icon: FontAwesomeIcons.boxesStacked,
+                iconColor: GlassLiquidTheme.accentTeal,
+                title: t['name'] as String,
+                subtitle: '${_money.format(t['q'] as num)} sold',
+                trailing: Text(
+                  '$cur ${_money.format(t['t'] as num)}',
+                  style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+        ]),
+      ),
     );
   }
 }

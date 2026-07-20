@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 import '../services/truck_sheet_service.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../theme/theme_provider.dart';
+import '../widgets/glass_ui.dart';
 
 /// One truck's weighing table. Weights are typed exactly as read off the
 /// scale; the screen groups them into blocks of 5 lines with a balance under
@@ -111,8 +117,22 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return Scaffold(
+          body: Container(
+            decoration:
+                BoxDecoration(gradient: themeProvider.backgroundGradient),
+            child: SafeArea(child: _buildBody()),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody() {
     if (_truck == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Center(child: CircularProgressIndicator());
     }
     final t = _truck!;
     final price = double.tryParse(_price.text.replaceAll(',', '')) ?? 0;
@@ -120,14 +140,20 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
     final p = ProduceConfig.instance.profile;
     final registered = t['status'] == 'registered' || widget.readOnly;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-            '${(t['kind'] as String).toUpperCase()} · ${t['truck_plate']} · ${t['seller']} → ${t['buyer']}'),
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.local_shipping,
+        title:
+            '${(t['kind'] as String).toUpperCase()} · ${t['truck_plate']} · ${t['seller']} → ${t['buyer']}',
         actions: [
-          IconButton(
-            tooltip: 'Print sheet',
-            icon: const Icon(Icons.print),
+          GlassActionButton(
+            icon: FontAwesomeIcons.arrowLeft,
+            label: 'Back',
+            onPressed: () => Navigator.pop(context),
+          ),
+          GlassActionButton(
+            icon: FontAwesomeIcons.print,
+            label: 'Print sheet',
             onPressed: () async {
               final bytes =
                   await TruckSheetService.build(truck: t, totals: totals);
@@ -135,22 +161,20 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
             },
           ),
           if (!registered)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: FilledButton.icon(
-                  onPressed: _register,
-                  icon: const Icon(Icons.check),
-                  label: const Text('Register truck')),
+            GlassActionButton(
+              icon: FontAwesomeIcons.check,
+              label: 'Register truck',
+              onPressed: _register,
             ),
         ],
       ),
-      body: Row(children: [
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Entry panel
         SizedBox(
-          width: 300,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+          width: 320,
+          child: GlassPanel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (!registered) ...[
                     TextField(
@@ -158,36 +182,36 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                       focusNode: _weightFocus,
                       autofocus: true,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                          fontSize: 26, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.poppins(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white),
                       textAlign: TextAlign.center,
                       onSubmitted: _addWeight,
-                      decoration: const InputDecoration(
-                          labelText: 'Bag weight (kg) — press Enter',
-                          border: OutlineInputBorder()),
+                      decoration:
+                          _fieldDecoration('Bag weight (kg) — press Enter'),
                     ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                        onPressed: _removeLast,
-                        icon: const Icon(Icons.undo),
-                        label: const Text('Remove last entry')),
-                    const Divider(height: 28),
+                    const SizedBox(height: 12),
+                    GlassActionButton(
+                      icon: FontAwesomeIcons.rotateLeft,
+                      label: 'Remove last entry',
+                      onPressed: _removeLast,
+                    ),
+                    Divider(height: 28, color: Colors.white.withOpacity(0.15)),
                   ],
                   TextField(
                     controller: _price,
                     enabled: !registered,
                     keyboardType: TextInputType.number,
+                    style: GoogleFonts.poppins(color: Colors.white),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _savePrice(),
-                    decoration: InputDecoration(
-                        labelText:
-                            'Buying price per kg (${p.currency})',
-                        border: const OutlineInputBorder()),
+                    decoration: _fieldDecoration(
+                        'Buying price per kg (${p.currency})'),
                   ),
                   const SizedBox(height: 16),
                   _sum('Bags', '${totals.bags}'),
-                  _sum('Total weight',
-                      '${_money.format(totals.totalKg)} kg'),
+                  _sum('Total weight', '${_money.format(totals.totalKg)} kg'),
                   _sum('Payable to seller',
                       '${p.currency} ${_money.format(totals.farmerAmount)}',
                       highlight: true),
@@ -200,76 +224,104 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                     '= ${_money.format(p.payBelowThreshold)} each · '
                     '${_money.format(p.bagThresholdKg)} kg and above '
                     '= ${_money.format(p.payAtOrAboveThreshold)} each',
-                    style:
-                        const TextStyle(fontSize: 11, color: Colors.white54),
+                    style: GoogleFonts.poppins(
+                        fontSize: 11, color: Colors.white.withOpacity(0.5)),
                   ),
                 ]),
           ),
         ),
-        const VerticalDivider(width: 1),
+        const SizedBox(width: 16),
         // The paper-book table: blocks of 5 with balances
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(14),
-            child: Wrap(spacing: 10, runSpacing: 10, children: [
-              for (var b = 0; b < totals.blocks.length; b++)
-                Container(
-                  width: 100,
-                  decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white24),
-                      borderRadius: BorderRadius.circular(6)),
-                  child: Column(children: [
-                    for (final w in totals.blocks[b])
+          child: _weights.isEmpty
+              ? const GlassEmptyState(
+                  icon: FontAwesomeIcons.scaleBalanced,
+                  title: 'No bags weighed yet',
+                  subtitle:
+                      'Type the first bag weight and press Enter — entries appear '
+                      'in blocks of 5 with a balance under each',
+                )
+              : SingleChildScrollView(
+                  child: Wrap(spacing: 12, runSpacing: 12, children: [
+                    for (var b = 0; b < totals.blocks.length; b++)
                       Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: const BoxDecoration(
-                            border: Border(
-                                bottom: BorderSide(
-                                    color: Colors.white12))),
-                        child: Text(_money.format(w),
-                            textAlign: TextAlign.right),
+                        width: 110,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.08),
+                          border: Border.all(
+                              color: Colors.white.withOpacity(0.25)),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(children: [
+                          for (final w in totals.blocks[b])
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                  border: Border(
+                                      bottom: BorderSide(
+                                          color: Colors.white
+                                              .withOpacity(0.12)))),
+                              child: Text(_money.format(w),
+                                  textAlign: TextAlign.right,
+                                  style: GoogleFonts.poppins(
+                                      fontSize: 13, color: Colors.white)),
+                            ),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            color: Colors.white.withOpacity(0.08),
+                            child: Text(
+                                '= ${_money.format(totals.blocks[b].fold(0.0, (a, w) => a + w))}',
+                                textAlign: TextAlign.right,
+                                style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: GlassLiquidTheme.accentGreen)),
+                          ),
+                        ]),
                       ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 5),
-                      color: Colors.white10,
-                      child: Text(
-                          '= ${_money.format(totals.blocks[b].fold(0.0, (a, w) => a + w))}',
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.greenAccent)),
-                    ),
                   ]),
                 ),
-              if (_weights.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                      'Type the first bag weight and press Enter — entries '
-                      'appear here in blocks of 5 with a balance under each.',
-                      style: TextStyle(color: Colors.white38)),
-                ),
-            ]),
-          ),
         ),
       ]),
     );
   }
 
+  InputDecoration _fieldDecoration(String label) => InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.25)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      );
+
   Widget _sum(String k, String v, {bool highlight = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(k, style: const TextStyle(color: Colors.white70)),
+              Text(k,
+                  style: GoogleFonts.poppins(
+                      fontSize: 13, color: Colors.white70)),
               Text(v,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                       fontWeight: FontWeight.bold,
                       fontSize: highlight ? 16 : 14,
-                      color: highlight ? Colors.greenAccent : null)),
+                      color: highlight
+                          ? GlassLiquidTheme.accentGreen
+                          : Colors.white)),
             ]),
       );
 }

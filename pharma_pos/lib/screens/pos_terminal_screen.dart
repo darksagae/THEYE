@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/receipt_service.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 /// Active checkout: search or scan products, take cash / mobile / loan.
 /// Change due is auto-calculated so workers never give back wrong change.
@@ -214,89 +218,64 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    final scanner = PosConfig.instance.profile.barcodeScanner;
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.point_of_sale,
+        title: 'POS Terminal',
+        pill: '${_results.length} medicines',
+      ),
+      search: GlassSearchBar(
+        controller: _search,
+        focusNode: _searchFocus,
+        autofocus: true,
+        hintText: scanner
+            ? 'Scan barcode or search medicine...'
+            : 'Search medicine...',
+        onChanged: _query,
+        onSubmitted: _query,
+      ),
       child: Row(children: [
         // Product picker
         Expanded(
           flex: 3,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            TextField(
-              controller: _search,
-              focusNode: _searchFocus,
-              autofocus: true,
-              onChanged: _query,
-              onSubmitted: _query,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: PosConfig.instance.profile.barcodeScanner
-                    ? 'Scan barcode or search medicine…'
-                    : 'Search medicine…',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 210,
-                    mainAxisExtent: 92,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8),
-                itemCount: _results.length,
-                itemBuilder: (_, i) {
-                  final p = _results[i];
-                  return Card(
-                    child: InkWell(
+          child: _results.isEmpty
+              ? const GlassEmptyState(
+                  icon: FontAwesomeIcons.boxesStacked,
+                  title: 'No medicines found',
+                  subtitle: 'Try a different search, or add stock in Inventory',
+                )
+              : GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 210,
+                      mainAxisExtent: 100,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12),
+                  itemCount: _results.length,
+                  itemBuilder: (_, i) {
+                    final p = _results[i];
+                    return _ProductTile(
+                      product: p,
+                      money: _money,
+                      currency: PosConfig.instance.profile.currency,
                       onTap: () => _addToCart(p),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(p.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
-                            const Spacer(),
-                            Text(
-                                '${PosConfig.instance.profile.currency} ${_money.format(p.retailPrice)}',
-                                style: const TextStyle(fontSize: 13)),
-                            Text(
-                              p.stockCount <= 0
-                                  ? 'OUT OF STOCK'
-                                  : 'Stock: ${_money.format(p.stockCount)}',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: p.stockCount <= 0
-                                      ? Colors.redAccent
-                                      : (p.lowStock
-                                          ? Colors.orangeAccent
-                                          : Colors.white54)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ]),
+                    );
+                  },
+                ),
         ),
         const SizedBox(width: 16),
         // Active checkout
         SizedBox(
           width: 360,
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: GlassPanel(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Active Checkout',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text('Active Checkout',
+                        style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white)),
                     const SizedBox(height: 8),
                     Expanded(
                       child: _cart.isEmpty
@@ -455,10 +434,90 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                           : 'Complete sale & print receipt'),
                     ),
                   ]),
-            ),
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Product button in the picker grid: same glass card, same cream hover as
+/// every other card in the suite.
+class _ProductTile extends StatefulWidget {
+  final Product product;
+  final NumberFormat money;
+  final String currency;
+  final VoidCallback onTap;
+
+  const _ProductTile({
+    required this.product,
+    required this.money,
+    required this.currency,
+    required this.onTap,
+  });
+
+  @override
+  State<_ProductTile> createState() => _ProductTileState();
+}
+
+class _ProductTileState extends State<_ProductTile> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    final out = p.stockCount <= 0;
+    final stockColor = out
+        ? GlassLiquidTheme.accentRed
+        : (p.lowStock
+            ? GlassLiquidTheme.accentOrange
+            : (_hover ? Colors.black54 : Colors.white54));
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color:
+                  _hover ? kGlassHoverBorder : Colors.white.withOpacity(0.25),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                p.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: _hover ? Colors.black : Colors.white,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${widget.currency} ${widget.money.format(p.retailPrice)}',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: _hover ? Colors.black87 : Colors.white70,
+                ),
+              ),
+              Text(
+                out ? 'OUT OF STOCK' : 'Stock: ${widget.money.format(p.stockCount)}',
+                style: GoogleFonts.poppins(fontSize: 11, color: stockColor),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

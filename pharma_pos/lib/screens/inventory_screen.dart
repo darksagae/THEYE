@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 
@@ -6,6 +8,8 @@ import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/receipt_service.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 /// Commodity catalog + replenishment ledger (manager only).
 class InventoryScreen extends StatefulWidget {
@@ -301,80 +305,85 @@ class _InventoryScreenState extends State<InventoryScreen>
   @override
   Widget build(BuildContext context) {
     final hasPrinter = PosConfig.instance.profile.barcodeLabelPrinter;
-    return Column(children: [
-      Material(
-        child: TabBar(controller: _tabs, tabs: const [
-          Tab(text: 'Medicine Catalog'),
-          Tab(text: 'Replenishment Ledger'),
-        ]),
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.inventory_2,
+        title: 'Inventory',
+        pill: '${_products.length} medicines',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.plus,
+            label: 'Add product',
+            onPressed: () => _productDialog(),
+          ),
+        ],
       ),
-      Expanded(
-        child: TabBarView(controller: _tabs, children: [
-          // --- Catalog ---
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(children: [
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    onChanged: (v) {
-                      _filter = v;
-                      _load();
-                    },
-                    decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Filter medicines…',
-                        border: OutlineInputBorder()),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                    onPressed: () => _productDialog(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add product')),
-              ]),
-              const SizedBox(height: 10),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _products.length,
-                  itemBuilder: (_, i) {
-                    final p = _products[i];
-                    return Card(
-                      child: ListTile(
-                        title: Row(children: [
-                          Flexible(
-                              child: Text(p.name,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold))),
-                          if (p.tag.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            Chip(
-                                label: Text(p.tag,
-                                    style: const TextStyle(fontSize: 10)),
-                                visualDensity: VisualDensity.compact),
-                          ],
-                          if (p.lowStock) ...[
-                            const SizedBox(width: 8),
-                            const Chip(
-                                label: Text('LOW',
-                                    style: TextStyle(fontSize: 10)),
-                                backgroundColor: Colors.orange,
-                                visualDensity: VisualDensity.compact),
-                          ],
-                          if (p.expired) ...[
-                            const SizedBox(width: 8),
-                            const Chip(
-                                label: Text('EXPIRED',
-                                    style: TextStyle(fontSize: 10)),
-                                backgroundColor: Colors.red,
-                                visualDensity: VisualDensity.compact),
-                          ],
-                        ]),
-                        subtitle: Text(
+      search: GlassSearchBar(
+        hintText: 'Search medicines...',
+        onChanged: (v) {
+          _filter = v;
+          _load();
+        },
+      ),
+      child: Column(children: [
+        GlassPanel(
+          padding: EdgeInsets.zero,
+          child: TabBar(
+            controller: _tabs,
+            dividerColor: Colors.transparent,
+            indicatorColor: GlassLiquidTheme.accentBlue,
+            labelStyle:
+                GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: GoogleFonts.poppins(fontSize: 14),
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            tabs: const [
+              Tab(text: 'Medicine Catalog'),
+              Tab(text: 'Replenishment Ledger'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(controller: _tabs, children: [
+            // --- Catalog ---
+            _products.isEmpty
+                ? const GlassEmptyState(
+                    icon: FontAwesomeIcons.boxesStacked,
+                    title: 'No medicines found',
+                    subtitle: 'Add your first product to start selling',
+                  )
+                : ListView.builder(
+                    itemCount: _products.length,
+                    itemBuilder: (_, i) {
+                      final p = _products[i];
+                      return GlassListCard(
+                        icon: FontAwesomeIcons.boxesStacked,
+                        iconColor: p.expired
+                            ? GlassLiquidTheme.accentRed
+                            : (p.lowStock
+                                ? GlassLiquidTheme.accentOrange
+                                : GlassLiquidTheme.accentTeal),
+                        title: p.name,
+                        chips: [
+                          if (p.tag.isNotEmpty)
+                            GlassChip(
+                                label: p.tag,
+                                color: GlassLiquidTheme.accentBlue),
+                          if (p.lowStock)
+                            const GlassChip(
+                                label: 'LOW',
+                                color: GlassLiquidTheme.accentOrange),
+                          if (p.expired)
+                            const GlassChip(
+                                label: 'EXPIRED',
+                                color: GlassLiquidTheme.accentRed),
+                        ],
+                        subtitle:
                             'Buy ${_money.format(p.buyingCost)} · Limit ${_money.format(p.limitPrice)} · '
                             'Retail ${_money.format(p.retailPrice)} · Stock ${_money.format(p.stockCount)}'
-                            '${p.expiryDate != null ? ' · Exp ${DateFormat('dd/MM/yy').format(p.expiryDate!)}' : ''}'),
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                            '${p.expiryDate != null ? ' · Exp ${DateFormat('dd/MM/yy').format(p.expiryDate!)}' : ''}',
+                        trailing:
+                            Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                               tooltip: 'Restock',
                               icon: const Icon(Icons.add_box),
@@ -398,51 +407,44 @@ class _InventoryScreenState extends State<InventoryScreen>
                               icon: const Icon(Icons.edit),
                               onPressed: () => _productDialog(existing: p)),
                         ]),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ]),
-          ),
-          // --- Replenishment ledger ---
-          ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              DataTable(
+                      );
+                    },
+                  ),
+            // --- Replenishment ledger ---
+            ListView(children: [
+              GlassDataTable(
                 columns: const [
-                  DataColumn(label: Text('Date & time')),
-                  DataColumn(label: Text('Medicine')),
-                  DataColumn(label: Text('Flow')),
-                  DataColumn(label: Text('Volume')),
-                  DataColumn(label: Text('Unit buying cost')),
-                  DataColumn(label: Text('Operator')),
-                  DataColumn(label: Text('Flow reason')),
+                  'Date & time',
+                  'Medicine',
+                  'Flow',
+                  'Volume',
+                  'Unit buying cost',
+                  'Operator',
+                  'Flow reason',
                 ],
                 rows: [
                   for (final m in _moves)
-                    DataRow(cells: [
-                      DataCell(Text(DateFormat('dd/MM/yy HH:mm').format(
-                          DateTime.parse(m['at'] as String)))),
-                      DataCell(Text(m['product_name'] as String)),
-                      DataCell(Text((m['flow'] as String).toUpperCase(),
+                    [
+                      Text(DateFormat('dd/MM/yy HH:mm')
+                          .format(DateTime.parse(m['at'] as String))),
+                      Text(m['product_name'] as String),
+                      Text((m['flow'] as String).toUpperCase(),
                           style: TextStyle(
+                              fontWeight: FontWeight.w600,
                               color: m['flow'] == 'in'
-                                  ? Colors.greenAccent
-                                  : Colors.orangeAccent))),
-                      DataCell(
-                          Text(_money.format((m['volume'] as num)))),
-                      DataCell(
-                          Text(_money.format((m['unit_cost'] as num)))),
-                      DataCell(Text(m['operator'] as String)),
-                      DataCell(Text(m['reason'] as String)),
-                    ]),
+                                  ? GlassLiquidTheme.accentGreen
+                                  : GlassLiquidTheme.accentOrange)),
+                      Text(_money.format((m['volume'] as num))),
+                      Text(_money.format((m['unit_cost'] as num))),
+                      Text(m['operator'] as String),
+                      Text(m['reason'] as String),
+                    ],
                 ],
               ),
-            ],
-          ),
-        ]),
-      ),
-    ]);
+            ]),
+          ]),
+        ),
+      ]),
+    );
   }
 }

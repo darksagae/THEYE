@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/glass_liquid_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../config/produce_config.dart';
 import 'login_screen.dart';
 
@@ -447,20 +450,32 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Widget _radio<T>(T value, T group, String title, String body,
       void Function(T) onChanged) {
     final sel = value == group;
-    return Card(
-      color: sel ? const Color(0xFF1E3A5F) : const Color(0xFF161C26),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side:
-            BorderSide(color: sel ? Colors.lightBlueAccent : Colors.white12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: sel
+            ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+            : Colors.white.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: sel
+              ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+              : Colors.white.withOpacity(0.25),
+        ),
       ),
       child: ListTile(
         onTap: () => onChanged(value),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: Icon(
             sel ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: sel ? Colors.lightBlueAccent : Colors.white38),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        subtitle: Text(body, style: const TextStyle(color: Colors.white60)),
+            color: sel ? GlassLiquidTheme.accentBlue : Colors.white38),
+        title: Text(title,
+            style: GoogleFonts.poppins(
+                color: Colors.white, fontWeight: FontWeight.w500)),
+        subtitle: Text(body,
+            style: GoogleFonts.poppins(
+                fontSize: 13, color: Colors.white.withOpacity(0.6))),
       ),
     );
   }

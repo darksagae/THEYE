@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 import 'truck_entry_screen.dart';
 
 /// Offloading and Onloading share this tab — the same weighing workflow in
@@ -99,54 +102,53 @@ class _TrucksTabState extends State<TrucksTab> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(
-              widget.kind == 'offloading'
-                  ? 'Offloading — goods coming in'
-                  : 'Onloading — goods going out',
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const Spacer(),
-          FilledButton.icon(
-              onPressed: _newTruck,
-              icon: const Icon(Icons.local_shipping),
-              label: const Text('New truck')),
-        ]),
-        const SizedBox(height: 10),
-        Expanded(
-          child: _open.isEmpty
-              ? const Center(
-                  child: Text('No open trucks — start one to begin weighing',
-                      style: TextStyle(color: Colors.white38)))
-              : ListView.builder(
-                  itemCount: _open.length,
-                  itemBuilder: (_, i) {
-                    final t = _open[i];
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.local_shipping),
-                        title: Text(
-                            '${t['truck_plate']} · ${t['seller']} → ${t['buyer']}'),
-                        subtitle: Text(
-                            '${t['commodity']} · started ${DateFormat('dd MMM HH:mm').format(DateTime.parse(t['started_at'] as String))} · ${t['operator']}'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => TruckEntryScreen(
-                                      truckId: t['id'] as int)));
-                          _load();
-                        },
-                      ),
-                    );
+    final offloading = widget.kind == 'offloading';
+    return GlassScreen(
+      header: GlassHeader(
+        icon: offloading ? Icons.download : Icons.upload,
+        title: offloading
+            ? 'Offloading — goods coming in'
+            : 'Onloading — goods going out',
+        pill: '${_open.length} open',
+        actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.truck,
+            label: 'New truck',
+            onPressed: _newTruck,
+          ),
+        ],
+      ),
+      child: _open.isEmpty
+          ? const GlassEmptyState(
+              icon: FontAwesomeIcons.truck,
+              title: 'No open trucks',
+              subtitle: 'Start a truck to begin weighing',
+            )
+          : ListView.builder(
+              itemCount: _open.length,
+              itemBuilder: (_, i) {
+                final t = _open[i];
+                return GlassListCard(
+                  icon: FontAwesomeIcons.truck,
+                  iconColor: offloading
+                      ? GlassLiquidTheme.accentGreen
+                      : GlassLiquidTheme.accentOrange,
+                  title:
+                      '${t['truck_plate']} · ${t['seller']} → ${t['buyer']}',
+                  subtitle:
+                      '${t['commodity']} · started ${DateFormat('dd MMM HH:mm').format(DateTime.parse(t['started_at'] as String))} · ${t['operator']}',
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                TruckEntryScreen(truckId: t['id'] as int)));
+                    _load();
                   },
-                ),
-        ),
-      ]),
+                );
+              },
+            ),
     );
   }
 }

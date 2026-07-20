@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
+import '../widgets/glass_ui.dart';
 
 /// Loans exist only because a customer bought on credit at the POS terminal.
 /// This screen tracks who has paid and what remains — loans are never
@@ -19,6 +23,7 @@ class _LoansScreenState extends State<LoansScreen> {
   final _money = NumberFormat('#,##0');
   List<Map<String, dynamic>> _loans = [];
   bool _showCleared = false;
+  String _filter = '';
 
   Future<void> _load() async {
     final d = await PosDatabase.instance.db;
@@ -89,74 +94,101 @@ class _LoansScreenState extends State<LoansScreen> {
     );
   }
 
+  List<Map<String, dynamic>> get _visible {
+    if (_filter.trim().isEmpty) return _loans;
+    final q = _filter.toLowerCase();
+    return _loans
+        .where((l) =>
+            '${l['customer_name']}'.toLowerCase().contains(q) ||
+            '${l['contact']}'.toLowerCase().contains(q) ||
+            '${l['receipt_no']}'.toLowerCase().contains(q))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currency = PosConfig.instance.profile.currency;
     final outstanding =
         _loans.fold(0.0, (a, l) => a + (l['balance'] as num).toDouble());
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Text('Loans & Credit',
-              style:
-                  TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const Spacer(),
-          FilterChip(
-              label: const Text('Show cleared'),
-              selected: _showCleared,
-              onSelected: (v) {
-                setState(() => _showCleared = v);
-                _load();
-              }),
-          const SizedBox(width: 12),
-          Text(
-              'Outstanding: ${PosConfig.instance.profile.currency} ${_money.format(outstanding)}',
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, color: Colors.orangeAccent)),
-        ]),
-        const SizedBox(height: 10),
-        Expanded(
-          child: ListView.builder(
-            itemCount: _loans.length,
-            itemBuilder: (_, i) {
-              final l = _loans[i];
-              final cleared = l['status'] == 'cleared';
-              final overdue = !cleared &&
-                  DateTime.parse(l['pledged_date'] as String)
-                      .isBefore(DateTime.now());
-              return Card(
-                child: ListTile(
-                  leading: Icon(
-                      cleared ? Icons.task_alt : Icons.hourglass_bottom,
-                      color: cleared
-                          ? Colors.greenAccent
-                          : (overdue ? Colors.redAccent : Colors.orangeAccent)),
-                  title: Text('${l['customer_name']} · ${l['contact']}'),
-                  subtitle: Text(
+    final loans = _visible;
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.credit_score,
+        title: 'Loans & Credit',
+        pill: 'Outstanding: $currency ${_money.format(outstanding)}',
+        actions: [
+          GlassActionButton(
+            icon: _showCleared
+                ? FontAwesomeIcons.squareCheck
+                : FontAwesomeIcons.square,
+            label: 'Show cleared',
+            onPressed: () {
+              setState(() => _showCleared = !_showCleared);
+              _load();
+            },
+          ),
+        ],
+      ),
+      search: GlassSearchBar(
+        hintText: 'Search loans by customer, contact or receipt...',
+        onChanged: (v) => setState(() => _filter = v),
+      ),
+      child: loans.isEmpty
+          ? const GlassEmptyState(
+              icon: FontAwesomeIcons.handHoldingDollar,
+              title: 'No loans outstanding',
+              subtitle: 'Credit sales made at the terminal appear here',
+            )
+          : ListView.builder(
+              itemCount: loans.length,
+              itemBuilder: (_, i) {
+                final l = loans[i];
+                final cleared = l['status'] == 'cleared';
+                final overdue = !cleared &&
+                    DateTime.parse(l['pledged_date'] as String)
+                        .isBefore(DateTime.now());
+                return GlassListCard(
+                  icon: cleared
+                      ? FontAwesomeIcons.circleCheck
+                      : FontAwesomeIcons.hourglassHalf,
+                  iconColor: cleared
+                      ? GlassLiquidTheme.accentGreen
+                      : (overdue
+                          ? GlassLiquidTheme.accentRed
+                          : GlassLiquidTheme.accentOrange),
+                  title: '${l['customer_name']} · ${l['contact']}',
+                  chips: [
+                    if (overdue)
+                      const GlassChip(
+                          label: 'OVERDUE', color: GlassLiquidTheme.accentRed),
+                    if (cleared)
+                      const GlassChip(
+                          label: 'CLEARED',
+                          color: GlassLiquidTheme.accentGreen),
+                  ],
+                  subtitle:
                       'Sale ${l['receipt_no']} · paid ${_money.format(l['cash_paid'] as num)} · '
-                      'pledged ${DateFormat('dd MMM yyyy').format(DateTime.parse(l['pledged_date'] as String))}'
-                      '${overdue ? ' · OVERDUE' : ''}'),
+                      'pledged ${DateFormat('dd MMM yyyy').format(DateTime.parse(l['pledged_date'] as String))}',
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(
-                        '${PosConfig.instance.profile.currency} ${_money.format(l['balance'] as num)}',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: cleared
-                                ? Colors.greenAccent
-                                : Colors.orangeAccent)),
+                      '$currency ${_money.format(l['balance'] as num)}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: cleared
+                            ? GlassLiquidTheme.accentGreen
+                            : GlassLiquidTheme.accentOrange,
+                      ),
+                    ),
                     if (!cleared)
                       IconButton(
                           tooltip: 'Record payment',
                           icon: const Icon(Icons.attach_money),
                           onPressed: () => _recordPayment(l)),
                   ]),
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
+                );
+              },
+            ),
     );
   }
 }

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../theme/glass_liquid_theme.dart';
 import '../theme/theme_provider.dart';
+import '../widgets/glass_ui.dart';
 
 /// Settings = theme (the one thing shared with the Car Sales frame) +
 /// change my credentials + company profile basics.
@@ -70,61 +74,155 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          text,
+          style: GoogleFonts.poppins(
+              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+      );
+
+  Widget _infoRow(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 150,
+              child: Text(label,
+                  style: GoogleFonts.poppins(
+                      fontSize: 14, color: Colors.white.withOpacity(0.6))),
+            ),
+            Expanded(
+              child: Text(value,
+                  style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500)),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
     final profile = PosConfig.instance.profile;
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Settings',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+    return GlassScreen(
+      header: const GlassHeader(icon: Icons.settings, title: 'Settings'),
+      child: ListView(children: [
+        GlassListCard(
+          icon: FontAwesomeIcons.key,
+          iconColor: GlassLiquidTheme.accentBlue,
+          title: 'Change my username & password',
+          subtitle: 'Signed in as ${Session.instance.username}',
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+          onTap: _changeMyCredentials,
+        ),
+        GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Theme',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
+            _sectionTitle('Theme'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final name in theme.availableThemes)
-                ChoiceChip(
-                  label: Text(name.replaceAll('_', ' ')),
+                _ThemeChip(
+                  label: name.replaceAll('_', ' '),
                   selected: theme.currentTheme == name,
-                  onSelected: (_) => theme.setTheme(name),
+                  onTap: () => theme.setTheme(name),
                 ),
             ]),
           ]),
         ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.key),
-          title: const Text('Change my username & password'),
-          subtitle: Text('Signed in as ${Session.instance.username}'),
-          onTap: _changeMyCredentials,
-        ),
-      ),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+        GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Company profile',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('Company: ${profile.companyName}'),
-            Text('Mode: ${profile.mode.name}'),
-            Text(
-                'Barcode printer: ${profile.barcodeLabelPrinter ? 'Yes' : 'No'} · Scanner: ${profile.barcodeScanner ? 'Yes' : 'No'}'),
-            Text('Receipt footer: ${profile.receiptFooter}'),
+            _sectionTitle('Company profile'),
+            _infoRow('Company', profile.companyName),
+            _infoRow('Mode', profile.mode.name),
+            _infoRow('Barcode printer',
+                profile.barcodeLabelPrinter ? 'Yes' : 'No'),
+            _infoRow('Barcode scanner', profile.barcodeScanner ? 'Yes' : 'No'),
+            _infoRow('Receipt footer', profile.receiptFooter),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Re-run details are editable by 7VoidLabs support; barcode '
               'answers can be flipped here in a future update.',
-              style: TextStyle(fontSize: 11, color: Colors.white54),
+              style: GoogleFonts.poppins(
+                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
             ),
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+/// Theme picker chip in the glass language — ChoiceChip renders as an opaque
+/// Material pill and reads as foreign on these panels.
+class _ThemeChip extends StatefulWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ThemeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  State<_ThemeChip> createState() => _ThemeChipState();
+}
+
+class _ThemeChipState extends State<_ThemeChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.selected;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: _hover
+                ? kGlassHoverFill
+                : (active
+                    ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                    : Colors.white.withOpacity(0.08)),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _hover
+                  ? kGlassHoverBorder
+                  : (active
+                      ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                      : Colors.white.withOpacity(0.25)),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (active) ...[
+                Icon(Icons.check,
+                    size: 14, color: _hover ? Colors.black : Colors.white),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                widget.label,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                  color: _hover ? Colors.black : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    ]);
+    );
   }
 }
