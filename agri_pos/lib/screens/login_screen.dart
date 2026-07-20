@@ -76,6 +76,14 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<Uint8List?> _getLoginImage() async {
+    try {
+      return await PosConfig.instance.loginImageBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width > 900;
@@ -121,33 +129,29 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           Expanded(
             flex: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    const Color(0xFF0A0A0A),
-                    const Color(0xFF1A0A1A),
-                    const Color(0xFF0A0A2A),
-                  ],
-                ),
-              ),
-              child: Center(
-                child: FutureBuilder<Uint8List?>(
-                  future: _getCompanyLogo(),
-                  builder: (_, snap) {
-                    if (snap.hasData && snap.data != null) {
-                      return Padding(
-                        padding: const EdgeInsets.all(40),
-                        child: Image.memory(snap.data!, fit: BoxFit.contain),
-                      );
-                    }
-                    return Icon(Icons.store,
-                        size: 150, color: Colors.white.withOpacity(0.3));
-                  },
-                ),
-              ),
+            child: FutureBuilder<Uint8List?>(
+              future: _getLoginImage(),
+              builder: (_, snap) {
+                if (snap.hasData && snap.data != null) {
+                  return Image.memory(snap.data!,
+                      fit: BoxFit.cover, width: double.infinity, height: double.infinity);
+                }
+                return Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        const Color(0xFF0A0A0A),
+                        const Color(0xFF1A0A1A),
+                        const Color(0xFF0A0A2A),
+                      ],
+                    ),
+                  ),
+                  child: Icon(Icons.image,
+                      size: 150, color: Colors.white.withOpacity(0.3)),
+                );
+              },
             ),
           ),
           Expanded(

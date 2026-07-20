@@ -25,6 +25,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     'Welcome',
     'Company identity',
     'Logo',
+    'Login image',
     'Offline / Online',
     'Barcode devices',
     'Receipt',
@@ -43,7 +44,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           return false;
         }
         return true;
-      case 7:
+      case 3:
+        if (_p.loginImagePath.isEmpty) {
+          _toast('Upload a login image for the left side of the sign-in screen.');
+          return false;
+        }
+        return true;
+      case 8:
         if (_p.websiteEnabled && _p.websiteDomain.trim().isEmpty) {
           _toast('Enter the domain name you want, or answer No.');
           return false;
@@ -270,6 +277,44 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ]));
       case 3:
         return _shell(
+            'Login image',
+            'Displayed on the left side of the sign-in screen. ${PosConfig.logoSpec}',
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 200,
+                height: 280,
+                decoration: BoxDecoration(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: _p.loginImagePath.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Image.file(File(_p.loginImagePath),
+                            fit: BoxFit.cover))
+                    : const Icon(Icons.image_outlined,
+                        color: Colors.white38, size: 44),
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  final r = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['png', 'jpg', 'jpeg']);
+                  final path = r?.files.single.path;
+                  if (path == null) return;
+                  if (!mounted) return;
+                  final saved = await PosConfig.instance.importLogo(path);
+                  setState(() => _p.loginImagePath = saved);
+                },
+                icon: const Icon(Icons.upload),
+                label: Text(
+                    _p.loginImagePath.isEmpty ? 'Upload image' : 'Replace image'),
+              ),
+            ]));
+      case 4:
+        return _shell(
             'How will you run the system?',
             'Offline keeps data on this computer; online gives your company '
                 'its own private cloud database.',
@@ -284,7 +329,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               ])
                 _radio(m, _p.mode, t, b, (v) => setState(() => _p.mode = v)),
             ]));
-      case 4:
+      case 5:
         return _shell(
             'Barcode devices',
             'These answers switch labelling and selling between scanner mode '
@@ -310,7 +355,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 onChanged: (v) => setState(() => _p.barcodeScanner = v),
               ),
             ]));
-      case 5:
+      case 6:
         return _shell(
             'Receipt',
             'The POS prints a simple, real receipt — not an invoice.',
@@ -328,7 +373,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     _p.currency = v.trim().isEmpty ? 'UGX' : v.trim(),
               ),
             ]));
-      case 6:
+      case 7:
         return _shell(
             'Control center',
             'Which app(s) will the owner use to monitor the business?',
@@ -343,7 +388,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 _radio(c, _p.controlCenter, t, b,
                     (v) => setState(() => _p.controlCenter = v)),
             ]));
-      case 7:
+      case 8:
         return _shell(
             'Company website',
             'If yes, 7VoidLabs is notified to register your domain.',

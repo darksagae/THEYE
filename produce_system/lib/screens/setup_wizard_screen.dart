@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../config/produce_config.dart';
+import '../config/pos_config.dart';
 import 'login_screen.dart';
 
-/// Produce System questionnaire — same shell as the other THEYE products,
-/// plus the staffing question (many produce owners run everything alone)
-/// and the editable worker pay rules.
+/// First-run questionnaire — same shell as the Car Sales System wizard, but a
+/// POS prints receipts (not invoices), so instead of invoice formats it asks
+/// the barcode questions and the receipt footer.
 class SetupWizardScreen extends StatefulWidget {
   const SetupWizardScreen({super.key});
 
@@ -17,7 +17,7 @@ class SetupWizardScreen extends StatefulWidget {
 }
 
 class _SetupWizardScreenState extends State<SetupWizardScreen> {
-  final _p = ProduceConfig.instance.profile;
+  final _p = PosConfig.instance.profile;
   int _step = 0;
   final _identityKey = GlobalKey<FormState>();
 
@@ -25,9 +25,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     'Welcome',
     'Company identity',
     'Logo',
+    'Login image',
     'Offline / Online',
-    'Staffing',
-    'Worker pay rules',
+    'Barcode devices',
+    'Receipt',
     'Control center',
     'Website',
     'Finish',
@@ -37,10 +38,21 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     switch (_step) {
       case 1:
         return _identityKey.currentState?.validate() ?? false;
-      case 7:
+      case 2:
+        if (_p.logoPath.isEmpty) {
+          _toast('Upload your company logo — it prints on every receipt.');
+          return false;
+        }
+        return true;
+      case 3:
+        if (_p.loginImagePath.isEmpty) {
+          _toast('Upload a login image for the left side of the sign-in screen.');
+          return false;
+        }
+        return true;
+      case 8:
         if (_p.websiteEnabled && _p.websiteDomain.trim().isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Enter the domain name you want, or answer No.')));
+          _toast('Enter the domain name you want, or answer No.');
           return false;
         }
         return true;
@@ -53,20 +65,23 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     if (!_validate()) return;
     if (_step < _steps.length - 1) {
       setState(() => _step++);
-      await ProduceConfig.instance.save();
+      await PosConfig.instance.save();
     }
   }
 
   Future<void> _finish() async {
     _p.setupComplete = true;
-    await ProduceConfig.instance.save();
+    await PosConfig.instance.save();
     if (!mounted) return;
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
-  InputDecoration _dec(String l, {String? hint}) => InputDecoration(
-      labelText: l, hintText: hint, border: const OutlineInputBorder());
+  void _toast(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  InputDecoration _dec(String label, {String? hint}) => InputDecoration(
+      labelText: label, hintText: hint, border: const OutlineInputBorder());
 
   @override
   Widget build(BuildContext context) {
@@ -80,22 +95,25 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('THEYE Setup',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold))),
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Text('THEYE Setup',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold)),
+            ),
             const Padding(
-                padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
-                child: Text('Produce System',
-                    style: TextStyle(color: Colors.white54, fontSize: 12))),
+              padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: Text('Agri POS',
+                  style: TextStyle(color: Colors.white54, fontSize: 12)),
+            ),
             Expanded(
-              child: ListView(children: [
-                for (var i = 0; i < _steps.length; i++)
-                  ListTile(
-                    dense: true,
-                    leading: Icon(
+              child: ListView(
+                children: [
+                  for (var i = 0; i < _steps.length; i++)
+                    ListTile(
+                      dense: true,
+                      leading: Icon(
                         i < _step
                             ? Icons.check_circle
                             : (i == _step
@@ -106,14 +124,17 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                             ? Colors.greenAccent
                             : (i == _step
                                 ? Colors.lightBlueAccent
-                                : Colors.white24)),
-                    title: Text(_steps[i],
-                        style: TextStyle(
-                            fontSize: 13,
-                            color:
-                                i == _step ? Colors.white : Colors.white54)),
-                  ),
-              ]),
+                                : Colors.white24),
+                      ),
+                      title: Text(_steps[i],
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: i == _step
+                                  ? Colors.white
+                                  : Colors.white54)),
+                    ),
+                ],
+              ),
             ),
           ]),
         ),
@@ -166,58 +187,70 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     switch (_step) {
       case 0:
         return _shell(
-            'Welcome to your Produce System',
+            'Welcome to your Agri POS',
             'Powered by 7VoidLabs · software.7void.uk',
             const Text(
-              'Record truck offloading and onloading exactly like your paper '
-              'books: weights in blocks of 5 lines with balances, then the '
-              'money summary for each seller and buyer.\n\n'
+              'Answer a few questions so the POS carries your company name, '
+              'logo and receipt details. Simple, fast, straight to the point — '
+              'you can change everything later in Settings.\n\n'
               'The default manager login is  manager / manager  — change it '
-              'after first login.',
+              'immediately under Staff Shifts after first login.',
               style: TextStyle(color: Colors.white70, height: 1.5),
             ));
       case 1:
         return _shell(
             'Company identity',
-            'Shown on screens and printed on every truck sheet.',
+            'Shown on screens and printed on every receipt.',
             Form(
               key: _identityKey,
               child: Column(children: [
                 TextFormField(
                   initialValue: _p.companyName,
-                  decoration: _dec('Company name',
-                      hint: 'e.g. Kisenyi Produce Buyers Ltd'),
-                  validator: ProduceConfig.validateCompanyName,
+                  decoration:
+                      _dec('Company name', hint: 'e.g. Green Harvest Agro Supplies'),
+                  validator: PosConfig.validateCompanyName,
                   onChanged: (v) => _p.companyName = v.trim(),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
                   initialValue: _p.addressLine,
-                  decoration: _dec('Address'),
+                  decoration: _dec('Address',
+                      hint: 'Town, street or P.O. Box'),
                   onChanged: (v) => _p.addressLine = v.trim(),
                 ),
                 const SizedBox(height: 14),
-                TextFormField(
-                  initialValue: _p.phone1,
-                  decoration: _dec('Phone', hint: '+256 ...'),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Phone is required' : null,
-                  onChanged: (v) => _p.phone1 = v.trim(),
-                ),
+                Row(children: [
+                  Expanded(
+                      child: TextFormField(
+                    initialValue: _p.phone1,
+                    decoration: _dec('Phone', hint: '+256 ...'),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? 'Phone is required' : null,
+                    onChanged: (v) => _p.phone1 = v.trim(),
+                  )),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: TextFormField(
+                    initialValue: _p.email,
+                    decoration: _dec('E-mail (optional)'),
+                    onChanged: (v) => _p.email = v.trim(),
+                  )),
+                ]),
               ]),
             ));
       case 2:
         return _shell(
             'Company logo',
-            'Printed on truck sheets. ${ProduceConfig.logoSpec}',
+            'Printed at the top of every receipt. ${PosConfig.logoSpec}',
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 width: 160,
                 height: 160,
                 decoration: BoxDecoration(
-                    color: Colors.white10,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white24)),
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
                 child: _p.logoPath.isNotEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(10),
@@ -234,7 +267,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                       allowedExtensions: ['png', 'jpg', 'jpeg']);
                   final path = r?.files.single.path;
                   if (path == null) return;
-                  final saved = await ProduceConfig.instance.importLogo(path);
+                  final saved = await PosConfig.instance.importLogo(path);
                   setState(() => _p.logoPath = saved);
                 },
                 icon: const Icon(Icons.upload),
@@ -243,6 +276,44 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               ),
             ]));
       case 3:
+        return _shell(
+            'Login image',
+            'Displayed on the left side of the sign-in screen. ${PosConfig.logoSpec}',
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 200,
+                height: 280,
+                decoration: BoxDecoration(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: _p.loginImagePath.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Image.file(File(_p.loginImagePath),
+                            fit: BoxFit.cover))
+                    : const Icon(Icons.image_outlined,
+                        color: Colors.white38, size: 44),
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  final r = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['png', 'jpg', 'jpeg']);
+                  final path = r?.files.single.path;
+                  if (path == null) return;
+                  if (!mounted) return;
+                  final saved = await PosConfig.instance.importLogo(path);
+                  setState(() => _p.loginImagePath = saved);
+                },
+                icon: const Icon(Icons.upload),
+                label: Text(
+                    _p.loginImagePath.isEmpty ? 'Upload image' : 'Replace image'),
+              ),
+            ]));
+      case 4:
         return _shell(
             'How will you run the system?',
             'Offline keeps data on this computer; online gives your company '
@@ -258,66 +329,58 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               ])
                 _radio(m, _p.mode, t, b, (v) => setState(() => _p.mode = v)),
             ]));
-      case 4:
-        return _shell(
-            'How is your business staffed?',
-            'Many produce owners run everything alone — separation is only '
-                'useful when you have several workers.',
-            Column(children: [
-              _radio(
-                  StaffingMode.ownerOnly,
-                  _p.staffing,
-                  'Owner only (I am the manager)',
-                  'One account with full access — no separate staff logins.',
-                  (v) => setState(() => _p.staffing = v)),
-              _radio(
-                  StaffingMode.managerAndStaff,
-                  _p.staffing,
-                  'Manager + staff',
-                  'Separate staff accounts for recording; manager account '
-                      'controls everything.',
-                  (v) => setState(() => _p.staffing = v)),
-            ]));
       case 5:
         return _shell(
-            'Worker pay rules',
-            'Loaders are paid per bag by weight. Defaults match the common '
-                'rule; adjust when rates change.',
+            'Barcode devices',
+            'These answers switch labelling and selling between scanner mode '
+                'and manual mode.',
             Column(children: [
-              TextFormField(
-                initialValue: _p.bagThresholdKg.toStringAsFixed(0),
-                keyboardType: TextInputType.number,
-                decoration: _dec('Weight threshold (kg)'),
-                onChanged: (v) =>
-                    _p.bagThresholdKg = double.tryParse(v) ?? 150,
+              SwitchListTile(
+                value: _p.barcodeLabelPrinter,
+                title: const Text('I have a barcode label printer',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text(
+                    'Enables "Print label" on every product in Inventory.',
+                    style: TextStyle(color: Colors.white54)),
+                onChanged: (v) => setState(() => _p.barcodeLabelPrinter = v),
               ),
-              const SizedBox(height: 14),
-              TextFormField(
-                initialValue: _p.payBelowThreshold.toStringAsFixed(0),
-                keyboardType: TextInputType.number,
-                decoration:
-                    _dec('Pay per bag BELOW threshold (${_p.currency})'),
-                onChanged: (v) =>
-                    _p.payBelowThreshold = double.tryParse(v) ?? 1000,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                initialValue: _p.payAtOrAboveThreshold.toStringAsFixed(0),
-                keyboardType: TextInputType.number,
-                decoration: _dec(
-                    'Pay per bag AT/ABOVE threshold (${_p.currency})'),
-                onChanged: (v) =>
-                    _p.payAtOrAboveThreshold = double.tryParse(v) ?? 1500,
+              SwitchListTile(
+                value: _p.barcodeScanner,
+                title: const Text('I have a barcode scanner',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text(
+                    'Scan items straight into the checkout; otherwise staff '
+                    'search products manually.',
+                    style: TextStyle(color: Colors.white54)),
+                onChanged: (v) => setState(() => _p.barcodeScanner = v),
               ),
             ]));
       case 6:
+        return _shell(
+            'Receipt',
+            'The POS prints a simple, real receipt — not an invoice.',
+            Column(children: [
+              TextFormField(
+                initialValue: _p.receiptFooter,
+                decoration: _dec('Receipt footer message'),
+                onChanged: (v) => _p.receiptFooter = v.trim(),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                initialValue: _p.currency,
+                decoration: _dec('Currency', hint: 'UGX'),
+                onChanged: (v) =>
+                    _p.currency = v.trim().isEmpty ? 'UGX' : v.trim(),
+              ),
+            ]));
+      case 7:
         return _shell(
             'Control center',
             'Which app(s) will the owner use to monitor the business?',
             Column(children: [
               for (final (c, t, b) in [
                 (ControlCenterChoice.phoneApp, 'Phone app',
-                    'Monitor from your phone.'),
+                    'Monitor sales from your phone.'),
                 (ControlCenterChoice.desktopApp, 'Desktop app',
                     'Control from a computer only.'),
                 (ControlCenterChoice.both, 'Both', 'Full flexibility.'),
@@ -325,7 +388,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 _radio(c, _p.controlCenter, t, b,
                     (v) => setState(() => _p.controlCenter = v)),
             ]));
-      case 7:
+      case 8:
         return _shell(
             'Company website',
             'If yes, 7VoidLabs is notified to register your domain.',
@@ -339,24 +402,21 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               if (_p.websiteEnabled)
                 TextFormField(
                   initialValue: _p.websiteDomain,
-                  decoration: _dec('Desired domain name'),
+                  decoration:
+                      _dec('Desired domain name', hint: 'e.g. myshop.co.ug'),
                   onChanged: (v) => _p.websiteDomain = v.trim(),
                 ),
             ]));
       default:
         return _shell(
             'Review & finish',
-            'Confirm and launch.',
+            'Confirm and launch. Everything is editable later in Settings.',
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _row('Company', _p.companyName),
               _row('Mode', _p.mode.name),
-              _row(
-                  'Staffing',
-                  _p.staffing == StaffingMode.ownerOnly
-                      ? 'Owner only'
-                      : 'Manager + staff'),
-              _row('Pay rule',
-                  '< ${_p.bagThresholdKg.toStringAsFixed(0)}kg = ${_p.payBelowThreshold.toStringAsFixed(0)}, ≥ = ${_p.payAtOrAboveThreshold.toStringAsFixed(0)}'),
+              _row('Barcode printer', _p.barcodeLabelPrinter ? 'Yes' : 'No'),
+              _row('Barcode scanner', _p.barcodeScanner ? 'Yes' : 'No'),
+              _row('Control center', _p.controlCenter.name),
               _row('Website',
                   _p.websiteEnabled ? _p.websiteDomain : 'No website'),
             ]));
@@ -381,9 +441,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     return Card(
       color: sel ? const Color(0xFF1E3A5F) : const Color(0xFF161C26),
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-              color: sel ? Colors.lightBlueAccent : Colors.white12)),
+        borderRadius: BorderRadius.circular(10),
+        side:
+            BorderSide(color: sel ? Colors.lightBlueAccent : Colors.white12),
+      ),
       child: ListTile(
         onTap: () => onChanged(value),
         leading: Icon(

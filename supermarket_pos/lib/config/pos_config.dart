@@ -16,6 +16,7 @@ class PosProfile {
   String companyName;
   String tagline;
   String logoPath;
+  String loginImagePath;
   OperationMode mode;
   String addressLine;
   String phone1;
@@ -39,6 +40,7 @@ class PosProfile {
     this.companyName = '',
     this.tagline = '',
     this.logoPath = '',
+    this.loginImagePath = '',
     this.mode = OperationMode.offlineOnly,
     this.addressLine = '',
     this.phone1 = '',
@@ -48,9 +50,8 @@ class PosProfile {
     this.controlCenter = ControlCenterChoice.desktopApp,
     this.websiteEnabled = false,
     this.websiteDomain = '',
-    // Supermarkets are barcode-first by default; still switchable in setup.
-    this.barcodeLabelPrinter = true,
-    this.barcodeScanner = true,
+    this.barcodeLabelPrinter = false,
+    this.barcodeScanner = false,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
@@ -86,6 +87,7 @@ class PosProfile {
         companyName: j['companyName'] ?? '',
         tagline: j['tagline'] ?? '',
         logoPath: j['logoPath'] ?? '',
+        loginImagePath: j['loginImagePath'] ?? '',
         mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
             orElse: () => OperationMode.offlineOnly),
         addressLine: j['addressLine'] ?? '',
@@ -98,8 +100,8 @@ class PosProfile {
             orElse: () => ControlCenterChoice.desktopApp),
         websiteEnabled: j['websiteEnabled'] ?? false,
         websiteDomain: j['websiteDomain'] ?? '',
-        barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? true,
-        barcodeScanner: j['barcodeScanner'] ?? true,
+        barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
+        barcodeScanner: j['barcodeScanner'] ?? false,
         receiptFooter:
             j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
         currency: j['currency'] ?? 'UGX',
@@ -163,6 +165,16 @@ class PosConfig {
       if (await f.exists()) {
         _logoCache = await f.readAsBytes();
         return _logoCache!;
+      }
+    }
+    return Uint8List(0);
+  }
+
+  Future<Uint8List> loginImageBytes() async {
+    if (profile.loginImagePath.isNotEmpty) {
+      final f = File(profile.loginImagePath);
+      if (await f.exists()) {
+        return await f.readAsBytes();
       }
     }
     return Uint8List(0);

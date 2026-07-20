@@ -16,6 +16,7 @@ class PosProfile {
   String companyName;
   String tagline;
   String logoPath;
+  String loginImagePath;
   OperationMode mode;
   String addressLine;
   String phone1;
@@ -39,6 +40,7 @@ class PosProfile {
     this.companyName = '',
     this.tagline = '',
     this.logoPath = '',
+    this.loginImagePath = '',
     this.mode = OperationMode.offlineOnly,
     this.addressLine = '',
     this.phone1 = '',
@@ -50,7 +52,7 @@ class PosProfile {
     this.websiteDomain = '',
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
-    this.receiptFooter = 'Get well soon! Keep medicines away from children.',
+    this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
     this.neonDatabaseUrl = '',
@@ -85,6 +87,7 @@ class PosProfile {
         companyName: j['companyName'] ?? '',
         tagline: j['tagline'] ?? '',
         logoPath: j['logoPath'] ?? '',
+        loginImagePath: j['loginImagePath'] ?? '',
         mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
             orElse: () => OperationMode.offlineOnly),
         addressLine: j['addressLine'] ?? '',
@@ -100,7 +103,7 @@ class PosProfile {
         barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
         barcodeScanner: j['barcodeScanner'] ?? false,
         receiptFooter:
-            j['receiptFooter'] ?? 'Get well soon! Keep medicines away from children.',
+            j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
         currency: j['currency'] ?? 'UGX',
         defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
@@ -162,6 +165,16 @@ class PosConfig {
       if (await f.exists()) {
         _logoCache = await f.readAsBytes();
         return _logoCache!;
+      }
+    }
+    return Uint8List(0);
+  }
+
+  Future<Uint8List> loginImageBytes() async {
+    if (profile.loginImagePath.isNotEmpty) {
+      final f = File(profile.loginImagePath);
+      if (await f.exists()) {
+        return await f.readAsBytes();
       }
     }
     return Uint8List(0);
