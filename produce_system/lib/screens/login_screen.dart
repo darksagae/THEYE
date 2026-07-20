@@ -296,17 +296,20 @@ class _LoginScreenState extends State<LoginScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: GlassLiquidTheme.spacingXXLarge),
+              SizedBox(
+                  height: _separateAccounts
+                      ? GlassLiquidTheme.spacingLarge
+                      : GlassLiquidTheme.spacingXXLarge),
               if (_separateAccounts) ...[
                 _buildRoleSelector(),
-                const SizedBox(height: GlassLiquidTheme.spacingLarge),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
               ],
               _buildUsernameField(),
-              const SizedBox(height: GlassLiquidTheme.spacingLarge),
-              _buildPasswordField(),
               const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              _buildPasswordField(),
+              const SizedBox(height: GlassLiquidTheme.spacingXSmall),
               _buildForgotPassword(),
-              const SizedBox(height: GlassLiquidTheme.spacingXLarge),
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
               _buildLoginButton(),
             ],
           ),
@@ -376,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen>
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(
-                vertical: GlassLiquidTheme.spacingMedium),
+                vertical: GlassLiquidTheme.spacingSmall),
             decoration: BoxDecoration(
               color: selected
                   ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
