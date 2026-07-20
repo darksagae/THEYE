@@ -66,12 +66,22 @@ class _LoginScreenState extends State<LoginScreen>
 
     try {
       final d = await ProduceDatabase.instance.db;
+      // Owner-only setups hide the selector and have a single account, so the
+      // role must not be part of the lookup there — the seeded account is a
+      // manager and filtering on the unused 'staff' default would lock it out.
+      final username = _usernameController.text.trim();
       final rows = await d.query('accounts',
-          where: 'username = ? AND role = ? AND active = 1',
-          whereArgs: [_usernameController.text.trim(), _role]);
+          where: _separateAccounts
+              ? 'username = ? AND role = ? AND active = 1'
+              : 'username = ? AND active = 1',
+          whereArgs:
+              _separateAccounts ? [username, _role] : [username]);
 
       if (rows.isEmpty) {
-        _snack('No $_role account with that username',
+        _snack(
+            _separateAccounts
+                ? 'No $_role account with that username'
+                : 'Username not found',
             GlassLiquidTheme.accentRed);
         return;
       }
