@@ -51,25 +51,25 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final category = TextEditingController(text: 'general');
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add expense'),
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.moneyBillWave,
+        title: 'Add expense',
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: desc,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Description')),
-          TextField(
-              controller: category,
-              decoration: const InputDecoration(labelText: 'Category')),
-          TextField(
+          GlassField(
+              controller: desc, label: 'Description', autofocus: true),
+          GlassField(controller: category, label: 'Category'),
+          GlassField(
               controller: amount,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount (shs)')),
+              label: 'Amount (shs)',
+              keyboardType: TextInputType.number),
         ]),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
             onPressed: () async {
               final a = double.tryParse(amount.text.replaceAll(',', '')) ?? 0;
               if (desc.text.trim().isEmpty || a <= 0) return;
@@ -86,7 +86,6 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               _load();
             },
-            child: const Text('Save'),
           ),
         ],
       ),

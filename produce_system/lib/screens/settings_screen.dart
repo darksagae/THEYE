@@ -49,36 +49,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(selfOnly
+        builder: (ctx, setD) => GlassDialog(
+          icon: selfOnly
+              ? FontAwesomeIcons.key
+              : (existing == null
+                  ? FontAwesomeIcons.userPlus
+                  : FontAwesomeIcons.userPen),
+          title: selfOnly
               ? 'Change my credentials'
               : (existing == null
                   ? 'Register account'
-                  : 'Edit ${existing['username']}')),
+                  : 'Edit ${existing['username']}'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-                controller: username,
-                decoration: const InputDecoration(labelText: 'Username')),
-            TextField(
-                controller: password,
-                decoration: const InputDecoration(labelText: 'Password')),
-            if (!selfOnly && _separated) ...[
-              const SizedBox(height: 10),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'staff', label: Text('Staff')),
-                  ButtonSegment(value: 'manager', label: Text('Manager')),
+            GlassField(
+                controller: username, label: 'Username', autofocus: true),
+            GlassField(controller: password, label: 'Password'),
+            if (!selfOnly && _separated)
+              GlassSegmented<String>(
+                selected: role,
+                onChanged: (v) => setD(() => role = v),
+                options: const [
+                  ('staff', 'Staff', FontAwesomeIcons.user),
+                  ('manager', 'Manager', FontAwesomeIcons.userShield),
                 ],
-                selected: {role},
-                onSelectionChanged: (s) => setD(() => role = s.first),
               ),
-            ],
           ]),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
+            GlassDialogButton(
+                label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+            GlassDialogButton(
+              primary: true,
+              label: 'Save',
+              icon: FontAwesomeIcons.floppyDisk,
               onPressed: () async {
                 final u = username.text.trim();
                 final p = password.text;
@@ -122,7 +124,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _load();
                 setState(() {});
               },
-              child: const Text('Save'),
             ),
           ],
         ),

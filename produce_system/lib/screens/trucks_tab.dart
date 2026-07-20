@@ -42,60 +42,96 @@ class _TrucksTabState extends State<TrucksTab> {
     final seller = TextEditingController();
     final buyer = TextEditingController();
     final commodity = TextEditingController();
+    // Blank required fields used to make the button do nothing at all, with
+    // no message — it read as "start weighing is broken". Now each field says
+    // what is missing.
+    String? plateError, sellerError, buyerError;
+
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('New ${widget.kind} truck'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => GlassDialog(
+          icon: FontAwesomeIcons.truck,
+          title: 'New ${widget.kind} truck',
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            GlassField(
               controller: plate,
+              label: 'Truck plate',
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Truck plate')),
-          TextField(
+              errorText: plateError,
+              textCapitalization: TextCapitalization.characters,
+              onChanged: (_) {
+                if (plateError != null) setD(() => plateError = null);
+              },
+            ),
+            GlassField(
               controller: seller,
-              decoration:
-                  const InputDecoration(labelText: 'Seller (farmer)')),
-          TextField(
+              label: 'Seller (farmer)',
+              errorText: sellerError,
+              onChanged: (_) {
+                if (sellerError != null) setD(() => sellerError = null);
+              },
+            ),
+            GlassField(
               controller: buyer,
-              decoration: const InputDecoration(labelText: 'Buyer')),
-          TextField(
+              label: 'Buyer',
+              errorText: buyerError,
+              onChanged: (_) {
+                if (buyerError != null) setD(() => buyerError = null);
+              },
+            ),
+            GlassField(
               controller: commodity,
-              decoration: const InputDecoration(
-                  labelText: 'Commodity (e.g. maize, beans)')),
-        ]),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              if (plate.text.trim().isEmpty ||
-                  seller.text.trim().isEmpty ||
-                  buyer.text.trim().isEmpty) {
-                return;
-              }
-              final d = await ProduceDatabase.instance.db;
-              final id = await d.insert('trucks', {
-                'kind': widget.kind,
-                'truck_plate': plate.text.trim().toUpperCase(),
-                'seller': seller.text.trim(),
-                'buyer': buyer.text.trim(),
-                'commodity': commodity.text.trim(),
-                'operator': Session.instance.username,
-                'started_at': DateTime.now().toIso8601String(),
-              });
-              await ProduceDatabase.instance.audit(Session.instance.username,
-                  'truck_open', '${widget.kind} ${plate.text.trim()}');
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (!mounted) return;
-              await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => TruckEntryScreen(truckId: id)));
-              _load();
-            },
-            child: const Text('Start weighing'),
-          ),
-        ],
+              label: 'Commodity',
+              hint: 'e.g. maize, beans',
+              helper: 'Optional',
+            ),
+          ]),
+          actions: [
+            GlassDialogButton(
+                label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+            GlassDialogButton(
+              primary: true,
+              label: 'Start weighing',
+              icon: FontAwesomeIcons.scaleBalanced,
+              onPressed: () async {
+                setD(() {
+                  plateError =
+                      plate.text.trim().isEmpty ? 'Truck plate is required' : null;
+                  sellerError =
+                      seller.text.trim().isEmpty ? 'Seller is required' : null;
+                  buyerError =
+                      buyer.text.trim().isEmpty ? 'Buyer is required' : null;
+                });
+                if (plateError != null ||
+                    sellerError != null ||
+                    buyerError != null) {
+                  return;
+                }
+
+                final d = await ProduceDatabase.instance.db;
+                final id = await d.insert('trucks', {
+                  'kind': widget.kind,
+                  'truck_plate': plate.text.trim().toUpperCase(),
+                  'seller': seller.text.trim(),
+                  'buyer': buyer.text.trim(),
+                  'commodity': commodity.text.trim(),
+                  'operator': Session.instance.username,
+                  'started_at': DateTime.now().toIso8601String(),
+                });
+                await ProduceDatabase.instance.audit(Session.instance.username,
+                    'truck_open', '${widget.kind} ${plate.text.trim()}');
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (!mounted) return;
+                await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => TruckEntryScreen(truckId: id)));
+                _load();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

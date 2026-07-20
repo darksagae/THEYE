@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -557,6 +559,379 @@ class GlassDataTable extends StatelessWidget {
               DataRow(cells: [for (final c in r) DataCell(c)]),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Field decoration for inputs sitting on a glass surface. Material's default
+/// underline renders as a grey smear over the blur.
+InputDecoration glassInputDecoration(
+  String label, {
+  String? hint,
+  String? helper,
+  String? errorText,
+  String? counterText,
+  Widget? suffix,
+}) =>
+    InputDecoration(
+      labelText: label,
+      labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+      floatingLabelStyle:
+          GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontSize: 13),
+      hintText: hint,
+      hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 13),
+      helperText: helper,
+      helperStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 11),
+      errorText: errorText,
+      errorStyle: GoogleFonts.poppins(
+          color: GlassLiquidTheme.accentRed, fontSize: 11),
+      counterText: counterText,
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.05),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.25)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: GlassLiquidTheme.accentRed),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: GlassLiquidTheme.accentRed),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+
+/// Text input on a glass surface. Thin wrapper so screens stop restating the
+/// same decoration on every field.
+class GlassField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final String? hint;
+  final String? helper;
+  final String? errorText;
+  final bool obscureText;
+  final bool autofocus;
+  final bool enabled;
+  final TextInputType? keyboardType;
+  final int? maxLength;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextCapitalization textCapitalization;
+
+  const GlassField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.hint,
+    this.helper,
+    this.errorText,
+    this.obscureText = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.keyboardType,
+    this.maxLength,
+    this.onChanged,
+    this.onSubmitted,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: controller,
+        obscureText: obscureText,
+        autofocus: autofocus,
+        enabled: enabled,
+        keyboardType: keyboardType,
+        maxLength: maxLength,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textCapitalization: textCapitalization,
+        style: GoogleFonts.poppins(color: Colors.white, fontSize: 14),
+        decoration: glassInputDecoration(
+          label,
+          hint: hint,
+          helper: helper,
+          errorText: errorText,
+          counterText: maxLength == null ? null : '',
+        ),
+      ),
+    );
+  }
+}
+
+/// Dialog on the same glass card as the rest of the app. Material's
+/// AlertDialog paints an opaque slab that reads as a different application.
+class GlassDialog extends StatelessWidget {
+  final String title;
+  final IconData? icon;
+  final Widget content;
+  final List<Widget> actions;
+  final double width;
+
+  const GlassDialog({
+    super.key,
+    required this.title,
+    this.icon,
+    required this.content,
+    this.actions = const [],
+    this.width = 440,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            width: width,
+            decoration: BoxDecoration(
+              // Denser than a panel: a dialog floats over live content and
+              // needs to stay readable against whatever is behind it.
+              color: const Color(0xFF12141C).withOpacity(0.88),
+              borderRadius: BorderRadius.circular(20),
+              border:
+                  Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.45),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (icon != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: GlassLiquidTheme.accentBlue
+                                  .withOpacity(0.3)),
+                        ),
+                        child: FaIcon(icon,
+                            color: GlassLiquidTheme.accentBlue, size: 16),
+                      ),
+                      const SizedBox(width: 14),
+                    ],
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Flexible(child: SingleChildScrollView(child: content)),
+                if (actions.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < actions.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        actions[i],
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dialog footer button. `primary` fills with the accent; otherwise it is the
+/// same quiet glass as a header action.
+class GlassDialogButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final IconData? icon;
+
+  const GlassDialogButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+    this.icon,
+  });
+
+  @override
+  State<GlassDialogButton> createState() => _GlassDialogButtonState();
+}
+
+class _GlassDialogButtonState extends State<GlassDialogButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = widget.onPressed == null;
+    final Color fill;
+    final Color border;
+    final Color fg;
+    if (disabled) {
+      fill = Colors.white.withOpacity(0.04);
+      border = Colors.white.withOpacity(0.12);
+      fg = Colors.white38;
+    } else if (widget.primary) {
+      fill = _hover
+          ? kGlassHoverFill
+          : GlassLiquidTheme.accentBlue.withOpacity(0.25);
+      border = _hover
+          ? kGlassHoverBorder
+          : GlassLiquidTheme.accentBlue.withOpacity(0.6);
+      fg = _hover ? Colors.black : Colors.white;
+    } else {
+      fill = _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08);
+      border = _hover ? kGlassHoverBorder : Colors.white.withOpacity(0.25);
+      fg = _hover ? Colors.black : Colors.white70;
+    }
+
+    return MouseRegion(
+      cursor:
+          disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = !disabled),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onPressed,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                FaIcon(widget.icon, size: 13, color: fg),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                widget.label,
+                style: GoogleFonts.poppins(
+                  color: fg,
+                  fontSize: 13,
+                  fontWeight:
+                      widget.primary ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segmented picker on glass (role, payment channel, staffing mode).
+class GlassSegmented<T> extends StatelessWidget {
+  final List<(T, String, IconData?)> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  const GlassSegmented({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.18)),
+      ),
+      child: Row(
+        children: [
+          for (final o in options)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(o.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: o.$1 == selected
+                        ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: o.$1 == selected
+                          ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (o.$3 != null) ...[
+                        FaIcon(o.$3,
+                            size: 13,
+                            color: o.$1 == selected
+                                ? Colors.white
+                                : Colors.white60),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        o.$2,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: o.$1 == selected
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: o.$1 == selected
+                              ? Colors.white
+                              : Colors.white60,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

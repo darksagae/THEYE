@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../theme/glass_liquid_theme.dart';
+import '../theme/theme_provider.dart';
 import '../widgets/glass_ui.dart';
 
 /// Manager view: register staff, see usernames AND passwords, open a staff
@@ -50,32 +52,33 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(existing == null
+        builder: (ctx, setD) => GlassDialog(
+          icon: existing == null
+              ? FontAwesomeIcons.userPlus
+              : FontAwesomeIcons.userPen,
+          title: existing == null
               ? 'Register account'
-              : 'Edit ${existing['username']}'),
+              : 'Edit ${existing['username']}',
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-                controller: username,
-                decoration: const InputDecoration(labelText: 'Username')),
-            TextField(
-                controller: password,
-                decoration: const InputDecoration(labelText: 'Password')),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'staff', label: Text('Staff')),
-                ButtonSegment(value: 'manager', label: Text('Manager')),
+            GlassField(
+                controller: username, label: 'Username', autofocus: true),
+            GlassField(controller: password, label: 'Password'),
+            GlassSegmented<String>(
+              selected: role,
+              onChanged: (v) => setD(() => role = v),
+              options: const [
+                ('staff', 'Staff', FontAwesomeIcons.cashRegister),
+                ('manager', 'Manager', FontAwesomeIcons.userShield),
               ],
-              selected: {role},
-              onSelectionChanged: (s) => setD(() => role = s.first),
             ),
           ]),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
+            GlassDialogButton(
+                label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+            GlassDialogButton(
+              primary: true,
+              label: 'Save',
+              icon: FontAwesomeIcons.floppyDisk,
               onPressed: () async {
                 final u = username.text.trim();
                 final p = password.text;
@@ -109,7 +112,6 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                 if (ctx.mounted) Navigator.pop(ctx);
                 _load();
               },
-              child: const Text('Save'),
             ),
           ],
         ),
@@ -127,29 +129,34 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Activity — ${staff['username']}'),
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.clipboardCheck,
+        title: 'Activity — ${staff['username']}',
+        width: 540,
         content: SizedBox(
-          width: 480,
           height: 420,
           child: rows.isEmpty
-              ? const Center(child: Text('No activity yet'))
+              ? const GlassEmptyState(
+                  icon: FontAwesomeIcons.clipboardCheck,
+                  title: 'No activity yet',
+                )
               : ListView.builder(
                   itemCount: rows.length,
                   itemBuilder: (_, i) {
                     final r = rows[i];
-                    return ListTile(
-                      dense: true,
-                      title: Text('${r['action']} — ${r['details']}'),
-                      subtitle: Text(DateFormat('dd MMM yyyy HH:mm')
-                          .format(DateTime.parse(r['at'] as String))),
+                    return GlassListCard(
+                      icon: FontAwesomeIcons.clipboardCheck,
+                      iconColor: GlassLiquidTheme.accentTeal,
+                      title: '${r['action']} — ${r['details']}',
+                      subtitle: DateFormat('dd MMM yyyy HH:mm')
+                          .format(DateTime.parse(r['at'] as String)),
                     );
                   },
                 ),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          GlassDialogButton(
+              label: 'Close', onPressed: () => Navigator.pop(ctx)),
         ],
       ),
     );
@@ -167,6 +174,20 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Pushed from Settings rather than shown as a tab, so this screen paints
+    // its own gradient instead of inheriting the home screen's.
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) => Scaffold(
+        body: Container(
+          decoration:
+              BoxDecoration(gradient: themeProvider.backgroundGradient),
+          child: SafeArea(child: _buildBody()),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
     final staff = _visibleStaff;
     return GlassScreen(
       header: GlassHeader(
@@ -174,6 +195,11 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
         title: 'Staff & Shifts',
         pill: '${_staff.length} accounts',
         actions: [
+          GlassActionButton(
+            icon: FontAwesomeIcons.arrowLeft,
+            label: 'Back',
+            onPressed: () => Navigator.pop(context),
+          ),
           GlassActionButton(
             icon: FontAwesomeIcons.userPlus,
             label: 'Register',

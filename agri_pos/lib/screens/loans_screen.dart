@@ -45,23 +45,36 @@ class _LoansScreenState extends State<LoansScreen> {
     final amount = TextEditingController();
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Payment from ${loan['customer_name']}'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(
-              'Outstanding: ${PosConfig.instance.profile.currency} ${_money.format(loan['balance'] as num)}'),
-          const SizedBox(height: 10),
-          TextField(
-              controller: amount,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: const InputDecoration(
-                  labelText: 'Amount paid', border: OutlineInputBorder())),
-        ]),
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.handHoldingDollar,
+        title: 'Payment from ${loan['customer_name']}',
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'Outstanding: ${PosConfig.instance.profile.currency} ${_money.format(loan['balance'] as num)}',
+                  style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: GlassLiquidTheme.accentOrange),
+                ),
+              ),
+              GlassField(
+                  controller: amount,
+                  label: 'Amount paid',
+                  autofocus: true,
+                  keyboardType: TextInputType.number),
+            ]),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Record payment',
+            icon: FontAwesomeIcons.check,
             onPressed: () async {
               final a = double.tryParse(amount.text.replaceAll(',', '')) ?? 0;
               if (a <= 0) return;
@@ -87,7 +100,6 @@ class _LoansScreenState extends State<LoansScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               _load();
             },
-            child: const Text('Record payment'),
           ),
         ],
       ),

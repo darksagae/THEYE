@@ -13,6 +13,7 @@ import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 import '../theme/theme_provider.dart';
+import '../widgets/glass_ui.dart';
 import 'history_screen.dart';
 import 'login_screen.dart';
 import 'settings_screen.dart';
@@ -95,66 +96,60 @@ class _HomeScreenState extends State<HomeScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text(
-          'Edit Profile',
-          style: GoogleFonts.poppins(
-              color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GestureDetector(
-                onTap: _pickProfileImage,
-                child: Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 50,
-                      backgroundColor: Colors.white.withOpacity(0.2),
-                      backgroundImage: _profileImagePath != null
-                          ? FileImage(File(_profileImagePath!))
-                          : null,
-                      child: _profileImagePath == null
-                          ? const FaIcon(FontAwesomeIcons.user,
-                              color: Colors.white, size: 40)
-                          : null,
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Colors.blue,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.camera_alt,
-                            color: Colors.white, size: 20),
+      builder: (context) => GlassDialog(
+        icon: FontAwesomeIcons.userPen,
+        title: 'Edit Profile',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: _pickProfileImage,
+              child: Stack(
+                children: [
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.white.withOpacity(0.2),
+                    backgroundImage: _profileImagePath != null
+                        ? FileImage(File(_profileImagePath!))
+                        : null,
+                    child: _profileImagePath == null
+                        ? const FaIcon(FontAwesomeIcons.user,
+                            color: Colors.white, size: 40)
+                        : null,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.blue,
+                        shape: BoxShape.circle,
                       ),
+                      child: const Icon(Icons.camera_alt,
+                          color: Colors.white, size: 20),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              _dialogField(nameController, 'Display name'),
-              const SizedBox(height: 16),
-              _dialogField(phoneController, 'Phone Number',
-                  hint: 'e.g., 0751234567',
-                  keyboardType: TextInputType.phone),
-              const SizedBox(height: 16),
-              _dialogField(emailController, 'Email'),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            GlassField(controller: nameController, label: 'Display name'),
+            GlassField(
+                controller: phoneController,
+                label: 'Phone Number',
+                hint: 'e.g., 0751234567',
+                keyboardType: TextInputType.phone),
+            GlassField(controller: emailController, label: 'Email'),
+          ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel',
-                style: GoogleFonts.poppins(color: Colors.white70)),
-          ),
-          TextButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(context)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
             onPressed: () {
               setState(() {
                 _userName = nameController.text.trim();
@@ -164,34 +159,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _saveUserProfile();
               Navigator.pop(context);
             },
-            child: Text('Save',
-                style: GoogleFonts.poppins(
-                    color: Colors.blue, fontWeight: FontWeight.bold)),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _dialogField(TextEditingController controller, String label,
-      {String? hint, TextInputType? keyboardType}) {
-    return TextField(
-      controller: controller,
-      style: GoogleFonts.poppins(color: Colors.white),
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
-        hintText: hint,
-        hintStyle: GoogleFonts.poppins(color: Colors.white38),
-        enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: Colors.blue),
-          borderRadius: BorderRadius.circular(8),
-        ),
       ),
     );
   }

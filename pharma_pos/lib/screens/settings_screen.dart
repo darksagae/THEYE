@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/glass_ui.dart';
+import 'staff_shifts_screen.dart';
 
 /// Settings = theme (the one thing shared with the Car Sales frame) +
 /// change my credentials + company profile basics.
@@ -26,27 +27,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final password = TextEditingController();
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change my username & password'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: username,
-              decoration: const InputDecoration(labelText: 'New username')),
-          TextField(
-              controller: password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'New password')),
-          const SizedBox(height: 8),
-          const Text(
-            'Note: the manager can always view current staff credentials '
-            'under Staff Shifts.',
-            style: TextStyle(fontSize: 11, color: Colors.white54),
-          ),
-        ]),
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.key,
+        title: 'Change my username & password',
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GlassField(
+                  controller: username,
+                  label: 'New username',
+                  autofocus: true),
+              GlassField(
+                  controller: password,
+                  label: 'New password',
+                  obscureText: true),
+              Text(
+                'Note: the manager can always view current staff credentials '
+                'under Settings → Staff & Shifts.',
+                style: GoogleFonts.poppins(
+                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+              ),
+            ]),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
             onPressed: () async {
               final u = username.text.trim();
               final p = password.text;
@@ -67,7 +76,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               setState(() {});
             },
-            child: const Text('Save'),
           ),
         ],
       ),
@@ -120,6 +128,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: const Icon(Icons.arrow_forward_ios, size: 16),
           onTap: _changeMyCredentials,
         ),
+        // Staff administration lives under Settings rather than as its own
+        // sidebar tab — it is configuration, not day-to-day till work.
+        if (Session.instance.isManager)
+          GlassListCard(
+            icon: FontAwesomeIcons.userClock,
+            iconColor: GlassLiquidTheme.accentPurple,
+            title: 'Staff & Shifts',
+            subtitle: 'Register accounts, view credentials and login shifts',
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const StaffShiftsScreen())),
+          ),
         GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Theme'),

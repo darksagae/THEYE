@@ -78,83 +78,65 @@ class _InventoryScreenState extends State<InventoryScreen>
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(existing == null ? 'Add medicine' : 'Edit medicine'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(
-                    controller: name,
-                    decoration:
-                        const InputDecoration(labelText: 'Medicine name')),
-                TextField(
-                    controller: batch,
-                    decoration: const InputDecoration(labelText: 'Batch number')),
-                TextField(
-                    controller: category,
-                    decoration: const InputDecoration(labelText: 'Category')),
-                TextField(
-                    controller: buying,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Stocked buying cost (shs)')),
-                TextField(
-                    controller: limit,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Limit price (shs)')),
-                TextField(
-                    controller: retail,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Retail sale price (shs)')),
-                if (existing == null)
-                  TextField(
-                      controller: stock,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'Initial stock count')),
-                TextField(
-                    controller: threshold,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Low stock threshold (default 5)')),
-                if (PosConfig.instance.profile.barcodeScanner ||
-                    PosConfig.instance.profile.barcodeLabelPrinter)
-                  TextField(
-                      controller: barcode,
-                      decoration: const InputDecoration(
-                          labelText: 'Barcode (scan or type)')),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.event),
-                    label: Text(expiry == null
-                        ? 'Expiry date (required)'
-                        : DateFormat('dd MMM yyyy').format(expiry!)),
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        firstDate: DateTime.now(),
-                        lastDate:
-                            DateTime.now().add(const Duration(days: 3650)),
-                        initialDate:
-                            expiry ?? DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (picked != null) setD(() => expiry = picked);
-                    },
-                  ),
-                ),
-              ]),
+        builder: (ctx, setD) => GlassDialog(
+          icon: FontAwesomeIcons.boxesStacked,
+          title: existing == null ? 'Add medicine' : 'Edit medicine',
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            GlassField(
+                controller: name, label: 'Medicine name', autofocus: true),
+            GlassField(controller: batch, label: 'Batch number'),
+            GlassField(controller: category, label: 'Category'),
+            GlassField(
+                controller: buying,
+                label: 'Stocked buying cost (shs)',
+                keyboardType: TextInputType.number),
+            GlassField(
+                controller: limit,
+                label: 'Limit price (shs)',
+                keyboardType: TextInputType.number),
+            GlassField(
+                controller: retail,
+                label: 'Retail sale price (shs)',
+                keyboardType: TextInputType.number),
+            if (existing == null)
+              GlassField(
+                  controller: stock,
+                  label: 'Initial stock count',
+                  keyboardType: TextInputType.number),
+            GlassField(
+                controller: threshold,
+                label: 'Low stock threshold (default 5)',
+                keyboardType: TextInputType.number),
+            if (PosConfig.instance.profile.barcodeScanner ||
+                PosConfig.instance.profile.barcodeLabelPrinter)
+              GlassField(controller: barcode, label: 'Barcode (scan or type)'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GlassActionButton(
+                icon: FontAwesomeIcons.calendarDay,
+                label: expiry == null
+                    ? 'Expiry date (required)'
+                    : DateFormat('dd MMM yyyy').format(expiry!),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    initialDate: expiry ??
+                        DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (picked != null) setD(() => expiry = picked);
+                },
+              ),
             ),
-          ),
+          ]),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
+            GlassDialogButton(
+                label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+            GlassDialogButton(
+              primary: true,
+              label: 'Save',
+              icon: FontAwesomeIcons.floppyDisk,
               onPressed: () async {
                 p
                   ..name = name.text
@@ -210,7 +192,6 @@ class _InventoryScreenState extends State<InventoryScreen>
                 if (ctx.mounted) Navigator.pop(ctx);
                 _load();
               },
-              child: const Text('Save'),
             ),
           ],
         ),
@@ -224,27 +205,28 @@ class _InventoryScreenState extends State<InventoryScreen>
     final reason = TextEditingController(text: 'restock');
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Restock ${p.name}'),
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.boxOpen,
+        title: 'Restock ${p.name}',
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
+          GlassField(
               controller: volume,
-              keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'Volume added')),
-          TextField(
+              label: 'Volume added',
+              autofocus: true,
+              keyboardType: TextInputType.number),
+          GlassField(
               controller: cost,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: 'Unit buying cost (shs)')),
-          TextField(
-              controller: reason,
-              decoration: const InputDecoration(labelText: 'Flow reason')),
+              label: 'Unit buying cost (shs)',
+              keyboardType: TextInputType.number),
+          GlassField(controller: reason, label: 'Flow reason'),
         ]),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Restock',
+            icon: FontAwesomeIcons.boxOpen,
             onPressed: () async {
               final v = double.tryParse(volume.text.replaceAll(',', '')) ?? 0;
               if (v <= 0) return;
@@ -267,7 +249,6 @@ class _InventoryScreenState extends State<InventoryScreen>
               if (ctx.mounted) Navigator.pop(ctx);
               _load();
             },
-            child: const Text('Restock'),
           ),
         ],
       ),
@@ -278,16 +259,21 @@ class _InventoryScreenState extends State<InventoryScreen>
     final tag = TextEditingController(text: p.tag);
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Tag ${p.name}'),
-        content: TextField(
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.tag,
+        title: 'Tag ${p.name}',
+        content: GlassField(
             controller: tag,
-            decoration: const InputDecoration(
-                labelText: 'Tag', hintText: 'e.g. fertilizer, seasonal')),
+            label: 'Tag',
+            autofocus: true,
+            hint: 'e.g. fertilizer, seasonal'),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
             onPressed: () async {
               final d = await PosDatabase.instance.db;
               await d.update('products', {'tag': tag.text.trim()},
@@ -295,7 +281,6 @@ class _InventoryScreenState extends State<InventoryScreen>
               if (ctx.mounted) Navigator.pop(ctx);
               _load();
             },
-            child: const Text('Save'),
           ),
         ],
       ),
