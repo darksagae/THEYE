@@ -78,11 +78,11 @@ class _LoginScreenState extends State<LoginScreen>
               _separateAccounts ? [username, _role] : [username]);
 
       if (rows.isEmpty) {
-        _snack(
-            _separateAccounts
-                ? 'No $_role account with that username'
-                : 'Username not found',
-            GlassLiquidTheme.accentRed);
+        final other = _separateAccounts
+            ? await d.query('accounts',
+                where: 'username = ? AND active = 1', whereArgs: [username])
+            : const <Map<String, Object?>>[];
+        _snack(_wrongRoleMessage(other), GlassLiquidTheme.accentRed);
         return;
       }
 
@@ -127,6 +127,15 @@ class _LoginScreenState extends State<LoginScreen>
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// The username exists but under the other role, so say which one instead of
+  /// leaving the operator guessing at the password.
+  String _wrongRoleMessage(List<Map<String, Object?>> matches) {
+    if (matches.isEmpty) return 'Username not found';
+    final role = '${matches.first['role']}';
+    final button = role == 'manager' ? 'Manager' : 'Staff';
+    return 'That is a $role account — pick $button above';
   }
 
   void _snack(String message, Color colour) {

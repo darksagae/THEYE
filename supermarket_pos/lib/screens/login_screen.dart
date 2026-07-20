@@ -66,13 +66,17 @@ class _LoginScreenState extends State<LoginScreen>
 
     try {
       final d = await PosDatabase.instance.db;
+      final username = _usernameController.text.trim();
       final rows = await d.query('staff',
           where: 'username = ? AND role = ? AND active = 1',
-          whereArgs: [_usernameController.text.trim(), _role]);
+          whereArgs: [username, _role]);
 
       if (rows.isEmpty) {
-        _snack('No $_role account with that username',
-            GlassLiquidTheme.accentRed);
+        // Name the actual mistake. The seeded account is a manager, so a first
+        // sign-in with Staff selected would otherwise look like a bad password.
+        final other = await d.query('staff',
+            where: 'username = ? AND active = 1', whereArgs: [username]);
+        _snack(_wrongRoleMessage(other), GlassLiquidTheme.accentRed);
         return;
       }
 
@@ -122,6 +126,15 @@ class _LoginScreenState extends State<LoginScreen>
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// The username exists but under the other role, so say which one instead of
+  /// leaving the operator guessing at the password.
+  String _wrongRoleMessage(List<Map<String, Object?>> matches) {
+    if (matches.isEmpty) return 'Username not found';
+    final role = '${matches.first['role']}';
+    final button = role == 'manager' ? 'Manager' : 'Staff';
+    return 'That is a $role account — pick $button above';
   }
 
   void _snack(String message, Color colour) {
