@@ -65,6 +65,7 @@ class PosProfile {
         'companyName': companyName,
         'tagline': tagline,
         'logoPath': logoPath,
+        'loginImagePath': loginImagePath,
         'mode': mode.name,
         'addressLine': addressLine,
         'phone1': phone1,
