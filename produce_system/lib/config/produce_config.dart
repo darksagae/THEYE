@@ -147,8 +147,21 @@ class ProduceConfig {
   Future<String> importLogo(String sourcePath) async {
     final dir = await _profileDir();
     final dest = p.join(dir.path, 'logo${p.extension(sourcePath)}');
+    final destFile = File(dest);
+    if (await destFile.exists()) await destFile.delete();
     await File(sourcePath).copy(dest);
     _logoCache = null;
+    return dest;
+  }
+
+  /// The picture that fills the left half of the sign-in screen. Kept under a
+  /// separate name so replacing one image never overwrites the other.
+  Future<String> importLoginImage(String sourcePath) async {
+    final dir = await _profileDir();
+    final dest = p.join(dir.path, 'login_image${p.extension(sourcePath)}');
+    final destFile = File(dest);
+    if (await destFile.exists()) await destFile.delete();
+    await File(sourcePath).copy(dest);
     return dest;
   }
 

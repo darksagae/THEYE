@@ -24,6 +24,8 @@ dependencies:
   url_launcher: ^6.3.1
   crypto: ^3.0.3
   google_fonts: ^6.2.1
+  font_awesome_flutter: ^10.6.0
+  window_manager: ^0.3.9
 
 dev_dependencies:
   flutter_test:

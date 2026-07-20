@@ -43,7 +43,7 @@ class AgriPosApp extends StatelessWidget {
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) => MaterialApp(
           title: PosConfig.instance.profile.companyName.isEmpty
-              ? 'THEYE Agri POS'
+              ? 'THEYE Pharma POS'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
           theme: ThemeData(

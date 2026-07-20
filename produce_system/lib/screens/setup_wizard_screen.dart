@@ -302,7 +302,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   final path = r?.files.single.path;
                   if (path == null) return;
                   if (!mounted) return;
-                  final saved = await ProduceConfig.instance.importLogo(path);
+                  final saved =
+                      await ProduceConfig.instance.importLoginImage(path);
                   setState(() => _p.loginImagePath = saved);
                 },
                 icon: const Icon(Icons.upload),
@@ -328,39 +329,47 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ]));
       case 5:
         return _shell(
-            'Barcode devices',
-            'These answers switch labelling and selling between scanner mode '
-                'and manual mode.',
+            'Staffing',
+            'Many produce businesses are run by the owner alone. Separate '
+            'accounts only appear if you need them.',
             Column(children: [
-              SwitchListTile(
-                value: _p.barcodeLabelPrinter,
-                title: const Text('I have a barcode label printer',
-                    style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
-                    'Enables "Print label" on every product in Inventory.',
-                    style: TextStyle(color: Colors.white54)),
-                onChanged: (v) => setState(() => _p.barcodeLabelPrinter = v),
-              ),
-              SwitchListTile(
-                value: _p.barcodeScanner,
-                title: const Text('I have a barcode scanner',
-                    style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
-                    'Scan items straight into the checkout; otherwise staff '
-                    'search products manually.',
-                    style: TextStyle(color: Colors.white54)),
-                onChanged: (v) => setState(() => _p.barcodeScanner = v),
-              ),
+              for (final (m, t, b) in [
+                (StaffingMode.ownerOnly, 'I run it myself',
+                    'One account. No staff/manager separation.'),
+                (StaffingMode.managerAndStaff, 'Manager and staff',
+                    'Staff weigh trucks; the manager sees everything.'),
+              ])
+                _radio(m, _p.staffing, t, b,
+                    (v) => setState(() => _p.staffing = v)),
             ]));
       case 6:
         return _shell(
-            'Receipt',
-            'The POS prints a simple, real receipt — not an invoice.',
+            'Worker pay rules',
+            'What the workers earn per bag. Editable later in Settings when '
+            'your rates change.',
             Column(children: [
               TextFormField(
-                initialValue: _p.receiptFooter,
-                decoration: _dec('Receipt footer message'),
-                onChanged: (v) => _p.receiptFooter = v.trim(),
+                initialValue: _p.bagThresholdKg.toStringAsFixed(0),
+                keyboardType: TextInputType.number,
+                decoration: _dec('Bag weight threshold (kg)', hint: 'e.g. 150'),
+                onChanged: (v) =>
+                    _p.bagThresholdKg = double.tryParse(v.trim()) ?? 150,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                initialValue: _p.payBelowThreshold.toStringAsFixed(0),
+                keyboardType: TextInputType.number,
+                decoration: _dec('Pay per bag BELOW the threshold'),
+                onChanged: (v) =>
+                    _p.payBelowThreshold = double.tryParse(v.trim()) ?? 1000,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                initialValue: _p.payAtOrAboveThreshold.toStringAsFixed(0),
+                keyboardType: TextInputType.number,
+                decoration: _dec('Pay per bag AT or ABOVE the threshold'),
+                onChanged: (v) => _p.payAtOrAboveThreshold =
+                    double.tryParse(v.trim()) ?? 1500,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -370,14 +379,14 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     _p.currency = v.trim().isEmpty ? 'UGX' : v.trim(),
               ),
             ]));
-      case 8:
+      case 7:
         return _shell(
             'Control center',
             'Which app(s) will the owner use to monitor the business?',
             Column(children: [
               for (final (c, t, b) in [
                 (ControlCenterChoice.phoneApp, 'Phone app',
-                    'Monitor sales from your phone.'),
+                    'Monitor trucks from your phone.'),
                 (ControlCenterChoice.desktopApp, 'Desktop app',
                     'Control from a computer only.'),
                 (ControlCenterChoice.both, 'Both', 'Full flexibility.'),
@@ -400,7 +409,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 TextFormField(
                   initialValue: _p.websiteDomain,
                   decoration:
-                      _dec('Desired domain name', hint: 'e.g. myshop.co.ug'),
+                      _dec('Desired domain name', hint: 'e.g. myproduce.co.ug'),
                   onChanged: (v) => _p.websiteDomain = v.trim(),
                 ),
             ]));
@@ -411,8 +420,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _row('Company', _p.companyName),
               _row('Mode', _p.mode.name),
-              _row('Barcode printer', _p.barcodeLabelPrinter ? 'Yes' : 'No'),
-              _row('Barcode scanner', _p.barcodeScanner ? 'Yes' : 'No'),
+              _row('Staffing', _p.staffing.name),
+              _row('Pay per bag',
+                  '<${_p.bagThresholdKg.toStringAsFixed(0)}kg: '
+                  '${_p.payBelowThreshold.toStringAsFixed(0)} / '
+                  '>=: ${_p.payAtOrAboveThreshold.toStringAsFixed(0)}'),
               _row('Control center', _p.controlCenter.name),
               _row('Website',
                   _p.websiteEnabled ? _p.websiteDomain : 'No website'),
