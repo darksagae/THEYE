@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../config/pos_config.dart';
-import '../db/pos_database.dart';
+import '../config/produce_config.dart';
+import '../db/produce_database.dart';
 import '../models/models.dart';
 import 'home_screen.dart';
 
@@ -27,8 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final d = await PosDatabase.instance.db;
-      final rows = await d.query('staff',
+      final d = await ProduceDatabase.instance.db;
+      final rows = await d.query('accounts',
           where: 'username = ? AND active = 1',
           whereArgs: [_username.text.trim()]);
 
@@ -51,15 +51,8 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final s = Session.instance;
-      s.staffId = row['id'] as int;
       s.username = row['username'] as String;
       s.role = row['role'] as String;
-      s.shiftId = await d.insert('shifts', {
-        'staff_id': s.staffId,
-        'username': s.username,
-        'login_at': DateTime.now().toIso8601String(),
-      });
-      await PosDatabase.instance.audit(s.username, 'login', 'role=${s.role}');
       if (!mounted) return;
       Navigator.of(context)
           .pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
@@ -70,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<Uint8List?> _getCompanyLogo() async {
     try {
-      return await PosConfig.instance.logoBytes();
+      return await ProduceConfig.instance.logoBytes();
     } catch (_) {
       return null;
     }
@@ -78,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<Uint8List?> _getLoginImage() async {
     try {
-      return await PosConfig.instance.loginImageBytes();
+      return await ProduceConfig.instance.loginImageBytes();
     } catch (_) {
       return null;
     }
@@ -87,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width > 900;
-    final company = PosConfig.instance.profile.companyName;
+    final company = ProduceConfig.instance.profile.companyName;
 
     if (!wide) {
       return Scaffold(
@@ -174,19 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FutureBuilder<Uint8List?>(
-            future: _getCompanyLogo(),
-            builder: (_, snap) {
-              if (snap.hasData && snap.data != null) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Image.memory(snap.data!,
-                      height: 100, fit: BoxFit.contain),
-                );
-              }
-              return const SizedBox(height: 20);
-            },
-          ),
+          const SizedBox(height: 12),
           Text(company.isEmpty ? 'Agri POS' : company,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),

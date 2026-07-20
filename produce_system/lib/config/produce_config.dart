@@ -16,6 +16,7 @@ enum StaffingMode { ownerOnly, managerAndStaff }
 class ProduceProfile {
   String companyName;
   String logoPath;
+  String loginImagePath;
   OperationMode mode;
   String addressLine;
   String phone1;
@@ -36,6 +37,7 @@ class ProduceProfile {
   ProduceProfile({
     this.companyName = '',
     this.logoPath = '',
+    this.loginImagePath = '',
     this.mode = OperationMode.offlineOnly,
     this.addressLine = '',
     this.phone1 = '',
@@ -59,6 +61,7 @@ class ProduceProfile {
   Map<String, dynamic> toJson() => {
         'companyName': companyName,
         'logoPath': logoPath,
+        'loginImagePath': loginImagePath,
         'mode': mode.name,
         'addressLine': addressLine,
         'phone1': phone1,
@@ -78,6 +81,7 @@ class ProduceProfile {
   factory ProduceProfile.fromJson(Map<String, dynamic> j) => ProduceProfile(
         companyName: j['companyName'] ?? '',
         logoPath: j['logoPath'] ?? '',
+        loginImagePath: j['loginImagePath'] ?? '',
         mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
             orElse: () => OperationMode.offlineOnly),
         addressLine: j['addressLine'] ?? '',
@@ -155,6 +159,16 @@ class ProduceConfig {
       if (await f.exists()) {
         _logoCache = await f.readAsBytes();
         return _logoCache!;
+      }
+    }
+    return Uint8List(0);
+  }
+
+  Future<Uint8List> loginImageBytes() async {
+    if (profile.loginImagePath.isNotEmpty) {
+      final f = File(profile.loginImagePath);
+      if (await f.exists()) {
+        return await f.readAsBytes();
       }
     }
     return Uint8List(0);

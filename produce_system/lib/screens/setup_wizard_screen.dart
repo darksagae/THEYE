@@ -3,12 +3,9 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../config/pos_config.dart';
+import '../config/produce_config.dart';
 import 'login_screen.dart';
 
-/// First-run questionnaire — same shell as the Car Sales System wizard, but a
-/// POS prints receipts (not invoices), so instead of invoice formats it asks
-/// the barcode questions and the receipt footer.
 class SetupWizardScreen extends StatefulWidget {
   const SetupWizardScreen({super.key});
 
@@ -17,7 +14,7 @@ class SetupWizardScreen extends StatefulWidget {
 }
 
 class _SetupWizardScreenState extends State<SetupWizardScreen> {
-  final _p = PosConfig.instance.profile;
+  final _p = ProduceConfig.instance.profile;
   int _step = 0;
   final _identityKey = GlobalKey<FormState>();
 
@@ -27,8 +24,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     'Logo',
     'Login image',
     'Offline / Online',
-    'Barcode devices',
-    'Receipt',
+    'Staffing',
+    'Worker pay rules',
     'Control center',
     'Website',
     'Finish',
@@ -40,7 +37,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         return _identityKey.currentState?.validate() ?? false;
       case 2:
         if (_p.logoPath.isEmpty) {
-          _toast('Upload your company logo — it prints on every receipt.');
+          _toast('Upload your company logo.');
           return false;
         }
         return true;
@@ -65,13 +62,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     if (!_validate()) return;
     if (_step < _steps.length - 1) {
       setState(() => _step++);
-      await PosConfig.instance.save();
+      await ProduceConfig.instance.save();
     }
   }
 
   Future<void> _finish() async {
     _p.setupComplete = true;
-    await PosConfig.instance.save();
+    await ProduceConfig.instance.save();
     if (!mounted) return;
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
@@ -208,7 +205,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   initialValue: _p.companyName,
                   decoration:
                       _dec('Company name', hint: 'e.g. Green Harvest Agro Supplies'),
-                  validator: PosConfig.validateCompanyName,
+                  validator: ProduceConfig.validateCompanyName,
                   onChanged: (v) => _p.companyName = v.trim(),
                 ),
                 const SizedBox(height: 14),
@@ -241,7 +238,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       case 2:
         return _shell(
             'Company logo',
-            'Printed at the top of every receipt. ${PosConfig.logoSpec}',
+            'Printed at the top of every receipt. ${ProduceConfig.logoSpec}',
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 width: 160,
@@ -267,7 +264,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                       allowedExtensions: ['png', 'jpg', 'jpeg']);
                   final path = r?.files.single.path;
                   if (path == null) return;
-                  final saved = await PosConfig.instance.importLogo(path);
+                  final saved = await ProduceConfig.instance.importLogo(path);
                   setState(() => _p.logoPath = saved);
                 },
                 icon: const Icon(Icons.upload),
@@ -278,7 +275,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       case 3:
         return _shell(
             'Login image',
-            'Displayed on the left side of the sign-in screen. ${PosConfig.logoSpec}',
+            'Displayed on the left side of the sign-in screen. ${ProduceConfig.logoSpec}',
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 width: 200,
@@ -305,7 +302,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   final path = r?.files.single.path;
                   if (path == null) return;
                   if (!mounted) return;
-                  final saved = await PosConfig.instance.importLogo(path);
+                  final saved = await ProduceConfig.instance.importLogo(path);
                   setState(() => _p.loginImagePath = saved);
                 },
                 icon: const Icon(Icons.upload),
@@ -313,7 +310,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     _p.loginImagePath.isEmpty ? 'Upload image' : 'Replace image'),
               ),
             ]));
-      case 4:
+      case 5:
         return _shell(
             'How will you run the system?',
             'Offline keeps data on this computer; online gives your company '
@@ -373,7 +370,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     _p.currency = v.trim().isEmpty ? 'UGX' : v.trim(),
               ),
             ]));
-      case 7:
+      case 8:
         return _shell(
             'Control center',
             'Which app(s) will the owner use to monitor the business?',
