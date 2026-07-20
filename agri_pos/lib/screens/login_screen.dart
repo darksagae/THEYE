@@ -30,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
+  String _role = 'staff';
 
   // Built lazily on first read rather than in initState: hot reload keeps the
   // existing State alive without re-running initState, which would otherwise
@@ -66,11 +67,12 @@ class _LoginScreenState extends State<LoginScreen>
     try {
       final d = await PosDatabase.instance.db;
       final rows = await d.query('staff',
-          where: 'username = ? AND active = 1',
-          whereArgs: [_usernameController.text.trim()]);
+          where: 'username = ? AND role = ? AND active = 1',
+          whereArgs: [_usernameController.text.trim(), _role]);
 
       if (rows.isEmpty) {
-        _snack('Username not found', GlassLiquidTheme.accentRed);
+        _snack('No $_role account with that username',
+            GlassLiquidTheme.accentRed);
         return;
       }
 
@@ -300,6 +302,8 @@ class _LoginScreenState extends State<LoginScreen>
             children: [
               _buildHeader(),
               const SizedBox(height: GlassLiquidTheme.spacingXXLarge),
+              _buildRoleSelector(),
+              const SizedBox(height: GlassLiquidTheme.spacingLarge),
               _buildUsernameField(),
               const SizedBox(height: GlassLiquidTheme.spacingLarge),
               _buildPasswordField(),
@@ -352,6 +356,72 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ],
+    );
+  }
+
+  /// Staff and managers sign in through the same screen; the choice decides
+  /// which account the credentials are checked against and which tabs open.
+  Widget _buildRoleSelector() {
+    Widget option(String value, String label, IconData icon) {
+      final selected = _role == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            if (_isLoading) return;
+            HapticFeedback.selectionClick();
+            setState(() => _role = value);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(
+                vertical: GlassLiquidTheme.spacingMedium),
+            decoration: BoxDecoration(
+              color: selected
+                  ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                  : Colors.transparent,
+              borderRadius:
+                  BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+              border: Border.all(
+                color: selected
+                    ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FaIcon(icon,
+                    size: 14,
+                    color: selected
+                        ? Colors.white
+                        : GlassLiquidTheme.textTertiary),
+                const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                Text(
+                  label,
+                  style: GlassLiquidTheme.bodyMedium.copyWith(
+                    color: selected
+                        ? Colors.white
+                        : GlassLiquidTheme.textTertiary,
+                    fontWeight:
+                        selected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GlassContainer(
+      padding: const EdgeInsets.all(4),
+      borderRadius: GlassLiquidTheme.radiusMedium,
+      backgroundColor: GlassLiquidTheme.glassPrimary,
+      child: Row(children: [
+        option('staff', 'Staff', FontAwesomeIcons.cashRegister),
+        option('manager', 'Manager', FontAwesomeIcons.userShield),
+      ]),
     );
   }
 
