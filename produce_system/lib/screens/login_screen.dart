@@ -1,12 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
-import '../config/produce_config.dart';
-import '../db/produce_database.dart';
+import '../config/pos_config.dart';
+import '../db/pos_database.dart';
 import '../models/models.dart';
 import 'home_screen.dart';
 
-/// In "owner only" staffing mode there is a single manager account; in
-/// "manager + staff" mode the account type is selected before signing in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,14 +15,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  String _role = 'manager';
   final _username = TextEditingController();
   final _password = TextEditingController();
+  bool _obscure = true;
   bool _busy = false;
   String? _error;
-
-  bool get _separated =>
-      ProduceConfig.instance.profile.staffing == StaffingMode.managerAndStaff;
 
   Future<void> _login() async {
     setState(() {
@@ -30,95 +27,202 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final d = await ProduceDatabase.instance.db;
-      final role = _separated ? _role : 'manager';
-      final rows = await d.query('accounts',
-          where: 'username = ? AND role = ? AND active = 1',
-          whereArgs: [_username.text.trim(), role]);
-      if (rows.isEmpty ||
-          rows.first['password_hash'] != hashPassword(_password.text)) {
-        setState(() => _error = 'Wrong username or password');
+      final d = await PosDatabase.instance.db;
+      final rows = await d.query('staff',
+          where: 'username = ? AND active = 1',
+          whereArgs: [_username.text.trim()]);
+
+      if (rows.isEmpty) {
+        setState(() => _error = 'Username not found');
         return;
       }
+
+      final row = rows.first;
+      final storedPw = row['password_plain'] as String?;
+      final hash = row['password_hash'] as String?;
+      final inputPw = _password.text;
+
+      bool pwMatch = (storedPw != null && storedPw == inputPw) ||
+          (hash != null && inputPw == hash);
+
+      if (!pwMatch) {
+        setState(() => _error = 'Wrong password');
+        return;
+      }
+
       final s = Session.instance;
-      s.accountId = rows.first['id'] as int;
-      s.username = rows.first['username'] as String;
-      s.role = rows.first['role'] as String;
-      await ProduceDatabase.instance.audit(s.username, 'login');
+      s.staffId = row['id'] as int;
+      s.username = row['username'] as String;
+      s.role = row['role'] as String;
+      s.shiftId = await d.insert('shifts', {
+        'staff_id': s.staffId,
+        'username': s.username,
+        'login_at': DateTime.now().toIso8601String(),
+      });
+      await PosDatabase.instance.audit(s.username, 'login', 'role=${s.role}');
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  Future<Uint8List?> _getCompanyLogo() async {
+    try {
+      return await PosConfig.instance.logoBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final company = ProduceConfig.instance.profile.companyName;
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Card(
-            margin: const EdgeInsets.all(24),
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(company.isEmpty ? 'Produce System' : company,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 20),
-                  if (_separated) ...[
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                            value: 'staff',
-                            label: Text('Staff'),
-                            icon: Icon(Icons.scale)),
-                        ButtonSegment(
-                            value: 'manager',
-                            label: Text('Manager'),
-                            icon: Icon(Icons.admin_panel_settings)),
-                      ],
-                      selected: {_role},
-                      onSelectionChanged: (s) =>
-                          setState(() => _role = s.first),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  TextField(
-                      controller: _username,
-                      decoration: const InputDecoration(
-                          labelText: 'Username',
-                          border: OutlineInputBorder())),
-                  const SizedBox(height: 14),
-                  TextField(
-                      controller: _password,
-                      obscureText: true,
-                      onSubmitted: (_) => _login(),
-                      decoration: const InputDecoration(
-                          labelText: 'Password',
-                          border: OutlineInputBorder())),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!,
-                        style: const TextStyle(
-                            color: Colors.redAccent, fontSize: 12)),
-                  ],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                      onPressed: _busy ? null : _login,
-                      child: Text(_busy ? 'Signing in…' : 'Sign in')),
-                ],
-              ),
+    final wide = MediaQuery.of(context).size.width > 900;
+    final company = PosConfig.instance.profile.companyName;
+
+    if (!wide) {
+      return Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 20),
+                FutureBuilder<Uint8List?>(
+                  future: _getCompanyLogo(),
+                  builder: (_, snap) {
+                    if (snap.hasData && snap.data != null) {
+                      return Image.memory(snap.data!, height: 120, fit: BoxFit.contain);
+                    }
+                    return SizedBox(
+                      height: 120,
+                      child: Center(
+                        child: Text(company.isEmpty ? 'Agri POS' : company,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 24, fontWeight: FontWeight.bold)),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 32),
+                _buildForm(company),
+              ],
             ),
           ),
         ),
+      );
+    }
+
+    return Scaffold(
+      body: Row(
+        children: [
+          Expanded(
+            flex: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    const Color(0xFF0A0A0A),
+                    const Color(0xFF1A0A1A),
+                    const Color(0xFF0A0A2A),
+                  ],
+                ),
+              ),
+              child: Center(
+                child: FutureBuilder<Uint8List?>(
+                  future: _getCompanyLogo(),
+                  builder: (_, snap) {
+                    if (snap.hasData && snap.data != null) {
+                      return Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: Image.memory(snap.data!, fit: BoxFit.contain),
+                      );
+                    }
+                    return Icon(Icons.store,
+                        size: 150, color: Colors.white.withOpacity(0.3));
+                  },
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Container(
+              color: const Color(0xFF0E1116),
+              padding: const EdgeInsets.all(60),
+              child: Center(child: _buildForm(company)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildForm(String company) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FutureBuilder<Uint8List?>(
+            future: _getCompanyLogo(),
+            builder: (_, snap) {
+              if (snap.hasData && snap.data != null) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Image.memory(snap.data!,
+                      height: 100, fit: BoxFit.contain),
+                );
+              }
+              return const SizedBox(height: 20);
+            },
+          ),
+          Text(company.isEmpty ? 'Agri POS' : company,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('Sign in',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white54, fontSize: 12)),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _username,
+            decoration: InputDecoration(
+              labelText: 'Username',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: _obscure,
+            onSubmitted: (_) => _login(),
+            decoration: InputDecoration(
+              labelText: 'Password',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              suffixIcon: IconButton(
+                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+          ],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _busy ? null : _login,
+            child: Text(_busy ? 'Signing in…' : 'Sign in'),
+          ),
+        ],
       ),
     );
   }
