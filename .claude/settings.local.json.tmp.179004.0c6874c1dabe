@@ -33,7 +33,8 @@
       "Bash(rm -rf /home/darksagae/.local/share/uk.sevenvoid.agri_pos)",
       "Bash(rm -rf /home/darksagae/.local/share/agri_pos)",
       "Bash(git commit -q -m 'Add login image upload step to setup for agri, pharma, supermarket POS *)",
-      "Bash(git commit -q -m 'Update POS login screens to match car_sales_system: glass morphism, 50/50 layout *)"
+      "Bash(git commit -q -m 'Update POS login screens to match car_sales_system: glass morphism, 50/50 layout *)",
+      "Bash(git commit -q -m 'Fix logo/login-image replacement: delete old file before copy *)"
     ]
   }
 }

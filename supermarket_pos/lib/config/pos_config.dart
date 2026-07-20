@@ -153,8 +153,23 @@ class PosConfig {
   Future<String> importLogo(String sourcePath) async {
     final dir = await _profileDir();
     final dest = p.join(dir.path, 'logo${p.extension(sourcePath)}');
+    final destFile = File(dest);
+    if (await destFile.exists()) {
+      await destFile.delete();
+    }
     await File(sourcePath).copy(dest);
     _logoCache = null;
+    return dest;
+  }
+
+  Future<String> importLoginImage(String sourcePath) async {
+    final dir = await _profileDir();
+    final dest = p.join(dir.path, 'login_image${p.extension(sourcePath)}');
+    final destFile = File(dest);
+    if (await destFile.exists()) {
+      await destFile.delete();
+    }
+    await File(sourcePath).copy(dest);
     return dest;
   }
 

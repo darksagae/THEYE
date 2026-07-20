@@ -305,7 +305,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   final path = r?.files.single.path;
                   if (path == null) return;
                   if (!mounted) return;
-                  final saved = await PosConfig.instance.importLogo(path);
+                  final saved = await PosConfig.instance.importLoginImage(path);
                   setState(() => _p.loginImagePath = saved);
                 },
                 icon: const Icon(Icons.upload),
