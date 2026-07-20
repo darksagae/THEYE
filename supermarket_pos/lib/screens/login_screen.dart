@@ -31,24 +31,23 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  late AnimationController _formAnimationController;
-  late Animation<double> _formAnimation;
+  // Built lazily on first read rather than in initState: hot reload keeps the
+  // existing State alive without re-running initState, which would otherwise
+  // leave these fields uninitialised and blow up the next build.
+  late final AnimationController _formAnimationController = AnimationController(
+    duration: const Duration(milliseconds: 1200),
+    vsync: this,
+  )..forward();
 
-  @override
-  void initState() {
-    super.initState();
-    _formAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    );
-    _formAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _formAnimationController,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-    _formAnimationController.forward();
-  }
+  late final Animation<double> _formAnimation = Tween<double>(
+    begin: 0.0,
+    end: 1.0,
+  ).animate(
+    CurvedAnimation(
+      parent: _formAnimationController,
+      curve: Curves.easeOutCubic,
+    ),
+  );
 
   @override
   void dispose() {
