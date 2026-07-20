@@ -1,0 +1,31 @@
+{
+  "companyName": "Your Company Name",
+  "tagline": "Quality products, honest prices",
+  "product": "car_sales_system",
+  "primaryColor": "#4da3ff",
+  "phone": "+256 700 000000",
+  "whatsapp": "256700000000",
+  "email": "info@yourcompany.co.ug",
+  "address": "Kampala, Uganda",
+  "hours": "Mon – Sat, 8:00 – 18:00",
+  "socials": {
+    "facebook": "",
+    "instagram": "",
+    "tiktok": ""
+  },
+  "about": "We have served our customers with pride for years. Visit us or reach out on WhatsApp — we respond fast.",
+  "services": [
+    {
+      "title": "Our stock",
+      "text": "Browse what we have available right now and ask for today's prices."
+    },
+    {
+      "title": "Fair financing",
+      "text": "Flexible payment plans arranged directly with our team."
+    },
+    {
+      "title": "After-sale support",
+      "text": "We stand behind everything we sell."
+    }
+  ]
+}

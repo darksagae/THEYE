@@ -18,6 +18,20 @@ system for their company — no rebuild by the developer needed.
 Each product is an **independent, downloadable, customizable** project.
 They share only the glass/liquid **theme** (`shared/themes`).
 
+## Platform matrix (mirrors the NSB system)
+
+Every category ships three pieces:
+
+| Piece | Platforms | Stack |
+|---|---|---|
+| Staff/main app (`<product>/` or `desktop_app/`) | Windows, Linux | Flutter |
+| Control center (`<product>/control_app/` or `mobile_app/`) | Android, iOS, Windows, Linux — **no website** | Flutter |
+| Customer website (optional, per client) | Web, client's own domain | Next.js (own web stack, like nsbmotors.com) — see `website_template/` |
+
+The control apps sign in with the manager credentials and read the client's
+own cloud portal (`/api/control/*`); they require online or offline+online
+mode in the main system.
+
 ## Store & distribution
 
 - `store_website/` — the software.7void.uk site (Next.js): product downloads
