@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -133,41 +134,68 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     return Scaffold(
-      body: Row(
+      body: Stack(
         children: [
-          Expanded(
-            flex: 1,
-            child: FutureBuilder<Uint8List?>(
-              future: _getLoginImage(),
-              builder: (_, snap) {
-                if (snap.hasData && snap.data != null) {
-                  return Image.memory(snap.data!,
-                      fit: BoxFit.cover, width: double.infinity, height: double.infinity);
-                }
-                return Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        const Color(0xFF0A0A0A),
-                        const Color(0xFF1A0A1A),
-                        const Color(0xFF0A0A2A),
-                      ],
-                    ),
-                  ),
-                  child: Icon(Icons.image,
-                      size: 150, color: Colors.white.withOpacity(0.3)),
-                );
-              },
-            ),
+          Row(
+            children: [
+              Expanded(
+                flex: 1,
+                child: FutureBuilder<Uint8List?>(
+                  future: _getLoginImage(),
+                  builder: (_, snap) {
+                    if (snap.hasData && snap.data != null) {
+                      return Image.memory(snap.data!,
+                          fit: BoxFit.cover, width: double.infinity, height: double.infinity);
+                    }
+                    return Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            const Color(0xFF0A0A0A),
+                            const Color(0xFF1A0A1A),
+                            const Color(0xFF0A0A2A),
+                          ],
+                        ),
+                      ),
+                      child: Icon(Icons.image,
+                          size: 150, color: Colors.white.withOpacity(0.3)),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                flex: 1,
+                child: Container(
+                  color: const Color(0xFF0A0A0A),
+                  padding: const EdgeInsets.all(60),
+                  child: Center(child: _buildForm(company)),
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            flex: 1,
-            child: Container(
-              color: const Color(0xFF0E1116),
-              padding: const EdgeInsets.all(60),
-              child: Center(child: _buildForm(company)),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove, color: Colors.white54),
+                  onPressed: () => windowManager.minimize(),
+                  tooltip: 'Minimize',
+                ),
+                IconButton(
+                  icon: const Icon(Icons.unfold_less, color: Colors.white54),
+                  onPressed: () => windowManager.maximize(),
+                  tooltip: 'Maximize',
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white54),
+                  onPressed: () => windowManager.close(),
+                  tooltip: 'Close',
+                ),
+              ],
             ),
           ),
         ],
@@ -231,6 +259,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
               onChanged: (_) => setState(() => _error = null),
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Contact support@7void.uk to reset your password'),
+                      duration: Duration(seconds: 4),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Forgot password?',
+                  style: GlassLiquidTheme.bodySmall.copyWith(
+                    color: GlassLiquidTheme.accentBlue,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: GlassLiquidTheme.spacingMedium),

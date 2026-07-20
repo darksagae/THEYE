@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'config/pos_config.dart';
 import 'screens/login_screen.dart';
@@ -13,13 +14,27 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+  await windowManager.ensureInitialized();
+  windowManager.waitUntilReadyToShow(
+    const WindowOptions(
+      size: Size(1400, 900),
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      titleBarStyle: TitleBarStyle.hidden,
+    ),
+    () async {
+      await windowManager.show();
+      await windowManager.focus();
+    },
+  );
   final setupDone = await PosConfig.instance.load();
-  runApp(PharmaPosApp(setupComplete: setupDone));
+  runApp(AgriPosApp(setupComplete: setupDone));
 }
 
-class PharmaPosApp extends StatelessWidget {
+class AgriPosApp extends StatelessWidget {
   final bool setupComplete;
-  const PharmaPosApp({super.key, required this.setupComplete});
+  const AgriPosApp({super.key, required this.setupComplete});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +43,7 @@ class PharmaPosApp extends StatelessWidget {
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) => MaterialApp(
           title: PosConfig.instance.profile.companyName.isEmpty
-              ? 'THEYE Pharma POS'
+              ? 'THEYE Agri POS'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
