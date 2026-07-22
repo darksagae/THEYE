@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../theme/glass_liquid_theme.dart';
@@ -22,8 +23,11 @@ class StaffShiftsScreen extends StatefulWidget {
 }
 
 class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
+  final _money = NumberFormat('#,##0');
   List<Map<String, dynamic>> _staff = [];
   List<Map<String, dynamic>> _shifts = [];
+  // Commission earned per operator this month.
+  Map<String, double> _commissionMonth = {};
   String _filter = '';
 
   Future<void> _load() async {
@@ -31,9 +35,18 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
     final staff = await d.query('staff', orderBy: 'role DESC, username');
     final shifts =
         await d.query('shifts', orderBy: 'login_at DESC', limit: 200);
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month).toIso8601String();
+    final comm = await d.rawQuery(
+        'SELECT operator, COALESCE(SUM(commission),0) c FROM sales '
+        'WHERE at >= ? GROUP BY operator',
+        [monthStart]);
     setState(() {
       _staff = staff;
       _shifts = shifts;
+      _commissionMonth = {
+        for (final r in comm) r['operator'] as String: (r['c'] as num).toDouble()
+      };
     });
   }
 
@@ -48,6 +61,8 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
         TextEditingController(text: existing?['username'] as String? ?? '');
     final password = TextEditingController(
         text: existing?['password_plain'] as String? ?? '');
+    final commission = TextEditingController(
+        text: (existing?['commission_rate'] ?? 0).toString());
     String role = existing?['role'] as String? ?? 'staff';
     await showDialog(
       context: context,
@@ -63,6 +78,10 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
             GlassField(
                 controller: username, label: 'Username', autofocus: true),
             GlassField(controller: password, label: 'Password'),
+            GlassField(
+                controller: commission,
+                label: 'Commission rate (% of sales)',
+                keyboardType: TextInputType.number),
             GlassSegmented<String>(
               selected: role,
               onChanged: (v) => setD(() => role = v),
@@ -84,12 +103,15 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                 final p = password.text;
                 if (u.isEmpty || p.isEmpty) return;
                 final d = await PosDatabase.instance.db;
+                final rate =
+                    double.tryParse(commission.text.trim()) ?? 0;
                 if (existing == null) {
                   await d.insert('staff', {
                     'username': u,
                     'password_hash': hashPassword(p),
                     'password_plain': p,
                     'role': role,
+                    'commission_rate': rate,
                     'active': 1,
                     'created_at': DateTime.now().toIso8601String(),
                   });
@@ -103,6 +125,7 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                         'password_hash': hashPassword(p),
                         'password_plain': p,
                         'role': role,
+                        'commission_rate': rate,
                       },
                       where: 'id = ?',
                       whereArgs: [existing['id']]);
@@ -225,6 +248,10 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                   itemBuilder: (_, i) {
                     final s = staff[i];
                     final isManager = s['role'] == 'manager';
+                    final rate =
+                        (s['commission_rate'] as num?)?.toDouble() ?? 0;
+                    final earned = _commissionMonth[s['username']] ?? 0;
+                    final cur = PosConfig.instance.profile.currency;
                     return GlassListCard(
                       icon: isManager
                           ? FontAwesomeIcons.userShield
@@ -240,8 +267,16 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                               ? GlassLiquidTheme.accentPurple
                               : GlassLiquidTheme.accentBlue,
                         ),
+                        if (rate > 0)
+                          GlassChip(
+                            label: 'COMM ${_money.format(rate)}%',
+                            color: GlassLiquidTheme.accentTeal,
+                          ),
                       ],
-                      subtitle: 'Password: ${s['password_plain']}',
+                      subtitle: earned > 0
+                          ? 'Password: ${s['password_plain']} · earned $cur '
+                              '${_money.format(earned)} this month'
+                          : 'Password: ${s['password_plain']}',
                       trailing:
                           Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(

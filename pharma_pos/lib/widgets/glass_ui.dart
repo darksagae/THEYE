@@ -578,7 +578,7 @@ InputDecoration glassInputDecoration(
       labelText: label,
       labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
       floatingLabelStyle:
-          GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontSize: 13),
+          GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
       hintText: hint,
       hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 13),
       helperText: helper,
@@ -595,7 +595,7 @@ InputDecoration glassInputDecoration(
         borderRadius: BorderRadius.circular(12),
       ),
       focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.7)),
         borderRadius: BorderRadius.circular(12),
       ),
       errorBorder: OutlineInputBorder(
@@ -660,6 +660,7 @@ class GlassField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textCapitalization: textCapitalization,
+        cursorColor: Colors.white,
         style: GoogleFonts.poppins(color: Colors.white, fontSize: 14),
         decoration: glassInputDecoration(
           label,
@@ -729,14 +730,12 @@ class GlassDialog extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
+                          color: Colors.white.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                              color: GlassLiquidTheme.accentBlue
-                                  .withOpacity(0.3)),
+                              color: Colors.white.withOpacity(0.25)),
                         ),
-                        child: FaIcon(icon,
-                            color: GlassLiquidTheme.accentBlue, size: 16),
+                        child: FaIcon(icon, color: Colors.white, size: 16),
                       ),
                       const SizedBox(width: 14),
                     ],
@@ -809,12 +808,10 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
       border = Colors.white.withOpacity(0.12);
       fg = Colors.white38;
     } else if (widget.primary) {
-      fill = _hover
-          ? kGlassHoverFill
-          : GlassLiquidTheme.accentBlue.withOpacity(0.25);
-      border = _hover
-          ? kGlassHoverBorder
-          : GlassLiquidTheme.accentBlue.withOpacity(0.6);
+      // Brighter white glass than a secondary button, so the primary action
+      // still stands out — neutral, matching the home cards (no blue).
+      fill = _hover ? kGlassHoverFill : Colors.white.withOpacity(0.16);
+      border = _hover ? kGlassHoverBorder : Colors.white.withOpacity(0.42);
       fg = _hover ? Colors.black : Colors.white;
     } else {
       fill = _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08);

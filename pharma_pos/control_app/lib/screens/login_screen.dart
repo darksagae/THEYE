@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_branding.dart';
-import '../services/cloud_api.dart';
+import '../services/neon_api.dart';
+import '../theme/leon_theme.dart';
+import '../widgets/leon/leon_bezel_card.dart';
+import '../widgets/leon/leon_section_header.dart';
 import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -12,27 +15,27 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _server = TextEditingController(text: AppBranding.serverUrl);
-  final _username = TextEditingController();
-  final _password = TextEditingController();
+  final _neon = TextEditingController(text: AppBranding.neonUrl);
+  final _name = TextEditingController(text: AppBranding.companyName);
   bool _busy = false;
   String? _error;
 
-  Future<void> _login() async {
+  Future<void> _connect() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    await AppBranding.save(url: _server.text.trim());
-    final (ok, msg) =
-        await CloudApi.instance.login(_username.text.trim(), _password.text);
+    await AppBranding.save(
+        neon: _neon.text.trim(),
+        name: _name.text.trim().isEmpty ? null : _name.text.trim());
+    final err = await NeonApi.instance.test();
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) {
+    if (err == null) {
       Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      setState(() => _error = msg);
+      setState(() => _error = err);
     }
   }
 
@@ -41,64 +44,71 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Card(
-              margin: const EdgeInsets.all(24),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(AppBranding.companyName,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    const Text('Control Center — manager sign in',
-                        textAlign: TextAlign.center,
-                        style:
-                            TextStyle(color: Colors.white54, fontSize: 12)),
-                    const SizedBox(height: 20),
-                    TextField(
-                        controller: _server,
-                        decoration: const InputDecoration(
-                            labelText: 'Cloud portal URL',
-                            border: OutlineInputBorder())),
-                    const SizedBox(height: 14),
-                    TextField(
-                        controller: _username,
-                        decoration: const InputDecoration(
-                            labelText: 'Manager username',
-                            border: OutlineInputBorder())),
-                    const SizedBox(height: 14),
-                    TextField(
-                        controller: _password,
-                        obscureText: true,
-                        onSubmitted: (_) => _login(),
-                        decoration: const InputDecoration(
-                            labelText: 'Password',
-                            border: OutlineInputBorder())),
-                    if (_error != null) ...[
-                      const SizedBox(height: 10),
-                      Text(_error!,
-                          style: const TextStyle(
-                              color: Colors.redAccent, fontSize: 12)),
-                    ],
-                    const SizedBox(height: 20),
-                    FilledButton(
-                        onPressed: _busy ? null : _login,
-                        child: Text(_busy ? 'Connecting…' : 'Sign in')),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Requires online or offline+online mode in the main '
-                      'system. 7VoidLabs provisions your private cloud portal.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 10, color: Colors.white38),
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: LeonBezelCard(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: leonHeroGradient,
+                      borderRadius: BorderRadius.circular(14),
                     ),
+                    child: const Icon(Icons.point_of_sale_rounded,
+                        color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(AppBranding.companyName,
+                      style: LeonTypography.heading(fontSize: 22)),
+                  const SizedBox(height: 2),
+                  Text('Control Center — connect to your data',
+                      style: LeonTypography.sans(
+                          fontSize: 12, color: LeonColors.secondary)),
+                  const SizedBox(height: 22),
+                  const LeonSectionHeader('Company'),
+                  const SizedBox(height: 8),
+                  TextField(
+                      controller: _name,
+                      decoration:
+                          const InputDecoration(labelText: 'Company name')),
+                  const SizedBox(height: 14),
+                  const LeonSectionHeader('Neon database'),
+                  const SizedBox(height: 8),
+                  TextField(
+                      controller: _neon,
+                      minLines: 1,
+                      maxLines: 3,
+                      onSubmitted: (_) => _connect(),
+                      decoration: const InputDecoration(
+                          labelText: 'Neon connection URL',
+                          hintText:
+                              'postgresql://user:pass@ep-xxx.neon.tech/neondb')),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!,
+                        style: LeonTypography.sans(
+                            color: const Color(0xFFDC2626), fontSize: 12)),
                   ],
-                ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                      onPressed: _busy ? null : _connect,
+                      child: Text(_busy ? 'Connecting…' : 'Connect')),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Reads your live till data directly from your private Neon '
+                    'database. Copy the connection URL from the main app: '
+                    'Settings → Cloud sync.',
+                    textAlign: TextAlign.center,
+                    style: LeonTypography.sans(
+                        fontSize: 10, color: LeonColors.muted),
+                  ),
+                ],
               ),
             ),
           ),

@@ -96,6 +96,7 @@ class _LoginScreenState extends State<LoginScreen>
       s.staffId = row['id'] as int;
       s.username = row['username'] as String;
       s.role = row['role'] as String;
+      s.commissionRate = (row['commission_rate'] as num?)?.toDouble() ?? 0;
       s.shiftId = await d.insert('shifts', {
         'staff_id': s.staffId,
         'username': s.username,

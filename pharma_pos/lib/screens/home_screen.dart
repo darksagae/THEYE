@@ -15,12 +15,15 @@ import '../models/models.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/glass_ui.dart';
 import 'audit_screen.dart';
+import 'books_screen.dart';
+import 'cash_drawer_screen.dart';
 import 'expenses_screen.dart';
 import 'inventory_screen.dart';
 import 'loans_screen.dart';
 import 'login_screen.dart';
 import 'manager_stats_screen.dart';
 import 'pos_terminal_screen.dart';
+import 'purchase_orders_screen.dart';
 import 'sales_ledger_screen.dart';
 import 'settings_screen.dart';
 
@@ -175,11 +178,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       ('POS Terminal', FontAwesomeIcons.cashRegister, const PosTerminalScreen()),
       ('Sales Ledger', FontAwesomeIcons.receipt, const SalesLedgerScreen()),
+      ('Cash Drawer', FontAwesomeIcons.calculator, const CashDrawerScreen()),
       if (manager) ...[
         ('Manager Stats', FontAwesomeIcons.chartLine, const ManagerStatsScreen()),
-        ('Inventory', FontAwesomeIcons.boxesStacked, const InventoryScreen()),
+        ('Inventory Vouchers', FontAwesomeIcons.boxesStacked, const InventoryScreen()),
+        ('Purchase Orders', FontAwesomeIcons.truckFast, const PurchaseOrdersScreen()),
         ('Loans & Credit', FontAwesomeIcons.handHoldingDollar, const LoansScreen()),
         ('Expenses', FontAwesomeIcons.moneyBillWave, const ExpensesScreen()),
+        ('Books & Export', FontAwesomeIcons.bookOpen, const BooksScreen()),
         ('Audit Ledger', FontAwesomeIcons.clipboardCheck, const AuditScreen()),
       ],
       ('Settings', FontAwesomeIcons.gear, const SettingsScreen()),
