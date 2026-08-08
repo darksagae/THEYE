@@ -2,16 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'countries.dart';
+import 'theye_storage.dart';
 
 enum OperationMode { offlineOnly, onlineOnly, both }
 
 enum ControlCenterChoice { phoneApp, desktopApp, both }
 
-/// Everything the Agri POS setup questionnaire collects.
+/// How often the tax return is filed. Yearly is the default in Uganda.
+enum TaxPeriod { monthly, yearly }
+
+/// Everything the Pharmacy POS setup questionnaire collects.
 /// Same shell as the Car Sales System, but a POS terminal prints RECEIPTS,
-/// not invoices — plus the barcode questions.
+/// not invoices — plus the barcode questions, the books/financial year, the
+/// security centre and the tax registration block.
 class PosProfile {
   String companyName;
   String tagline;
@@ -19,19 +26,55 @@ class PosProfile {
   String loginImagePath;
   OperationMode mode;
   String addressLine;
+  String country;
+  String city;
+  // Contact details
   String phone1;
-  String phone2;
+  String phone2; // mobile no.
+  String taxNo;
   String email;
   String socialHandle;
   ControlCenterChoice controlCenter;
   bool websiteEnabled;
   String websiteDomain;
+  // Books & financial year
+  DateTime? financialYearGenesis;
+  DateTime? booksYearGenesis;
+  // Security centre — the Theye password guards company settings. If the
+  // owner forgets it, only 7VoidLabs can reset it (portal.7void.uk).
+  String theyePasswordHash;
+  // Tax
+  bool taxEnabled;
+  String tin;
+  String trn;
+  DateTime? taxRegistrationDate;
+  TaxPeriod taxPeriod;
+  // VAT rate carved out of tax-inclusive receipts by the books engine.
+  // 18% is the Uganda standard rate.
+  double vatRate;
   // POS-specific
   bool barcodeLabelPrinter;
   bool barcodeScanner;
   String receiptFooter;
   String currency;
   int defaultLowStockThreshold;
+  // Receipt delivery — SMTP for e-mail, Africa's Talking for SMS. Left blank
+  // until the owner (or 7VoidLabs) fills them in under Settings.
+  String smtpHost;
+  int smtpPort;
+  String smtpUsername;
+  String smtpPassword;
+  String smtpFromEmail;
+  String smtpFromName;
+  bool smtpSsl;
+  String smsUsername; // Africa's Talking username ('sandbox' or the live one)
+  String smsApiKey;
+  String smsSenderId; // short code or alphanumeric sender
+  // Branch — which shop this till is. All tills of one business sync to the
+  // same Neon DB; the branch id namespaces this till's rows so the control
+  // center can see each branch separately or all of them together.
+  String branchId;
+  String branchName;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
   bool setupComplete;
@@ -43,23 +86,70 @@ class PosProfile {
     this.loginImagePath = '',
     this.mode = OperationMode.offlineOnly,
     this.addressLine = '',
+    this.country = 'Uganda',
+    this.city = '',
     this.phone1 = '',
     this.phone2 = '',
+    this.taxNo = '',
     this.email = '',
     this.socialHandle = '',
     this.controlCenter = ControlCenterChoice.desktopApp,
     this.websiteEnabled = false,
     this.websiteDomain = '',
+    this.financialYearGenesis,
+    this.booksYearGenesis,
+    this.theyePasswordHash = '',
+    this.taxEnabled = false,
+    this.tin = '',
+    this.trn = '',
+    this.taxRegistrationDate,
+    this.taxPeriod = TaxPeriod.yearly,
+    this.vatRate = 18.0,
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
+    this.smtpHost = '',
+    this.smtpPort = 587,
+    this.smtpUsername = '',
+    this.smtpPassword = '',
+    this.smtpFromEmail = '',
+    this.smtpFromName = '',
+    this.smtpSsl = false,
+    this.smsUsername = '',
+    this.smsApiKey = '',
+    this.smsSenderId = '',
+    this.branchId = 'main',
+    this.branchName = 'Main Branch',
     this.neonDatabaseUrl = '',
     this.setupComplete = false,
   });
 
+  /// E-mail receipts are available once an SMTP host and a from-address exist.
+  bool get emailConfigured =>
+      smtpHost.trim().isNotEmpty && smtpFromEmail.trim().isNotEmpty;
+
+  /// SMS receipts are available once the Africa's Talking credentials exist.
+  bool get smsConfigured =>
+      smsUsername.trim().isNotEmpty && smsApiKey.trim().isNotEmpty;
+
   bool get usesCloud => mode != OperationMode.offlineOnly;
+
+  bool get hasTheyePassword => theyePasswordHash.isNotEmpty;
+
+  bool checkTheyePassword(String plain) =>
+      hasTheyePassword && hashTheyePassword(plain) == theyePasswordHash;
+
+  void setTheyePassword(String plain) =>
+      theyePasswordHash = plain.isEmpty ? '' : hashTheyePassword(plain);
+
+  static String hashTheyePassword(String plain) =>
+      sha256.convert(utf8.encode('theye::security::$plain')).toString();
+
+  static String? _iso(DateTime? d) => d?.toIso8601String();
+  static DateTime? _date(dynamic v) =>
+      v == null ? null : DateTime.tryParse(v as String);
 
   Map<String, dynamic> toJson() => {
         'companyName': companyName,
@@ -68,18 +158,42 @@ class PosProfile {
         'loginImagePath': loginImagePath,
         'mode': mode.name,
         'addressLine': addressLine,
+        'country': country,
+        'city': city,
         'phone1': phone1,
         'phone2': phone2,
+        'taxNo': taxNo,
         'email': email,
         'socialHandle': socialHandle,
         'controlCenter': controlCenter.name,
         'websiteEnabled': websiteEnabled,
         'websiteDomain': websiteDomain,
+        'financialYearGenesis': _iso(financialYearGenesis),
+        'booksYearGenesis': _iso(booksYearGenesis),
+        'theyePasswordHash': theyePasswordHash,
+        'taxEnabled': taxEnabled,
+        'tin': tin,
+        'trn': trn,
+        'taxRegistrationDate': _iso(taxRegistrationDate),
+        'taxPeriod': taxPeriod.name,
+        'vatRate': vatRate,
         'barcodeLabelPrinter': barcodeLabelPrinter,
         'barcodeScanner': barcodeScanner,
         'receiptFooter': receiptFooter,
         'currency': currency,
         'defaultLowStockThreshold': defaultLowStockThreshold,
+        'smtpHost': smtpHost,
+        'smtpPort': smtpPort,
+        'smtpUsername': smtpUsername,
+        'smtpPassword': smtpPassword,
+        'smtpFromEmail': smtpFromEmail,
+        'smtpFromName': smtpFromName,
+        'smtpSsl': smtpSsl,
+        'smsUsername': smsUsername,
+        'smsApiKey': smsApiKey,
+        'smsSenderId': smsSenderId,
+        'branchId': branchId,
+        'branchName': branchName,
         'neonDatabaseUrl': neonDatabaseUrl,
         'setupComplete': setupComplete,
       };
@@ -92,8 +206,11 @@ class PosProfile {
         mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
             orElse: () => OperationMode.offlineOnly),
         addressLine: j['addressLine'] ?? '',
+        country: j['country'] ?? 'Uganda',
+        city: j['city'] ?? '',
         phone1: j['phone1'] ?? '',
         phone2: j['phone2'] ?? '',
+        taxNo: j['taxNo'] ?? '',
         email: j['email'] ?? '',
         socialHandle: j['socialHandle'] ?? '',
         controlCenter: ControlCenterChoice.values.firstWhere(
@@ -101,12 +218,40 @@ class PosProfile {
             orElse: () => ControlCenterChoice.desktopApp),
         websiteEnabled: j['websiteEnabled'] ?? false,
         websiteDomain: j['websiteDomain'] ?? '',
+        financialYearGenesis: _date(j['financialYearGenesis']),
+        booksYearGenesis: _date(j['booksYearGenesis']),
+        theyePasswordHash: j['theyePasswordHash'] ?? '',
+        taxEnabled: j['taxEnabled'] ?? false,
+        tin: j['tin'] ?? '',
+        trn: j['trn'] ?? '',
+        taxRegistrationDate: _date(j['taxRegistrationDate']),
+        taxPeriod: TaxPeriod.values.firstWhere((t) => t.name == j['taxPeriod'],
+            orElse: () => TaxPeriod.yearly),
+        vatRate: (j['vatRate'] as num?)?.toDouble() ?? 18.0,
         barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
         barcodeScanner: j['barcodeScanner'] ?? false,
         receiptFooter:
             j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
         currency: j['currency'] ?? 'UGX',
         defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
+        smtpHost: j['smtpHost'] ?? '',
+        smtpPort: j['smtpPort'] ?? 587,
+        smtpUsername: j['smtpUsername'] ?? '',
+        smtpPassword: j['smtpPassword'] ?? '',
+        smtpFromEmail: j['smtpFromEmail'] ?? '',
+        smtpFromName: j['smtpFromName'] ?? '',
+        smtpSsl: j['smtpSsl'] ?? false,
+        smsUsername: j['smsUsername'] ?? '',
+        smsApiKey: j['smsApiKey'] ?? '',
+        smsSenderId: j['smsSenderId'] ?? '',
+        branchId: (j['branchId'] is String &&
+                (j['branchId'] as String).trim().isNotEmpty)
+            ? (j['branchId'] as String).trim()
+            : 'main',
+        branchName: (j['branchName'] is String &&
+                (j['branchName'] as String).trim().isNotEmpty)
+            ? (j['branchName'] as String).trim()
+            : 'Main Branch',
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
         setupComplete: j['setupComplete'] ?? false,
       );
@@ -125,12 +270,22 @@ class PosConfig {
 
   Future<Directory> _profileDir() async {
     if (_dir != null) return _dir!;
-    final support = await getApplicationSupportDirectory();
-    final dir = Directory(p.join(support.path, 'company'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    _dir = dir;
-    return dir;
+    _dir = await TheyeStorage.company();
+    return _dir!;
   }
+
+  /// Selecting a country picks the currency by itself — the buyer never types
+  /// a currency code.
+  void applyCountry(String countryName) {
+    profile.country = countryName;
+    final c = countryByName(countryName);
+    if (c == null) return;
+    profile.currency = c.currencyCode;
+    if (!c.cities.contains(profile.city)) profile.city = '';
+  }
+
+  String get currencySymbol =>
+      countryByName(profile.country)?.currencySymbol ?? profile.currency;
 
   Future<bool> load() async {
     try {
@@ -139,10 +294,22 @@ class PosConfig {
       if (!await f.exists()) return false;
       profile = PosProfile.fromJson(jsonDecode(await f.readAsString()));
       _logoCache = null;
+      // The profile stores absolute image paths; after the data folder moves
+      // they point at the old location, so re-anchor them here.
+      profile.logoPath = await _reanchor(profile.logoPath, dir);
+      profile.loginImagePath = await _reanchor(profile.loginImagePath, dir);
       return profile.setupComplete;
     } catch (_) {
       return false;
     }
+  }
+
+  /// Point a stored image path at the same file name inside [dir] when the
+  /// original path no longer exists.
+  Future<String> _reanchor(String stored, Directory dir) async {
+    if (stored.isEmpty || await File(stored).exists()) return stored;
+    final moved = File(p.join(dir.path, p.basename(stored)));
+    return await moved.exists() ? moved.path : '';
   }
 
   Future<void> save() async {
