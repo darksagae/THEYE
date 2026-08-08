@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../config/theye_storage.dart';
+import '../services/ledger.dart';
 
 String hashPassword(String password) =>
     sha256.convert(utf8.encode('agri_pos::$password')).toString();
@@ -17,19 +18,34 @@ class PosDatabase {
 
   Future<Database> get db async {
     if (_db != null) return _db!;
-    final support = await getApplicationSupportDirectory();
     _db = await databaseFactoryFfi.openDatabase(
-      p.join(support.path, 'agri_pos.db'),
+      await TheyeStorage.databaseFile('agri_pos.db'),
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 5,
         onCreate: _create,
+        onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
     return _db!;
   }
 
+  /// Reference catalogue of agro & veterinary products, imported from the
+  /// client's own CSV (their supplier's price list). It only speeds up adding a
+  /// commodity to stock — it never carries prices, stock counts or expiry.
+  static const String _commodityCatalogTable = '''
+      CREATE TABLE commodity_catalog(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        active_ingredient TEXT NOT NULL DEFAULT '',
+        type TEXT NOT NULL DEFAULT '',
+        pack_size TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT '',
+        UNIQUE(name, pack_size)
+      )''';
+
   Future<void> _create(Database d, int v) async {
+    await d.execute(_commodityCatalogTable);
     await d.execute('''
       CREATE TABLE staff(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,6 +61,7 @@ class PosDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT '',
+        unit TEXT NOT NULL DEFAULT '',
         buying_cost REAL NOT NULL,
         limit_price REAL NOT NULL,
         retail_price REAL NOT NULL,
@@ -67,6 +84,7 @@ class PosDatabase {
         reason TEXT NOT NULL,
         at TEXT NOT NULL
       )''');
+    await _createProductChanges(d);
     await d.execute('''
       CREATE TABLE sales(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +104,7 @@ class PosDatabase {
         name TEXT NOT NULL,
         qty REAL NOT NULL,
         unit_price REAL NOT NULL,
+        unit_cost REAL NOT NULL DEFAULT 0,
         total REAL NOT NULL
       )''');
     // Loans exist ONLY as part of a POS sale — this is not a lending business.
@@ -134,6 +153,7 @@ class PosDatabase {
         login_at TEXT NOT NULL,
         logout_at TEXT
       )''');
+    await _createLedger(d);
     // First-run manager account; owner is told to change it in setup.
     await d.insert('staff', {
       'username': 'manager',
@@ -145,7 +165,103 @@ class PosDatabase {
     });
   }
 
-  Future<void> audit(String operator, String action, [String details = '']) async {
+  Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 2) {
+      // The double-entry books that sit under the till (see [Ledger]).
+      await _createLedger(d);
+    }
+    if (from < 3) {
+      // The importable agro/vet reference catalogue.
+      await d.execute(_commodityCatalogTable);
+    }
+    if (from < 4) {
+      // Unit of measure on the item master, so a CSV import can carry it.
+      // Existing rows get '' — the same as an item whose unit was never set.
+      await d.execute(
+        "ALTER TABLE products ADD COLUMN unit TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+    }
+    if (from < 5) {
+      // Immutable inventory/item-master history and a cost snapshot on every
+      // sale line. Existing sale lines cannot be reconstructed safely, so they
+      // retain zero; all new sales carry their actual weighted-average cost.
+      await d.execute(
+        'ALTER TABLE sale_items ADD COLUMN unit_cost REAL NOT NULL DEFAULT 0',
+      );
+      await _createProductChanges(d);
+      await d.insert('accounts', {
+        'code': Ledger.inventoryAdjustment,
+        'name': 'Inventory Adjustments',
+        'kind': 'expense',
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+  }
+
+  Future<void> _createProductChanges(Database d) async {
+    await d.execute('''
+      CREATE TABLE product_changes(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products(id),
+        at TEXT NOT NULL,
+        operator TEXT NOT NULL,
+        action TEXT NOT NULL,
+        field TEXT NOT NULL,
+        old_value TEXT NOT NULL DEFAULT '',
+        new_value TEXT NOT NULL DEFAULT '',
+        quantity REAL,
+        unit_cost REAL,
+        journal_entry_id INTEGER REFERENCES journal_entries(id),
+        status TEXT NOT NULL DEFAULT 'recorded',
+        note TEXT NOT NULL DEFAULT ''
+      )''');
+    await d.execute(
+      'CREATE INDEX idx_product_changes_product ON product_changes(product_id, at)',
+    );
+  }
+
+  /// The accounting tables + seeded chart of accounts. Shared by fresh installs
+  /// and the v2 upgrade so both land on identical books.
+  Future<void> _createLedger(Database d) async {
+    await d.execute('''
+      CREATE TABLE accounts(
+        code TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('asset','liability','equity','income','expense'))
+      )''');
+    await d.execute('''
+      CREATE TABLE journal_entries(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        at TEXT NOT NULL,
+        type TEXT NOT NULL,
+        ref TEXT NOT NULL DEFAULT '',
+        memo TEXT NOT NULL DEFAULT '',
+        operator TEXT NOT NULL DEFAULT ''
+      )''');
+    await d.execute('''
+      CREATE TABLE journal_lines(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id INTEGER NOT NULL REFERENCES journal_entries(id),
+        account_code TEXT NOT NULL REFERENCES accounts(code),
+        debit REAL NOT NULL DEFAULT 0,
+        credit REAL NOT NULL DEFAULT 0
+      )''');
+    await d.execute(
+      'CREATE INDEX idx_journal_lines_entry ON journal_lines(entry_id)',
+    );
+    await d.execute(
+      'CREATE INDEX idx_journal_lines_account ON journal_lines(account_code)',
+    );
+    for (final a in Ledger.chartOfAccounts) {
+      await d.insert('accounts', {'code': a[0], 'name': a[1], 'kind': a[2]});
+    }
+  }
+
+  Future<void> audit(
+    String operator,
+    String action, [
+    String details = '',
+  ]) async {
     final d = await db;
     await d.insert('audit_log', {
       'at': DateTime.now().toIso8601String(),
@@ -162,7 +278,8 @@ class PosDatabase {
     final stamp =
         '${today.year}${today.month.toString().padLeft(2, '0')}${today.day.toString().padLeft(2, '0')}';
     final row = await d.rawQuery(
-        "SELECT COUNT(*) c FROM sales WHERE receipt_no LIKE 'RCP-$stamp-%'");
+      "SELECT COUNT(*) c FROM sales WHERE receipt_no LIKE 'RCP-$stamp-%'",
+    );
     final n = (row.first['c'] as int) + 1;
     return 'RCP-$stamp-${n.toString().padLeft(4, '0')}';
   }

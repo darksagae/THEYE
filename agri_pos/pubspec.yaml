@@ -34,3 +34,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - data/agricultural_chemicals_uganda.csv
+    - data/veterinary_medicines_uganda.csv
