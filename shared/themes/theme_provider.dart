@@ -47,12 +47,12 @@ class ThemeProvider extends ChangeNotifier {
   };
   
   String _currentTheme = 'modern_glass';
-  static const String _prefsThemeKey = 'nsb_theme_key';
-  static const String _prefsHueKey = 'nsb_theme_hue';
-  static const String _prefsIntensityKey = 'nsb_theme_intensity';
-  static const String _prefsPrimaryArgbKey = 'nsb_theme_primary_argb';
-  static const String _prefsSecondaryArgbKey = 'nsb_theme_secondary_argb';
-  static const String _prefsAccentArgbKey = 'nsb_theme_accent_argb';
+  static const String _prefsThemeKey = 'theme_key';
+  static const String _prefsHueKey = 'theme_hue';
+  static const String _prefsIntensityKey = 'theme_intensity';
+  static const String _prefsPrimaryArgbKey = 'theme_primary_argb';
+  static const String _prefsSecondaryArgbKey = 'theme_secondary_argb';
+  static const String _prefsAccentArgbKey = 'theme_accent_argb';
 
   ThemeProvider() {
     // Initialize global theme colors to match default selection

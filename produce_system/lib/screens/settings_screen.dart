@@ -45,7 +45,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             (selfOnly ? Session.instance.username : ''));
     final password = TextEditingController(
         text: existing?['password_plain'] as String? ?? '');
-    String role = existing?['role'] as String? ?? 'staff';
+    // New accounts are always staff; an edit preserves whatever role the
+    // account already has.
+    final role = existing?['role'] as String? ?? 'staff';
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -64,14 +66,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             GlassField(
                 controller: username, label: 'Username', autofocus: true),
             GlassField(controller: password, label: 'Password'),
-            if (!selfOnly && _separated)
-              GlassSegmented<String>(
-                selected: role,
-                onChanged: (v) => setD(() => role = v),
-                options: const [
-                  ('staff', 'Staff', FontAwesomeIcons.user),
-                  ('manager', 'Manager', FontAwesomeIcons.userShield),
-                ],
+            // A manager registers till staff only — manager accounts are
+            // created in the control center, so nobody at the counter can
+            // grant themselves manager rights. Editing keeps the existing
+            // role, so this dialog can never promote or demote.
+            if (!selfOnly && _separated && existing == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(
+                  'Registers a staff account. Manager accounts are created '
+                  'in the control center.',
+                  style: TextStyle(fontSize: 11, color: Colors.white54),
+                ),
               ),
           ]),
           actions: [
