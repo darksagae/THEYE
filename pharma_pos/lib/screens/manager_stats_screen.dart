@@ -106,35 +106,50 @@ class _ManagerStatsScreenState extends State<ManagerStatsScreen> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _card('Sales today ($_salesToday receipts)',
-                '$cur ${_money.format(_today)}', FontAwesomeIcons.cashRegister,
-                GlassLiquidTheme.accentGreen,
-                badge: 'TODAY'),
-            const SizedBox(width: 16),
-            _card('This week', '$cur ${_money.format(_week)}',
-                FontAwesomeIcons.calendarWeek, GlassLiquidTheme.accentBlue),
-            const SizedBox(width: 16),
-            _card(
-                'Expenses this month',
-                '$cur ${_money.format(_expensesMonth)}',
-                FontAwesomeIcons.moneyBillWave,
-                GlassLiquidTheme.accentRed),
-          ]),
+          // IntrinsicHeight is what makes `stretch` legal here: a ListView
+          // child has unbounded height, and stretching against that asserts
+          // "BoxConstraints forces an infinite height" — which took the
+          // whole tab down. Intrinsic sizing gives the row the height of its
+          // tallest card, so the cards still line up.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _card('Sales today ($_salesToday receipts)',
+                    '$cur ${_money.format(_today)}', FontAwesomeIcons.cashRegister,
+                    GlassLiquidTheme.accentGreen,
+                    badge: 'TODAY'),
+                const SizedBox(width: 16),
+                _card('This week', '$cur ${_money.format(_week)}',
+                    FontAwesomeIcons.calendarWeek, GlassLiquidTheme.accentBlue),
+                const SizedBox(width: 16),
+                _card(
+                    'Expenses this month',
+                    '$cur ${_money.format(_expensesMonth)}',
+                    FontAwesomeIcons.moneyBillWave,
+                    GlassLiquidTheme.accentRed),
+              ],
+            ),
+          ),
           const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _card('Open loans ($_openLoans)',
-                '$cur ${_money.format(_outstanding)}',
-                FontAwesomeIcons.handHoldingDollar,
-                GlassLiquidTheme.accentOrange),
-            const SizedBox(width: 16),
-            _card('Low stock items', '$_lowStock',
-                FontAwesomeIcons.triangleExclamation,
-                GlassLiquidTheme.accentOrange),
-            const SizedBox(width: 16),
-            _card('Expiring within 90 days', '$_expiringSoon',
-                FontAwesomeIcons.calendarXmark, GlassLiquidTheme.accentRed),
-          ]),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _card('Open loans ($_openLoans)',
+                    '$cur ${_money.format(_outstanding)}',
+                    FontAwesomeIcons.handHoldingDollar,
+                    GlassLiquidTheme.accentOrange),
+                const SizedBox(width: 16),
+                _card('Low stock items', '$_lowStock',
+                    FontAwesomeIcons.triangleExclamation,
+                    GlassLiquidTheme.accentOrange),
+                const SizedBox(width: 16),
+                _card('Expiring within 90 days', '$_expiringSoon',
+                    FontAwesomeIcons.calendarXmark, GlassLiquidTheme.accentRed),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
           Text('Top sellers this week',
               style: GoogleFonts.poppins(
