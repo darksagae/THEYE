@@ -27,15 +27,21 @@ class ControlCenterApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppBranding.companyName,
-      debugShowCheckedModeBanner: false,
-      theme: buildLeonTheme(),
-      routes: {
-        '/home': (context) => const HomeScreen(),
-        '/login': (context) => const LoginScreen(),
-      },
-      home: const AuthWrapper(),
+    // Rebuild the whole app when branding changes — the paired system can push
+    // a new name or logo at any time via POST /api/branding, and screens read
+    // AppBranding directly rather than each subscribing on their own.
+    return ValueListenableBuilder<int>(
+      valueListenable: AppBranding.revision,
+      builder: (context, _, __) => MaterialApp(
+        title: AppBranding.companyName,
+        debugShowCheckedModeBanner: false,
+        theme: buildLeonTheme(),
+        routes: {
+          '/home': (context) => const HomeScreen(),
+          '/login': (context) => const LoginScreen(),
+        },
+        home: const AuthWrapper(),
+      ),
     );
   }
 }

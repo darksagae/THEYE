@@ -21,7 +21,7 @@ class NotificationService {
     await _fln.initialize(initSettings);
 
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      'nsb_whatsapp',
+      'whatsapp_queue',
       'WhatsApp Notifications',
       description: 'Notifications for WhatsApp queue events',
       importance: Importance.high,
@@ -44,7 +44,7 @@ class NotificationService {
     if (!_initialized) await initialize();
 
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'nsb_whatsapp',
+      'whatsapp_queue',
       'WhatsApp Notifications',
       importance: Importance.high,
       priority: Priority.high,

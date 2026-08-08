@@ -30,7 +30,7 @@ class LocalDatabaseService {
 
   Future<Database> _initDatabase() async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
-    final path = join(documentsDirectory.path, 'nsb_motors_mobile.db');
+    final path = join(documentsDirectory.path, 'car_sales_control.db');
     return await openDatabase(
       path,
       version: 1,
