@@ -2346,7 +2346,7 @@ class PDFService {
     );
   }
 
-  // Save PDF to file (Downloads when available; filename: NSBmotors INV_<number>)
+  // Save PDF to file (Downloads when available; filename: {CompanySlug}_INV-<number>)
   Future<String> savePDFToFile(Invoice invoice) async {
     final pdfBytes = await generateInvoicePDF(invoice);
     Directory directory;
@@ -3403,7 +3403,7 @@ class PDFService {
           if (trailingPhone != null && value.contains('@')) {
             value = value.substring(0, trailingPhone.start).trim();
           }
-          // Strip "+digits" before @ (e.g. nsbbsolutions+1771497030716@gmail.com -> nsbbsolutions@gmail.com)
+          // Strip "+digits" before @ (e.g. name+1771497030716@example.com -> name@example.com)
           if (value.contains('@')) {
             value = value.replaceAll(RegExp(r'\+\d{10,}(?=@)'), '');
           }
@@ -3453,7 +3453,7 @@ class PDFService {
     return suffix.isEmpty ? invoice.vehicleModel : '${invoice.vehicleModel} $suffix'.trim();
   }
 
-  /// Removes "+digits" before @ (e.g. nsbbsolutions+1771497030716@gmail.com -> nsbbsolutions@gmail.com).
+  /// Removes "+digits" before @ (e.g. name+1771497030716@example.com -> name@example.com).
   String _sanitizeDisplayEmail(String? email) {
     if (email == null || email.isEmpty) return email ?? '';
     if (!email.contains('@')) return email;

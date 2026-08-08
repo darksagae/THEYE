@@ -18,6 +18,7 @@ import '../providers/invoice_provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/payment_provider.dart';
 import '../services/pdf/pdf_service.dart';
+import '../services/company/company_config.dart';
 import '../services/invoice_service.dart';
 import '../services/date_service.dart';
 import 'invoice_detail_screen.dart';
@@ -66,7 +67,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   final _cfMombasaController = TextEditingController(text: '0');
   final _clearanceMsaToKlaController = TextEditingController(text: '0');
   final _cfKampalaController = TextEditingController(text: '0');
-  // TT is computed: 40 × CIF(USD) as per NSB; still editable via override if needed
+  // TT defaults to the company's configured USD charge (Setup → Invoicing);
+  // blank means "use the default", any value here overrides it for this invoice.
   final _ttOverrideController = TextEditingController(text: '');
   final _exchangeRatePhase1Controller = TextEditingController(text: '3834.56');
   final _taxReasonController = TextEditingController(text: '');
@@ -458,9 +460,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     }
     
     // TT Charges (always included)
-    final ttUsdFixed = 40.0;
+    final ttUsdDefault = CompanyConfig.instance.profile.ttChargeUsd;
     final ttUsdOverride = double.tryParse(_ttOverrideController.text) ?? 0.0;
-    final ttUsd = ttUsdOverride > 0 ? ttUsdOverride : ttUsdFixed;
+    final ttUsd = ttUsdOverride > 0 ? ttUsdOverride : ttUsdDefault;
     if (ttUsd > 0) {
       items.add(InvoiceItem(
         productName: 'TT Charges',
@@ -1251,9 +1253,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
   void _updateTTField() {
     final currentOverride = double.tryParse(_ttOverrideController.text) ?? 0.0;
-    // Only update if no manual override is set - TT is fixed at 40
+    // Only prefill if no manual override is set — the company's default wins.
     if (currentOverride == 0.0) {
-      _ttOverrideController.text = '40.00';
+      _ttOverrideController.text =
+          CompanyConfig.instance.profile.ttChargeUsd.toStringAsFixed(2);
     }
   }
 
@@ -1541,7 +1544,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     if (_tickCfKampala) selectedOptions.add('C&F Kampala');
     buffer.writeln('Phase 1 Selected Options: ${selectedOptions.join(', ') != '' ? selectedOptions.join(', ') : 'None'}');
     buffer.writeln('Phase 1 Rate: ${_exchangeRatePhase1Controller.text}');
-    buffer.writeln('TT Charges: ${_ttOverrideController.text.isNotEmpty ? _ttOverrideController.text : '40'}');
+    buffer.writeln('TT Charges: ${_ttOverrideController.text.isNotEmpty ? _ttOverrideController.text : CompanyConfig.instance.profile.ttChargeUsd.toStringAsFixed(2)}');
     buffer.writeln('Phase 1 Total: ${_phaseOneTotal().toStringAsFixed(2)} UGX');
     buffer.writeln('');
     

@@ -1,6 +1,12 @@
-# nsb_motors_ug
+# car_sales_system
 
-A new Flutter project.
+THEYE Car Sales System — the staff-facing desktop app (Flutter, Windows + Linux)
+for vehicle dealers: inventory, invoicing, payments and demand letters.
+
+The app ships unbranded. On first run the setup wizard collects the buying
+company's name, logo, bank details and invoice format into
+`lib/services/company/company_config.dart`; every logo in the UI renders through
+`lib/widgets/company_logo.dart`, so nothing is hardcoded to one dealer.
 
 ## Getting Started
 

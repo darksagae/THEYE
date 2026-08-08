@@ -1,30 +1,69 @@
-// This is a basic Flutter widget test.
+// Branding smoke tests.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// These cover the rule that keeps one client's artwork out of another's
+// install: no logo uploaded means initials, never a bundled image.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:nsb_motors_ug/main.dart';
+import 'package:car_sales_system/services/company/company_config.dart';
+import 'package:car_sales_system/widgets/company_logo.dart';
+
+Widget _wrap(Widget child) =>
+    MaterialApp(home: Scaffold(body: Center(child: child)));
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUp(() {
+    CompanyConfig.instance.profile = CompanyProfile();
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  group('CompanyConfig.initials', () {
+    test('takes the first letter of up to two words', () {
+      CompanyConfig.instance.profile.companyName = 'Kampala Auto Traders';
+      expect(CompanyConfig.instance.initials, 'KA');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('handles a single word', () {
+      CompanyConfig.instance.profile.companyName = 'Autoworks';
+      expect(CompanyConfig.instance.initials, 'A');
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('is empty before the wizard runs', () {
+      expect(CompanyConfig.instance.initials, '');
+    });
+  });
+
+  group('CompanyLogo', () {
+    testWidgets('falls back to initials when no logo is uploaded',
+        (tester) async {
+      CompanyConfig.instance.profile.companyName = 'Kampala Auto Traders';
+
+      await tester.pumpWidget(_wrap(const CompanyLogo(width: 64, height: 64)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('KA'), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+    });
+
+    testWidgets('uses the supplied placeholder over the initials mark',
+        (tester) async {
+      CompanyConfig.instance.profile.companyName = 'Kampala Auto Traders';
+
+      await tester.pumpWidget(_wrap(
+        const CompanyLogo(height: 24, placeholder: Text('Car Sales System')),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Car Sales System'), findsOneWidget);
+      expect(find.text('KA'), findsNothing);
+    });
+
+    testWidgets('shows a car glyph when the company name is still blank',
+        (tester) async {
+      await tester.pumpWidget(_wrap(const CompanyLogo(width: 42, height: 42)));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.directions_car_rounded), findsOneWidget);
+    });
   });
 }

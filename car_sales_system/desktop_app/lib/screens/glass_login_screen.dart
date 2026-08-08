@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
+import '../services/company/company_config.dart';
 import '../services/session_timeout_service.dart';
 import '../database/database_helper.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +13,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/glass_liquid_theme.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/company_logo.dart';
 import '../providers/theme_provider.dart';
 import 'home_screen.dart';
 import '../models/standard_items.dart';
@@ -113,7 +115,11 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
 
     final cloud = CloudApiService();
     final password = _passwordController.text;
-    final online = !skipCloudLogin && await cloud.isServerReachable();
+    // Offline-only companies never sync with cloud, even if the server is reachable.
+    // Online/both companies try to reach the server; if it fails, fall back to local.
+    final online = !skipCloudLogin &&
+        CompanyConfig.instance.cloudEnabled &&
+        await cloud.isServerReachable();
 
     if (online) {
       final loginResult = await cloud.login(
@@ -359,13 +365,10 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
       children: [
         // Logo (original shape)
         Center(
-          child: SizedBox(
+          child: const SizedBox(
             width: 140,
             height: 80,
-            child: Image.asset(
-              'assets/logo/logo.png',
-              fit: BoxFit.contain,
-            ),
+            child: CompanyLogo(fit: BoxFit.contain),
           ),
         ),
         const SizedBox(height: GlassLiquidTheme.spacingLarge),

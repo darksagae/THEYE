@@ -38,23 +38,24 @@ class DatabaseHelper {
     try {
       String dbPath;
       String dbDir;
-      
+
       if (Platform.isLinux) {
-        // Use home directory for Linux
+        // Use app-specific directory on Linux to avoid conflicts with other systems
+        // that might use sales_system.db in the home directory
         final homeDir = Platform.environment['HOME'] ?? '/tmp';
-        dbDir = homeDir;
-        dbPath = path.join(homeDir, 'sales_system.db');
+        dbDir = path.join(homeDir, '.local', 'share', 'uk.sevenvoid.car_sales_system');
+        dbPath = path.join(dbDir, 'car_sales_system.db');
       } else if (Platform.isWindows) {
         // Use AppData\Local for Windows (more reliable than getDatabasesPath)
-        final appDataDir = Platform.environment['LOCALAPPDATA'] ?? 
-                          Platform.environment['APPDATA'] ?? 
+        final appDataDir = Platform.environment['LOCALAPPDATA'] ??
+                          Platform.environment['APPDATA'] ??
                           path.join(Platform.environment['USERPROFILE'] ?? 'C:\\Users\\Public', 'AppData', 'Local');
         dbDir = path.join(appDataDir, 'THEYE_Car_Sales_System');
-        dbPath = path.join(dbDir, 'sales_system.db');
+        dbPath = path.join(dbDir, 'car_sales_system.db');
       } else {
         // For macOS and other platforms, use getDatabasesPath
         dbDir = await getDatabasesPath();
-        dbPath = path.join(dbDir, 'sales_system.db');
+        dbPath = path.join(dbDir, 'car_sales_system.db');
       }
       
       // CRITICAL: Ensure the directory exists before opening the database

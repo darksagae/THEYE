@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
+import '../services/company/company_config.dart';
 import '../widgets/glass_liquid_theme.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -52,7 +53,9 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Create your account (internet required)',
+                    CompanyConfig.instance.cloudEnabled
+                        ? 'Create your account (internet required)'
+                        : 'Create your local account',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       color: Colors.white.withOpacity(0.7),
@@ -112,26 +115,29 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
-      final cloud = CloudApiService();
-      if (!await cloud.isServerReachable()) {
-        throw Exception(
-          'Internet connection is required to register. Connect to the internet and try again.',
-        );
-      }
-
       final hasAnyUser = await _auth.hasAnyUser();
       final role = hasAnyUser ? 'user' : 'admin';
       final username = _usernameController.text.trim();
       final password = _passwordController.text;
 
-      final registered = await cloud.register(
-        username: username,
-        password: password,
-        role: role,
-        displayName: username,
-      );
-      if (!registered) {
-        throw Exception('This machine is already registered to another account.');
+      // Only register with cloud if the company chose an online mode.
+      // Offline-only companies create users purely locally.
+      if (CompanyConfig.instance.cloudEnabled) {
+        final cloud = CloudApiService();
+        if (!await cloud.isServerReachable()) {
+          throw Exception(
+            'Internet connection is required to register. Connect to the internet and try again.',
+          );
+        }
+        final registered = await cloud.register(
+          username: username,
+          password: password,
+          role: role,
+          displayName: username,
+        );
+        if (!registered) {
+          throw Exception('Could not register with the cloud system.');
+        }
       }
 
       final machineId = await _auth.getThisMachineId();

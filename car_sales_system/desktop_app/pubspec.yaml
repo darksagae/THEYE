@@ -1,5 +1,5 @@
-name: nsb_motors_ug
-description: "NSB Motors Uganda - Car Sales Management System"
+name: car_sales_system
+description: "THEYE Car Sales System — inventory, invoicing and payments for vehicle dealers."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -70,7 +70,7 @@ dependencies:
   image_picker: ^1.2.0
   
   # Desktop window customization
-  bitsdojo_window: ^0.1.6
+  window_manager: ^0.3.9
   
   # File handling
   file_picker: ^8.1.2
