@@ -5,8 +5,9 @@ import 'package:http/http.dart' as http;
 import '../config/app_branding.dart';
 
 /// Client for the per-company cloud portal. In online/both mode the main POS
-/// syncs its tables to the client's own Neon database; this app reads them
-/// through the portal API using the client token.
+/// syncs its tables to the client's own Neon database (never Supabase); this
+/// app reads them through the portal's /api/control/* endpoints using the
+/// client token stored at sign-in.
 class CloudApi {
   CloudApi._();
   static final CloudApi instance = CloudApi._();
@@ -30,8 +31,7 @@ class CloudApi {
       if (res.statusCode == 200) {
         final j = jsonDecode(res.body) as Map<String, dynamic>;
         await AppBranding.save(
-            token: j['token'] as String?,
-            name: j['companyName'] as String?);
+            token: j['token'] as String?, name: j['companyName'] as String?);
         return (true, 'ok');
       }
       return (false, 'Login rejected (${res.statusCode})');
@@ -44,26 +44,123 @@ class CloudApi {
     }
   }
 
-  /// Generic list fetch; every tab reads its rows through this.
+  /// Generic list fetch; every records tab reads its rows through this.
   Future<List<Map<String, dynamic>>> list(String path) async {
     final res = await http
         .get(_u(path), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
-      throw Exception('Server returned ${res.statusCode}');
+      throw Exception(_error(res.statusCode));
     }
     final body = jsonDecode(res.body);
     final rows = body is List ? body : (body['rows'] ?? body['data'] ?? []);
     return (rows as List).cast<Map<String, dynamic>>();
   }
 
-  Future<Map<String, dynamic>> summary() async {
+  /// The live overview the Home tab auto-refreshes (sales today/week, open
+  /// loans, low stock, expenses this month, staff on shift).
+  Future<Map<String, dynamic>> overview() async {
     final res = await http
         .get(_u('/api/control/summary'), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
-      throw Exception('Server returned ${res.statusCode}');
+      throw Exception(_error(res.statusCode));
     }
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
+
+  /// The books: profit & loss, VAT owed, debtors and the trial balance,
+  /// computed by the portal from the journal the main POS syncs up.
+  ///
+  /// Contract — GET /api/control/books returns:
+  /// ```json
+  /// {
+  ///   "revenue": 0, "costOfSales": 0, "expenses": 0,
+  ///   "vatCollected": 0, "receivables": 0, "cash": 0,
+  ///   "trialBalance": [
+  ///     {"code":"1000","name":"Cash on Hand","kind":"asset",
+  ///      "debit":0,"credit":0,"balance":0}, ...
+  ///   ]
+  /// }
+  /// ```
+  Future<BooksSummary> books() async {
+    final res = await http
+        .get(_u('/api/control/books'), headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw Exception(_error(res.statusCode));
+    }
+    return BooksSummary.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  String _error(int status) => status == 401
+      ? 'Session expired — sign in again'
+      : 'Server returned $status';
 }
+
+/// One account line of the trial balance.
+class BooksAccount {
+  final String code;
+  final String name;
+  final String kind;
+  final double debit;
+  final double credit;
+  final double balance;
+
+  const BooksAccount({
+    required this.code,
+    required this.name,
+    required this.kind,
+    required this.debit,
+    required this.credit,
+    required this.balance,
+  });
+
+  factory BooksAccount.fromJson(Map<String, dynamic> j) => BooksAccount(
+        code: '${j['code'] ?? ''}',
+        name: '${j['name'] ?? ''}',
+        kind: '${j['kind'] ?? ''}',
+        debit: _d(j['debit']),
+        credit: _d(j['credit']),
+        balance: _d(j['balance']),
+      );
+}
+
+/// The owner's financial picture for the period, mirroring the main app's
+/// Ledger reports so the numbers match the till exactly.
+class BooksSummary {
+  final double revenue; // net of VAT
+  final double costOfSales;
+  final double expenses;
+  final double vatCollected; // VAT owed to URA
+  final double receivables; // debtors outstanding
+  final double cash;
+  final List<BooksAccount> trialBalance;
+
+  const BooksSummary({
+    required this.revenue,
+    required this.costOfSales,
+    required this.expenses,
+    required this.vatCollected,
+    required this.receivables,
+    required this.cash,
+    required this.trialBalance,
+  });
+
+  double get grossProfit => revenue - costOfSales;
+  double get netProfit => grossProfit - expenses;
+
+  factory BooksSummary.fromJson(Map<String, dynamic> j) => BooksSummary(
+        revenue: _d(j['revenue']),
+        costOfSales: _d(j['costOfSales']),
+        expenses: _d(j['expenses']),
+        vatCollected: _d(j['vatCollected']),
+        receivables: _d(j['receivables']),
+        cash: _d(j['cash']),
+        trialBalance: ((j['trialBalance'] ?? []) as List)
+            .map((e) => BooksAccount.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+double _d(dynamic v) => v == null ? 0 : (v as num).toDouble();
