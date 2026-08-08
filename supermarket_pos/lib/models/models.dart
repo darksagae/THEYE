@@ -4,6 +4,9 @@ class Product {
   final int? id;
   String name;
   String category;
+  /// Unit of measure the item is sold in — 'kg', 'L', 'bag', 'pc'. Free text,
+  /// because a shop's units are its own; blank simply prints nothing.
+  String unit;
   double buyingCost;
   double limitPrice;
   double retailPrice;
@@ -17,6 +20,7 @@ class Product {
     this.id,
     required this.name,
     this.category = '',
+    this.unit = '',
     required this.buyingCost,
     required this.limitPrice,
     required this.retailPrice,
@@ -48,6 +52,7 @@ class Product {
         if (id != null) 'id': id,
         'name': name.trim(),
         'category': category.trim(),
+        'unit': unit.trim(),
         'buying_cost': buyingCost,
         'limit_price': limitPrice,
         'retail_price': retailPrice,
@@ -62,6 +67,7 @@ class Product {
         id: r['id'] as int,
         name: r['name'] as String,
         category: (r['category'] ?? '') as String,
+        unit: (r['unit'] ?? '') as String,
         buyingCost: (r['buying_cost'] as num).toDouble(),
         limitPrice: (r['limit_price'] as num).toDouble(),
         retailPrice: (r['retail_price'] as num).toDouble(),
