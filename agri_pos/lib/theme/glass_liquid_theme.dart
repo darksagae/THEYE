@@ -8,7 +8,7 @@ class GlassLiquidTheme {
   GlassLiquidTheme._();
 
   // ========== CORE COLORS ==========
-  
+
   // Background Colors (Dynamic - updated by ThemeProvider)
   static Color _currentBackground = const Color(0xFF0A0A0A);
   static Color _glassPrimary = const Color(0xFF1A1A2E);
@@ -22,7 +22,8 @@ class GlassLiquidTheme {
   static const Color glassShadowLarge = Color(0x66000000);
 
   // Backdrop Filter
-  static ImageFilter get backdropBlur => ImageFilter.blur(sigmaX: 16, sigmaY: 16);
+  static ImageFilter get backdropBlur =>
+      ImageFilter.blur(sigmaX: 16, sigmaY: 16);
 
   // Accent Colors
   static const Color accentBlue = Color(0xFF3B82F6);
@@ -123,16 +124,10 @@ class GlassLiquidTheme {
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [
-        glassPrimary.withOpacity(0.8),
-        glassSecondary.withOpacity(0.6),
-      ],
+      colors: [glassPrimary.withOpacity(0.8), glassSecondary.withOpacity(0.6)],
     ),
     borderRadius: BorderRadius.circular(radiusLarge),
-    border: Border.all(
-      color: glassBorder.withOpacity(0.3),
-      width: 1,
-    ),
+    border: Border.all(color: glassBorder.withOpacity(0.3), width: 1),
     boxShadow: [
       BoxShadow(
         color: glassShadow,
@@ -145,26 +140,16 @@ class GlassLiquidTheme {
   static BoxDecoration get glassCardDecoration => BoxDecoration(
     color: glassPrimary.withOpacity(0.72),
     borderRadius: BorderRadius.circular(radiusXLarge),
-    border: Border.all(
-      color: glassBorder.withOpacity(0.2),
-      width: 1,
-    ),
+    border: Border.all(color: glassBorder.withOpacity(0.2), width: 1),
     boxShadow: [
-      BoxShadow(
-        color: glassShadow,
-        blurRadius: 20,
-        offset: const Offset(0, 6),
-      ),
+      BoxShadow(color: glassShadow, blurRadius: 20, offset: const Offset(0, 6)),
     ],
   );
 
   static LinearGradient get glassGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      glassPrimary.withOpacity(0.8),
-      glassSecondary.withOpacity(0.6),
-    ],
+    colors: [glassPrimary.withOpacity(0.8), glassSecondary.withOpacity(0.6)],
   );
 
   // ========== GETTERS FOR DYNAMIC COLORS ==========
@@ -174,7 +159,7 @@ class GlassLiquidTheme {
   static Color get glassAccent => _glassAccent;
 
   // ========== DYNAMIC COLOR UPDATES ==========
-  
+
   /// Updates the background colors dynamically
   /// Called by ThemeProvider when theme changes
   static void updateBackgroundColors({

@@ -6,53 +6,53 @@ class ThemeProvider extends ChangeNotifier {
   Color _primaryBackground = const Color(0xFF1A1A1A); // modern_glass default
   Color _secondaryBackground = const Color(0xFF2A2A2A); // modern_glass default
   Color _accentBackground = const Color(0xFF3A3A3A); // modern_glass default
-  
+
   // Dynamic controls (Hue and Intensity)
   // Hue in degrees [0, 360], Intensity [0.0, 1.0]
   double _hue = 220.0;
   double _intensity = 0.6;
-  
+
   // Predefined theme sets inspired by glass liquid UI images
   static const Map<String, Map<String, Color>> _themes = {
     'smart_home': {
-      'primary': Color(0xFF1A1A2E),      // Deep navy from smart home UI
-      'secondary': Color(0xFF16213E),    // Slightly lighter navy
-      'accent': Color(0xFF4A5568),       // Neutral gray accent
+      'primary': Color(0xFF1A1A2E), // Deep navy from smart home UI
+      'secondary': Color(0xFF16213E), // Slightly lighter navy
+      'accent': Color(0xFF4A5568), // Neutral gray accent
     },
     'e_commerce': {
-      'primary': Color(0xFF2C2C54),      // Rich purple-gray from furniture UI
-      'secondary': Color(0xFF40407A),    // Medium purple
-      'accent': Color(0xFF706FD3),       // Light purple accent
+      'primary': Color(0xFF2C2C54), // Rich purple-gray from furniture UI
+      'secondary': Color(0xFF40407A), // Medium purple
+      'accent': Color(0xFF706FD3), // Light purple accent
     },
     'living_room': {
-      'primary': Color(0xFF1E1E2E),      // Warm dark gray from living room UI
-      'secondary': Color(0xFF2D2D44),    // Medium warm gray
-      'accent': Color(0xFF4A4A6A),       // Soft purple-gray
+      'primary': Color(0xFF1E1E2E), // Warm dark gray from living room UI
+      'secondary': Color(0xFF2D2D44), // Medium warm gray
+      'accent': Color(0xFF4A4A6A), // Soft purple-gray
     },
     'ocean_view': {
-      'primary': Color(0xFF2D3748),      // Deep charcoal
-      'secondary': Color(0xFF4A5568),    // Medium charcoal
-      'accent': Color(0xFF718096),       // Light charcoal
+      'primary': Color(0xFF2D3748), // Deep charcoal
+      'secondary': Color(0xFF4A5568), // Medium charcoal
+      'accent': Color(0xFF718096), // Light charcoal
     },
     'modern_glass': {
-      'primary': Color(0xFF1A1A1A),      // Pure dark with glass effect
-      'secondary': Color(0xFF2A2A2A),    // Slightly lighter
-      'accent': Color(0xFF3A3A3A),       // Medium gray
+      'primary': Color(0xFF1A1A1A), // Pure dark with glass effect
+      'secondary': Color(0xFF2A2A2A), // Slightly lighter
+      'accent': Color(0xFF3A3A3A), // Medium gray
     },
     'frosted_blue': {
-      'primary': Color(0xFF2A2A2A),      // Deep frosted gray
-      'secondary': Color(0xFF3A3A3A),    // Medium frosted gray
-      'accent': Color(0xFF4A4A4A),       // Light frosted gray
+      'primary': Color(0xFF2A2A2A), // Deep frosted gray
+      'secondary': Color(0xFF3A3A3A), // Medium frosted gray
+      'accent': Color(0xFF4A4A4A), // Light frosted gray
     },
   };
-  
+
   String _currentTheme = 'modern_glass';
-  static const String _prefsThemeKey = 'nsb_theme_key';
-  static const String _prefsHueKey = 'nsb_theme_hue';
-  static const String _prefsIntensityKey = 'nsb_theme_intensity';
-  static const String _prefsPrimaryArgbKey = 'nsb_theme_primary_argb';
-  static const String _prefsSecondaryArgbKey = 'nsb_theme_secondary_argb';
-  static const String _prefsAccentArgbKey = 'nsb_theme_accent_argb';
+  static const String _prefsThemeKey = 'theme_key';
+  static const String _prefsHueKey = 'theme_hue';
+  static const String _prefsIntensityKey = 'theme_intensity';
+  static const String _prefsPrimaryArgbKey = 'theme_primary_argb';
+  static const String _prefsSecondaryArgbKey = 'theme_secondary_argb';
+  static const String _prefsAccentArgbKey = 'theme_accent_argb';
 
   ThemeProvider() {
     // Initialize global theme colors to match default selection
@@ -62,31 +62,27 @@ class ThemeProvider extends ChangeNotifier {
       accent: _accentBackground,
     );
   }
-  
+
   Color get primaryBackground => _primaryBackground;
   Color get secondaryBackground => _secondaryBackground;
   Color get accentBackground => _accentBackground;
   String get currentTheme => _currentTheme;
   double get hue => _hue;
   double get intensity => _intensity;
-  
+
   LinearGradient get backgroundGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      _primaryBackground,
-      _secondaryBackground,
-      _accentBackground,
-    ],
+    colors: [_primaryBackground, _secondaryBackground, _accentBackground],
   );
-  
+
   void updateBackgroundColors({
     Color? primary,
     Color? secondary,
     Color? accent,
   }) {
     bool changed = false;
-    
+
     if (primary != null && primary != _primaryBackground) {
       _primaryBackground = primary;
       changed = true;
@@ -99,7 +95,7 @@ class ThemeProvider extends ChangeNotifier {
       _accentBackground = accent;
       changed = true;
     }
-    
+
     if (changed) {
       _currentTheme = 'custom';
       // Update the global theme
@@ -112,16 +108,16 @@ class ThemeProvider extends ChangeNotifier {
       _persistThemeState();
     }
   }
-  
+
   void setTheme(String themeName) {
     if (_themes.containsKey(themeName)) {
       _currentTheme = themeName;
       final theme = _themes[themeName]!;
-      
+
       _primaryBackground = theme['primary']!;
       _secondaryBackground = theme['secondary']!;
       _accentBackground = theme['accent']!;
-      
+
       // When a predefined theme is selected, approximate hue/intensity
       _hue = HSLColor.fromColor(_primaryBackground).hue;
       _intensity = _estimateIntensityFromColors(
@@ -129,14 +125,14 @@ class ThemeProvider extends ChangeNotifier {
         _secondaryBackground,
         _accentBackground,
       );
-      
+
       // Update the global theme
       GlassLiquidTheme.updateBackgroundColors(
         primary: _primaryBackground,
         secondary: _secondaryBackground,
         accent: _accentBackground,
       );
-      
+
       notifyListeners();
       _persistThemeState();
     }
@@ -150,7 +146,10 @@ class ThemeProvider extends ChangeNotifier {
       await prefs.setDouble(_prefsHueKey, _hue);
       await prefs.setDouble(_prefsIntensityKey, _intensity);
       await prefs.setInt(_prefsPrimaryArgbKey, _primaryBackground.toARGB32());
-      await prefs.setInt(_prefsSecondaryArgbKey, _secondaryBackground.toARGB32());
+      await prefs.setInt(
+        _prefsSecondaryArgbKey,
+        _secondaryBackground.toARGB32(),
+      );
       await prefs.setInt(_prefsAccentArgbKey, _accentBackground.toARGB32());
     } catch (_) {
       // Ignore persistence errors; theme still works in-memory
@@ -190,9 +189,9 @@ class ThemeProvider extends ChangeNotifier {
       // If prefs are unavailable, keep default theme
     }
   }
-  
+
   List<String> get availableThemes => _themes.keys.toList();
-  
+
   void resetToDefault() {
     setTheme('smart_home');
   }
@@ -204,7 +203,7 @@ class ThemeProvider extends ChangeNotifier {
     _currentTheme = 'custom';
     _applyHueIntensity();
   }
-  
+
   void setIntensity(double newIntensity) {
     if (newIntensity == _intensity) return;
     _intensity = newIntensity.clamp(0.0, 1.0);
@@ -217,7 +216,7 @@ class ThemeProvider extends ChangeNotifier {
     _primaryBackground = colors[0];
     _secondaryBackground = colors[1];
     _accentBackground = colors[2];
-    
+
     GlassLiquidTheme.updateBackgroundColors(
       primary: _primaryBackground,
       secondary: _secondaryBackground,
@@ -242,7 +241,8 @@ class ThemeProvider extends ChangeNotifier {
 
   double _estimateIntensityFromColors(Color a, Color b, Color c) {
     // Rough estimate based on perceived luminance average
-    double lum(Color x) => (0.299 * x.red + 0.587 * x.green + 0.114 * x.blue) / 255.0;
+    double lum(Color x) =>
+        (0.299 * x.red + 0.587 * x.green + 0.114 * x.blue) / 255.0;
     final avg = (lum(a) + lum(b) + lum(c)) / 3.0;
     // Map luminance roughly back to intensity range
     return avg.clamp(0.0, 1.0);

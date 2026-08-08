@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 
@@ -6,8 +7,10 @@ import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/receipt_service.dart';
+import '../services/shortcuts.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../widgets/glass_ui.dart';
+import '../widgets/receipt_preview.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
   const SalesLedgerScreen({super.key});
@@ -24,13 +27,15 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
   Future<void> _load() async {
     final d = await PosDatabase.instance.db;
     final dayStart = DateTime(_day.year, _day.month, _day.day);
-    final rows = await d.query('sales',
-        where: 'at >= ? AND at < ?',
-        whereArgs: [
-          dayStart.toIso8601String(),
-          dayStart.add(const Duration(days: 1)).toIso8601String()
-        ],
-        orderBy: 'at DESC');
+    final rows = await d.query(
+      'sales',
+      where: 'at >= ? AND at < ?',
+      whereArgs: [
+        dayStart.toIso8601String(),
+        dayStart.add(const Duration(days: 1)).toIso8601String(),
+      ],
+      orderBy: 'at DESC',
+    );
     setState(() => _sales = rows);
   }
 
@@ -40,20 +45,27 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
     _load();
   }
 
-  Future<void> _reprint(Map<String, dynamic> sale) async {
+  /// Rebuild any past receipt from what was banked and put it on screen. The
+  /// print button lives inside the preview, so nothing goes to paper unasked.
+  Future<void> _viewReceipt(Map<String, dynamic> sale) async {
     final d = await PosDatabase.instance.db;
-    final items = await d.query('sale_items',
-        where: 'sale_id = ?', whereArgs: [sale['id']]);
+    final items = await d.query(
+      'sale_items',
+      where: 'sale_id = ?',
+      whereArgs: [sale['id']],
+    );
     final cart = [
       for (final it in items)
         CartItem(
-            Product(
-                id: it['product_id'] as int,
-                name: it['name'] as String,
-                buyingCost: 0,
-                limitPrice: 0,
-                retailPrice: (it['unit_price'] as num).toDouble()),
-            (it['qty'] as num).toDouble())
+          Product(
+            id: it['product_id'] as int,
+            name: it['name'] as String,
+            buyingCost: 0,
+            limitPrice: 0,
+            retailPrice: (it['unit_price'] as num).toDouble(),
+          ),
+          (it['qty'] as num).toDouble(),
+        ),
     ];
     final bytes = await ReceiptService.build(
       receiptNo: sale['receipt_no'] as String,
@@ -65,26 +77,73 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
       cashReceived: (sale['cash_received'] as num).toDouble(),
       changeDue: (sale['change_due'] as num).toDouble(),
     );
-    await ReceiptService.print(bytes);
+    if (!mounted) return;
+    await showReceiptPreview(
+      context,
+      bytes: bytes,
+      receiptNo: sale['receipt_no'] as String,
+    );
   }
 
   Future<void> _pickDay() async {
     final picked = await showDatePicker(
-        context: context,
-        firstDate: DateTime(2024),
-        lastDate: DateTime.now(),
-        initialDate: _day);
+      context: context,
+      firstDate: DateTime(2024),
+      lastDate: DateTime.now(),
+      initialDate: _day,
+    );
     if (picked != null) {
       setState(() => _day = picked);
       _load();
     }
   }
 
+  void _shiftDay(int days) {
+    final moved = _day.add(Duration(days: days));
+    if (moved.isAfter(DateTime.now())) return;
+    setState(() => _day = moved);
+    _load();
+  }
+
+  /// F2 is Tally's change-period key and means exactly the same here. Alt+Left
+  /// and Alt+Right walk a day at a time, which is how the ledger is actually
+  /// read at closing time.
+  List<PosAction> get _actions => [
+    PosAction(activator: kPeriodKey, label: 'Change day', onInvoke: _pickDay),
+    PosAction(
+      activator: const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true),
+      label: 'Previous day',
+      onInvoke: () => _shiftDay(-1),
+    ),
+    PosAction(
+      activator: const SingleActivator(
+        LogicalKeyboardKey.arrowRight,
+        alt: true,
+      ),
+      label: 'Next day',
+      onInvoke: DateUtils.isSameDay(_day, DateTime.now())
+          ? null
+          : () => _shiftDay(1),
+    ),
+    PosAction(
+      activator: kPrintKey,
+      label: 'Latest receipt',
+      onInvoke: _sales.isEmpty ? null : () => _viewReceipt(_sales.first),
+    ),
+    PosAction(activator: kRefreshKey, label: 'Reload', onInvoke: _load),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    return ScreenShortcuts(actions: _actions, child: _buildBody());
+  }
+
+  Widget _buildBody() {
     final currency = PosConfig.instance.profile.currency;
-    final total =
-        _sales.fold(0.0, (a, s) => a + (s['total'] as num).toDouble());
+    final total = _sales.fold(
+      0.0,
+      (a, s) => a + (s['total'] as num).toDouble(),
+    );
     return GlassScreen(
       header: GlassHeader(
         icon: Icons.receipt_long,
@@ -125,9 +184,11 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
                   subtitle:
                       '${DateFormat('HH:mm').format(DateTime.parse(s['at'] as String))} · ${s['operator']} · ${channel.toUpperCase()}',
                   trailing: IconButton(
-                      tooltip: 'Reprint receipt',
-                      icon: const Icon(Icons.print),
-                      onPressed: () => _reprint(s)),
+                    tooltip: 'View receipt',
+                    icon: const Icon(Icons.receipt_long),
+                    onPressed: () => _viewReceipt(s),
+                  ),
+                  onTap: () => _viewReceipt(s),
                 );
               },
             ),
