@@ -5,6 +5,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'config/pos_config.dart';
+import 'config/theye_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
 import 'theme/glass_liquid_theme.dart';
@@ -28,6 +29,9 @@ void main() async {
       await windowManager.focus();
     },
   );
+  // Bring forward any data left in the old hidden app-support folder before
+  // anything reads from C:\Users\Public\Theye (or ~/Theye).
+  await TheyeStorage.adoptLegacyData('supermarket_pos.db');
   final setupDone = await PosConfig.instance.load();
   runApp(AgriPosApp(setupComplete: setupDone));
 }

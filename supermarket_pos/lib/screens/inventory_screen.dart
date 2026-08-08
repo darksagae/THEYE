@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +8,8 @@ import 'package:printing/printing.dart';
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../services/item_master_import.dart';
+import '../services/ledger.dart';
 import '../services/receipt_service.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../widgets/glass_ui.dart';
@@ -49,6 +52,194 @@ class _InventoryScreenState extends State<InventoryScreen>
     _load();
   }
 
+  void _toast(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  // ---------------------------------------------------------------------------
+  // Item master import — the go-live shortcut
+  // ---------------------------------------------------------------------------
+
+  /// Bulk-load the item master from the shop's own spreadsheet: names, units,
+  /// selling prices, reorder levels and barcodes.
+  ///
+  /// It creates and updates the products the till sells, but writes no stock
+  /// and posts nothing to the books, which is why it is safe to run at go-live
+  /// when the item count is the real pain.
+  Future<void> _importItemMaster() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.fileImport,
+        title: 'Import items from a spreadsheet',
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Loads item names, units, selling prices, reorder levels and '
+                'barcodes from a CSV. Items already on file are updated in '
+                'place, so a corrected file can simply be imported again.\n\n'
+                'No stock and no accounting is touched — you will still '
+                'receive stock through Restock, which is what posts it to the '
+                'books.',
+                style:
+                    GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Columns: ${ItemMasterImport.template.join(', ')}. '
+                'Only the name is required.',
+                style: GoogleFonts.poppins(
+                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+              ),
+            ]),
+        actions: [
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            label: 'Write template',
+            icon: FontAwesomeIcons.fileArrowDown,
+            onPressed: () => Navigator.pop(ctx, 'template'),
+          ),
+          GlassDialogButton(
+            primary: true,
+            label: 'Choose CSV file',
+            icon: FontAwesomeIcons.folderOpen,
+            onPressed: () => Navigator.pop(ctx, 'file'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null) return;
+
+    if (choice == 'template') {
+      try {
+        final path = await ItemMasterImport.writeTemplate();
+        if (!mounted) return;
+        _toast('Template written to $path');
+      } catch (e) {
+        if (!mounted) return;
+        _toast('Could not write the template: $e');
+      }
+      return;
+    }
+
+    final picked = await FilePicker.platform
+        .pickFiles(type: FileType.custom, allowedExtensions: ['csv']);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    final plan = await ItemMasterImport.preview(path);
+    if (!mounted) return;
+    if (!plan.ok) {
+      _toast(plan.error!);
+      return;
+    }
+    await _confirmItemImport(plan);
+  }
+
+  /// The dry run, shown before anything is written. Nothing has touched the
+  /// database at this point — the manager is looking at what *would* happen.
+  Future<void> _confirmItemImport(ItemImportPlan plan) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        width: 520,
+        icon: FontAwesomeIcons.listCheck,
+        title: 'Import ${plan.toAdd + plan.toUpdate} items?',
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _importTally('New items to add', plan.toAdd,
+                  GlassLiquidTheme.accentGreen),
+              _importTally('Existing items to update', plan.toUpdate,
+                  GlassLiquidTheme.accentBlue),
+              _importTally('Rows skipped', plan.skipped,
+                  GlassLiquidTheme.accentOrange),
+              if (plan.problems.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text('Skipped rows',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white)),
+                const SizedBox(height: 6),
+                // Capped: a badly-mangled file should not produce a dialog
+                // taller than the screen.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: SingleChildScrollView(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final r in plan.problems.take(50))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                'Line ${r.line} · ${r.name} — ${r.reason}',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: GlassLiquidTheme.accentOrange),
+                              ),
+                            ),
+                          if (plan.problems.length > 50)
+                            Text('…and ${plan.problems.length - 50} more',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12, color: Colors.white54)),
+                        ]),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                'Stock counts stay as they are and no journal entry is made, '
+                'so nothing on your trial balance moves.',
+                style: GoogleFonts.poppins(
+                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+              ),
+            ]),
+        actions: [
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx, false)),
+          if (plan.hasWork)
+            GlassDialogButton(
+              primary: true,
+              label: 'Import',
+              icon: FontAwesomeIcons.fileImport,
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    final result =
+        await ItemMasterImport.apply(plan, Session.instance.username);
+    if (!mounted) return;
+    _toast(result.summary);
+    _load();
+  }
+
+  Widget _importTally(String label, int count, Color color) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Text('$label: ',
+              style:
+                  GoogleFonts.poppins(fontSize: 13, color: Colors.white70)),
+          Text('$count',
+              style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white)),
+        ]),
+      );
+
   Future<void> _productDialog({Product? existing}) async {
     final p = existing ??
         Product(
@@ -61,6 +252,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 .toDouble());
     final name = TextEditingController(text: p.name);
     final category = TextEditingController(text: p.category);
+    final unit = TextEditingController(text: p.unit);
     final buying = TextEditingController(
         text: existing == null ? '' : p.buyingCost.toString());
     final limit = TextEditingController(
@@ -84,6 +276,10 @@ class _InventoryScreenState extends State<InventoryScreen>
             GlassField(
                 controller: name, label: 'Product name', autofocus: true),
             GlassField(controller: category, label: 'Category'),
+            GlassField(
+                controller: unit,
+                label: 'Unit of measure',
+                hint: 'kg, L, pack, pc — leave blank if it does not apply'),
             GlassField(
                 controller: buying,
                 label: 'Stocked buying cost (shs)',
@@ -139,6 +335,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 p
                   ..name = name.text
                   ..category = category.text
+                  ..unit = unit.text
                   ..buyingCost =
                       double.tryParse(buying.text.replaceAll(',', '')) ?? 0
                   ..limitPrice =
@@ -177,6 +374,11 @@ class _InventoryScreenState extends State<InventoryScreen>
                       'reason': 'initial stock',
                       'at': DateTime.now().toIso8601String(),
                     });
+                    await Ledger.postStockPurchase(
+                      value: p.stockCount * p.buyingCost,
+                      memo: 'initial stock ${p.name}',
+                      operator: s.username,
+                    );
                   }
                   await PosDatabase.instance
                       .audit(s.username, 'product_add', p.name);
@@ -227,20 +429,26 @@ class _InventoryScreenState extends State<InventoryScreen>
             onPressed: () async {
               final v = double.tryParse(volume.text.replaceAll(',', '')) ?? 0;
               if (v <= 0) return;
+              final unitCost = double.tryParse(cost.text) ?? p.buyingCost;
               final d = await PosDatabase.instance.db;
               await d.rawUpdate(
                   'UPDATE products SET stock_count = stock_count + ?, buying_cost = ? WHERE id = ?',
-                  [v, double.tryParse(cost.text) ?? p.buyingCost, p.id]);
+                  [v, unitCost, p.id]);
               await d.insert('stock_moves', {
                 'product_id': p.id,
                 'flow': 'in',
                 'volume': v,
-                'unit_cost': double.tryParse(cost.text) ?? p.buyingCost,
+                'unit_cost': unitCost,
                 'operator': Session.instance.username,
                 'reason':
                     reason.text.trim().isEmpty ? 'restock' : reason.text.trim(),
                 'at': DateTime.now().toIso8601String(),
               });
+              await Ledger.postStockPurchase(
+                value: v * unitCost,
+                memo: 'restock ${p.name}',
+                operator: Session.instance.username,
+              );
               await PosDatabase.instance.audit(
                   Session.instance.username, 'restock', '${p.name} +$v');
               if (ctx.mounted) Navigator.pop(ctx);
@@ -297,6 +505,11 @@ class _InventoryScreenState extends State<InventoryScreen>
             icon: FontAwesomeIcons.plus,
             label: 'Add product',
             onPressed: () => _productDialog(),
+          ),
+          GlassActionButton(
+            icon: FontAwesomeIcons.fileImport,
+            label: 'Import items',
+            onPressed: _importItemMaster,
           ),
         ],
       ),
@@ -363,6 +576,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                         subtitle:
                             'Buy ${_money.format(p.buyingCost)} · Limit ${_money.format(p.limitPrice)} · '
                             'Retail ${_money.format(p.retailPrice)} · Stock ${_money.format(p.stockCount)}'
+                            '${p.unit.isEmpty ? '' : ' ${p.unit}'}'
                             '${p.expiryDate != null ? ' · Exp ${DateFormat('dd/MM/yy').format(p.expiryDate!)}' : ''}',
                         trailing:
                             Row(mainAxisSize: MainAxisSize.min, children: [
