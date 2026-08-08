@@ -1,0 +1,131 @@
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+
+export type Sql = NeonQueryFunction<false, false>;
+
+/**
+ * THEYE runs **one Neon project** holding:
+ *
+ *   theye_control        the control plane — companies, accounts, license_keys
+ *   <company.db_name>    one database per client company, holding the tables
+ *                        that company's till syncs up (staff, products, sales,
+ *                        loans, expenses, shifts, audit_log, and the ledger)
+ *
+ * Every database is reached with the same role and host, so a connection string
+ * is just the base `DATABASE_URL` with its database name swapped. That keeps
+ * the whole platform inside a single free Neon project while still giving each
+ * client a genuinely separate database, rather than a shared `company_id`
+ * column that one bad WHERE clause could leak across.
+ */
+
+/** Database names we generate and accept. Anything else is rejected. */
+const DB_NAME = /^[a-z][a-z0-9_]{2,62}$/;
+
+export const CONTROL_DB = "theye_control";
+
+export class DbConfigError extends Error {}
+
+/** Guard every identifier that reaches a connection string or DDL. */
+export function assertDbName(dbName: string): void {
+  if (!DB_NAME.test(dbName)) {
+    throw new DbConfigError(`unsafe database name: ${JSON.stringify(dbName)}`);
+  }
+}
+
+/**
+ * Rewrite the database name in a Postgres URL, leaving credentials, host and
+ * query parameters (Neon needs `sslmode`/`channel_binding`) untouched.
+ */
+export function withDatabase(url: string, dbName: string): string {
+  assertDbName(dbName);
+  const u = new URL(url);
+  u.pathname = `/${dbName}`;
+  return u.toString();
+}
+
+function baseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new DbConfigError("DATABASE_URL is not configured for this portal");
+  }
+  return url;
+}
+
+/** URL-safe company slug, also used as the dashboard identifier. */
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+/**
+ * Turn a company name into a stable database name — `Kampala Agri Ltd` becomes
+ * `client_kampala_agri_ltd`. Prefixed so client databases are never confused
+ * with `theye_control`, `neondb` or `postgres`.
+ */
+export function dbNameFor(companyName: string, suffix = ""): string {
+  const slug = slugify(companyName).replace(/-/g, "_").slice(0, 40);
+  const name = `client_${slug || "company"}${suffix ? `_${suffix}` : ""}`;
+  assertDbName(name);
+  return name;
+}
+
+/** The control plane: accounts, companies and license keys. */
+export function controlDb(): Sql {
+  // An explicit CONTROL_DATABASE_URL wins so the control plane can be moved to
+  // its own Neon project later without touching any calling code.
+  const url = process.env.CONTROL_DATABASE_URL;
+  return neon(url || withDatabase(baseUrl(), CONTROL_DB));
+}
+
+/** One client company's own database. */
+export function companyDb(dbName: string): Sql {
+  return neon(withDatabase(baseUrl(), dbName));
+}
+
+/**
+ * Connection to the Neon project's default database. `CREATE DATABASE` cannot
+ * run from inside the database being created, so provisioning goes through
+ * whatever database `DATABASE_URL` points at.
+ */
+export function adminDb(): Sql {
+  return neon(baseUrl());
+}
+
+/**
+ * The database `DATABASE_URL` points at (Neon's default `neondb`). It holds no
+ * client data — provisioning just needs somewhere to run `CREATE DATABASE` from
+ * — but PUBLIC gets CONNECT on it by default, so it is locked down too.
+ */
+export function defaultDbName(): string {
+  const name = new URL(baseUrl()).pathname.replace(/^\//, "");
+  assertDbName(name);
+  return name;
+}
+
+/** The Postgres login name that owns a client's data. */
+export function roleNameFor(dbName: string): string {
+  assertDbName(dbName);
+  const name = `${dbName}_app`.slice(0, 62);
+  assertDbName(name);
+  return name;
+}
+
+/**
+ * The connection string a client's till syncs to, built from that company's
+ * **own** scoped role — never the project owner credential, which can reach
+ * every database in the project. Shown on the dashboard so the setup wizard's
+ * cloud mode can be filled in without the developer mailing credentials around.
+ */
+export function companyConnectionString(
+  dbName: string,
+  role: string,
+  password: string,
+): string {
+  const u = new URL(withDatabase(baseUrl(), dbName));
+  u.username = encodeURIComponent(role);
+  u.password = encodeURIComponent(password);
+  return u.toString();
+}
