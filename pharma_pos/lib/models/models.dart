@@ -13,6 +13,13 @@ class Product {
   String? barcode;
   String tag;
   String batchNo;
+  double reorderQty; // preferred quantity to order when low; 0 = auto-suggest
+  String supplier;
+
+  /// Sales ledger — the staff ids allowed to sell this medicine. Empty means
+  /// everybody, which is the default when a product is added; the manager
+  /// deselects the few who should not touch it.
+  List<int> salesLedger;
 
   Product({
     this.id,
@@ -27,12 +34,32 @@ class Product {
     this.barcode,
     this.tag = '',
     this.batchNo = '',
-  });
+    this.reorderQty = 0,
+    this.supplier = '',
+    List<int>? salesLedger,
+  }) : salesLedger = salesLedger ?? [];
+
+  /// How much to reorder when this medicine runs low: the preferred order
+  /// quantity if set, otherwise enough to reach twice the reorder threshold.
+  double get suggestedReorderQty {
+    if (reorderQty > 0) return reorderQty;
+    final target = lowStockThreshold * 2 - stockCount;
+    return target > 0 ? target : lowStockThreshold;
+  }
+
+  bool get sellableByAll => salesLedger.isEmpty;
+
+  bool sellableBy(Session session) =>
+      sellableByAll ||
+      session.isManager ||
+      (session.staffId != null && salesLedger.contains(session.staffId));
 
   /// The saving rule: retail sale price may never be below the limit price
-  /// or the stocked buying cost.
+  /// or the stocked buying cost. Batch number and expiry date come first —
+  /// in a pharmacy they are the two facts that must never be missing.
   String? validate() {
     if (name.trim().isEmpty) return 'Medicine name is required';
+    if (batchNo.trim().isEmpty) return 'Batch number is required for medicines';
     if (expiryDate == null) return 'Expiry date is required for medicines';
     if (retailPrice < limitPrice) {
       return 'Retail sale price cannot be below the limit price';
@@ -60,6 +87,9 @@ class Product {
         'barcode': barcode,
         'tag': tag,
         'batch_no': batchNo,
+        'reorder_qty': reorderQty,
+        'supplier': supplier,
+        'sales_ledger': salesLedger.join(','),
       };
 
   factory Product.fromRow(Map<String, dynamic> r) => Product(
@@ -77,6 +107,13 @@ class Product {
         barcode: r['barcode'] as String?,
         tag: (r['tag'] ?? '') as String,
         batchNo: (r['batch_no'] ?? '') as String,
+        reorderQty: (r['reorder_qty'] as num?)?.toDouble() ?? 0,
+        supplier: (r['supplier'] ?? '') as String,
+        salesLedger: ((r['sales_ledger'] ?? '') as String)
+            .split(',')
+            .map((s) => int.tryParse(s.trim()))
+            .whereType<int>()
+            .toList(),
       );
 }
 
@@ -95,6 +132,7 @@ class Session {
   String username = '';
   String role = '';
   int? shiftId;
+  double commissionRate = 0; // % of sale value earned by this operator
   bool get isManager => role == 'manager';
   bool get isLoggedIn => staffId != null;
 
@@ -103,6 +141,7 @@ class Session {
     username = '';
     role = '';
     shiftId = null;
+    commissionRate = 0;
   }
 }
 
