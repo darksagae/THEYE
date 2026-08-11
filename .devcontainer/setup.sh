@@ -17,20 +17,18 @@ sudo apt-get install -y --no-install-recommends \
 # which breaks the font_awesome_flutter version this repo's pubspecs pin
 # (it still extends IconData) -- so we pin to the revision the apps were
 # actually written against instead of tracking latest stable.
+#
+# IMPORTANT: this must be a full clone, not a shallow single-SHA fetch.
+# Flutter's own tool determines its version via `git describe --tags`; with
+# no tags present (as a bare-SHA shallow fetch gives you) it falls back to
+# an "unknown source" version, which then fails pub's SDK-constraint checks
+# for packages like qr_flutter even though the toolchain itself is fine.
 FLUTTER_REVISION="19074d12f7eaf6a8180cd4036a430c1d76de904e"
 FLUTTER_DIR="$HOME/flutter"
 if [ ! -d "$FLUTTER_DIR" ]; then
-  echo "==> Fetching Flutter SDK at pinned revision $FLUTTER_REVISION"
-  git init -q "$FLUTTER_DIR"
-  git -C "$FLUTTER_DIR" remote add origin https://github.com/flutter/flutter.git
-  if ! git -C "$FLUTTER_DIR" fetch --depth 1 origin "$FLUTTER_REVISION"; then
-    echo "==> Shallow fetch of pinned revision failed; falling back to full clone"
-    rm -rf "$FLUTTER_DIR"
-    git clone https://github.com/flutter/flutter.git "$FLUTTER_DIR"
-    git -C "$FLUTTER_DIR" checkout "$FLUTTER_REVISION"
-  else
-    git -C "$FLUTTER_DIR" checkout -q FETCH_HEAD
-  fi
+  echo "==> Cloning Flutter SDK (full history, so version tags resolve) and pinning to $FLUTTER_REVISION"
+  git clone https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+  git -C "$FLUTTER_DIR" checkout "$FLUTTER_REVISION"
 fi
 
 if ! grep -q 'flutter/bin' "$HOME/.bashrc" 2>/dev/null; then
