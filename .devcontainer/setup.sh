@@ -11,10 +11,26 @@ sudo apt-get install -y --no-install-recommends \
   curl git unzip xz-utils zip libglu1-mesa \
   clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
+# Every product in this repo (.metadata in car_sales_system, agri_pos,
+# pharma_pos, supermarket_pos, produce_system) was built against this exact
+# Flutter revision. Later "stable" releases made IconData a final class,
+# which breaks the font_awesome_flutter version this repo's pubspecs pin
+# (it still extends IconData) -- so we pin to the revision the apps were
+# actually written against instead of tracking latest stable.
+FLUTTER_REVISION="19074d12f7eaf6a8180cd4036a430c1d76de904e"
 FLUTTER_DIR="$HOME/flutter"
 if [ ! -d "$FLUTTER_DIR" ]; then
-  echo "==> Cloning Flutter SDK (stable channel)"
-  git clone --branch stable --depth 1 https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+  echo "==> Fetching Flutter SDK at pinned revision $FLUTTER_REVISION"
+  git init -q "$FLUTTER_DIR"
+  git -C "$FLUTTER_DIR" remote add origin https://github.com/flutter/flutter.git
+  if ! git -C "$FLUTTER_DIR" fetch --depth 1 origin "$FLUTTER_REVISION"; then
+    echo "==> Shallow fetch of pinned revision failed; falling back to full clone"
+    rm -rf "$FLUTTER_DIR"
+    git clone https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+    git -C "$FLUTTER_DIR" checkout "$FLUTTER_REVISION"
+  else
+    git -C "$FLUTTER_DIR" checkout -q FETCH_HEAD
+  fi
 fi
 
 if ! grep -q 'flutter/bin' "$HOME/.bashrc" 2>/dev/null; then
