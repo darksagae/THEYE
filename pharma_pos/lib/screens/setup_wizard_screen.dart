@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/countries.dart';
 import '../config/pos_config.dart';
 import '../config/theye_storage.dart';
+import '../models/models.dart';
 import 'login_screen.dart';
 
 /// First-run questionnaire — same shell as the Car Sales System wizard, but a
@@ -42,7 +43,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     'Security centre',
     'Tax',
     'Offline / Online',
-    'Barcode devices',
+    'How you sell',
+    'Devices & modules',
     'Receipt',
     'Control center',
     'Website',
@@ -59,10 +61,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   static const _stepSecurity = 7;
   static const _stepTax = 8;
   static const _stepMode = 9;
-  static const _stepBarcode = 10;
-  static const _stepReceipt = 11;
-  static const _stepControl = 12;
-  static const _stepWebsite = 13;
+  static const _stepSelling = 10;
+  static const _stepBarcode = 11;
+  static const _stepReceipt = 12;
+  static const _stepControl = 13;
+  static const _stepWebsite = 14;
 
   final String _dataFolder = TheyeStorage.defaultRootPath();
 
@@ -667,11 +670,38 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 _radio(m, _p.mode, t, b, (v) => setState(() => _p.mode = v)),
             ]));
 
+      case _stepSelling:
+        return _shell(
+            'How do you sell?',
+            'This chooses which prices inventory collects and whether the till '
+                'sells by unit, by pack, or both.',
+            Column(children: [
+              for (final (m, t, b) in [
+                (
+                  SellingMode.retail,
+                  'Retail',
+                  'Sell by unit (tablet, bottle). Unit cost and unit sale price.'
+                ),
+                (
+                  SellingMode.wholesale,
+                  'Wholesale',
+                  'Sell by pack. Pack cost, pack sale, and qty per pack.'
+                ),
+                (
+                  SellingMode.both,
+                  'Retail + Wholesale',
+                  'Collect both unit and pack prices; cashier picks at the till.'
+                ),
+              ])
+                _radio(m, _p.sellingMode, t, b,
+                    (v) => setState(() => _p.sellingMode = v)),
+            ]));
+
       case _stepBarcode:
         return _shell(
-            'Barcode devices',
-            'These answers switch labelling and selling between scanner mode '
-                'and manual mode.',
+            'Devices & modules',
+            'Barcode hardware and optional till modules. Turn off anything '
+                'this pharmacy does not use.',
             Column(children: [
               SwitchListTile(
                 value: _p.barcodeLabelPrinter,
@@ -692,6 +722,29 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     'search medicines manually.',
                     style: TextStyle(color: Colors.white54)),
                 onChanged: (v) => setState(() => _p.barcodeScanner = v),
+              ),
+              SwitchListTile(
+                value: _p.cashDrawerEnabled,
+                activeThumbColor: GlassLiquidTheme.accentGreen,
+                title: const Text('I use a cash drawer / float',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text(
+                    'Only needed when a cashier handles physical cash. '
+                    'Turns the Cash Drawer sidebar section on or off.',
+                    style: TextStyle(color: Colors.white54)),
+                onChanged: (v) => setState(() => _p.cashDrawerEnabled = v),
+              ),
+              SwitchListTile(
+                value: _p.purchaseOrdersEnabled,
+                activeThumbColor: GlassLiquidTheme.accentGreen,
+                title: const Text('I use purchase orders',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text(
+                    'Supplier reorder and delivery receiving. Turn off if '
+                    'you only restock through Inventory Vouchers.',
+                    style: TextStyle(color: Colors.white54)),
+                onChanged: (v) =>
+                    setState(() => _p.purchaseOrdersEnabled = v),
               ),
             ]));
 
@@ -772,8 +825,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               _row('Tax',
                   _p.taxEnabled ? 'On · TIN ${_p.tin} · ${_p.taxPeriod.name}' : 'Off'),
               _row('Mode', _p.mode.name),
+              _row('Selling', _p.sellingMode.label),
               _row('Barcode printer', _p.barcodeLabelPrinter ? 'Yes' : 'No'),
               _row('Barcode scanner', _p.barcodeScanner ? 'Yes' : 'No'),
+              _row('Cash drawer', _p.cashDrawerEnabled ? 'On' : 'Off'),
+              _row('Purchase orders', _p.purchaseOrdersEnabled ? 'On' : 'Off'),
               _row('Control center', _p.controlCenter.name),
               _row('Website',
                   _p.websiteEnabled ? _p.websiteDomain : 'No website'),

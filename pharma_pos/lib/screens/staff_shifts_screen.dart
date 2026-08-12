@@ -63,7 +63,9 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
         text: existing?['password_plain'] as String? ?? '');
     final commission = TextEditingController(
         text: (existing?['commission_rate'] ?? 0).toString());
-    String role = existing?['role'] as String? ?? 'staff';
+    // New accounts are always staff; an edit preserves whatever role the
+    // account already has.
+    final role = existing?['role'] as String? ?? 'staff';
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -82,14 +84,19 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                 controller: commission,
                 label: 'Commission rate (% of sales)',
                 keyboardType: TextInputType.number),
-            GlassSegmented<String>(
-              selected: role,
-              onChanged: (v) => setD(() => role = v),
-              options: const [
-                ('staff', 'Staff', FontAwesomeIcons.cashRegister),
-                ('manager', 'Manager', FontAwesomeIcons.userShield),
-              ],
-            ),
+            // A manager registers till staff only — manager accounts are
+            // created in the control center, so nobody at the counter can
+            // grant themselves manager rights. Editing keeps the existing
+            // role, so this dialog can never promote or demote.
+            if (existing == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(
+                  'Registers a staff till account. Manager accounts are '
+                  'created in the control center.',
+                  style: TextStyle(fontSize: 11, color: Colors.white54),
+                ),
+              ),
           ]),
           actions: [
             GlassDialogButton(
@@ -238,10 +245,41 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
         // Staff accounts
         Expanded(
           child: staff.isEmpty
-              ? const GlassEmptyState(
-                  icon: FontAwesomeIcons.userGroup,
-                  title: 'No staff accounts',
-                  subtitle: 'Register an account to give someone a login',
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FaIcon(
+                        FontAwesomeIcons.userGroup,
+                        size: 64,
+                        color: Colors.white.withOpacity(0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No staff accounts',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withOpacity(0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Create a till login with username + password',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: Colors.white.withOpacity(0.6),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      GlassActionButton(
+                        icon: FontAwesomeIcons.userPlus,
+                        label: 'Register staff account',
+                        onPressed: () => _registerOrEdit(),
+                      ),
+                    ],
+                  ),
                 )
               : ListView.builder(
                   itemCount: staff.length,

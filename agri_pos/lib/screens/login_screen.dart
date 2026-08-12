@@ -40,15 +40,13 @@ class _LoginScreenState extends State<LoginScreen>
     vsync: this,
   )..forward();
 
-  late final Animation<double> _formAnimation = Tween<double>(
-    begin: 0.0,
-    end: 1.0,
-  ).animate(
-    CurvedAnimation(
-      parent: _formAnimationController,
-      curve: Curves.easeOutCubic,
-    ),
-  );
+  late final Animation<double> _formAnimation =
+      Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: _formAnimationController,
+          curve: Curves.easeOutCubic,
+        ),
+      );
 
   @override
   void dispose() {
@@ -67,15 +65,20 @@ class _LoginScreenState extends State<LoginScreen>
     try {
       final d = await PosDatabase.instance.db;
       final username = _usernameController.text.trim();
-      final rows = await d.query('staff',
-          where: 'username = ? AND role = ? AND active = 1',
-          whereArgs: [username, _role]);
+      final rows = await d.query(
+        'staff',
+        where: 'username = ? AND role = ? AND active = 1',
+        whereArgs: [username, _role],
+      );
 
       if (rows.isEmpty) {
         // Name the actual mistake. The seeded account is a manager, so a first
         // sign-in with Staff selected would otherwise look like a bad password.
-        final other = await d.query('staff',
-            where: 'username = ? AND active = 1', whereArgs: [username]);
+        final other = await d.query(
+          'staff',
+          where: 'username = ? AND active = 1',
+          whereArgs: [username],
+        );
         _snack(_wrongRoleMessage(other), GlassLiquidTheme.accentRed);
         return;
       }
@@ -84,7 +87,8 @@ class _LoginScreenState extends State<LoginScreen>
       final stored = row['password_plain'] as String?;
       final hashed = row['password_hash'] as String?;
       final entered = _passwordController.text;
-      final ok = (stored != null && stored == entered) ||
+      final ok =
+          (stored != null && stored == entered) ||
           (hashed != null && hashed == hashPassword(entered));
 
       if (!ok) {
@@ -112,11 +116,16 @@ class _LoginScreenState extends State<LoginScreen>
           transitionsBuilder: (context, animation, _, child) => FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.0, 0.1),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(
-                  parent: animation, curve: Curves.easeOutCubic)),
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(0.0, 0.1),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
               child: child,
             ),
           ),
@@ -169,8 +178,9 @@ class _LoginScreenState extends State<LoginScreen>
       body: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
           return Container(
-            decoration:
-                BoxDecoration(gradient: themeProvider.backgroundGradient),
+            decoration: BoxDecoration(
+              gradient: themeProvider.backgroundGradient,
+            ),
             child: SafeArea(
               child: Stack(
                 children: [
@@ -200,17 +210,19 @@ class _LoginScreenState extends State<LoginScreen>
           tooltip: tip,
           onPressed: () => action(),
         );
-    return Row(children: [
-      button(Icons.remove, 'Minimise', windowManager.minimize),
-      button(Icons.crop_square, 'Maximise', () async {
-        if (await windowManager.isMaximized()) {
-          await windowManager.unmaximize();
-        } else {
-          await windowManager.maximize();
-        }
-      }),
-      button(Icons.close, 'Close', windowManager.close),
-    ]);
+    return Row(
+      children: [
+        button(Icons.remove, 'Minimise', windowManager.minimize),
+        button(Icons.crop_square, 'Maximise', () async {
+          if (await windowManager.isMaximized()) {
+            await windowManager.unmaximize();
+          } else {
+            await windowManager.maximize();
+          }
+        }),
+        button(Icons.close, 'Close', windowManager.close),
+      ],
+    );
   }
 
   Widget _buildLeftSection() {
@@ -231,16 +243,15 @@ class _LoginScreenState extends State<LoginScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF0A0A0A),
-                Color(0xFF1A0A1A),
-                Color(0xFF0A0A2A),
-              ],
+              colors: [Color(0xFF0A0A0A), Color(0xFF1A0A1A), Color(0xFF0A0A2A)],
             ),
           ),
           child: const Center(
-            child: FaIcon(FontAwesomeIcons.store,
-                color: Colors.white, size: 150),
+            child: FaIcon(
+              FontAwesomeIcons.store,
+              color: Colors.white,
+              size: 150,
+            ),
           ),
         );
       },
@@ -388,36 +399,43 @@ class _LoginScreenState extends State<LoginScreen>
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(
-                vertical: GlassLiquidTheme.spacingSmall),
+              vertical: GlassLiquidTheme.spacingSmall,
+            ),
             decoration: BoxDecoration(
               color: selected
-                  ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                  ? Colors.white.withOpacity(0.14)
                   : Colors.transparent,
-              borderRadius:
-                  BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+              borderRadius: BorderRadius.circular(
+                GlassLiquidTheme.radiusMedium,
+              ),
               border: Border.all(
                 color: selected
-                    ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                    ? Colors.white.withOpacity(0.4)
                     : Colors.transparent,
               ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                FaIcon(icon,
-                    size: 14,
-                    color: selected
-                        ? Colors.white
-                        : GlassLiquidTheme.textTertiary),
+                FaIcon(
+                  icon,
+                  size: 14,
+                  color: selected
+                      ? Colors.white
+                      : GlassLiquidTheme.textTertiary,
+                ),
                 const SizedBox(width: GlassLiquidTheme.spacingSmall),
-                Text(
-                  label,
-                  style: GlassLiquidTheme.bodyMedium.copyWith(
-                    color: selected
-                        ? Colors.white
-                        : GlassLiquidTheme.textTertiary,
-                    fontWeight:
-                        selected ? FontWeight.w600 : FontWeight.w400,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassLiquidTheme.bodyMedium.copyWith(
+                      color: selected
+                          ? Colors.white
+                          : GlassLiquidTheme.textTertiary,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
                 ),
               ],
@@ -431,10 +449,12 @@ class _LoginScreenState extends State<LoginScreen>
       padding: const EdgeInsets.all(4),
       borderRadius: GlassLiquidTheme.radiusMedium,
       backgroundColor: GlassLiquidTheme.glassPrimary,
-      child: Row(children: [
-        option('staff', 'Staff', FontAwesomeIcons.cashRegister),
-        option('manager', 'Manager', FontAwesomeIcons.userShield),
-      ]),
+      child: Row(
+        children: [
+          option('staff', 'Staff', FontAwesomeIcons.cashRegister),
+          option('manager', 'Manager', FontAwesomeIcons.userShield),
+        ],
+      ),
     );
   }
 
@@ -516,8 +536,8 @@ class _LoginScreenState extends State<LoginScreen>
       child: GlassButton(
         onPressed: _isLoading ? null : _handleLogin,
         isEnabled: !_isLoading,
-        backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.2),
-        borderColor: GlassLiquidTheme.accentBlue.withOpacity(0.5),
+        backgroundColor: Colors.white.withOpacity(0.14),
+        borderColor: Colors.white.withOpacity(0.4),
         child: _isLoading
             ? const SizedBox(
                 height: 20,

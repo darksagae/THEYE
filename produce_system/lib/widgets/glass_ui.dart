@@ -284,6 +284,9 @@ class _GlassListCardState extends State<GlassListCard> {
         child: InkWell(
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
+          hoverColor: Colors.white.withOpacity(0.06),
+          splashColor: Colors.white.withOpacity(0.10),
+          highlightColor: Colors.white.withOpacity(0.06),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
@@ -431,6 +434,9 @@ class _GlassStatCardState extends State<GlassStatCard> {
         child: InkWell(
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(20),
+          hoverColor: Colors.white.withOpacity(0.06),
+          splashColor: Colors.white.withOpacity(0.10),
+          highlightColor: Colors.white.withOpacity(0.06),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

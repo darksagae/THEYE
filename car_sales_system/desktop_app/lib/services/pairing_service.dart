@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../models/standard_items.dart';
+import 'company/company_config.dart';
 
 class PairingService {
   static const String _kDeviceIdKey = 'pairing_device_id';
@@ -83,12 +84,22 @@ class PairingService {
   Future<Map<String, dynamic>> buildPairingPayload() async {
     final deviceId = await getOrCreateDeviceId();
     final token = await getOrCreatePairingToken();
+    final profile = CompanyConfig.instance.profile;
     return {
       'device_id': deviceId,
       'token': token,
       'issued_at': DateTime.now().toIso8601String(),
       'version': 1,
       'app': StandardItems.companyName,
+      // The control app adopts this on pairing so it shows the dealership's
+      // identity instead of a generic placeholder. Text only: a logo image
+      // does not fit in a QR code, so the phone pulls that separately.
+      'company': {
+        'name': StandardItems.companyName,
+        'tagline': profile.tagline,
+        'phone': profile.phone1,
+        'email': profile.email,
+      },
     };
   }
 

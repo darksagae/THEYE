@@ -274,17 +274,24 @@ class _GlassListCardState extends State<GlassListCard> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = widget.iconColor ?? GlassLiquidTheme.accentBlue;
+    // Default icon stays neutral white glass; callers pass orange/red for
+    // expiry / markdown / alerts without the whole card going Material-blue.
+    final accent = widget.iconColor ?? Colors.white;
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: _glassBox(hovered: _hover),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(16),
+            hoverColor: Colors.white.withOpacity(0.06),
+            splashColor: Colors.white.withOpacity(0.10),
+            highlightColor: Colors.white.withOpacity(0.06),
+            child: Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
@@ -364,6 +371,7 @@ class _GlassListCardState extends State<GlassListCard> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -428,10 +436,15 @@ class _GlassStatCardState extends State<GlassStatCard> {
         margin: const EdgeInsets.only(bottom: 16),
         decoration: _glassBox(hovered: _hover, radius: 20),
         padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Column(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(20),
+            hoverColor: Colors.white.withOpacity(0.06),
+            splashColor: Colors.white.withOpacity(0.10),
+            highlightColor: Colors.white.withOpacity(0.06),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -500,6 +513,7 @@ class _GlassStatCardState extends State<GlassStatCard> {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -578,7 +592,7 @@ InputDecoration glassInputDecoration(
       labelText: label,
       labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
       floatingLabelStyle:
-          GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontSize: 13),
+          GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
       hintText: hint,
       hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 13),
       helperText: helper,
@@ -595,7 +609,7 @@ InputDecoration glassInputDecoration(
         borderRadius: BorderRadius.circular(12),
       ),
       focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.7)),
         borderRadius: BorderRadius.circular(12),
       ),
       errorBorder: OutlineInputBorder(
@@ -695,6 +709,7 @@ class GlassDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       child: ClipRRect(
@@ -704,9 +719,17 @@ class GlassDialog extends StatelessWidget {
           child: Container(
             width: width,
             decoration: BoxDecoration(
-              // Denser than a panel: a dialog floats over live content and
-              // needs to stay readable against whatever is behind it.
-              color: const Color(0xFF12141C).withOpacity(0.88),
+              // Match Home / GlassContainer cards (white glass over blur).
+              // No Material surfaceTint — that was the blue bleed on re-tap.
+              color: Colors.white.withOpacity(0.08),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(0.12),
+                  Colors.white.withOpacity(0.06),
+                ],
+              ),
               borderRadius: BorderRadius.circular(20),
               border:
                   Border.all(color: Colors.white.withOpacity(0.25), width: 1),
@@ -729,14 +752,12 @@ class GlassDialog extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
+                          color: Colors.white.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                              color: GlassLiquidTheme.accentBlue
-                                  .withOpacity(0.3)),
+                              color: Colors.white.withOpacity(0.25)),
                         ),
-                        child: FaIcon(icon,
-                            color: GlassLiquidTheme.accentBlue, size: 16),
+                        child: FaIcon(icon, color: Colors.white, size: 16),
                       ),
                       const SizedBox(width: 14),
                     ],
@@ -756,14 +777,14 @@ class GlassDialog extends StatelessWidget {
                 Flexible(child: SingleChildScrollView(child: content)),
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        actions[i],
-                      ],
-                    ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.end,
+                      children: actions,
+                    ),
                   ),
                 ],
               ],
@@ -809,12 +830,10 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
       border = Colors.white.withOpacity(0.12);
       fg = Colors.white38;
     } else if (widget.primary) {
-      fill = _hover
-          ? kGlassHoverFill
-          : GlassLiquidTheme.accentBlue.withOpacity(0.25);
-      border = _hover
-          ? kGlassHoverBorder
-          : GlassLiquidTheme.accentBlue.withOpacity(0.6);
+      // Brighter white glass than a secondary button, so the primary action
+      // still stands out — neutral, matching the home cards (no blue).
+      fill = _hover ? kGlassHoverFill : Colors.white.withOpacity(0.16);
+      border = _hover ? kGlassHoverBorder : Colors.white.withOpacity(0.42);
       fg = _hover ? Colors.black : Colors.white;
     } else {
       fill = _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08);
@@ -894,12 +913,12 @@ class GlassSegmented<T> extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
                     color: o.$1 == selected
-                        ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                        ? Colors.white.withOpacity(0.14)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: o.$1 == selected
-                          ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                          ? Colors.white.withOpacity(0.4)
                           : Colors.transparent,
                     ),
                   ),

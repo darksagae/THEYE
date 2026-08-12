@@ -23,6 +23,7 @@ import 'enhanced_reminders_screen.dart';
 import 'enhanced_reports_screen.dart';
 import 'theme_screen.dart';
 import 'contact_forwarding_screen.dart';
+import 'company_profile_screen.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../models/standard_items.dart';
 
@@ -499,6 +500,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       {'icon': FontAwesomeIcons.chartBar, 'title': 'Reports', 'index': 6},
       {'icon': FontAwesomeIcons.palette, 'title': 'Theme', 'index': 7},
       {'icon': FontAwesomeIcons.whatsapp, 'title': 'WhatsApp', 'index': 8},
+      {'icon': FontAwesomeIcons.building, 'title': 'Company Profile', 'index': 10},
       // Design Lab disabled — invoice PDF unchanged (still uses same layout)
       // {'icon': FontAwesomeIcons.flask, 'title': 'Design Lab', 'index': 9},
     ];
@@ -732,6 +734,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           case 9:
             // Design Lab disabled — fallback to dashboard
             return const GlassDashboardScreen();
+          case 10:
+            return const CompanyProfileScreen();
           default:
             return const GlassDashboardScreen();
         }

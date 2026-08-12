@@ -1,0 +1,121 @@
+import { redirect } from "next/navigation";
+
+import { currentSession } from "@/lib/current-user";
+import { PRODUCT_LABELS } from "@/lib/accounts";
+import { companyConnectionString, companyDb, controlDb } from "@/lib/db";
+import { overview } from "@/lib/reports";
+import SignOutButton from "./sign-out-button";
+import Reveal from "./reveal";
+
+export const metadata = { title: "Dashboard — THEYE Access Portal" };
+
+const UGX = (n: number) =>
+  `UGX ${Math.round(n).toLocaleString("en-UG")}`;
+
+export default async function Dashboard() {
+  const session = await currentSession();
+  if (!session) redirect("/login");
+
+  const rows = (await controlDb()`
+    SELECT product, slug, db_role, db_password
+    FROM companies WHERE id = ${session.cid}
+  `) as Record<string, unknown>[];
+  const company = rows[0];
+  const product = String(company?.product ?? "");
+  const dbRole = company?.db_role ? String(company.db_role) : "";
+  const dbPassword = company?.db_password ? String(company.db_password) : "";
+
+  // The database is empty until the till first syncs; `overview` reports zeros
+  // for tables that don't exist yet rather than throwing.
+  let stats: Awaited<ReturnType<typeof overview>> | null = null;
+  let statsError: string | null = null;
+  try {
+    stats = await overview(companyDb(session.db));
+  } catch {
+    statsError = "Could not read your company database. Try again shortly.";
+  }
+  const neverSynced =
+    stats !== null && Object.values(stats).every((v) => v === 0);
+
+  return (
+    <main className="wrap">
+      <div className="topbar">
+        <div>
+          <div className="badge">THEYE</div>
+          <h1>{session.company}</h1>
+          <p className="lede">
+            {PRODUCT_LABELS[product] ?? product} · signed in as {session.sub}
+          </p>
+        </div>
+        <SignOutButton />
+      </div>
+
+      <h2>Live overview</h2>
+      {stats ? (
+        <div className="panel">
+          <dl className="kv">
+            <dt>Sales today</dt>
+            <dd>{UGX(stats.salesToday)}</dd>
+            <dt>Sales this week</dt>
+            <dd>{UGX(stats.salesWeek)}</dd>
+            <dt>Debtors outstanding</dt>
+            <dd>{UGX(stats.loansOutstanding)}</dd>
+            <dt>Expenses this month</dt>
+            <dd>{UGX(stats.expensesMonth)}</dd>
+            <dt>Low-stock items</dt>
+            <dd>{stats.lowStock}</dd>
+            <dt>Staff on shift</dt>
+            <dd>{stats.onShift}</dd>
+          </dl>
+          {neverSynced && (
+            <p className="muted" style={{ marginTop: 16 }}>
+              All zero so far. If your till has been selling, turn on online (or
+              offline+online) mode in the main system&apos;s setup wizard and run
+              a sync so its figures reach the cloud.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="panel">
+          <p className="muted">{statsError}</p>
+        </div>
+      )}
+
+      <h2>Connect your system</h2>
+      <div className="panel">
+        <p className="muted">
+          Paste this into the setup wizard&apos;s cloud database field in the
+          main system, then sign in to the control app with the same username
+          and password you used here. Treat it like a password — it grants full
+          access to your company&apos;s data.
+        </p>
+        {dbRole && dbPassword ? (
+          <Reveal
+            value={companyConnectionString(session.db, dbRole, dbPassword)}
+          />
+        ) : (
+          <p className="notice">
+            This workspace has no scoped database login yet. Ask 7VoidLabs to
+            re-provision it.
+          </p>
+        )}
+        <dl className="kv">
+          <dt>Control app portal URL</dt>
+          <dd>https://accesstheye.7void.uk</dd>
+          <dt>Manager username</dt>
+          <dd>{session.sub}</dd>
+          <dt>Workspace</dt>
+          <dd>{session.db}</dd>
+        </dl>
+      </div>
+
+      <h2>Downloads</h2>
+      <div className="panel">
+        <p className="muted">
+          Installers for {PRODUCT_LABELS[product] ?? product} and its control
+          app are on <a href="https://software.7void.uk">software.7void.uk</a>.
+        </p>
+      </div>
+    </main>
+  );
+}

@@ -53,21 +53,25 @@ class GlassContainer extends StatelessWidget {
           color: borderColor ?? Colors.white.withOpacity(0.25),
           width: borderWidth,
         ),
-        boxShadow: boxShadow ?? [
-          BoxShadow(
-            color: GlassLiquidTheme.glassShadow,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-        gradient: gradient ?? LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.12),
-            Colors.white.withOpacity(0.06),
-          ],
-        ),
+        boxShadow:
+            boxShadow ??
+            [
+              BoxShadow(
+                color: GlassLiquidTheme.glassShadow,
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+        gradient:
+            gradient ??
+            LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(0.12),
+                Colors.white.withOpacity(0.06),
+              ],
+            ),
       ),
       child: enableBlur
           ? ClipRRect(
@@ -80,10 +84,7 @@ class GlassContainer extends StatelessWidget {
                 ),
               ),
             )
-          : Padding(
-              padding: padding ?? EdgeInsets.zero,
-              child: child,
-            ),
+          : Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
 
     if (onTap != null) {
@@ -94,6 +95,9 @@ class GlassContainer extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(borderRadius),
+            hoverColor: Colors.white.withOpacity(0.06),
+            splashColor: Colors.white.withOpacity(0.10),
+            highlightColor: Colors.white.withOpacity(0.06),
             child: container,
           ),
         ),
@@ -144,24 +148,20 @@ class GlassCard extends StatelessWidget {
         children: [
           if (title != null || trailing != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: GlassLiquidTheme.spacingMedium),
+              padding: const EdgeInsets.only(
+                bottom: GlassLiquidTheme.spacingMedium,
+              ),
               child: Row(
                 children: [
                   if (title != null)
                     Expanded(
-                      child: Text(
-                        title!,
-                        style: GlassLiquidTheme.heading3,
-                      ),
+                      child: Text(title!, style: GlassLiquidTheme.heading3),
                     ),
                   if (trailing != null) trailing!,
                 ],
               ),
             ),
-          Padding(
-            padding: padding ?? EdgeInsets.zero,
-            child: child,
-          ),
+          Padding(padding: padding ?? EdgeInsets.zero, child: child),
         ],
       ),
     );
@@ -210,13 +210,9 @@ class _GlassButtonState extends State<GlassButton>
       duration: const Duration(milliseconds: 150),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.95,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
   }
 
   @override
@@ -235,20 +231,25 @@ class _GlassButtonState extends State<GlassButton>
           child: GlassContainer(
             width: widget.width,
             height: widget.height,
-            padding: widget.padding ?? const EdgeInsets.symmetric(
-              horizontal: GlassLiquidTheme.spacingLarge,
-              vertical: GlassLiquidTheme.spacingMedium,
-            ),
+            padding:
+                widget.padding ??
+                const EdgeInsets.symmetric(
+                  horizontal: GlassLiquidTheme.spacingLarge,
+                  vertical: GlassLiquidTheme.spacingMedium,
+                ),
             borderRadius: widget.borderRadius,
-            backgroundColor: widget.backgroundColor ?? GlassLiquidTheme.glassSecondary,
+            backgroundColor:
+                widget.backgroundColor ?? GlassLiquidTheme.glassSecondary,
             borderColor: widget.borderColor ?? GlassLiquidTheme.glassBorder,
             enableBlur: true,
-            onTap: widget.isEnabled && !widget.isLoading ? () {
-              _animationController.forward().then((_) {
-                _animationController.reverse();
-              });
-              widget.onPressed?.call();
-            } : null,
+            onTap: widget.isEnabled && !widget.isLoading
+                ? () {
+                    _animationController.forward().then((_) {
+                      _animationController.reverse();
+                    });
+                    widget.onPressed?.call();
+                  }
+                : null,
             child: Center(
               child: widget.isLoading
                   ? SizedBox(
@@ -353,23 +354,17 @@ class GlassInputField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
             borderSide: BorderSide(
-              color: GlassLiquidTheme.accentBlue,
+              color: Colors.white.withOpacity(0.55),
               width: 2,
             ),
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(
-              color: GlassLiquidTheme.accentRed,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: GlassLiquidTheme.accentRed, width: 2),
           ),
           focusedErrorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(
-              color: GlassLiquidTheme.accentRed,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: GlassLiquidTheme.accentRed, width: 2),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: GlassLiquidTheme.spacingMedium,

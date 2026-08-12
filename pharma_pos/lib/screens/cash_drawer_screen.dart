@@ -198,34 +198,39 @@ class _CashDrawerScreenState extends State<CashDrawerScreen> {
         ],
       ),
       child: ListView(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: GlassStatCard(
-              title: 'Cash sales today',
-              value: '$cur ${_money.format(_cashSales)}',
-              icon: FontAwesomeIcons.moneyBillWave,
-              color: GlassLiquidTheme.accentGreen,
-            ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: GlassStatCard(
+                  title: 'Cash sales today',
+                  value: '$cur ${_money.format(_cashSales)}',
+                  icon: FontAwesomeIcons.moneyBillWave,
+                  color: GlassLiquidTheme.accentGreen,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: GlassStatCard(
+                  title: 'Cash refunds today',
+                  value: '$cur ${_money.format(_cashRefunds)}',
+                  icon: FontAwesomeIcons.rotateLeft,
+                  color: GlassLiquidTheme.accentRed,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: GlassStatCard(
+                  title: 'Expected takings',
+                  value: '$cur ${_money.format(_expectedTakings)}',
+                  icon: FontAwesomeIcons.cashRegister,
+                  color: GlassLiquidTheme.accentBlue,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: GlassStatCard(
-              title: 'Cash refunds today',
-              value: '$cur ${_money.format(_cashRefunds)}',
-              icon: FontAwesomeIcons.rotateLeft,
-              color: GlassLiquidTheme.accentRed,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: GlassStatCard(
-              title: 'Expected takings',
-              value: '$cur ${_money.format(_expectedTakings)}',
-              icon: FontAwesomeIcons.cashRegister,
-              color: GlassLiquidTheme.accentBlue,
-            ),
-          ),
-        ]),
+        ),
         const SizedBox(height: 16),
         Text('Past counts',
             style: GoogleFonts.poppins(

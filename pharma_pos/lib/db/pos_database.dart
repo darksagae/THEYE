@@ -21,13 +21,20 @@ class PosDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       await TheyeStorage.databaseFile('pharma_pos.db'),
       options: OpenDatabaseOptions(
-        version: 9,
+        version: 12,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
     return _db!;
+  }
+
+  /// Close and forget the cached connection so tests can point
+  /// [TheyeStorage] at a fresh root without sharing the previous file.
+  Future<void> closeForTesting() async {
+    await _db?.close();
+    _db = null;
   }
 
   Future<void> _upgrade(Database d, int from, int to) async {
@@ -132,6 +139,54 @@ class PosDatabase {
       await d.execute(
           "ALTER TABLE products ADD COLUMN supplier TEXT NOT NULL DEFAULT ''");
       await _createPurchaseOrders(d);
+    }
+    if (from < 10) {
+      // Inventory change history + opening-balance baselines (books/export).
+      await _createProductChanges(d);
+      await _createInventoryBaselines(d);
+      await d.insert(
+        'accounts',
+        {
+          'code': Ledger.inventoryAdjustment,
+          'name': 'Inventory Adjustments',
+          'kind': 'expense',
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    if (from < 11) {
+      // Structured medicine details + pack pricing (retail/wholesale).
+      await d.execute(
+          "ALTER TABLE products ADD COLUMN generic_name TEXT NOT NULL DEFAULT ''");
+      await d.execute(
+          "ALTER TABLE products ADD COLUMN strength TEXT NOT NULL DEFAULT ''");
+      await d.execute(
+          "ALTER TABLE products ADD COLUMN form TEXT NOT NULL DEFAULT ''");
+      await d.execute(
+          "ALTER TABLE products ADD COLUMN usage_text TEXT NOT NULL DEFAULT ''");
+      await d.execute(
+          "ALTER TABLE products ADD COLUMN description TEXT NOT NULL DEFAULT ''");
+      await d.execute(
+          'ALTER TABLE products ADD COLUMN qty_per_pack REAL NOT NULL DEFAULT 1');
+      await d.execute(
+          'ALTER TABLE products ADD COLUMN pack_cost REAL NOT NULL DEFAULT 0');
+      await d.execute(
+          'ALTER TABLE products ADD COLUMN pack_sale_price REAL NOT NULL DEFAULT 0');
+      // Backfill pack prices from existing unit prices (qty_per_pack = 1).
+      await d.execute('''
+        UPDATE products SET
+          pack_cost = buying_cost,
+          pack_sale_price = retail_price
+        WHERE pack_cost = 0 AND pack_sale_price = 0
+      ''');
+    }
+    if (from < 12) {
+      // Units actually removed from shelf (packs × qty_per_pack, or plain units).
+      // Needed so returns / COGS stay aligned with inventory valuation.
+      await d.execute(
+          'ALTER TABLE sale_items ADD COLUMN stock_units REAL NOT NULL DEFAULT 0');
+      await d.execute(
+          'UPDATE sale_items SET stock_units = qty WHERE stock_units = 0');
     }
   }
 
@@ -250,9 +305,44 @@ class PosDatabase {
         'CREATE INDEX idx_journal_lines_entry ON journal_lines(entry_id)');
     await d.execute(
         'CREATE INDEX idx_journal_lines_account ON journal_lines(account_code)');
+    await _createInventoryBaselines(d);
     for (final a in Ledger.chartOfAccounts) {
       await d.insert('accounts', {'code': a[0], 'name': a[1], 'kind': a[2]});
     }
+  }
+
+  Future<void> _createProductChanges(Database d) async {
+    await d.execute('''
+      CREATE TABLE product_changes(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products(id),
+        at TEXT NOT NULL,
+        operator TEXT NOT NULL,
+        action TEXT NOT NULL,
+        field TEXT NOT NULL,
+        old_value TEXT NOT NULL DEFAULT '',
+        new_value TEXT NOT NULL DEFAULT '',
+        quantity REAL,
+        unit_cost REAL,
+        journal_entry_id INTEGER REFERENCES journal_entries(id),
+        status TEXT NOT NULL DEFAULT 'recorded',
+        note TEXT NOT NULL DEFAULT ''
+      )''');
+    await d.execute(
+      'CREATE INDEX idx_product_changes_product ON product_changes(product_id, at)',
+    );
+  }
+
+  Future<void> _createInventoryBaselines(Database d) async {
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS inventory_baselines(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        at TEXT NOT NULL,
+        value_delta REAL NOT NULL,
+        journal_entry_id INTEGER REFERENCES journal_entries(id),
+        operator TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT ''
+      )''');
   }
 
   /// Drug catalogue imported from the client's own CSV (NDA register or their
@@ -298,6 +388,14 @@ class PosDatabase {
         sales_ledger TEXT NOT NULL DEFAULT '',
         reorder_qty REAL NOT NULL DEFAULT 0,
         supplier TEXT NOT NULL DEFAULT '',
+        generic_name TEXT NOT NULL DEFAULT '',
+        strength TEXT NOT NULL DEFAULT '',
+        form TEXT NOT NULL DEFAULT '',
+        usage_text TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        qty_per_pack REAL NOT NULL DEFAULT 1,
+        pack_cost REAL NOT NULL DEFAULT 0,
+        pack_sale_price REAL NOT NULL DEFAULT 0,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL
       )''');
@@ -337,7 +435,8 @@ class PosDatabase {
         unit_price REAL NOT NULL,
         total REAL NOT NULL,
         batch_no TEXT NOT NULL DEFAULT '',
-        expiry_date TEXT
+        expiry_date TEXT,
+        stock_units REAL NOT NULL DEFAULT 0
       )''');
     // Loans exist ONLY as part of a POS sale — this is not a lending business.
     await d.execute('''
@@ -390,6 +489,7 @@ class PosDatabase {
     await _createDrawer(d);
     await _createPurchaseOrders(d);
     await _createLedger(d);
+    await _createProductChanges(d);
     // First-run manager account; owner is told to change it in setup.
     await d.insert('staff', {
       'username': 'manager',

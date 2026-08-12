@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/cloud_control_service.dart';
 import '../theme/leon_theme.dart';
 import '../widgets/leon/leon_bezel_card.dart';
+import '../widgets/company_logo.dart';
 import '../config/app_branding.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -185,12 +186,8 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Image.asset(
-                'assets/logo/logo.png',
-                height: 56,
-                fit: BoxFit.contain,
-              ),
+            const Center(
+              child: CompanyLogo(height: 56, fit: BoxFit.contain),
             ),
             const SizedBox(height: 16),
             Text(

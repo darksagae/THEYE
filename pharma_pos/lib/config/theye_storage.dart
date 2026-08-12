@@ -26,6 +26,13 @@ class TheyeStorage {
     return dir;
   }
 
+  /// Point the root at a throwaway directory. **Tests must call this**: the
+  /// default root is a fixed folder (`~/Theye`, `C:\Users\Public\Theye`) that
+  /// holds the running pharmacy's real database.
+  static void overrideRootForTesting(Directory dir) {
+    _root = dir;
+  }
+
   static String defaultRootPath() {
     if (Platform.isWindows) {
       final public = Platform.environment['PUBLIC'];
@@ -53,6 +60,9 @@ class TheyeStorage {
 
   /// Drug catalogue CSV imports.
   static Future<Directory> catalogue() => sub('catalogue');
+
+  /// Item-master templates and accountant exports the owner hands off.
+  static Future<Directory> exports() => sub('exports');
 
   /// Earlier builds kept the database and company profile in the hidden
   /// application-support folder. Move them into the Theye folder once, so an

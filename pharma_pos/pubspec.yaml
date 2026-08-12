@@ -36,3 +36,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - data/pharma_demo_seed.csv
+    - data/theyedrugcatalog.csv
+    - data/jms_catalogue_missing.csv

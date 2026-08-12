@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import 'countries.dart';
 import 'theye_storage.dart';
+import '../models/models.dart' show SellingMode;
 
 enum OperationMode { offlineOnly, onlineOnly, both }
 
@@ -55,9 +57,15 @@ class PosProfile {
   // POS-specific
   bool barcodeLabelPrinter;
   bool barcodeScanner;
+  /// Cash drawer / float count — only needed when a cashier handles money.
+  bool cashDrawerEnabled;
+  /// Purchase orders / supplier reorder workflow.
+  bool purchaseOrdersEnabled;
   String receiptFooter;
   String currency;
   int defaultLowStockThreshold;
+  /// Retail (units), wholesale (packs), or both at the till.
+  SellingMode sellingMode;
   // Receipt delivery — SMTP for e-mail, Africa's Talking for SMS. Left blank
   // until the owner (or 7VoidLabs) fills them in under Settings.
   String smtpHost;
@@ -73,8 +81,18 @@ class PosProfile {
   // Branch — which shop this till is. All tills of one business sync to the
   // same Neon DB; the branch id namespaces this till's rows so the control
   // center can see each branch separately or all of them together.
-  String branchId;
-  String branchName;
+  //
+  // - [branchId] — stable opaque primary key (UUID on new installs).
+  // - [branchCode] — short human slug (`kampala`, `main`).
+  // - [branchName] — display label only.
+  //
+  // Backing fields stay nullable so a legacy / hot-reloaded / demo-seeded
+  // profile that never wrote these keys cannot crash Settings with
+  // `Null is not a subtype of String` on the synthetic getter (same pattern
+  // as supermarket). Public getters always return a usable String.
+  String? _branchId;
+  String? _branchCode;
+  String? _branchName;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
   bool setupComplete;
@@ -107,9 +125,13 @@ class PosProfile {
     this.vatRate = 18.0,
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
+    // Pharmacy tills usually handle cash; POs are useful for restocking.
+    this.cashDrawerEnabled = true,
+    this.purchaseOrdersEnabled = true,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
+    this.sellingMode = SellingMode.retail,
     this.smtpHost = '',
     this.smtpPort = 587,
     this.smtpUsername = '',
@@ -120,11 +142,43 @@ class PosProfile {
     this.smsUsername = '',
     this.smsApiKey = '',
     this.smsSenderId = '',
-    this.branchId = 'main',
-    this.branchName = 'Main Branch',
+    String branchId = 'main',
+    String branchCode = 'main',
+    String branchName = 'Main Branch',
     this.neonDatabaseUrl = '',
     this.setupComplete = false,
-  });
+  })  : _branchId = branchId,
+        _branchCode = branchCode,
+        _branchName = branchName;
+
+  /// Stable primary key — never null; empty/missing becomes `main`.
+  String get branchId {
+    final v = (_branchId ?? '').trim();
+    return v.isEmpty ? 'main' : v;
+  }
+
+  set branchId(String? value) => _branchId = value;
+
+  /// Human slug — never null; falls back to [branchId] then `main`.
+  String get branchCode {
+    final raw = (_branchCode ?? '').trim();
+    if (raw.isNotEmpty) {
+      final code = PosConfig.normalizeBranchCode(raw);
+      return code.isEmpty ? 'main' : code;
+    }
+    final fromId = PosConfig.normalizeBranchCode(branchId);
+    return fromId.isEmpty ? 'main' : fromId;
+  }
+
+  set branchCode(String? value) => _branchCode = value;
+
+  /// Display label — never null.
+  String get branchName {
+    final v = (_branchName ?? '').trim();
+    return v.isEmpty ? 'Main Branch' : v;
+  }
+
+  set branchName(String? value) => _branchName = value;
 
   /// E-mail receipts are available once an SMTP host and a from-address exist.
   bool get emailConfigured =>
@@ -179,9 +233,12 @@ class PosProfile {
         'vatRate': vatRate,
         'barcodeLabelPrinter': barcodeLabelPrinter,
         'barcodeScanner': barcodeScanner,
+        'cashDrawerEnabled': cashDrawerEnabled,
+        'purchaseOrdersEnabled': purchaseOrdersEnabled,
         'receiptFooter': receiptFooter,
         'currency': currency,
         'defaultLowStockThreshold': defaultLowStockThreshold,
+        'sellingMode': sellingMode.name,
         'smtpHost': smtpHost,
         'smtpPort': smtpPort,
         'smtpUsername': smtpUsername,
@@ -193,64 +250,82 @@ class PosProfile {
         'smsApiKey': smsApiKey,
         'smsSenderId': smsSenderId,
         'branchId': branchId,
+        'branchCode': branchCode,
         'branchName': branchName,
         'neonDatabaseUrl': neonDatabaseUrl,
         'setupComplete': setupComplete,
       };
 
-  factory PosProfile.fromJson(Map<String, dynamic> j) => PosProfile(
-        companyName: j['companyName'] ?? '',
-        tagline: j['tagline'] ?? '',
-        logoPath: j['logoPath'] ?? '',
-        loginImagePath: j['loginImagePath'] ?? '',
-        mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
-            orElse: () => OperationMode.offlineOnly),
-        addressLine: j['addressLine'] ?? '',
-        country: j['country'] ?? 'Uganda',
-        city: j['city'] ?? '',
-        phone1: j['phone1'] ?? '',
-        phone2: j['phone2'] ?? '',
-        taxNo: j['taxNo'] ?? '',
-        email: j['email'] ?? '',
-        socialHandle: j['socialHandle'] ?? '',
-        controlCenter: ControlCenterChoice.values.firstWhere(
-            (c) => c.name == j['controlCenter'],
-            orElse: () => ControlCenterChoice.desktopApp),
-        websiteEnabled: j['websiteEnabled'] ?? false,
-        websiteDomain: j['websiteDomain'] ?? '',
-        financialYearGenesis: _date(j['financialYearGenesis']),
-        booksYearGenesis: _date(j['booksYearGenesis']),
-        theyePasswordHash: j['theyePasswordHash'] ?? '',
-        taxEnabled: j['taxEnabled'] ?? false,
-        tin: j['tin'] ?? '',
-        trn: j['trn'] ?? '',
-        taxRegistrationDate: _date(j['taxRegistrationDate']),
-        taxPeriod: TaxPeriod.values.firstWhere((t) => t.name == j['taxPeriod'],
-            orElse: () => TaxPeriod.yearly),
-        vatRate: (j['vatRate'] as num?)?.toDouble() ?? 18.0,
-        barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
-        barcodeScanner: j['barcodeScanner'] ?? false,
-        receiptFooter:
-            j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
-        currency: j['currency'] ?? 'UGX',
-        defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
-        smtpHost: j['smtpHost'] ?? '',
-        smtpPort: j['smtpPort'] ?? 587,
-        smtpUsername: j['smtpUsername'] ?? '',
-        smtpPassword: j['smtpPassword'] ?? '',
-        smtpFromEmail: j['smtpFromEmail'] ?? '',
-        smtpFromName: j['smtpFromName'] ?? '',
-        smtpSsl: j['smtpSsl'] ?? false,
-        smsUsername: j['smsUsername'] ?? '',
-        smsApiKey: j['smsApiKey'] ?? '',
-        smsSenderId: j['smsSenderId'] ?? '',
-        branchId: (j['branchId'] ?? 'main').toString().trim().isEmpty
-            ? 'main'
-            : j['branchId'],
-        branchName: j['branchName'] ?? 'Main Branch',
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
-        setupComplete: j['setupComplete'] ?? false,
-      );
+  factory PosProfile.fromJson(Map<String, dynamic> j) {
+    // Coerce non-strings / null (legacy demo seeds, partial JSON) to ''.
+    String readStr(dynamic v) => v is String ? v.trim() : '';
+    final rawId = readStr(j['branchId']);
+    final rawCode = readStr(j['branchCode']);
+    // Legacy: branchId held the short code. Prefer an explicit branchCode.
+    final branchCode = PosConfig.normalizeBranchCode(
+      rawCode.isNotEmpty ? rawCode : rawId,
+    );
+    final rawName = readStr(j['branchName']);
+    return PosProfile(
+      companyName: j['companyName'] ?? '',
+      tagline: j['tagline'] ?? '',
+      logoPath: j['logoPath'] ?? '',
+      loginImagePath: j['loginImagePath'] ?? '',
+      mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
+          orElse: () => OperationMode.offlineOnly),
+      addressLine: j['addressLine'] ?? '',
+      country: j['country'] ?? 'Uganda',
+      city: j['city'] ?? '',
+      phone1: j['phone1'] ?? '',
+      phone2: j['phone2'] ?? '',
+      taxNo: j['taxNo'] ?? '',
+      email: j['email'] ?? '',
+      socialHandle: j['socialHandle'] ?? '',
+      controlCenter: ControlCenterChoice.values.firstWhere(
+          (c) => c.name == j['controlCenter'],
+          orElse: () => ControlCenterChoice.desktopApp),
+      websiteEnabled: j['websiteEnabled'] ?? false,
+      websiteDomain: j['websiteDomain'] ?? '',
+      financialYearGenesis: _date(j['financialYearGenesis']),
+      booksYearGenesis: _date(j['booksYearGenesis']),
+      theyePasswordHash: j['theyePasswordHash'] ?? '',
+      taxEnabled: j['taxEnabled'] ?? false,
+      tin: j['tin'] ?? '',
+      trn: j['trn'] ?? '',
+      taxRegistrationDate: _date(j['taxRegistrationDate']),
+      taxPeriod: TaxPeriod.values.firstWhere((t) => t.name == j['taxPeriod'],
+          orElse: () => TaxPeriod.yearly),
+      vatRate: (j['vatRate'] as num?)?.toDouble() ?? 18.0,
+      barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
+      barcodeScanner: j['barcodeScanner'] ?? false,
+      // Legacy profiles never had these keys — keep both modules on so
+      // existing pharmacies do not lose sidebar tabs after an upgrade.
+      cashDrawerEnabled: j['cashDrawerEnabled'] ?? true,
+      purchaseOrdersEnabled: j['purchaseOrdersEnabled'] ?? true,
+      receiptFooter: j['receiptFooter'] ??
+          'Thank you! Goods once sold are not returnable.',
+      currency: j['currency'] ?? 'UGX',
+      defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
+      sellingMode: SellingMode.values.firstWhere(
+          (m) => m.name == j['sellingMode'],
+          orElse: () => SellingMode.retail),
+      smtpHost: j['smtpHost'] ?? '',
+      smtpPort: j['smtpPort'] ?? 587,
+      smtpUsername: j['smtpUsername'] ?? '',
+      smtpPassword: j['smtpPassword'] ?? '',
+      smtpFromEmail: j['smtpFromEmail'] ?? '',
+      smtpFromName: j['smtpFromName'] ?? '',
+      smtpSsl: j['smtpSsl'] ?? false,
+      smsUsername: j['smsUsername'] ?? '',
+      smsApiKey: j['smsApiKey'] ?? '',
+      smsSenderId: j['smsSenderId'] ?? '',
+      branchId: rawId.isNotEmpty ? rawId : 'main',
+      branchCode: branchCode.isEmpty ? 'main' : branchCode,
+      branchName: rawName.isNotEmpty ? rawName : 'Main Branch',
+      neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+      setupComplete: j['setupComplete'] ?? false,
+    );
+  }
 }
 
 class PosConfig {
@@ -261,8 +336,15 @@ class PosConfig {
   Directory? _dir;
   Uint8List? _logoCache;
 
+  /// Bumped on [save] so the home shell can rebuild nav when feature flags
+  /// change under Settings without a full app restart.
+  final ValueNotifier<int> profileRevision = ValueNotifier(0);
+
   static const String logoSpec =
       'PNG with transparent background, square, 512×512 px minimum, max 1 MB.';
+
+  static final RegExp branchCodePattern =
+      RegExp(r'^[a-z0-9][a-z0-9_-]{0,31}$');
 
   Future<Directory> _profileDir() async {
     if (_dir != null) return _dir!;
@@ -294,6 +376,7 @@ class PosConfig {
       // they point at the old location, so re-anchor them here.
       profile.logoPath = await _reanchor(profile.logoPath, dir);
       profile.loginImagePath = await _reanchor(profile.loginImagePath, dir);
+      ensureBranchIdentity(profile);
       return profile.setupComplete;
     } catch (_) {
       return false;
@@ -312,6 +395,7 @@ class PosConfig {
     final dir = await _profileDir();
     await File(p.join(dir.path, 'pos_profile.json')).writeAsString(
         const JsonEncoder.withIndent('  ').convert(profile.toJson()));
+    profileRevision.value++;
   }
 
   Future<String> importLogo(String sourcePath) async {
@@ -366,5 +450,179 @@ class PosConfig {
       return 'Company name must be at most 10 words';
     }
     return null;
+  }
+
+  static String normalizeBranchCode(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), '-')
+        .replaceAll(RegExp(r'[^a-z0-9_-]'), '')
+        .replaceAll(RegExp(r'-{2,}'), '-');
+  }
+
+  static String? validateBranchCode(String? v) {
+    final t = normalizeBranchCode(v ?? '');
+    if (t.isEmpty) return 'Branch code is required';
+    if (!branchCodePattern.hasMatch(t)) {
+      return 'Use lowercase letters, numbers, hyphens or underscores (max 32)';
+    }
+    return null;
+  }
+
+  static String? validateBranchName(String? v) {
+    final t = (v ?? '').trim();
+    if (t.isEmpty) return 'Branch name is required';
+    if (t.length > 80) return 'Branch name must be at most 80 characters';
+    return null;
+  }
+
+  static String? validateCurrency(String? v) {
+    final t = (v ?? '').trim().toUpperCase();
+    if (t.isEmpty) return 'Currency is required';
+    if (t.length < 3 || t.length > 8) {
+      return 'Use a short currency code (e.g. UGX, USD)';
+    }
+    return null;
+  }
+
+  static String? validateVatRate(String? v) {
+    final n = double.tryParse((v ?? '').trim());
+    if (n == null) return 'Enter a VAT rate';
+    if (n < 0 || n >= 100) return 'VAT rate must be between 0 and 99.99';
+    return null;
+  }
+
+  static String? validateLowStockThreshold(String? v) {
+    final n = int.tryParse((v ?? '').trim());
+    if (n == null) return 'Enter a whole number';
+    if (n < 0 || n > 999999) return 'Threshold out of range';
+    return null;
+  }
+
+  /// Opaque branch primary key for new installs / explicit regeneration.
+  static String newBranchId() {
+    final r = Random.secure();
+    String hex(int bytes) => List.generate(
+      bytes,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return '${hex(4)}-${hex(2)}-${hex(2)}-${hex(2)}-${hex(6)}';
+  }
+
+  /// Normalize branch fields. When [mintIdIfLegacyDefault] is true (first-run
+  /// finish), replace the placeholder `main` id with a fresh UUID.
+  static void ensureBranchIdentity(
+    PosProfile p, {
+    bool mintIdIfLegacyDefault = false,
+  }) {
+    // Getters coalesce null → usable strings; write normalized values back so
+    // the next save heals legacy profiles that never had branch keys.
+    var code = normalizeBranchCode(
+      p.branchCode.isNotEmpty ? p.branchCode : p.branchId,
+    );
+    if (code.isEmpty) code = 'main';
+    p.branchCode = code;
+    p.branchName = p.branchName.trim().isEmpty
+        ? 'Main Branch'
+        : p.branchName.trim();
+    var id = p.branchId.trim();
+    if (id.isEmpty) {
+      id = newBranchId();
+    } else if (mintIdIfLegacyDefault && id == 'main') {
+      id = newBranchId();
+    }
+    p.branchId = id;
+  }
+
+  /// Apply a validated subset of setup-wizard fields (Settings overrides).
+  /// Returns an error message, or null on success. Does not save to disk.
+  static String? applySetupOverrides(
+    PosProfile p, {
+    required String companyName,
+    required String tagline,
+    required String addressLine,
+    required String phone1,
+    required String phone2,
+    required String email,
+    required String receiptFooter,
+    required String currency,
+    required bool taxEnabled,
+    required String vatRateText,
+    required String tin,
+    required String trn,
+    required bool barcodeLabelPrinter,
+    required bool barcodeScanner,
+    required bool cashDrawerEnabled,
+    required bool purchaseOrdersEnabled,
+    required String lowStockText,
+    required String branchCode,
+    required String branchName,
+    required OperationMode mode,
+    required SellingMode sellingMode,
+    required ControlCenterChoice controlCenter,
+    required bool websiteEnabled,
+    required String websiteDomain,
+  }) {
+    final nameErr = validateCompanyName(companyName);
+    if (nameErr != null) return nameErr;
+    final curErr = validateCurrency(currency);
+    if (curErr != null) return curErr;
+    final codeErr = validateBranchCode(branchCode);
+    if (codeErr != null) return codeErr;
+    final branchNameErr = validateBranchName(branchName);
+    if (branchNameErr != null) return branchNameErr;
+    final stockErr = validateLowStockThreshold(lowStockText);
+    if (stockErr != null) return stockErr;
+    if (phone1.trim().isEmpty) return 'Phone is required';
+    if (taxEnabled) {
+      if (tin.trim().isEmpty) {
+        return 'Enter your TIN — it must appear on a VAT receipt.';
+      }
+      final vatErr = validateVatRate(vatRateText);
+      if (vatErr != null) return vatErr;
+    }
+    if (websiteEnabled && websiteDomain.trim().isEmpty) {
+      return 'Enter the domain name, or turn website off.';
+    }
+
+    p.companyName = companyName.trim();
+    p.tagline = tagline.trim();
+    p.addressLine = addressLine.trim();
+    p.phone1 = phone1.trim();
+    p.phone2 = phone2.trim();
+    p.email = email.trim();
+    p.receiptFooter = receiptFooter.trim().isEmpty
+        ? 'Thank you! Goods once sold are not returnable.'
+        : receiptFooter.trim();
+    p.currency = currency.trim().toUpperCase();
+    p.taxEnabled = taxEnabled;
+    p.vatRate = taxEnabled
+        ? (double.tryParse(vatRateText.trim()) ?? 18.0)
+        : p.vatRate;
+    p.tin = tin.trim();
+    p.trn = trn.trim();
+    p.barcodeLabelPrinter = barcodeLabelPrinter;
+    p.barcodeScanner = barcodeScanner;
+    p.cashDrawerEnabled = cashDrawerEnabled;
+    p.purchaseOrdersEnabled = purchaseOrdersEnabled;
+    p.defaultLowStockThreshold = int.parse(lowStockText.trim());
+    p.branchCode = normalizeBranchCode(branchCode);
+    p.branchName = branchName.trim();
+    p.mode = mode;
+    p.sellingMode = sellingMode;
+    p.controlCenter = controlCenter;
+    p.websiteEnabled = websiteEnabled;
+    p.websiteDomain = websiteDomain.trim();
+    ensureBranchIdentity(p);
+    return null;
+  }
+
+  /// Test helper — clears in-memory profile and cached paths.
+  void resetForTesting() {
+    profile = PosProfile();
+    _dir = null;
+    _logoCache = null;
+    profileRevision.value = 0;
   }
 }

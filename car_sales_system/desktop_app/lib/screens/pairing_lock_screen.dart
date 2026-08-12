@@ -7,7 +7,11 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import '../services/pairing_service.dart';
 import '../services/remote_command_service.dart';
 import '../widgets/glass_liquid_theme.dart';
-import '../services/remote_command_executor.dart';class PairingLockScreen extends StatefulWidget {
+import '../services/remote_command_executor.dart';
+import '../widgets/company_logo.dart';
+import '../models/standard_items.dart';
+
+class PairingLockScreen extends StatefulWidget {
   const PairingLockScreen({super.key});
 
   @override
@@ -110,6 +114,22 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      const SizedBox(
+                        height: 72,
+                        child: CompanyLogo(height: 72),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        StandardItems.companyName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.4,
+                          color: Colors.white70,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         'Admin Pairing Required',
                         style: GoogleFonts.poppins(

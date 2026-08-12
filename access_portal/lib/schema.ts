@@ -1,0 +1,73 @@
+import type { Sql } from "./db";
+
+/**
+ * DDL for the two kinds of database in the THEYE Neon project.
+ *
+ * `CONTROL_DDL` builds the control plane (`theye_control`) — the accounts a
+ * buyer creates at accesstheye.7void.uk, the company each account belongs to,
+ * and the license keys that gate signup.
+ *
+ * There is deliberately no DDL for client databases here: each product's
+ * `CloudSync` creates its own cloud tables from its local SQLite, keyed on
+ * `(branch, <pk>)`. See [provisionCompanyDatabase].
+ */
+
+export const CONTROL_DDL: string[] = [
+  `CREATE TABLE IF NOT EXISTS companies (
+     id          bigserial PRIMARY KEY,
+     slug        text NOT NULL UNIQUE,
+     name        text NOT NULL,
+     product     text NOT NULL,
+     db_name     text NOT NULL UNIQUE,
+     status      text NOT NULL DEFAULT 'active',
+     created_at  timestamptz NOT NULL DEFAULT now()
+   )`,
+  // The company's *own* Postgres login, scoped by GRANT CONNECT to just its
+  // database. The till syncs with this, never with the project owner
+  // credential — that one can reach every database in the project.
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_role text`,
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_password text`,
+  `CREATE TABLE IF NOT EXISTS accounts (
+     id             bigserial PRIMARY KEY,
+     company_id     bigint NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+     email          text NOT NULL,
+     username       text NOT NULL,
+     password_hash  text NOT NULL,
+     role           text NOT NULL DEFAULT 'manager',
+     status         text NOT NULL DEFAULT 'active',
+     created_at     timestamptz NOT NULL DEFAULT now(),
+     last_login_at  timestamptz
+   )`,
+  // Case-insensitive and globally unique: the control apps send one identifier
+  // field ("Manager username"), so it must resolve to exactly one account.
+  `CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_key
+     ON accounts (lower(email))`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS accounts_username_key
+     ON accounts (lower(username))`,
+  `CREATE TABLE IF NOT EXISTS license_keys (
+     key          text PRIMARY KEY,
+     product      text NOT NULL,
+     issued_to    text NOT NULL DEFAULT '',
+     company_id   bigint REFERENCES companies(id) ON DELETE SET NULL,
+     redeemed_by  bigint REFERENCES accounts(id) ON DELETE SET NULL,
+     redeemed_at  timestamptz,
+     expires_at   timestamptz,
+     created_at   timestamptz NOT NULL DEFAULT now()
+   )`,
+  // Portal-level audit: signups, sign-ins, provisioning. Separate from each
+  // company's own audit_log, which records till activity.
+  `CREATE TABLE IF NOT EXISTS portal_audit (
+     id      bigserial PRIMARY KEY,
+     at      timestamptz NOT NULL DEFAULT now(),
+     actor   text NOT NULL DEFAULT '',
+     action  text NOT NULL,
+     detail  text NOT NULL DEFAULT ''
+   )`,
+];
+
+/** Apply a list of DDL statements in order. Neon HTTP runs one per request. */
+export async function applyDdl(sql: Sql, statements: string[]): Promise<void> {
+  for (const statement of statements) {
+    await sql(statement);
+  }
+}

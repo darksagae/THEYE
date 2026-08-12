@@ -293,9 +293,20 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
     for (final it in items) {
       final q = (it['qty'] as num).toDouble();
       final cost = (it['unit_cost'] as num).toDouble();
+      final prod = await d.query(
+        'products',
+        columns: ['qty_per_pack'],
+        where: 'id = ?',
+        whereArgs: [it['product_id']],
+      );
+      final qpp = prod.isEmpty
+          ? 1.0
+          : ((prod.first['qty_per_pack'] as num?)?.toDouble() ?? 1);
+      final packCost = cost * (qpp <= 0 ? 1 : qpp);
       await d.rawUpdate(
-          'UPDATE products SET stock_count = stock_count + ?, buying_cost = ? WHERE id = ?',
-          [q, cost, it['product_id']]);
+          'UPDATE products SET stock_count = stock_count + ?, '
+          'buying_cost = ?, pack_cost = ? WHERE id = ?',
+          [q, cost, packCost, it['product_id']]);
       await d.insert('stock_moves', {
         'product_id': it['product_id'],
         'flow': 'in',

@@ -1,8 +1,8 @@
 # THEYE Setup Questionnaire Specification
 
 Every product downloaded from software.7void.uk runs a first-run questionnaire
-that fully brands and configures it for the buying company. NSB stays the
-untouched reference frame; no client ever reuses its credentials.
+that fully brands and configures it for the buying company. The products ship
+unbranded; no client ever inherits another company's identity or credentials.
 
 ## Shared questions (all products)
 
@@ -54,7 +54,7 @@ Flagged for the owner to confirm (all have sensible defaults):
 7. **Language / date format** — for future localization.
 8. **Backup schedule** — offline-only companies need an export/backup nudge.
 9. **License / machine lock** — per-machine activation is developer-managed;
-   the lock message is now generic, not NSB-branded.
+   the lock message is generic, never company-branded.
 10. **VAT/tax on receipts** — whether prices are tax-inclusive and whether a
     tax line prints.
 11. **Produce System pay rules** — bag rates (below 150 kg = 1,000 UGX,
@@ -65,5 +65,5 @@ Flagged for the owner to confirm (all have sensible defaults):
 
 On "online" or "both": 7VoidLabs provisions a dedicated Neon Postgres database
 per client (Car Sales also gets client-owned AWS). Credentials are written into
-the client's company profile — never shared between companies, never taken
-from NSB.
+the client's company profile — never shared between companies, and never
+carried over from any system these products were derived from.

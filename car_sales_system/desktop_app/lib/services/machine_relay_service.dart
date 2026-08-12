@@ -15,7 +15,7 @@ class MachineRelayService extends ChangeNotifier {
 
   WebSocket? _ws;
   RelayStatus _status = RelayStatus.disconnected;
-  String _relayUrl = 'https://portal.7void.uk';
+  String _relayUrl = 'https://theye.7void.uk';
   String _machineId = '';
   String _password = '';
   Timer? _reconnectTimer;
@@ -28,7 +28,7 @@ class MachineRelayService extends ChangeNotifier {
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    _relayUrl = prefs.getString('relay_portal_url') ?? 'https://portal.7void.uk';
+    _relayUrl = prefs.getString('relay_portal_url') ?? 'https://theye.7void.uk';
     _machineId = prefs.getString('relay_machine_id') ?? '';
     _password = prefs.getString('relay_machine_password') ?? '';
 

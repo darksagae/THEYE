@@ -1,3 +1,5 @@
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 
@@ -27,6 +29,7 @@ class Ledger {
   static const salesRevenue = '4000'; // Sales Revenue (income)
   static const costOfSales = '5000'; // Cost of Goods Sold (expense)
   static const operatingExpense = '6000'; // Operating Expenses (expense)
+  static const inventoryAdjustment = '6100'; // Stock valuation gains/losses
 
   /// The seed chart of accounts. Kept here so the DB migration and any report
   /// share one source of truth. Order is the natural statement order.
@@ -42,6 +45,7 @@ class Ledger {
     [salesRevenue, 'Sales Revenue', 'income'],
     [costOfSales, 'Cost of Goods Sold', 'expense'],
     [operatingExpense, 'Operating Expenses', 'expense'],
+    [inventoryAdjustment, 'Inventory Adjustments', 'expense'],
   ];
 
   static const _debitNormal = {'asset', 'expense'};
@@ -67,11 +71,14 @@ class Ledger {
     required String operator,
     required List<Map<String, dynamic>> lines,
     DateTime? at,
+    DatabaseExecutor? executor,
   }) async {
     final kept = lines
-        .where((l) =>
-            ((l['debit'] as num?)?.toDouble() ?? 0).abs() > 0.0001 ||
-            ((l['credit'] as num?)?.toDouble() ?? 0).abs() > 0.0001)
+        .where(
+          (l) =>
+              ((l['debit'] as num?)?.toDouble() ?? 0).abs() > 0.0001 ||
+              ((l['credit'] as num?)?.toDouble() ?? 0).abs() > 0.0001,
+        )
         .toList();
     if (kept.isEmpty) return -1;
 
@@ -82,12 +89,12 @@ class Ledger {
     }
     if ((debits - credits).abs() > 0.01) {
       throw StateError(
-          'Ledger.post: unbalanced $type $ref — debits=$debits credits=$credits');
+        'Ledger.post: unbalanced $type $ref — debits=$debits credits=$credits',
+      );
     }
 
-    final d = await PosDatabase.instance.db;
-    return d.transaction((txn) async {
-      final entryId = await txn.insert('journal_entries', {
+    Future<int> write(DatabaseExecutor target) async {
+      final entryId = await target.insert('journal_entries', {
         'at': (at ?? DateTime.now()).toIso8601String(),
         'type': type,
         'ref': ref,
@@ -95,7 +102,7 @@ class Ledger {
         'operator': operator,
       });
       for (final l in kept) {
-        await txn.insert('journal_lines', {
+        await target.insert('journal_lines', {
           'entry_id': entryId,
           'account_code': l['account'],
           'debit': (l['debit'] as num?)?.toDouble() ?? 0,
@@ -103,7 +110,11 @@ class Ledger {
         });
       }
       return entryId;
-    });
+    }
+
+    if (executor != null) return write(executor);
+    final d = await PosDatabase.instance.db;
+    return d.transaction(write);
   }
 
   // ---------------------------------------------------------------------------
@@ -196,6 +207,7 @@ class Ledger {
     required String operator,
     String channel = 'cash',
     DateTime? at,
+    DatabaseExecutor? executor,
   }) async {
     await post(
       type: 'loan_payment',
@@ -203,6 +215,7 @@ class Ledger {
       memo: 'loan repayment',
       operator: operator,
       at: at,
+      executor: executor,
       lines: [
         {'account': channelAccount(channel), 'debit': amount},
         {'account': receivable, 'credit': amount},
@@ -232,18 +245,20 @@ class Ledger {
 
   /// Stock received into the shop: inventory rises, paid out of cash. Keeps the
   /// Inventory account funded so cost-of-sales draws against a real balance.
-  static Future<void> postStockPurchase({
+  static Future<int> postStockPurchase({
     required double value,
     required String memo,
     required String operator,
     DateTime? at,
+    DatabaseExecutor? executor,
   }) async {
-    await post(
+    return post(
       type: 'purchase',
       ref: memo,
       memo: memo,
       operator: operator,
       at: at,
+      executor: executor,
       lines: [
         {'account': inventory, 'debit': value},
         {'account': cash, 'credit': value},
@@ -321,11 +336,15 @@ class Ledger {
   }) async {
     final tb = await trialBalance(from: from, to: to);
     double bal(String code) =>
-        tb.firstWhere((b) => b.code == code,
-            orElse: () => LedgerBalance.empty(code)).balance;
+        tb
+            .firstWhere(
+              (b) => b.code == code,
+              orElse: () => LedgerBalance.empty(code),
+            )
+            .balance;
     final revenue = bal(salesRevenue);
     final cogs = bal(costOfSales);
-    final expenses = bal(operatingExpense);
+    final expenses = bal(operatingExpense) + bal(inventoryAdjustment);
     final vat = bal(vatPayable);
     return ProfitAndLoss(
       revenue: revenue,
@@ -334,6 +353,130 @@ class Ledger {
       vatCollected: vat,
     );
   }
+
+  /// Reconcile perpetual inventory (quantity × **unit** buying cost) to the
+  /// Inventory journal account and to tracked stock-move history.
+  /// Pack pricing is display-only at the till — books always use units.
+  static Future<InventoryReconciliation> inventoryReconciliation({
+    DatabaseExecutor? executor,
+  }) async {
+    final d = executor ?? await PosDatabase.instance.db;
+    final stock = await d.rawQuery('''
+      SELECT COALESCE(SUM(stock_count * buying_cost), 0) AS value
+      FROM products''');
+    final physicalValue = (stock.first['value'] as num).toDouble();
+    final journal = await d.rawQuery(
+      '''
+      SELECT COALESCE(SUM(debit - credit), 0) AS value
+      FROM journal_lines WHERE account_code = ?''',
+      [inventory],
+    );
+    final journalValue = (journal.first['value'] as num).toDouble();
+    final movement = await d.rawQuery('''
+      SELECT COALESCE(SUM(
+        CASE WHEN flow = 'in' THEN volume * unit_cost
+             ELSE -(volume * unit_cost) END
+      ), 0) AS value
+      FROM stock_moves''');
+    final revaluations = await d.rawQuery(
+      '''
+      SELECT COALESCE(SUM(l.debit - l.credit), 0) AS value
+      FROM journal_lines l
+      JOIN journal_entries e ON e.id = l.entry_id
+      WHERE l.account_code = ? AND e.type = 'inventory_adjustment' ''',
+      [inventory],
+    );
+    final baselines = await d.rawQuery('''
+      SELECT COALESCE(SUM(value_delta), 0) AS value
+      FROM inventory_baselines''');
+    final legacy = await d.rawQuery(
+      '''
+      SELECT
+        (SELECT COUNT(*) FROM products p
+         WHERE NOT EXISTS (
+           SELECT 1 FROM product_changes c WHERE c.product_id = p.id
+         )) AS untracked_products''',
+    );
+    final expectedValue =
+        (movement.first['value'] as num).toDouble() +
+        (revaluations.first['value'] as num).toDouble() +
+        (baselines.first['value'] as num).toDouble();
+    return InventoryReconciliation(
+      expectedValue: expectedValue,
+      physicalValue: physicalValue,
+      journalValue: journalValue,
+      untrackedProducts:
+          (legacy.first['untracked_products'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Establish an auditable starting point for stock created before journals
+  /// existed. Does not alter medicine quantities or batch/expiry data.
+  static Future<void> establishInventoryOpeningBalance({
+    required String operator,
+    String note = 'Legacy inventory opening balance',
+  }) async {
+    final d = await PosDatabase.instance.db;
+    await d.transaction((txn) async {
+      final current = await inventoryReconciliation(executor: txn);
+      final historyDelta = current.physicalValue - current.expectedValue;
+      final journalDelta = current.physicalValue - current.journalValue;
+      final at = DateTime.now();
+      int? journalEntryId;
+      if (journalDelta.abs() > 0.0001) {
+        journalEntryId = await post(
+          type: 'inventory_opening_balance',
+          ref: 'legacy-stock',
+          memo: note,
+          operator: operator,
+          at: at,
+          executor: txn,
+          lines: journalDelta >= 0
+              ? [
+                  {'account': inventory, 'debit': journalDelta},
+                  {'account': equity, 'credit': journalDelta},
+                ]
+              : [
+                  {'account': equity, 'debit': -journalDelta},
+                  {'account': inventory, 'credit': -journalDelta},
+                ],
+        );
+      }
+      if (historyDelta.abs() > 0.0001 || journalEntryId != null) {
+        await txn.insert('inventory_baselines', {
+          'at': at.toIso8601String(),
+          'value_delta': historyDelta,
+          'journal_entry_id': journalEntryId,
+          'operator': operator,
+          'note': note,
+        });
+      }
+    });
+  }
+}
+
+class InventoryReconciliation {
+  final double expectedValue;
+  final double physicalValue;
+  final double journalValue;
+  final int untrackedProducts;
+  final int uncostedLegacySales;
+
+  const InventoryReconciliation({
+    required this.expectedValue,
+    required this.physicalValue,
+    required this.journalValue,
+    this.untrackedProducts = 0,
+    this.uncostedLegacySales = 0,
+  });
+
+  double get journalVariance => journalValue - physicalValue;
+  double get historyVariance => expectedValue - physicalValue;
+  bool get balanced =>
+      journalVariance.abs() <= 0.01 && historyVariance.abs() <= 0.01;
+  bool get hasLegacyEvidence =>
+      untrackedProducts > 0 || uncostedLegacySales > 0;
+  bool get canEstablishOpeningBalance => !balanced && hasLegacyEvidence;
 }
 
 /// One row of a trial balance / account listing.
@@ -354,8 +497,14 @@ class LedgerBalance {
     required this.balance,
   });
 
-  factory LedgerBalance.empty(String code) =>
-      LedgerBalance(code: code, name: code, kind: 'asset', debit: 0, credit: 0, balance: 0);
+  factory LedgerBalance.empty(String code) => LedgerBalance(
+        code: code,
+        name: code,
+        kind: 'asset',
+        debit: 0,
+        credit: 0,
+        balance: 0,
+      );
 }
 
 /// A period profit & loss summary.

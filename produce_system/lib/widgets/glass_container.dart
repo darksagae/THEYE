@@ -94,6 +94,9 @@ class GlassContainer extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(borderRadius),
+            hoverColor: Colors.white.withOpacity(0.06),
+            splashColor: Colors.white.withOpacity(0.10),
+            highlightColor: Colors.white.withOpacity(0.06),
             child: container,
           ),
         ),
@@ -353,7 +356,7 @@ class GlassInputField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
             borderSide: BorderSide(
-              color: GlassLiquidTheme.accentBlue,
+              color: Colors.white.withOpacity(0.55),
               width: 2,
             ),
           ),

@@ -12,6 +12,7 @@ import '../services/ledger.dart';
 import '../services/receipt_service.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../widgets/glass_ui.dart';
+import '../widgets/receipt_preview.dart';
 import '../widgets/send_receipt_sheet.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
@@ -111,9 +112,13 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
     );
   }
 
-  Future<void> _reprint(Map<String, dynamic> sale) async {
+  /// Rebuild any past receipt from what was banked and put it on screen. The
+  /// print button lives inside the preview, so nothing goes to paper unasked.
+  Future<void> _viewReceipt(Map<String, dynamic> sale) async {
     final bytes = await _receiptBytes(sale);
-    await ReceiptService.print(bytes);
+    if (!mounted) return;
+    await showReceiptPreview(context,
+        bytes: bytes, receiptNo: sale['receipt_no'] as String);
   }
 
   void _toast(String m) =>
@@ -324,10 +329,16 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
         'total': lineRefund,
       });
 
-      // Goods back on the shelf.
+      // Goods back on the shelf — pack lines store stock_units separately from
+      // cart qty so returns restore the same units the sale removed.
+      final soldQty = (it['qty'] as num).toDouble();
+      final lineStockUnits = (it['stock_units'] as num?)?.toDouble() ?? 0;
+      final unitsPerSold =
+          soldQty > 0 && lineStockUnits > 0 ? lineStockUnits / soldQty : 1.0;
+      final restoreQty = qty * unitsPerSold;
       await d.rawUpdate(
           'UPDATE products SET stock_count = stock_count + ? WHERE id = ?',
-          [qty, it['product_id']]);
+          [restoreQty, it['product_id']]);
       // Cost basis for the ledger reversal — current buying cost of the item.
       final pc = await d.query('products',
           columns: ['buying_cost'],
@@ -335,12 +346,12 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
           whereArgs: [it['product_id']]);
       final buyCost =
           pc.isEmpty ? 0.0 : (pc.first['buying_cost'] as num).toDouble();
-      costOfGoods += qty * buyCost;
+      costOfGoods += restoreQty * buyCost;
 
       await d.insert('stock_moves', {
         'product_id': it['product_id'],
         'flow': 'in',
-        'volume': qty,
+        'volume': restoreQty,
         'unit_cost': buyCost,
         'operator': s.username,
         'reason': 'return $creditNo',
@@ -379,7 +390,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
       refundTotal: refundTotal,
       reason: reason,
     );
-    await ReceiptService.print(bytes);
+    if (mounted) {
+      await showReceiptPreview(context, bytes: bytes, receiptNo: creditNo);
+    }
     if (mounted) _toast('Refund $creditNo completed');
     _load();
   }
@@ -549,9 +562,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
                         icon: const Icon(Icons.send),
                         onPressed: () => _sendReceipt(s)),
                     IconButton(
-                        tooltip: 'Reprint receipt',
-                        icon: const Icon(Icons.print),
-                        onPressed: () => _reprint(s)),
+                        tooltip: 'View receipt',
+                        icon: const Icon(Icons.receipt_long),
+                        onPressed: () => _viewReceipt(s)),
                   ]),
                 );
               },

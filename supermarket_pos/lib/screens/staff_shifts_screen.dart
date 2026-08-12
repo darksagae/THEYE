@@ -14,8 +14,14 @@ import '../widgets/glass_ui.dart';
 /// member's activity, change credentials, and review login shifts.
 /// (Staff can change their own credentials in Settings; the change is logged
 /// and the manager can always see the current password here.)
+///
+/// [embedded] is true when shown as a home-sidebar tab (no outer scaffold /
+/// Back). When pushed from Settings, leave it false so the screen paints its
+/// own gradient and offers Back.
 class StaffShiftsScreen extends StatefulWidget {
-  const StaffShiftsScreen({super.key});
+  final bool embedded;
+
+  const StaffShiftsScreen({super.key, this.embedded = false});
 
   @override
   State<StaffShiftsScreen> createState() => _StaffShiftsScreenState();
@@ -29,8 +35,11 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
   Future<void> _load() async {
     final d = await PosDatabase.instance.db;
     final staff = await d.query('staff', orderBy: 'role DESC, username');
-    final shifts =
-        await d.query('shifts', orderBy: 'login_at DESC', limit: 200);
+    final shifts = await d.query(
+      'shifts',
+      orderBy: 'login_at DESC',
+      limit: 200,
+    );
     setState(() {
       _staff = staff;
       _shifts = shifts;
@@ -44,88 +53,135 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
   }
 
   Future<void> _registerOrEdit({Map<String, dynamic>? existing}) async {
-    final username =
-        TextEditingController(text: existing?['username'] as String? ?? '');
+    final username = TextEditingController(
+      text: existing?['username'] as String? ?? '',
+    );
     final password = TextEditingController(
-        text: existing?['password_plain'] as String? ?? '');
-    String role = existing?['role'] as String? ?? 'staff';
+      text: existing?['password_plain'] as String? ?? '',
+    );
+    // New accounts are always staff; an edit preserves whatever role the
+    // account already has. Role is shown (read-only) so managers see
+    // username / password / role the same way as agri_pos.
+    final role = existing?['role'] as String? ?? 'staff';
     await showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => GlassDialog(
-          icon: existing == null
-              ? FontAwesomeIcons.userPlus
-              : FontAwesomeIcons.userPen,
-          title: existing == null
-              ? 'Register account'
-              : 'Edit ${existing['username']}',
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
+      builder: (ctx) => GlassDialog(
+        icon: existing == null
+            ? FontAwesomeIcons.userPlus
+            : FontAwesomeIcons.userPen,
+        title: existing == null
+            ? 'Create staff account'
+            : 'Edit ${existing['username']}',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             GlassField(
-                controller: username, label: 'Username', autofocus: true),
-            GlassField(controller: password, label: 'Password'),
-            GlassSegmented<String>(
-              selected: role,
-              onChanged: (v) => setD(() => role = v),
-              options: const [
-                ('staff', 'Staff', FontAwesomeIcons.cashRegister),
-                ('manager', 'Manager', FontAwesomeIcons.userShield),
-              ],
+              controller: username,
+              label: 'Username',
+              autofocus: true,
             ),
-          ]),
-          actions: [
-            GlassDialogButton(
-                label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
-            GlassDialogButton(
-              primary: true,
-              label: 'Save',
-              icon: FontAwesomeIcons.floppyDisk,
-              onPressed: () async {
-                final u = username.text.trim();
-                final p = password.text;
-                if (u.isEmpty || p.isEmpty) return;
-                final d = await PosDatabase.instance.db;
-                if (existing == null) {
-                  await d.insert('staff', {
+            GlassField(controller: password, label: 'Password'),
+            const SizedBox(height: 8),
+            Text(
+              'Role',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: Colors.white70,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                role,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            if (existing == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(
+                  'Registers a staff till account. Manager accounts are '
+                  'created in the control center.',
+                  style: TextStyle(fontSize: 11, color: Colors.white54),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          GlassDialogButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
+            onPressed: () async {
+              final u = username.text.trim();
+              final p = password.text;
+              if (u.isEmpty || p.isEmpty) return;
+              final d = await PosDatabase.instance.db;
+              if (existing == null) {
+                await d.insert('staff', {
+                  'username': u,
+                  'password_hash': hashPassword(p),
+                  'password_plain': p,
+                  'role': role,
+                  'active': 1,
+                  'created_at': DateTime.now().toIso8601String(),
+                });
+                await PosDatabase.instance.audit(
+                  Session.instance.username,
+                  'staff_register',
+                  '$u ($role)',
+                );
+              } else {
+                await d.update(
+                  'staff',
+                  {
                     'username': u,
                     'password_hash': hashPassword(p),
                     'password_plain': p,
                     'role': role,
-                    'active': 1,
-                    'created_at': DateTime.now().toIso8601String(),
-                  });
-                  await PosDatabase.instance.audit(
-                      Session.instance.username, 'staff_register', '$u ($role)');
-                } else {
-                  await d.update(
-                      'staff',
-                      {
-                        'username': u,
-                        'password_hash': hashPassword(p),
-                        'password_plain': p,
-                        'role': role,
-                      },
-                      where: 'id = ?',
-                      whereArgs: [existing['id']]);
-                  await PosDatabase.instance.audit(
-                      Session.instance.username, 'staff_edit', u);
-                }
-                if (ctx.mounted) Navigator.pop(ctx);
-                _load();
-              },
-            ),
-          ],
-        ),
+                  },
+                  where: 'id = ?',
+                  whereArgs: [existing['id']],
+                );
+                await PosDatabase.instance.audit(
+                  Session.instance.username,
+                  'staff_edit',
+                  u,
+                );
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+              _load();
+            },
+          ),
+        ],
       ),
     );
   }
 
   Future<void> _openActivity(Map<String, dynamic> staff) async {
     final d = await PosDatabase.instance.db;
-    final rows = await d.query('audit_log',
-        where: 'operator = ?',
-        whereArgs: [staff['username']],
-        orderBy: 'at DESC',
-        limit: 200);
+    final rows = await d.query(
+      'audit_log',
+      where: 'operator = ?',
+      whereArgs: [staff['username']],
+      orderBy: 'at DESC',
+      limit: 200,
+    );
     if (!mounted) return;
     await showDialog(
       context: context,
@@ -148,15 +204,18 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                       icon: FontAwesomeIcons.clipboardCheck,
                       iconColor: GlassLiquidTheme.accentTeal,
                       title: '${r['action']} — ${r['details']}',
-                      subtitle: DateFormat('dd MMM yyyy HH:mm')
-                          .format(DateTime.parse(r['at'] as String)),
+                      subtitle: DateFormat(
+                        'dd MMM yyyy HH:mm',
+                      ).format(DateTime.parse(r['at'] as String)),
                     );
                   },
                 ),
         ),
         actions: [
           GlassDialogButton(
-              label: 'Close', onPressed: () => Navigator.pop(ctx)),
+            label: 'Close',
+            onPressed: () => Navigator.pop(ctx),
+          ),
         ],
       ),
     );
@@ -166,21 +225,25 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
     if (_filter.trim().isEmpty) return _staff;
     final q = _filter.toLowerCase();
     return _staff
-        .where((s) =>
-            '${s['username']}'.toLowerCase().contains(q) ||
-            '${s['role']}'.toLowerCase().contains(q))
+        .where(
+          (s) =>
+              '${s['username']}'.toLowerCase().contains(q) ||
+              '${s['role']}'.toLowerCase().contains(q),
+        )
         .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Pushed from Settings rather than shown as a tab, so this screen paints
-    // its own gradient instead of inheriting the home screen's.
+    if (widget.embedded) {
+      return _buildBody();
+    }
+    // Pushed from Settings — paint its own gradient instead of inheriting
+    // the home screen's.
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) => Scaffold(
         body: Container(
-          decoration:
-              BoxDecoration(gradient: themeProvider.backgroundGradient),
+          decoration: BoxDecoration(gradient: themeProvider.backgroundGradient),
           child: SafeArea(child: _buildBody()),
         ),
       ),
@@ -189,20 +252,22 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
 
   Widget _buildBody() {
     final staff = _visibleStaff;
+    final canPop = !widget.embedded && Navigator.canPop(context);
     return GlassScreen(
       header: GlassHeader(
         icon: Icons.groups,
         title: 'Staff & Shifts',
         pill: '${_staff.length} accounts',
         actions: [
-          GlassActionButton(
-            icon: FontAwesomeIcons.arrowLeft,
-            label: 'Back',
-            onPressed: () => Navigator.pop(context),
-          ),
+          if (canPop)
+            GlassActionButton(
+              icon: FontAwesomeIcons.arrowLeft,
+              label: 'Back',
+              onPressed: () => Navigator.pop(context),
+            ),
           GlassActionButton(
             icon: FontAwesomeIcons.userPlus,
-            label: 'Register',
+            label: 'Create staff',
             onPressed: () => _registerOrEdit(),
           ),
         ],
@@ -211,63 +276,85 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
         hintText: 'Search staff...',
         onChanged: (v) => setState(() => _filter = v),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Staff accounts
-        Expanded(
-          child: staff.isEmpty
-              ? const GlassEmptyState(
-                  icon: FontAwesomeIcons.userGroup,
-                  title: 'No staff accounts',
-                  subtitle: 'Register an account to give someone a login',
-                )
-              : ListView.builder(
-                  itemCount: staff.length,
-                  itemBuilder: (_, i) {
-                    final s = staff[i];
-                    final isManager = s['role'] == 'manager';
-                    return GlassListCard(
-                      icon: isManager
-                          ? FontAwesomeIcons.userShield
-                          : FontAwesomeIcons.user,
-                      iconColor: isManager
-                          ? GlassLiquidTheme.accentPurple
-                          : GlassLiquidTheme.accentBlue,
-                      title: s['username'] as String,
-                      chips: [
-                        GlassChip(
-                          label: '${s['role']}'.toUpperCase(),
-                          color: isManager
-                              ? GlassLiquidTheme.accentPurple
-                              : GlassLiquidTheme.accentBlue,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: staff.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const GlassEmptyState(
+                          icon: FontAwesomeIcons.userGroup,
+                          title: 'No staff accounts',
+                          subtitle:
+                              'Create a username, password and role so '
+                              'someone can sign in at the till',
+                        ),
+                        const SizedBox(height: 20),
+                        GlassActionButton(
+                          icon: FontAwesomeIcons.userPlus,
+                          label: 'Create staff account',
+                          onPressed: () => _registerOrEdit(),
                         ),
                       ],
-                      subtitle: 'Password: ${s['password_plain']}',
-                      trailing:
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: 'Open activity',
-                            icon: const Icon(Icons.visibility),
-                            onPressed: () => _openActivity(s)),
-                        IconButton(
-                            tooltip: 'Change credentials',
-                            icon: const Icon(Icons.key),
-                            onPressed: () => _registerOrEdit(existing: s)),
-                      ]),
-                    );
-                  },
-                ),
-        ),
-        const SizedBox(width: 16),
-        // Shifts
-        Expanded(
-          child: Column(
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: staff.length,
+                    itemBuilder: (_, i) {
+                      final s = staff[i];
+                      final isManager = s['role'] == 'manager';
+                      return GlassListCard(
+                        icon: isManager
+                            ? FontAwesomeIcons.userShield
+                            : FontAwesomeIcons.user,
+                        iconColor: isManager
+                            ? GlassLiquidTheme.accentPurple
+                            : GlassLiquidTheme.accentBlue,
+                        title: s['username'] as String,
+                        chips: [
+                          GlassChip(
+                            label: '${s['role']}'.toUpperCase(),
+                            color: isManager
+                                ? GlassLiquidTheme.accentPurple
+                                : GlassLiquidTheme.accentBlue,
+                          ),
+                        ],
+                        subtitle: 'Password: ${s['password_plain']}',
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Open activity',
+                              icon: const Icon(Icons.visibility),
+                              onPressed: () => _openActivity(s),
+                            ),
+                            IconButton(
+                              tooltip: 'Change credentials',
+                              icon: const Icon(Icons.key),
+                              onPressed: () => _registerOrEdit(existing: s),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Shifts',
-                    style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white)),
+                Text(
+                  'Shifts',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Expanded(
                   child: _shifts.isEmpty
@@ -279,8 +366,9 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                           itemCount: _shifts.length,
                           itemBuilder: (_, i) {
                             final sh = _shifts[i];
-                            final login =
-                                DateTime.parse(sh['login_at'] as String);
+                            final login = DateTime.parse(
+                              sh['login_at'] as String,
+                            );
                             final logout = sh['logout_at'] == null
                                 ? null
                                 : DateTime.parse(sh['logout_at'] as String);
@@ -296,8 +384,9 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                               chips: [
                                 if (onShift)
                                   const GlassChip(
-                                      label: 'ON SHIFT',
-                                      color: GlassLiquidTheme.accentGreen),
+                                    label: 'ON SHIFT',
+                                    color: GlassLiquidTheme.accentGreen,
+                                  ),
                               ],
                               subtitle:
                                   '${DateFormat('dd MMM HH:mm').format(login)}'
@@ -306,9 +395,11 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                           },
                         ),
                 ),
-              ]),
-        ),
-      ]),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

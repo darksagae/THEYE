@@ -1,0 +1,89 @@
+import { NextRequest, NextResponse } from "next/server";
+
+import { signToken, verifyPassword } from "@/lib/auth";
+import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+
+export const runtime = "nodejs";
+
+/**
+ * POST /api/control/login  { username, password }  ->  { token, companyName }
+ *
+ * The products' control apps sign in here. Credentials are the portal account
+ * created at accesstheye.7void.uk — **not** the till's local `staff` table.
+ * That distinction matters: the local table keeps `password_plain` so a manager
+ * can read staff credentials back in-app, which is fine on a counter PC but
+ * must never be what an internet-facing login checks against.
+ *
+ * The returned token carries the company's own database, so every subsequent
+ * `/api/control/*` read is pinned to that tenant.
+ */
+export async function POST(req: NextRequest) {
+  let body: { username?: string; password?: string; identifier?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  }
+
+  const identifier = String(body.username ?? body.identifier ?? "").trim();
+  const password = String(body.password ?? "");
+  if (!identifier || !password) {
+    return NextResponse.json(
+      { error: "username and password are required" },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const account = await findAccountByIdentifier(identifier);
+    if (!account || !verifyPassword(password, account.password_hash)) {
+      return NextResponse.json(
+        { error: "Incorrect username or password" },
+        { status: 401 },
+      );
+    }
+    if (account.status !== "active") {
+      return NextResponse.json(
+        { error: "That account has been disabled" },
+        { status: 403 },
+      );
+    }
+    if (account.company.status !== "active") {
+      return NextResponse.json(
+        { error: "This company's portal is suspended" },
+        { status: 403 },
+      );
+    }
+    // The control centre is the manager's view of the whole company.
+    if (account.role !== "manager" && account.role !== "owner") {
+      return NextResponse.json(
+        { error: "Control center access is limited to the manager account" },
+        { status: 403 },
+      );
+    }
+
+    const token = signToken({
+      sub: account.username,
+      aid: account.id,
+      cid: account.company.id,
+      company: account.company.name,
+      db: account.company.db_name,
+      role: account.role,
+    });
+
+    await recordLogin(account.id);
+    await audit(account.username, "control_login", account.company.name);
+
+    return NextResponse.json({
+      token,
+      companyName: account.company.name,
+      product: account.company.product,
+    });
+  } catch (e) {
+    console.error("control/login failed", e);
+    return NextResponse.json(
+      { error: "Portal could not reach the company database" },
+      { status: 500 },
+    );
+  }
+}

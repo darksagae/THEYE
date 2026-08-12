@@ -5,6 +5,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart' as shelf_router;
 import 'package:url_launcher/url_launcher.dart';
 import 'supabase_service.dart';
+import '../config/app_branding.dart';
 
 /// WhatsApp HTTP Server Service
 /// 
@@ -65,6 +66,40 @@ class WhatsAppServerService {
           }),
           headers: {'Content-Type': 'application/json'},
         );
+      });
+
+      // The paired desktop system pushes its company branding here so the
+      // control panel shows that dealership's identity and logo. The pairing
+      // QR only carries text — a logo image does not fit in a QR code — so
+      // this is how the picture arrives.
+      router.post('/api/branding', (Request request) async {
+        try {
+          final body = json.decode(await request.readAsString());
+          if (body is! Map) {
+            return Response.badRequest(
+              body: json.encode(
+                  {'success': false, 'error': 'Expected a JSON object'}),
+              headers: {'Content-Type': 'application/json'},
+            );
+          }
+
+          final applied = await AppBranding.applyFromSystem(
+            Map<String, dynamic>.from(body),
+          );
+          return Response.ok(
+            json.encode({
+              'success': true,
+              'company': AppBranding.companyName,
+              'logo_applied': applied.logoApplied,
+            }),
+            headers: {'Content-Type': 'application/json'},
+          );
+        } catch (e) {
+          return Response.internalServerError(
+            body: json.encode({'success': false, 'error': e.toString()}),
+            headers: {'Content-Type': 'application/json'},
+          );
+        }
       });
 
       router.post('/api/send', (Request request) async {

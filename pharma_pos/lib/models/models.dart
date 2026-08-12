@@ -1,5 +1,64 @@
 /// Core POS models. Kept deliberately small — most list screens read rows
 /// straight from SQLite; models exist where business rules live.
+library;
+
+/// How this pharmacy sells stocked medicines — drives inventory form fields
+/// and till unit-vs-pack behaviour.
+enum SellingMode {
+  retail,
+  wholesale,
+  both;
+
+  bool get showsUnitPricing => this == retail || this == both;
+  bool get showsPackPricing => this == wholesale || this == both;
+  bool get sellsByUnit => this == retail || this == both;
+  bool get sellsByPack => this == wholesale || this == both;
+
+  String get label => switch (this) {
+        retail => 'Retail',
+        wholesale => 'Wholesale',
+        both => 'Retail + Wholesale',
+      };
+}
+
+/// Common strength values for the Quantity Mg dropdown. "Other" lets the
+/// operator type a free value.
+const List<String> kPharmacyStrengths = [
+  '50 mg',
+  '100 mg',
+  '125 mg',
+  '200 mg',
+  '250 mg',
+  '400 mg',
+  '500 mg',
+  '600 mg',
+  '1 g',
+  '125 mg/5 ml',
+  '250 mg/5 ml',
+  'Other',
+];
+
+/// Dosage forms for the Tab/form dropdown.
+const List<String> kPharmacyForms = [
+  'Tablet',
+  'Capsule',
+  'Syrup',
+  'Suspension',
+  'Injection',
+  'Cream',
+  'Ointment',
+  'Gel',
+  'Drops',
+  'Powder',
+  'Solution',
+  'Inhaler',
+  'Spray',
+  'Lotion',
+  'Infusion',
+  'Suppository',
+  'Other',
+];
+
 class Product {
   final int? id;
   String name;
@@ -15,6 +74,14 @@ class Product {
   String batchNo;
   double reorderQty; // preferred quantity to order when low; 0 = auto-suggest
   String supplier;
+  String genericName;
+  String strength;
+  String form;
+  String usageText;
+  String description;
+  double qtyPerPack;
+  double packCost;
+  double packSalePrice;
 
   /// Sales ledger — the staff ids allowed to sell this medicine. Empty means
   /// everybody, which is the default when a product is added; the manager
@@ -36,8 +103,39 @@ class Product {
     this.batchNo = '',
     this.reorderQty = 0,
     this.supplier = '',
+    this.genericName = '',
+    this.strength = '',
+    this.form = '',
+    this.usageText = '',
+    this.description = '',
+    this.qtyPerPack = 1,
+    this.packCost = 0,
+    this.packSalePrice = 0,
     List<int>? salesLedger,
   }) : salesLedger = salesLedger ?? [];
+
+  /// Packs currently on the shelf (derived from unit stock).
+  double get packQtyOnHand {
+    final qpp = qtyPerPack <= 0 ? 1 : qtyPerPack;
+    return stockCount / qpp;
+  }
+
+  /// Sync unit prices from pack prices (pack ÷ qty per pack).
+  void deriveUnitFromPack() {
+    final qpp = qtyPerPack <= 0 ? 1 : qtyPerPack;
+    buyingCost = packCost / qpp;
+    retailPrice = packSalePrice / qpp;
+    if (limitPrice <= 0 || limitPrice > retailPrice) {
+      limitPrice = buyingCost;
+    }
+  }
+
+  /// Sync pack prices from unit prices (unit × qty per pack).
+  void derivePackFromUnit() {
+    final qpp = qtyPerPack <= 0 ? 1 : qtyPerPack;
+    packCost = buyingCost * qpp;
+    packSalePrice = retailPrice * qpp;
+  }
 
   /// How much to reorder when this medicine runs low: the preferred order
   /// quantity if set, otherwise enough to reach twice the reorder threshold.
@@ -57,15 +155,27 @@ class Product {
   /// The saving rule: retail sale price may never be below the limit price
   /// or the stocked buying cost. Batch number and expiry date come first —
   /// in a pharmacy they are the two facts that must never be missing.
-  String? validate() {
+  String? validate({SellingMode mode = SellingMode.retail}) {
     if (name.trim().isEmpty) return 'Medicine name is required';
     if (batchNo.trim().isEmpty) return 'Batch number is required for medicines';
     if (expiryDate == null) return 'Expiry date is required for medicines';
-    if (retailPrice < limitPrice) {
-      return 'Retail sale price cannot be below the limit price';
+    if (qtyPerPack <= 0) return 'Qty per pack must be greater than zero';
+
+    if (mode.showsUnitPricing) {
+      if (retailPrice < limitPrice) {
+        return 'Unit sale price cannot be below the limit price';
+      }
+      if (retailPrice < buyingCost) {
+        return 'Unit sale price cannot be below the unit cost';
+      }
     }
-    if (retailPrice < buyingCost) {
-      return 'Retail sale price cannot be below the stocked buying cost';
+    if (mode.showsPackPricing) {
+      if (packSalePrice < packCost) {
+        return 'Pack sale price cannot be below the pack cost';
+      }
+      if (qtyPerPack < 1) {
+        return 'Qty per pack is required for wholesale pricing';
+      }
     }
     return null;
   }
@@ -73,6 +183,14 @@ class Product {
   bool get lowStock => stockCount <= lowStockThreshold;
   bool get expired =>
       expiryDate != null && expiryDate!.isBefore(DateTime.now());
+
+  String get displayStrengthForm {
+    final parts = [
+      if (strength.trim().isNotEmpty) strength.trim(),
+      if (form.trim().isNotEmpty) form.trim(),
+    ];
+    return parts.join(' · ');
+  }
 
   Map<String, dynamic> toRow() => {
         if (id != null) 'id': id,
@@ -89,6 +207,14 @@ class Product {
         'batch_no': batchNo,
         'reorder_qty': reorderQty,
         'supplier': supplier,
+        'generic_name': genericName.trim(),
+        'strength': strength.trim(),
+        'form': form.trim(),
+        'usage_text': usageText.trim(),
+        'description': description.trim(),
+        'qty_per_pack': qtyPerPack <= 0 ? 1 : qtyPerPack,
+        'pack_cost': packCost,
+        'pack_sale_price': packSalePrice,
         'sales_ledger': salesLedger.join(','),
       };
 
@@ -109,6 +235,14 @@ class Product {
         batchNo: (r['batch_no'] ?? '') as String,
         reorderQty: (r['reorder_qty'] as num?)?.toDouble() ?? 0,
         supplier: (r['supplier'] ?? '') as String,
+        genericName: (r['generic_name'] ?? '') as String,
+        strength: (r['strength'] ?? '') as String,
+        form: (r['form'] ?? '') as String,
+        usageText: (r['usage_text'] ?? '') as String,
+        description: (r['description'] ?? '') as String,
+        qtyPerPack: (r['qty_per_pack'] as num?)?.toDouble() ?? 1,
+        packCost: (r['pack_cost'] as num?)?.toDouble() ?? 0,
+        packSalePrice: (r['pack_sale_price'] as num?)?.toDouble() ?? 0,
         salesLedger: ((r['sales_ledger'] ?? '') as String)
             .split(',')
             .map((s) => int.tryParse(s.trim()))
@@ -117,11 +251,29 @@ class Product {
       );
 }
 
+/// Whether a cart line is priced/sold as individual units or whole packs.
+enum SellBasis { unit, pack }
+
 class CartItem {
   final Product product;
   double qty;
-  CartItem(this.product, this.qty);
-  double get total => qty * product.retailPrice;
+  SellBasis basis;
+
+  CartItem(this.product, this.qty, {this.basis = SellBasis.unit});
+
+  double get unitPrice =>
+      basis == SellBasis.pack ? product.packSalePrice : product.retailPrice;
+
+  /// Units of stock this line will consume.
+  double get stockUnits {
+    if (basis == SellBasis.pack) {
+      final qpp = product.qtyPerPack <= 0 ? 1 : product.qtyPerPack;
+      return qty * qpp;
+    }
+    return qty;
+  }
+
+  double get total => qty * unitPrice;
 }
 
 /// The signed-in user for this app run.

@@ -43,6 +43,37 @@ void main() {
 
     test('a valid medicine passes', () => expect(med().validate(), isNull));
 
+    test('pack prices derive unit prices', () {
+      final p = med()
+        ..qtyPerPack = 10
+        ..packCost = 10000
+        ..packSalePrice = 15000;
+      p.deriveUnitFromPack();
+      expect(p.buyingCost, 1000);
+      expect(p.retailPrice, 1500);
+    });
+
+    test('wholesale mode validates pack sale vs pack cost', () {
+      final p = med()
+        ..qtyPerPack = 10
+        ..packCost = 10000
+        ..packSalePrice = 9000;
+      expect(
+        p.validate(mode: SellingMode.wholesale),
+        contains('Pack sale price'),
+      );
+    });
+
+    test('cart pack line consumes qty_per_pack units of stock', () {
+      final p = med()
+        ..qtyPerPack = 12
+        ..packSalePrice = 18000
+        ..stockCount = 24;
+      final line = CartItem(p, 2, basis: SellBasis.pack);
+      expect(line.stockUnits, 24);
+      expect(line.total, 36000);
+    });
+
     test('expired medicine is flagged', () {
       expect(
           med(expiry: DateTime.now().subtract(const Duration(days: 1))).expired,
@@ -115,6 +146,7 @@ void main() {
         trn: 'TRN-77',
         taxRegistrationDate: DateTime(2020, 3, 2),
         taxPeriod: TaxPeriod.monthly,
+        sellingMode: SellingMode.both,
       )..setTheyePassword('secret');
 
       final back = PosProfile.fromJson(p.toJson());
@@ -124,12 +156,14 @@ void main() {
       expect(back.booksYearGenesis, DateTime(2026, 9, 15));
       expect(back.taxRegistrationDate, DateTime(2020, 3, 2));
       expect(back.taxPeriod, TaxPeriod.monthly);
+      expect(back.sellingMode, SellingMode.both);
       expect(back.checkTheyePassword('secret'), isTrue);
       expect(back.checkTheyePassword('Secret'), isFalse);
     });
 
     test('tax period defaults to yearly', () {
       expect(PosProfile.fromJson({}).taxPeriod, TaxPeriod.yearly);
+      expect(PosProfile.fromJson({}).sellingMode, SellingMode.retail);
     });
 
     test('the Theye password is never stored in the clear', () {

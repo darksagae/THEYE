@@ -12,7 +12,7 @@ import '../widgets/leon/leon_bezel_card.dart';
 import '../widgets/leon/leon_section_header.dart';
 
 /// The live overview. Fetches the portal summary and auto-refreshes every 30s,
-/// mirroring the NSB control home.
+/// mirroring the shared control home layout.
 class HomeTabScreen extends StatefulWidget {
   const HomeTabScreen({super.key});
 

@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,8 +15,11 @@ import '../theme/theme_provider.dart';
 import '../widgets/glass_ui.dart';
 import 'staff_shifts_screen.dart';
 
-/// Settings = theme (the one thing shared with the Car Sales frame) +
-/// change my credentials + company profile basics.
+/// Settings = theme + credentials + branch identity + installation overrides.
+///
+/// The setup wizard writes [PosProfile] on first run; managers revise those
+/// same fields here afterward. Pharma keeps cloud sync, receipt delivery and
+/// the Theye password alongside the agri-style initial settings editor.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -159,57 +163,516 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Name this till's branch. All tills of one business share a Neon DB; the
-  /// branch id keeps each shop's rows apart in the control center.
+  /// Branch identity dialog — id (stable PK), code (unique slug), name.
   Future<void> _branchDialog() async {
     final p = PosConfig.instance.profile;
     final id = TextEditingController(text: p.branchId);
+    final code = TextEditingController(text: p.branchCode);
     final name = TextEditingController(text: p.branchName);
+    var unlockId = false;
+    String? codeError;
+    String? nameError;
+    String? idError;
+
     await showDialog(
       context: context,
-      builder: (ctx) => GlassDialog(
-        icon: FontAwesomeIcons.codeBranch,
-        title: 'Branch',
-        content: Column(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => GlassDialog(
+          width: 520,
+          icon: FontAwesomeIcons.codeBranch,
+          title: 'Branch identity',
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GlassField(
-                  controller: id,
-                  label: 'Branch id (short code)',
-                  hint: 'e.g. kampala, entebbe — lowercase, no spaces'),
-              GlassField(controller: name, label: 'Branch name'),
-              const SizedBox(height: 6),
               Text(
-                'Give each shop a different id. Keep it stable — changing it '
-                'starts a new branch in the cloud.',
+                'Primary key for future admin control-panel multi-branch '
+                'management. Branch id and branch code must stay unique '
+                'within this business.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                  fontSize: 12,
+                  color: Colors.white.withOpacity(0.55),
+                  height: 1.4,
+                ),
               ),
-            ]),
-        actions: [
-          GlassDialogButton(
-              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
-          GlassDialogButton(
-            primary: true,
-            label: 'Save',
-            icon: FontAwesomeIcons.floppyDisk,
-            onPressed: () async {
-              final code = id.text.trim().toLowerCase().replaceAll(' ', '-');
-              p.branchId = code.isEmpty ? 'main' : code;
-              p.branchName =
-                  name.text.trim().isEmpty ? 'Main Branch' : name.text.trim();
-              await PosConfig.instance.save();
-              await PosDatabase.instance
-                  .audit(Session.instance.username, 'branch_config', p.branchId);
-              if (ctx.mounted) Navigator.pop(ctx);
-              setState(() {});
-            },
+              const SizedBox(height: 12),
+              GlassField(
+                controller: id,
+                label: 'Branch id',
+                enabled: unlockId,
+                helper: unlockId
+                    ? 'Changing this starts a new branch in the cloud.'
+                    : 'Locked — unlock only if you know what you are doing.',
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setLocal(() => unlockId = !unlockId),
+                  child: Text(
+                    unlockId ? 'Keep id locked' : 'Unlock branch id',
+                    style: GoogleFonts.poppins(fontSize: 12),
+                  ),
+                ),
+              ),
+              if (idError != null)
+                Text(idError!,
+                    style: const TextStyle(color: Color(0xFFF87171))),
+              GlassField(
+                controller: code,
+                label: 'Branch code',
+                hint: 'e.g. kampala',
+                helper: 'Short unique slug for this shop.',
+              ),
+              if (codeError != null)
+                Text(codeError!,
+                    style: const TextStyle(color: Color(0xFFF87171))),
+              GlassField(
+                controller: name,
+                label: 'Branch display name',
+              ),
+              if (nameError != null)
+                Text(nameError!,
+                    style: const TextStyle(color: Color(0xFFF87171))),
+            ],
           ),
-        ],
+          actions: [
+            GlassDialogButton(
+              label: 'Cancel',
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            GlassDialogButton(
+              primary: true,
+              label: 'Save',
+              icon: FontAwesomeIcons.floppyDisk,
+              onPressed: () async {
+                final codeErr = PosConfig.validateBranchCode(code.text);
+                final nameErr = PosConfig.validateBranchName(name.text);
+                final nextId = id.text.trim();
+                final idErr = nextId.isEmpty ? 'Branch id is required' : null;
+                if (codeErr != null || nameErr != null || idErr != null) {
+                  setLocal(() {
+                    codeError = codeErr;
+                    nameError = nameErr;
+                    idError = idErr;
+                  });
+                  return;
+                }
+                p.branchId = nextId;
+                p.branchCode = PosConfig.normalizeBranchCode(code.text);
+                p.branchName = name.text.trim();
+                PosConfig.ensureBranchIdentity(p);
+                await PosConfig.instance.save();
+                await PosDatabase.instance.audit(
+                  Session.instance.username,
+                  'branch_config',
+                  '${p.branchId}|${p.branchCode}',
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                setState(() {});
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  /// Full installation/setup override editor — same PosConfig fields the
+  /// wizard wrote on first run.
+  Future<void> _setupOverridesDialog() async {
+    final p = PosConfig.instance.profile;
+    final company = TextEditingController(text: p.companyName);
+    final tagline = TextEditingController(text: p.tagline);
+    final address = TextEditingController(text: p.addressLine);
+    final phone1 = TextEditingController(text: p.phone1);
+    final phone2 = TextEditingController(text: p.phone2);
+    final email = TextEditingController(text: p.email);
+    final footer = TextEditingController(text: p.receiptFooter);
+    final currency = TextEditingController(text: p.currency);
+    final vatRate = TextEditingController(text: p.vatRate.toString());
+    final tin = TextEditingController(text: p.tin);
+    final trn = TextEditingController(text: p.trn);
+    final lowStock = TextEditingController(
+      text: p.defaultLowStockThreshold.toString(),
+    );
+    final branchCode = TextEditingController(text: p.branchCode);
+    final branchName = TextEditingController(text: p.branchName);
+    final websiteDomain = TextEditingController(text: p.websiteDomain);
+
+    var taxEnabled = p.taxEnabled;
+    var barcodePrinter = p.barcodeLabelPrinter;
+    var barcodeScanner = p.barcodeScanner;
+    var cashDrawerEnabled = p.cashDrawerEnabled;
+    var purchaseOrdersEnabled = p.purchaseOrdersEnabled;
+    var mode = p.mode;
+    var sellingMode = p.sellingMode;
+    var controlCenter = p.controlCenter;
+    var websiteEnabled = p.websiteEnabled;
+    var logoPath = p.logoPath;
+    var loginImagePath = p.loginImagePath;
+    String? formError;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          Future<void> pickLogo() async {
+            final r = await FilePicker.platform.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['png', 'jpg', 'jpeg'],
+            );
+            final path = r?.files.single.path;
+            if (path == null) return;
+            final saved = await PosConfig.instance.importLogo(path);
+            setLocal(() => logoPath = saved);
+          }
+
+          Future<void> pickLogin() async {
+            final r = await FilePicker.platform.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['png', 'jpg', 'jpeg'],
+            );
+            final path = r?.files.single.path;
+            if (path == null) return;
+            final saved = await PosConfig.instance.importLoginImage(path);
+            setLocal(() => loginImagePath = saved);
+          }
+
+          Widget switchRow(
+            String title,
+            String subtitle,
+            bool value,
+            ValueChanged<bool> onChanged,
+          ) {
+            return SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: value,
+              activeThumbColor: GlassLiquidTheme.accentGreen,
+              title: Text(
+                title,
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 14),
+              ),
+              subtitle: Text(
+                subtitle,
+                style: GoogleFonts.poppins(
+                  color: Colors.white.withOpacity(0.5),
+                  fontSize: 11,
+                ),
+              ),
+              onChanged: onChanged,
+            );
+          }
+
+          return GlassDialog(
+            width: 560,
+            icon: FontAwesomeIcons.sliders,
+            title: 'Installation / setup overrides',
+            content: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.7,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Revise values from the first-run setup wizard. '
+                      'Saves to the same PosConfig profile the till uses '
+                      'for receipts, tax and branch sync.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.white.withOpacity(0.55),
+                        height: 1.4,
+                      ),
+                    ),
+                    if (formError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        formError!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: const Color(0xFFF87171),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _dialogSection('Company'),
+                    GlassField(controller: company, label: 'Company name'),
+                    GlassField(
+                      controller: tagline,
+                      label: 'Tagline (optional)',
+                    ),
+                    GlassField(controller: address, label: 'Address'),
+                    GlassField(controller: phone1, label: 'Phone'),
+                    GlassField(
+                      controller: phone2,
+                      label: 'Phone 2 (optional)',
+                    ),
+                    GlassField(
+                      controller: email,
+                      label: 'E-mail (optional)',
+                    ),
+                    _dialogSection('Branch'),
+                    GlassField(
+                      controller: branchCode,
+                      label: 'Branch code',
+                      hint: 'e.g. kampala',
+                      helper:
+                          'Unique slug. Branch id (${p.branchId}) stays '
+                          'stable — change it under Branch identity.',
+                    ),
+                    GlassField(
+                      controller: branchName,
+                      label: 'Branch display name',
+                    ),
+                    _dialogSection('Receipt & pricing defaults'),
+                    GlassField(
+                      controller: footer,
+                      label: 'Receipt footer',
+                    ),
+                    GlassField(
+                      controller: currency,
+                      label: 'Currency',
+                      hint: 'UGX',
+                    ),
+                    GlassField(
+                      controller: lowStock,
+                      label: 'Default low-stock threshold',
+                      keyboardType: TextInputType.number,
+                    ),
+                    _dialogSection('VAT & tax'),
+                    switchRow(
+                      'I charge VAT',
+                      'Receipts show VAT included in the total.',
+                      taxEnabled,
+                      (v) => setLocal(() => taxEnabled = v),
+                    ),
+                    if (taxEnabled) ...[
+                      GlassField(controller: tin, label: 'TIN'),
+                      GlassField(controller: trn, label: 'TRN (optional)'),
+                      GlassField(
+                        controller: vatRate,
+                        label: 'VAT rate %',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                    _dialogSection('Barcode devices'),
+                    switchRow(
+                      'Barcode label printer',
+                      'Enables Print label in Inventory.',
+                      barcodePrinter,
+                      (v) => setLocal(() => barcodePrinter = v),
+                    ),
+                    switchRow(
+                      'Barcode scanner',
+                      'Scan items into checkout.',
+                      barcodeScanner,
+                      (v) => setLocal(() => barcodeScanner = v),
+                    ),
+                    _dialogSection('Optional modules'),
+                    switchRow(
+                      'Cash drawer',
+                      'Float count and cash movements — only when a '
+                          'cashier handles money.',
+                      cashDrawerEnabled,
+                      (v) => setLocal(() => cashDrawerEnabled = v),
+                    ),
+                    switchRow(
+                      'Purchase orders',
+                      'Supplier reorder and delivery receiving.',
+                      purchaseOrdersEnabled,
+                      (v) => setLocal(() => purchaseOrdersEnabled = v),
+                    ),
+                    _dialogSection('Operation mode'),
+                    for (final m in OperationMode.values)
+                      RadioListTile<OperationMode>(
+                        value: m,
+                        groupValue: mode,
+                        activeColor: GlassLiquidTheme.accentGreen,
+                        title: Text(
+                          m.name,
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setLocal(() => mode = v);
+                        },
+                      ),
+                    _dialogSection('How you sell'),
+                    for (final m in SellingMode.values)
+                      RadioListTile<SellingMode>(
+                        value: m,
+                        groupValue: sellingMode,
+                        activeColor: GlassLiquidTheme.accentGreen,
+                        title: Text(
+                          m.label,
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                        subtitle: Text(
+                          m == SellingMode.retail
+                              ? 'Unit prices at the till'
+                              : m == SellingMode.wholesale
+                                  ? 'Pack prices at the till'
+                                  : 'Cashier chooses unit or pack',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white54,
+                            fontSize: 11,
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setLocal(() => sellingMode = v);
+                        },
+                      ),
+                    _dialogSection('Control center'),
+                    for (final c in ControlCenterChoice.values)
+                      RadioListTile<ControlCenterChoice>(
+                        value: c,
+                        groupValue: controlCenter,
+                        activeColor: GlassLiquidTheme.accentGreen,
+                        title: Text(
+                          c.name,
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setLocal(() => controlCenter = v);
+                        },
+                      ),
+                    _dialogSection('Website'),
+                    switchRow(
+                      'Website enabled',
+                      'Domain registered / requested via 7VoidLabs.',
+                      websiteEnabled,
+                      (v) => setLocal(() => websiteEnabled = v),
+                    ),
+                    if (websiteEnabled)
+                      GlassField(
+                        controller: websiteDomain,
+                        label: 'Domain',
+                        hint: 'e.g. myshop.co.ug',
+                      ),
+                    _dialogSection('Branding'),
+                    Text(
+                      logoPath.isEmpty
+                          ? 'No logo on file'
+                          : 'Logo: …/${logoPath.split(RegExp(r'[/\\]')).last}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GlassDialogButton(
+                      label: logoPath.isEmpty ? 'Upload logo' : 'Replace logo',
+                      icon: FontAwesomeIcons.upload,
+                      onPressed: pickLogo,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      loginImagePath.isEmpty
+                          ? 'No login image on file'
+                          : 'Login image: …/${loginImagePath.split(RegExp(r'[/\\]')).last}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GlassDialogButton(
+                      label: loginImagePath.isEmpty
+                          ? 'Upload login image'
+                          : 'Replace login image',
+                      icon: FontAwesomeIcons.upload,
+                      onPressed: pickLogin,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      PosConfig.logoSpec,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: Colors.white.withOpacity(0.45),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              GlassDialogButton(
+                label: 'Cancel',
+                onPressed: () => Navigator.pop(ctx),
+              ),
+              GlassDialogButton(
+                primary: true,
+                label: 'Save overrides',
+                icon: FontAwesomeIcons.floppyDisk,
+                onPressed: () async {
+                  final err = PosConfig.applySetupOverrides(
+                    p,
+                    companyName: company.text,
+                    tagline: tagline.text,
+                    addressLine: address.text,
+                    phone1: phone1.text,
+                    phone2: phone2.text,
+                    email: email.text,
+                    receiptFooter: footer.text,
+                    currency: currency.text,
+                    taxEnabled: taxEnabled,
+                    vatRateText: vatRate.text,
+                    tin: tin.text,
+                    trn: trn.text,
+                    barcodeLabelPrinter: barcodePrinter,
+                    barcodeScanner: barcodeScanner,
+                    cashDrawerEnabled: cashDrawerEnabled,
+                    purchaseOrdersEnabled: purchaseOrdersEnabled,
+                    lowStockText: lowStock.text,
+                    branchCode: branchCode.text,
+                    branchName: branchName.text,
+                    mode: mode,
+                    sellingMode: sellingMode,
+                    controlCenter: controlCenter,
+                    websiteEnabled: websiteEnabled,
+                    websiteDomain: websiteDomain.text,
+                  );
+                  if (err != null) {
+                    setLocal(() => formError = err);
+                    return;
+                  }
+                  p.logoPath = logoPath;
+                  p.loginImagePath = loginImagePath;
+                  await PosConfig.instance.save();
+                  await PosDatabase.instance.audit(
+                    Session.instance.username,
+                    'setup_overrides',
+                    p.companyName,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  setState(() {});
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _dialogSection(String text) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 10),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: Colors.white.withOpacity(0.85),
+      ),
+    ),
+  );
 
   /// Point the till at the client's own Neon Postgres. Save the URL, prove it
   /// connects, then push the local tables up. The till keeps working offline
@@ -449,12 +912,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         // Staff administration lives under Settings rather than as its own
         // sidebar tab — it is configuration, not day-to-day till work.
+        // Create staff till logins here (agri-style): Settings → Staff & Shifts
+        // → Register. Not a sidebar tab — configuration, not day-to-day till work.
         if (Session.instance.isManager)
           GlassListCard(
             icon: FontAwesomeIcons.userClock,
             iconColor: GlassLiquidTheme.accentPurple,
             title: 'Staff & Shifts',
-            subtitle: 'Register accounts, view credentials and login shifts',
+            subtitle:
+                'Create staff accounts (username + password), view '
+                'credentials and login shifts',
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => Navigator.push(
                 context,
@@ -478,10 +945,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           GlassListCard(
             icon: FontAwesomeIcons.codeBranch,
             iconColor: GlassLiquidTheme.accentPurple,
-            title: 'Branch',
-            subtitle: '${profile.branchName} · id ${profile.branchId}',
+            title: 'Branch identity',
+            subtitle:
+                '${profile.branchName} · code ${profile.branchCode} · '
+                'id ${profile.branchId}',
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: _branchDialog,
+          ),
+        if (Session.instance.isManager)
+          GlassListCard(
+            icon: FontAwesomeIcons.sliders,
+            iconColor: GlassLiquidTheme.accentGreen,
+            title: 'Installation / setup overrides',
+            subtitle:
+                'Company, VAT, currency, receipt, branch, branding — '
+                'same fields as first-run setup',
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: _setupOverridesDialog,
           ),
         if (Session.instance.isManager)
           GlassListCard(
@@ -537,17 +1017,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _infoRow('E-mail', profile.email),
             _infoRow('Website', profile.websiteDomain),
             _infoRow('Mode', profile.mode.name),
+            _infoRow('Selling', profile.sellingMode.label),
+            _infoRow(
+                'Branch',
+                '${profile.branchName} (${profile.branchCode})'),
+            _infoRow('Branch id', profile.branchId),
             _infoRow('Barcode printer',
                 profile.barcodeLabelPrinter ? 'Yes' : 'No'),
             _infoRow('Barcode scanner', profile.barcodeScanner ? 'Yes' : 'No'),
+            _infoRow(
+                'Cash drawer', profile.cashDrawerEnabled ? 'On' : 'Off'),
+            _infoRow('Purchase orders',
+                profile.purchaseOrdersEnabled ? 'On' : 'Off'),
+            _infoRow(
+                'Low-stock default', '${profile.defaultLowStockThreshold}'),
             _infoRow('Receipt footer', profile.receiptFooter),
-            const SizedBox(height: 6),
-            Text(
-              'Re-run details are editable by 7VoidLabs support; barcode '
-              'answers can be flipped here in a future update.',
-              style: GoogleFonts.poppins(
-                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
-            ),
           ]),
         ),
         GlassPanel(
