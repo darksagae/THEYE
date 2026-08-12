@@ -61,9 +61,9 @@ class _ControlActivityScreenState extends State<ControlActivityScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading && _items.isEmpty
-            ? const ListView(
-                physics: AlwaysScrollableScrollPhysics(),
-                children: [
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
                   SizedBox(height: 120),
                   Center(child: CircularProgressIndicator(strokeWidth: 2)),
                 ],
