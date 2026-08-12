@@ -1,0 +1,56 @@
+name: Build Windows Release
+
+# Manually triggered: builds one of THEYE's Flutter apps into a Windows
+# .exe on a GitHub-hosted windows-latest runner (Flutter Windows desktop
+# apps must be built ON Windows -- there's no cross-compiling this from
+# Linux/Codespaces). Pinned to Flutter 3.38.3, the exact release every
+# product's .metadata records it was built against.
+on:
+  workflow_dispatch:
+    inputs:
+      app_path:
+        description: "Path to the Flutter app to build (must contain pubspec.yaml)"
+        required: true
+        default: "car_sales_system/desktop_app"
+        type: choice
+        options:
+          - car_sales_system/desktop_app
+          - agri_pos
+          - pharma_pos
+          - supermarket_pos
+          - produce_system
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.3"
+          channel: "stable"
+
+      - name: Enable Windows desktop target
+        run: flutter config --enable-windows-desktop --no-analytics
+
+      - name: Get dependencies
+        working-directory: ${{ github.event.inputs.app_path }}
+        run: |
+          git checkout -- pubspec.lock
+          flutter pub get
+
+      - name: Build Windows release
+        working-directory: ${{ github.event.inputs.app_path }}
+        run: flutter build windows --release
+
+      - name: Zip build output
+        working-directory: ${{ github.event.inputs.app_path }}
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath windows-release.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: ${{ github.event.inputs.app_path }}/windows-release.zip
+          retention-days: 14
