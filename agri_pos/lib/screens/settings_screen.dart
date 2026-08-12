@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/pos_config.dart';
+import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../theme/glass_liquid_theme.dart';
@@ -31,27 +32,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: FontAwesomeIcons.key,
         title: 'Change my username & password',
         content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GlassField(
-                  controller: username,
-                  label: 'New username',
-                  autofocus: true),
-              GlassField(
-                  controller: password,
-                  label: 'New password',
-                  obscureText: true),
-              Text(
-                'Note: the manager can always view current staff credentials '
-                'under Settings → Staff & Shifts.',
-                style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GlassField(
+              controller: username,
+              label: 'New username',
+              autofocus: true,
+            ),
+            GlassField(
+              controller: password,
+              label: 'New password',
+              obscureText: true,
+            ),
+            Text(
+              'Note: the manager can always view current staff credentials '
+              'under Settings → Staff & Shifts.',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: Colors.white.withOpacity(0.5),
               ),
-            ]),
+            ),
+          ],
+        ),
         actions: [
           GlassDialogButton(
-              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+            label: 'Cancel',
+            onPressed: () => Navigator.pop(ctx),
+          ),
           GlassDialogButton(
             primary: true,
             label: 'Save',
@@ -62,16 +70,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (u.isEmpty || p.isEmpty) return;
               final d = await PosDatabase.instance.db;
               await d.update(
-                  'staff',
-                  {
-                    'username': u,
-                    'password_hash': hashPassword(p),
-                    'password_plain': p,
-                  },
-                  where: 'id = ?',
-                  whereArgs: [s.staffId]);
-              await PosDatabase.instance
-                  .audit(s.username, 'credentials_change', 'now $u');
+                'staff',
+                {
+                  'username': u,
+                  'password_hash': hashPassword(p),
+                  'password_plain': p,
+                },
+                where: 'id = ?',
+                whereArgs: [s.staffId],
+              );
+              await PosDatabase.instance.audit(
+                s.username,
+                'credentials_change',
+                'now $u',
+              );
               s.username = u;
               if (ctx.mounted) Navigator.pop(ctx);
               setState(() {});
@@ -82,36 +94,108 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          text,
-          style: GoogleFonts.poppins(
-              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
-        ),
-      );
-
-  Widget _infoRow(String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
+  /// Name this till's branch. All tills of one business share a Neon DB; the
+  /// branch id keeps each shop's rows apart in the control center.
+  Future<void> _branchDialog() async {
+    final p = PosConfig.instance.profile;
+    final id = TextEditingController(text: p.branchId);
+    final name = TextEditingController(text: p.branchName);
+    await showDialog(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.codeBranch,
+        title: 'Branch',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 150,
-              child: Text(label,
-                  style: GoogleFonts.poppins(
-                      fontSize: 14, color: Colors.white.withOpacity(0.6))),
+            GlassField(
+              controller: id,
+              label: 'Branch id (short code)',
+              hint: 'e.g. kampala, entebbe — lowercase, no spaces',
             ),
-            Expanded(
-              child: Text(value,
-                  style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500)),
+            GlassField(controller: name, label: 'Branch name'),
+            const SizedBox(height: 6),
+            Text(
+              'Give each shop a different id. Keep it stable — changing it '
+              'starts a new branch in the cloud.',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: Colors.white.withOpacity(0.5),
+              ),
             ),
           ],
         ),
-      );
+        actions: [
+          GlassDialogButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
+            onPressed: () async {
+              final code = id.text.trim().toLowerCase().replaceAll(' ', '-');
+              p.branchId = code.isEmpty ? 'main' : code;
+              p.branchName = name.text.trim().isEmpty
+                  ? 'Main Branch'
+                  : name.text.trim();
+              await PosConfig.instance.save();
+              await PosDatabase.instance.audit(
+                Session.instance.username,
+                'branch_config',
+                p.branchId,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+              setState(() {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    ),
+  );
+
+  Widget _infoRow(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 150,
+          child: Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Colors.white.withOpacity(0.6),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -119,61 +203,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final profile = PosConfig.instance.profile;
     return GlassScreen(
       header: const GlassHeader(icon: Icons.settings, title: 'Settings'),
-      child: ListView(children: [
-        GlassListCard(
-          icon: FontAwesomeIcons.key,
-          iconColor: GlassLiquidTheme.accentBlue,
-          title: 'Change my username & password',
-          subtitle: 'Signed in as ${Session.instance.username}',
-          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-          onTap: _changeMyCredentials,
-        ),
-        // Staff administration lives under Settings rather than as its own
-        // sidebar tab — it is configuration, not day-to-day till work.
-        if (Session.instance.isManager)
+      child: ListView(
+        children: [
           GlassListCard(
-            icon: FontAwesomeIcons.userClock,
-            iconColor: GlassLiquidTheme.accentPurple,
-            title: 'Staff & Shifts',
-            subtitle: 'Register accounts, view credentials and login shifts',
+            icon: FontAwesomeIcons.key,
+            iconColor: GlassLiquidTheme.accentBlue,
+            title: 'Change my username & password',
+            subtitle: 'Signed in as ${Session.instance.username}',
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const StaffShiftsScreen())),
+            onTap: _changeMyCredentials,
           ),
-        GlassPanel(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _sectionTitle('Theme'),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final name in theme.availableThemes)
-                _ThemeChip(
-                  label: name.replaceAll('_', ' '),
-                  selected: theme.currentTheme == name,
-                  onTap: () => theme.setTheme(name),
-                ),
-            ]),
-          ]),
-        ),
-        GlassPanel(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _sectionTitle('Company profile'),
-            _infoRow('Company', profile.companyName),
-            _infoRow('Mode', profile.mode.name),
-            _infoRow('Barcode printer',
-                profile.barcodeLabelPrinter ? 'Yes' : 'No'),
-            _infoRow('Barcode scanner', profile.barcodeScanner ? 'Yes' : 'No'),
-            _infoRow('Receipt footer', profile.receiptFooter),
-            const SizedBox(height: 6),
-            Text(
-              'Re-run details are editable by 7VoidLabs support; barcode '
-              'answers can be flipped here in a future update.',
-              style: GoogleFonts.poppins(
-                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
+          // Staff administration lives under Settings rather than as its own
+          // sidebar tab — it is configuration, not day-to-day till work.
+          if (Session.instance.isManager)
+            GlassListCard(
+              icon: FontAwesomeIcons.userClock,
+              iconColor: GlassLiquidTheme.accentPurple,
+              title: 'Staff & Shifts',
+              subtitle: 'Register accounts, view credentials and login shifts',
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StaffShiftsScreen()),
+              ),
             ),
-          ]),
-        ),
-      ]),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Theme'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final name in theme.availableThemes)
+                      _ThemeChip(
+                        label: name.replaceAll('_', ' '),
+                        selected: theme.currentTheme == name,
+                        onTap: () => theme.setTheme(name),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (Session.instance.isManager)
+            GlassListCard(
+              icon: FontAwesomeIcons.codeBranch,
+              iconColor: GlassLiquidTheme.accentPurple,
+              title: 'Branch',
+              subtitle: '${profile.branchName} · id ${profile.branchId}',
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: _branchDialog,
+            ),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Company profile'),
+                _infoRow('Company', profile.companyName),
+                _infoRow('Mode', profile.mode.name),
+                _infoRow(
+                  'Barcode printer',
+                  profile.barcodeLabelPrinter ? 'Yes' : 'No',
+                ),
+                _infoRow(
+                  'Barcode scanner',
+                  profile.barcodeScanner ? 'Yes' : 'No',
+                ),
+                _infoRow('Receipt footer', profile.receiptFooter),
+                _infoRow('Data folder', TheyeStorage.defaultRootPath()),
+                const SizedBox(height: 6),
+                Text(
+                  'Re-run details are editable by 7VoidLabs support; barcode '
+                  'answers can be flipped here in a future update.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -214,23 +327,26 @@ class _ThemeChipState extends State<_ThemeChip> {
             color: _hover
                 ? kGlassHoverFill
                 : (active
-                    ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
-                    : Colors.white.withOpacity(0.08)),
+                      ? GlassLiquidTheme.accentBlue.withOpacity(0.2)
+                      : Colors.white.withOpacity(0.08)),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: _hover
                   ? kGlassHoverBorder
                   : (active
-                      ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
-                      : Colors.white.withOpacity(0.25)),
+                        ? GlassLiquidTheme.accentBlue.withOpacity(0.5)
+                        : Colors.white.withOpacity(0.25)),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (active) ...[
-                Icon(Icons.check,
-                    size: 14, color: _hover ? Colors.black : Colors.white),
+                Icon(
+                  Icons.check,
+                  size: 14,
+                  color: _hover ? Colors.black : Colors.white,
+                ),
                 const SizedBox(width: 6),
               ],
               Text(

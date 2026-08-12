@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'theye_storage.dart';
 
 enum OperationMode { offlineOnly, onlineOnly, both }
 
@@ -26,6 +27,13 @@ class PosProfile {
   ControlCenterChoice controlCenter;
   bool websiteEnabled;
   String websiteDomain;
+  // Tax — VAT split out of tax-inclusive receipts by the books engine.
+  bool taxEnabled;
+  double vatRate; // 18% is the Uganda standard rate.
+  // Tax identity. Only printed on a receipt when tax is switched on AND the
+  // number was actually entered — a non-VAT shop's receipt shows nothing.
+  String tin;
+  String trn;
   // POS-specific
   bool barcodeLabelPrinter;
   bool barcodeScanner;
@@ -34,6 +42,11 @@ class PosProfile {
   int defaultLowStockThreshold;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
+  // Branch — which shop this till is. All tills of one business sync to the
+  // same Neon DB; the branch id namespaces this till's rows so the control
+  // center can see each branch separately or all of them together.
+  String branchId;
+  String branchName;
   bool setupComplete;
 
   PosProfile({
@@ -50,66 +63,96 @@ class PosProfile {
     this.controlCenter = ControlCenterChoice.desktopApp,
     this.websiteEnabled = false,
     this.websiteDomain = '',
+    this.taxEnabled = false,
+    this.vatRate = 18.0,
+    this.tin = '',
+    this.trn = '',
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
     this.neonDatabaseUrl = '',
+    this.branchId = 'main',
+    this.branchName = 'Main Branch',
     this.setupComplete = false,
   });
 
   bool get usesCloud => mode != OperationMode.offlineOnly;
 
   Map<String, dynamic> toJson() => {
-        'companyName': companyName,
-        'tagline': tagline,
-        'logoPath': logoPath,
-        'loginImagePath': loginImagePath,
-        'mode': mode.name,
-        'addressLine': addressLine,
-        'phone1': phone1,
-        'phone2': phone2,
-        'email': email,
-        'socialHandle': socialHandle,
-        'controlCenter': controlCenter.name,
-        'websiteEnabled': websiteEnabled,
-        'websiteDomain': websiteDomain,
-        'barcodeLabelPrinter': barcodeLabelPrinter,
-        'barcodeScanner': barcodeScanner,
-        'receiptFooter': receiptFooter,
-        'currency': currency,
-        'defaultLowStockThreshold': defaultLowStockThreshold,
-        'neonDatabaseUrl': neonDatabaseUrl,
-        'setupComplete': setupComplete,
-      };
+    'companyName': companyName,
+    'tagline': tagline,
+    'logoPath': logoPath,
+    'loginImagePath': loginImagePath,
+    'mode': mode.name,
+    'addressLine': addressLine,
+    'phone1': phone1,
+    'phone2': phone2,
+    'email': email,
+    'socialHandle': socialHandle,
+    'controlCenter': controlCenter.name,
+    'websiteEnabled': websiteEnabled,
+    'websiteDomain': websiteDomain,
+    'taxEnabled': taxEnabled,
+    'vatRate': vatRate,
+    'tin': tin,
+    'trn': trn,
+    'barcodeLabelPrinter': barcodeLabelPrinter,
+    'barcodeScanner': barcodeScanner,
+    'receiptFooter': receiptFooter,
+    'currency': currency,
+    'defaultLowStockThreshold': defaultLowStockThreshold,
+    'neonDatabaseUrl': neonDatabaseUrl,
+    'branchId': branchId,
+    'branchName': branchName,
+    'setupComplete': setupComplete,
+  };
 
   factory PosProfile.fromJson(Map<String, dynamic> j) => PosProfile(
-        companyName: j['companyName'] ?? '',
-        tagline: j['tagline'] ?? '',
-        logoPath: j['logoPath'] ?? '',
-        loginImagePath: j['loginImagePath'] ?? '',
-        mode: OperationMode.values.firstWhere((m) => m.name == j['mode'],
-            orElse: () => OperationMode.offlineOnly),
-        addressLine: j['addressLine'] ?? '',
-        phone1: j['phone1'] ?? '',
-        phone2: j['phone2'] ?? '',
-        email: j['email'] ?? '',
-        socialHandle: j['socialHandle'] ?? '',
-        controlCenter: ControlCenterChoice.values.firstWhere(
-            (c) => c.name == j['controlCenter'],
-            orElse: () => ControlCenterChoice.desktopApp),
-        websiteEnabled: j['websiteEnabled'] ?? false,
-        websiteDomain: j['websiteDomain'] ?? '',
-        barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
-        barcodeScanner: j['barcodeScanner'] ?? false,
-        receiptFooter:
-            j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
-        currency: j['currency'] ?? 'UGX',
-        defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
-        setupComplete: j['setupComplete'] ?? false,
-      );
+    companyName: j['companyName'] ?? '',
+    tagline: j['tagline'] ?? '',
+    logoPath: j['logoPath'] ?? '',
+    loginImagePath: j['loginImagePath'] ?? '',
+    mode: OperationMode.values.firstWhere(
+      (m) => m.name == j['mode'],
+      orElse: () => OperationMode.offlineOnly,
+    ),
+    addressLine: j['addressLine'] ?? '',
+    phone1: j['phone1'] ?? '',
+    phone2: j['phone2'] ?? '',
+    email: j['email'] ?? '',
+    socialHandle: j['socialHandle'] ?? '',
+    controlCenter: ControlCenterChoice.values.firstWhere(
+      (c) => c.name == j['controlCenter'],
+      orElse: () => ControlCenterChoice.desktopApp,
+    ),
+    websiteEnabled: j['websiteEnabled'] ?? false,
+    websiteDomain: j['websiteDomain'] ?? '',
+    taxEnabled: j['taxEnabled'] ?? false,
+    vatRate: (j['vatRate'] as num?)?.toDouble() ?? 18.0,
+    tin: j['tin'] ?? '',
+    trn: j['trn'] ?? '',
+    barcodeLabelPrinter: j['barcodeLabelPrinter'] ?? false,
+    barcodeScanner: j['barcodeScanner'] ?? false,
+    receiptFooter:
+        j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
+    currency: j['currency'] ?? 'UGX',
+    defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
+    neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+    // An older profile has no branch — it is the one and only shop, so it
+    // reads back as 'main' rather than an empty id the cloud would reject.
+    branchId:
+        (j['branchId'] is String && (j['branchId'] as String).trim().isNotEmpty)
+        ? (j['branchId'] as String).trim()
+        : 'main',
+    branchName:
+        (j['branchName'] is String &&
+            (j['branchName'] as String).trim().isNotEmpty)
+        ? (j['branchName'] as String).trim()
+        : 'Main Branch',
+    setupComplete: j['setupComplete'] ?? false,
+  );
 }
 
 class PosConfig {
@@ -125,11 +168,8 @@ class PosConfig {
 
   Future<Directory> _profileDir() async {
     if (_dir != null) return _dir!;
-    final support = await getApplicationSupportDirectory();
-    final dir = Directory(p.join(support.path, 'company'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    _dir = dir;
-    return dir;
+    _dir = await TheyeStorage.company();
+    return _dir!;
   }
 
   Future<bool> load() async {
@@ -139,16 +179,29 @@ class PosConfig {
       if (!await f.exists()) return false;
       profile = PosProfile.fromJson(jsonDecode(await f.readAsString()));
       _logoCache = null;
+      // The profile stores absolute image paths; after the data folder moves
+      // they point at the old location, so re-anchor them here.
+      profile.logoPath = await _reanchor(profile.logoPath, dir);
+      profile.loginImagePath = await _reanchor(profile.loginImagePath, dir);
       return profile.setupComplete;
     } catch (_) {
       return false;
     }
   }
 
+  /// Point a stored image path at the same file name inside [dir] when the
+  /// original path no longer exists.
+  Future<String> _reanchor(String stored, Directory dir) async {
+    if (stored.isEmpty || await File(stored).exists()) return stored;
+    final moved = File(p.join(dir.path, p.basename(stored)));
+    return await moved.exists() ? moved.path : '';
+  }
+
   Future<void> save() async {
     final dir = await _profileDir();
     await File(p.join(dir.path, 'pos_profile.json')).writeAsString(
-        const JsonEncoder.withIndent('  ').convert(profile.toJson()));
+      const JsonEncoder.withIndent('  ').convert(profile.toJson()),
+    );
   }
 
   Future<String> importLogo(String sourcePath) async {
