@@ -767,6 +767,65 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return year <= _environmentalCutoffYear();
   }
 
+  /// Normalizes [_selectedVehicleClass] to one of the source workbook's four
+  /// tax categories. There are two vehicle-class pickers in this screen
+  /// using two different label sets for the same underlying idea
+  /// ('Trucks & Cabins' / '7 Tonne Trucks' / 'Tractor Heads and 20>' in
+  /// one, 'Light Truck' / 'Medium Truck' / 'Heavy Truck' / 'Tractor Head'
+  /// / 'Double/Single Cabin' in the other) -- this maps either one to a
+  /// single canonical category so the tax math is consistent regardless
+  /// of which picker was actually used.
+  String _vehicleTaxCategory() {
+    switch (_selectedVehicleClass) {
+      case 'Car':
+        return 'car';
+      case 'Trucks & Cabins':
+      case 'Light Truck':
+      case 'Double/Single Cabin':
+        return 'trucksAndCabins'; // Excel: "Trucks & Cabins" sheet
+      case '7 Tonne Trucks':
+      case 'Medium Truck':
+        return 'sevenTonne'; // Excel: "7 TONNE TRUCKS" sheet
+      case 'Tractor Heads and 20>':
+      case 'Heavy Truck':
+      case 'Tractor Head':
+        return 'tractorHeadsAnd20Plus'; // Excel: "TRACTOR HEADS AND 20>" sheet
+      default:
+        return 'car';
+    }
+  }
+
+  /// Sets sensible defaults for the editable duty/levy/reg-fee fields
+  /// whenever the vehicle class changes, matching the source workbook's
+  /// per-category rates exactly. Staff can still type over any of these.
+  void _applyVehicleTaxCategoryDefaults() {
+    final category = _vehicleTaxCategory();
+    final isYearApplicable = _isEnvironmentalLevyApplicable();
+
+    switch (category) {
+      case 'car':
+        _importDutyPctController.text = '25';
+        _envLevyPctController.text = isYearApplicable ? '50' : '0';
+        _registrationFeeController.text = '1500000';
+        break;
+      case 'trucksAndCabins':
+        _importDutyPctController.text = '25';
+        _envLevyPctController.text = '20'; // flat, not year-gated (Excel: "All trucks pay 20% Surcharge")
+        _registrationFeeController.text = '1500000';
+        break;
+      case 'sevenTonne':
+        _importDutyPctController.text = '10';
+        _envLevyPctController.text = '20';
+        _registrationFeeController.text = '1250000';
+        break;
+      case 'tractorHeadsAnd20Plus':
+        _importDutyPctController.text = '0';
+        _envLevyPctController.text = '20';
+        _registrationFeeController.text = '1250000';
+        break;
+    }
+  }
+
   void _setPhaseTwoInclusion(bool include) {
     _includePhaseTwo = include;
     if (_includePhaseTwo) {
@@ -1580,18 +1639,22 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     if (_taxResult != null) {
       final rateTax = double.tryParse(_exchangeRateController.text) ?? 0.0;
       final cv = (_selectedCifUSD ?? 0.0) * rateTax;
-      final idf = cv * 0.01;
-      final importDutyPct = _selectedVehicleClass == 'Car'
+      final category = _vehicleTaxCategory();
+      final isCar = category == 'car';
+      final idf = isCar ? cv * 0.01 : 0.0;
+      final importDutyPct = isCar
           ? 25.0
           : (double.tryParse(_importDutyPctController.text) ?? 25.0);
       final importDuty = cv * (importDutyPct / 100.0);
       final vat = (cv + importDuty) * 0.18;
       final wht = cv * 0.06;
-      final infra = cv * 0.015;
-      final envPct = _selectedVehicleClass == 'Car'
+      final infra = category == 'tractorHeadsAnd20Plus' ? 0.0 : cv * 0.015;
+      final envPct = isCar
           ? 50.0
-          : (double.tryParse(_envLevyPctController.text) ?? 50.0);
-      final envLevy = _isEnvironmentalLevyApplicable() ? cv * (envPct / 100.0) : 0.0;
+          : (double.tryParse(_envLevyPctController.text) ?? 20.0);
+      final envLevy = isCar
+          ? (_isEnvironmentalLevyApplicable() ? cv * (envPct / 100.0) : 0.0)
+          : cv * (envPct / 100.0);
       // Tax breakdown is INDEPENDENT of Phase 2 - always save the actual calculated values
       // Phase 2 only affects whether Number Plates, Insurance, and Agent Fees are included
 
@@ -2369,24 +2432,34 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     // Taxes payable to URA should equal Total (Taxes + Fees) from the tax card
     // Recompute here to ensure Phase 2 displays the same figure
     final cv = (_selectedCifUSD ?? 0.0) * rateTax;
-    final idf = cv * 0.01;
+    final category = _vehicleTaxCategory();
+    final isCar = category == 'car';
+    // Import Declaration Fees: car sheets only (see _phaseTwoUraTaxesTotal).
+    final idf = isCar ? cv * 0.01 : 0.0;
     // Import Duty: 25% for Car; otherwise customizable via controller
-    final importDutyPct = _selectedVehicleClass == 'Car'
+    final importDutyPct = isCar
         ? 25.0
         : (double.tryParse(_importDutyPctController.text) ?? 25.0);
     final importDuty = cv * (importDutyPct / 100.0);
     final vat = (cv + importDuty) * 0.18;
     final wht = cv * 0.06;
-    final infra = cv * 0.015;
-    // Environmental Levy (aka Surcharge): dependent on year; percentage is 50% for Car, customizable for others
+    // Infrastructure Levy: 0% for Tractor Heads and 20>, 1.5% otherwise.
+    final infra = category == 'tractorHeadsAnd20Plus' ? 0.0 : cv * 0.015;
+    // Environmental Levy (aka Surcharge): year-gated for Car only; flat rate for trucks.
     final isEnvYearApplicable = _isEnvironmentalLevyApplicable();
-    final envPct = _selectedVehicleClass == 'Car'
+    final envPct = isCar
         ? 50.0
-        : (double.tryParse(_envLevyPctController.text) ?? 50.0);
-    final envLevy = isEnvYearApplicable ? cv * (envPct / 100.0) : 0.0;
-    final regFee = 1500000.0;
-    final stamp = 18000.0;
-    final regForm = 35000.0;
+        : (double.tryParse(_envLevyPctController.text) ?? 20.0);
+    final envLevy = isCar
+        ? (isEnvYearApplicable ? cv * (envPct / 100.0) : 0.0)
+        : cv * (envPct / 100.0);
+    final defaultRegFee =
+        (category == 'sevenTonne' || category == 'tractorHeadsAnd20Plus')
+            ? 1250000.0
+            : 1500000.0;
+    final regFee = double.tryParse(_registrationFeeController.text) ?? defaultRegFee;
+    final stamp = double.tryParse(_stampDutyController.text) ?? 18000.0;
+    final regForm = double.tryParse(_regFormController.text) ?? 35000.0;
     final uraTaxes = _includePhaseTwo ? (importDuty + vat + wht + envLevy + idf + infra + regFee + stamp + regForm) : 0.0;
 
     // Registration Process = URA Taxes + Number Plate + 3rd Party Insurance + Agent Fees
@@ -2663,7 +2736,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   }
 
   double _dutyFreeFeesTotal() {
-    final regFee = double.tryParse(_registrationFeeController.text) ?? 1500000.0;
+    final category = _vehicleTaxCategory();
+    final defaultRegFee =
+        (category == 'sevenTonne' || category == 'tractorHeadsAnd20Plus')
+            ? 1250000.0
+            : 1500000.0;
+    final regFee = double.tryParse(_registrationFeeController.text) ?? defaultRegFee;
     final stamp = double.tryParse(_stampDutyController.text) ?? 18000.0;
     final regForm = double.tryParse(_regFormController.text) ?? 35000.0;
     return regFee + stamp + regForm;
@@ -2677,23 +2755,45 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     final cv = (_selectedCifUSD ?? 0.0) * (double.tryParse(_exchangeRateController.text) ?? 0.0);
     if (cv == 0.0) return 0.0;
     
-    final idf = cv * 0.01;
-    final importDutyPct2 = _selectedVehicleClass == 'Car'
+    final category = _vehicleTaxCategory();
+    final isCar = category == 'car';
+
+    // Import Declaration Fees: only on the two car sheets in the source
+    // workbook ("with surcharge" / "without Surcharge") -- the truck
+    // sheets (Trucks & Cabins / 7 Tonne Trucks / Tractor Heads and 20>)
+    // start straight at Import Duty with no separate IDF line.
+    final idf = isCar ? cv * 0.01 : 0.0;
+    final importDutyPct2 = isCar
         ? 25.0
         : (double.tryParse(_importDutyPctController.text) ?? 25.0);
     final importDuty = cv * (importDutyPct2 / 100.0);
     final vat = (cv + importDuty) * 0.18;
     // Align with the in-app Invoice Details screen: WHT is computed on CV (CIF UGX) only.
     final wht = cv * 0.06;
-    final infra = cv * 0.015;
+    // Infrastructure Levy: 1.5% on every sheet except Tractor Heads and
+    // 20>, where the source workbook has it at 0%.
+    final infra = category == 'tractorHeadsAnd20Plus' ? 0.0 : cv * 0.015;
+    // Environmental/surcharge levy: for cars this is year-gated (the
+    // source workbook's "with surcharge" vs "without Surcharge" sheets);
+    // for every truck category it's a flat rate, not year-gated (the
+    // workbook's truck sheets apply it unconditionally).
     final isEnvYearApplicable2 = _isEnvironmentalLevyApplicable();
-    final envPct2 = _selectedVehicleClass == 'Car'
+    final envPct2 = isCar
         ? 50.0
-        : (double.tryParse(_envLevyPctController.text) ?? 50.0);
-    final envLevy = isEnvYearApplicable2 ? cv * (envPct2 / 100.0) : 0.0;
-    final regFee = 1500000.0;
-    final stamp = 18000.0;
-    final regForm = 35000.0;
+        : (double.tryParse(_envLevyPctController.text) ?? 20.0);
+    final envLevy = isCar
+        ? (isEnvYearApplicable2 ? cv * (envPct2 / 100.0) : 0.0)
+        : cv * (envPct2 / 100.0);
+    // Registration fee: 1,500,000 for Car / Trucks & Cabins, 1,250,000 for
+    // 7 Tonne Trucks / Tractor Heads and 20> (per the source workbook) --
+    // the field is editable, this is only the fallback if it's untouched.
+    final defaultRegFee =
+        (category == 'sevenTonne' || category == 'tractorHeadsAnd20Plus')
+            ? 1250000.0
+            : 1500000.0;
+    final regFee = double.tryParse(_registrationFeeController.text) ?? defaultRegFee;
+    final stamp = double.tryParse(_stampDutyController.text) ?? 18000.0;
+    final regForm = double.tryParse(_regFormController.text) ?? 35000.0;
     return importDuty + vat + wht + envLevy + idf + infra + regFee + stamp + regForm;
   }
 
@@ -3502,9 +3602,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   if (newValue != null) {
                                     setState(() {
                                       _selectedVehicleClass = newValue;
-                                      // When switching class, set default Environmental (Surcharge) % by year
-                                      final isYearApplicable = _isEnvironmentalLevyApplicable();
-                                      _envLevyPctController.text = isYearApplicable ? '50' : '0';
+                                      // When switching class, reset duty/levy/reg-fee defaults to match it.
+                                      _applyVehicleTaxCategoryDefaults();
                                     });
                                   }
                                 },
@@ -3889,9 +3988,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 if (_selectedVehicleClass == 'Car') {
                   _selectedTonnage = null;
                 }
-                // Default Environmental (Surcharge) % based on year whenever class changes
-                final isYearApplicable = _isEnvironmentalLevyApplicable();
-                _envLevyPctController.text = isYearApplicable ? '50' : '0';
+                // When switching class, reset duty/levy/reg-fee defaults to match it.
+                _applyVehicleTaxCategoryDefaults();
               });
               _calculateTax();
             },
@@ -3998,23 +4096,31 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Widget _buildTaxBreakdownTable() {
     final rate = double.tryParse(_exchangeRateController.text) ?? 0.0;
     final cv = (_selectedCifUSD ?? 0.0) * rate;
-    final idf = cv * 0.01;
-    final importDutyPct3 = _selectedVehicleClass == 'Car'
+    final category = _vehicleTaxCategory();
+    final isCar = category == 'car';
+    final idf = isCar ? cv * 0.01 : 0.0;
+    final importDutyPct3 = isCar
         ? 25.0
         : (double.tryParse(_importDutyPctController.text) ?? 25.0);
     final importDuty = cv * (importDutyPct3 / 100.0);
     final wht = cv * 0.06;
-    final infra = cv * 0.015;
+    final infra = category == 'tractorHeadsAnd20Plus' ? 0.0 : cv * 0.015;
     final isEnvLevyApplicable = _isEnvironmentalLevyApplicable();
-    final envPct3 = _selectedVehicleClass == 'Car'
+    final envPct3 = isCar
         ? 50.0
-        : (double.tryParse(_envLevyPctController.text) ?? 50.0);
-    final envLevy = isEnvLevyApplicable ? cv * (envPct3 / 100.0) : 0.0;
+        : (double.tryParse(_envLevyPctController.text) ?? 20.0);
+    final envLevy = isCar
+        ? (isEnvLevyApplicable ? cv * (envPct3 / 100.0) : 0.0)
+        : cv * (envPct3 / 100.0);
     final vatBase = cv + importDuty;
     final vat = vatBase * 0.18;
-    final regFee = 1500000.0;
-    final stamp = 18000.0;
-    final regForm = 35000.0;
+    final defaultRegFee =
+        (category == 'sevenTonne' || category == 'tractorHeadsAnd20Plus')
+            ? 1250000.0
+            : 1500000.0;
+    final regFee = double.tryParse(_registrationFeeController.text) ?? defaultRegFee;
+    final stamp = double.tryParse(_stampDutyController.text) ?? 18000.0;
+    final regForm = double.tryParse(_regFormController.text) ?? 35000.0;
     final totalTaxes = importDuty + vat + wht + envLevy + idf + infra + regFee + stamp + regForm;
 
     return Container(
