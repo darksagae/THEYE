@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/pos_config.dart';
+import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../theme/glass_liquid_theme.dart';
@@ -73,6 +74,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
               await PosDatabase.instance
                   .audit(s.username, 'credentials_change', 'now $u');
               s.username = u;
+              if (ctx.mounted) Navigator.pop(ctx);
+              setState(() {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Name this till's branch. All tills of one business share a Neon DB; the
+  /// branch id keeps each shop's rows apart in the control center.
+  Future<void> _branchDialog() async {
+    final p = PosConfig.instance.profile;
+    final id = TextEditingController(text: p.branchId);
+    final name = TextEditingController(text: p.branchName);
+    await showDialog(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.codeBranch,
+        title: 'Branch',
+        content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GlassField(
+                  controller: id,
+                  label: 'Branch id (short code)',
+                  hint: 'e.g. kampala, entebbe — lowercase, no spaces'),
+              GlassField(controller: name, label: 'Branch name'),
+              const SizedBox(height: 6),
+              Text(
+                'Give each shop a different id. Keep it stable — changing it '
+                'starts a new branch in the cloud.',
+                style: GoogleFonts.poppins(
+                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+              ),
+            ]),
+        actions: [
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            primary: true,
+            label: 'Save',
+            icon: FontAwesomeIcons.floppyDisk,
+            onPressed: () async {
+              final code = id.text.trim().toLowerCase().replaceAll(' ', '-');
+              p.branchId = code.isEmpty ? 'main' : code;
+              p.branchName =
+                  name.text.trim().isEmpty ? 'Main Branch' : name.text.trim();
+              await PosConfig.instance.save();
+              await PosDatabase.instance
+                  .audit(Session.instance.username, 'branch_config', p.branchId);
               if (ctx.mounted) Navigator.pop(ctx);
               setState(() {});
             },
@@ -155,6 +208,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ]),
         ),
+        if (Session.instance.isManager)
+          GlassListCard(
+            icon: FontAwesomeIcons.codeBranch,
+            iconColor: GlassLiquidTheme.accentPurple,
+            title: 'Branch',
+            subtitle: '${profile.branchName} · id ${profile.branchId}',
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: _branchDialog,
+          ),
         GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Company profile'),
@@ -164,6 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 profile.barcodeLabelPrinter ? 'Yes' : 'No'),
             _infoRow('Barcode scanner', profile.barcodeScanner ? 'Yes' : 'No'),
             _infoRow('Receipt footer', profile.receiptFooter),
+            _infoRow('Data folder', TheyeStorage.defaultRootPath()),
             const SizedBox(height: 6),
             Text(
               'Re-run details are editable by 7VoidLabs support; barcode '

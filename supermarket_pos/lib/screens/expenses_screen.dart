@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import '../services/ledger.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../widgets/glass_ui.dart';
 
@@ -83,6 +84,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               });
               await PosDatabase.instance.audit(
                   Session.instance.username, 'expense', '${desc.text} $a');
+              await Ledger.postExpense(
+                amount: a,
+                memo: desc.text.trim(),
+                operator: Session.instance.username,
+              );
               if (ctx.mounted) Navigator.pop(ctx);
               _load();
             },

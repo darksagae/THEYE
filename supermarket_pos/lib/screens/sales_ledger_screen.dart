@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../services/receipt_service.dart';
 import '../theme/glass_liquid_theme.dart';
 import '../widgets/glass_ui.dart';
+import '../widgets/receipt_preview.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
   const SalesLedgerScreen({super.key});
@@ -40,7 +41,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
     _load();
   }
 
-  Future<void> _reprint(Map<String, dynamic> sale) async {
+  /// Rebuild any past receipt from what was banked and put it on screen. The
+  /// print button lives inside the preview, so nothing goes to paper unasked.
+  Future<void> _viewReceipt(Map<String, dynamic> sale) async {
     final d = await PosDatabase.instance.db;
     final items = await d.query('sale_items',
         where: 'sale_id = ?', whereArgs: [sale['id']]);
@@ -65,7 +68,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
       cashReceived: (sale['cash_received'] as num).toDouble(),
       changeDue: (sale['change_due'] as num).toDouble(),
     );
-    await ReceiptService.print(bytes);
+    if (!mounted) return;
+    await showReceiptPreview(context,
+        bytes: bytes, receiptNo: sale['receipt_no'] as String);
   }
 
   Future<void> _pickDay() async {
@@ -125,9 +130,10 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
                   subtitle:
                       '${DateFormat('HH:mm').format(DateTime.parse(s['at'] as String))} · ${s['operator']} · ${channel.toUpperCase()}',
                   trailing: IconButton(
-                      tooltip: 'Reprint receipt',
-                      icon: const Icon(Icons.print),
-                      onPressed: () => _reprint(s)),
+                      tooltip: 'View receipt',
+                      icon: const Icon(Icons.receipt_long),
+                      onPressed: () => _viewReceipt(s)),
+                  onTap: () => _viewReceipt(s),
                 );
               },
             ),

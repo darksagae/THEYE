@@ -32,6 +32,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     'Offline / Online',
     'Barcode devices',
     'Receipt',
+    'VAT & tax',
     'Control center',
     'Website',
     'Finish',
@@ -53,7 +54,14 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           return false;
         }
         return true;
-      case 8:
+      case 7:
+        // A shop that says it charges VAT must say under which number.
+        if (_p.taxEnabled && _p.tin.trim().isEmpty) {
+          _toast('Enter your TIN — it must appear on a VAT receipt.');
+          return false;
+        }
+        return true;
+      case 9:
         if (_p.websiteEnabled && _p.websiteDomain.trim().isEmpty) {
           _toast('Enter the domain name you want, or answer No.');
           return false;
@@ -378,6 +386,46 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ]));
       case 7:
         return _shell(
+            'VAT & tax',
+            'Switch this on only if you are VAT-registered. Left off, no tax '
+            'line ever appears on a receipt.',
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SwitchListTile(
+                value: _p.taxEnabled,
+                title: const Text('I charge VAT',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text(
+                    'Receipts will show the VAT included in the total.',
+                    style: TextStyle(color: Colors.white54)),
+                onChanged: (v) => setState(() => _p.taxEnabled = v),
+              ),
+              if (_p.taxEnabled) ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  initialValue: _p.tin,
+                  decoration: _dec('TIN — Taxpayer Identification Number',
+                      hint: 'e.g. 1000123456'),
+                  onChanged: (v) => _p.tin = v.trim(),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  initialValue: _p.trn,
+                  decoration: _dec('TRN — Tax Registration Number (optional)'),
+                  onChanged: (v) => _p.trn = v.trim(),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  initialValue: _p.vatRate.toString(),
+                  keyboardType: TextInputType.number,
+                  decoration: _dec('VAT rate %',
+                      hint: 'Uganda standard rate is 18'),
+                  onChanged: (v) =>
+                      _p.vatRate = double.tryParse(v.trim()) ?? 18.0,
+                ),
+              ],
+            ]));
+      case 8:
+        return _shell(
             'Control center',
             'Which app(s) will the owner use to monitor the business?',
             Column(children: [
@@ -391,7 +439,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 _radio(c, _p.controlCenter, t, b,
                     (v) => setState(() => _p.controlCenter = v)),
             ]));
-      case 8:
+      case 9:
         return _shell(
             'Company website',
             'If yes, 7VoidLabs is notified to register your domain.',
@@ -419,6 +467,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               _row('Mode', _p.mode.name),
               _row('Barcode printer', _p.barcodeLabelPrinter ? 'Yes' : 'No'),
               _row('Barcode scanner', _p.barcodeScanner ? 'Yes' : 'No'),
+              _row(
+                  'VAT',
+                  _p.taxEnabled
+                      ? 'Charged at ${_p.vatRate}% · TIN ${_p.tin}'
+                      : 'Not VAT-registered'),
               _row('Control center', _p.controlCenter.name),
               _row('Website',
                   _p.websiteEnabled ? _p.websiteDomain : 'No website'),
