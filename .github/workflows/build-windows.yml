@@ -1,0 +1,116 @@
+name: Build Windows Release
+
+# Manually triggered: builds every one of THEYE's five Flutter products
+# into a real Windows installer on GitHub-hosted windows-latest runners
+# (Flutter Windows desktop apps must be built ON Windows -- there's no
+# cross-compiling this from Linux/Codespaces). Pinned to Flutter 3.38.3,
+# the exact release every product's .metadata records it was built
+# against. Each product builds in its own parallel job and uploads its
+# own installer + portable zip, independent of whether the others
+# succeed or fail.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: car_sales_system
+            path: car_sales_system/desktop_app
+            exe: nsb_motors_ug
+            display: "Car Sales System"
+          - name: agri_pos
+            path: agri_pos
+            exe: agri_pos
+            display: "Agri POS"
+          - name: pharma_pos
+            path: pharma_pos
+            exe: pharma_pos
+            display: "Pharma POS"
+          - name: supermarket_pos
+            path: supermarket_pos
+            exe: supermarket_pos
+            display: "Supermarket POS"
+          - name: produce_system
+            path: produce_system
+            exe: produce_system
+            display: "Produce System"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.3"
+          channel: "stable"
+
+      - name: Enable Windows desktop target
+        run: flutter config --enable-windows-desktop --no-analytics
+
+      # windows-latest runners ship Visual Studio 2022 with the C++ desktop
+      # workload preinstalled, which is what actually compiles the native
+      # Windows runner shell -- this just proves it's there in the log
+      # rather than finding out at build-failure time.
+      - name: Verify Visual Studio C++ toolchain is present
+        continue-on-error: true
+        run: flutter doctor -v
+
+      # car_sales_system/desktop_app doesn't have a windows/ platform
+      # folder checked in yet (only linux/) -- scaffold it if missing.
+      - name: Ensure Windows platform files exist
+        working-directory: ${{ matrix.path }}
+        shell: pwsh
+        run: |
+          if (!(Test-Path "windows")) {
+            flutter create --platforms=windows .
+          }
+
+      - name: Get dependencies
+        working-directory: ${{ matrix.path }}
+        run: |
+          git checkout -- pubspec.lock
+          flutter pub get
+
+      - name: Build Windows release
+        working-directory: ${{ matrix.path }}
+        run: flutter build windows --release
+
+      - name: Zip portable build output
+        working-directory: ${{ matrix.path }}
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath windows-portable.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable-${{ matrix.name }}
+          path: ${{ matrix.path }}/windows-portable.zip
+          retention-days: 14
+
+      - name: Locate or install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build installer (Setup.exe)
+        shell: pwsh
+        run: |
+          $release = "${{ github.workspace }}\${{ matrix.path }}\build\windows\x64\runner\Release"
+          $outDir = "${{ github.workspace }}\installer-output\${{ matrix.name }}"
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            /DAppName="${{ matrix.display }}" `
+            /DAppExeName="${{ matrix.exe }}" `
+            /DSourceDir="$release" `
+            /DOutputBaseFilename="${{ matrix.name }}-Setup" `
+            /O"$outDir" `
+            installer\app.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-${{ matrix.name }}
+          path: installer-output/${{ matrix.name }}/*.exe
+          retention-days: 14

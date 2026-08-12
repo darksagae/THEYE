@@ -11,10 +11,24 @@ sudo apt-get install -y --no-install-recommends \
   curl git unzip xz-utils zip libglu1-mesa \
   clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
+# Every product in this repo (.metadata in car_sales_system, agri_pos,
+# pharma_pos, supermarket_pos, produce_system) was built against this exact
+# Flutter revision. Later "stable" releases made IconData a final class,
+# which breaks the font_awesome_flutter version this repo's pubspecs pin
+# (it still extends IconData) -- so we pin to the revision the apps were
+# actually written against instead of tracking latest stable.
+#
+# IMPORTANT: this must be a full clone, not a shallow single-SHA fetch.
+# Flutter's own tool determines its version via `git describe --tags`; with
+# no tags present (as a bare-SHA shallow fetch gives you) it falls back to
+# an "unknown source" version, which then fails pub's SDK-constraint checks
+# for packages like qr_flutter even though the toolchain itself is fine.
+FLUTTER_REVISION="19074d12f7eaf6a8180cd4036a430c1d76de904e"
 FLUTTER_DIR="$HOME/flutter"
 if [ ! -d "$FLUTTER_DIR" ]; then
-  echo "==> Cloning Flutter SDK (stable channel)"
-  git clone --branch stable --depth 1 https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+  echo "==> Cloning Flutter SDK (full history, so version tags resolve) and pinning to $FLUTTER_REVISION"
+  git clone https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+  git -C "$FLUTTER_DIR" checkout "$FLUTTER_REVISION"
 fi
 
 if ! grep -q 'flutter/bin' "$HOME/.bashrc" 2>/dev/null; then
