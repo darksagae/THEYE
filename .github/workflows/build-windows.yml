@@ -49,6 +49,14 @@ jobs:
       - name: Enable Windows desktop target
         run: flutter config --enable-windows-desktop --no-analytics
 
+      # windows-latest runners ship Visual Studio 2022 with the C++ desktop
+      # workload preinstalled, which is what actually compiles the native
+      # Windows runner shell -- this just proves it's there in the log
+      # rather than finding out at build-failure time.
+      - name: Verify Visual Studio C++ toolchain is present
+        continue-on-error: true
+        run: flutter doctor -v
+
       # car_sales_system/desktop_app doesn't have a windows/ platform
       # folder checked in yet (only linux/) -- scaffold it if missing.
       - name: Ensure Windows platform files exist
