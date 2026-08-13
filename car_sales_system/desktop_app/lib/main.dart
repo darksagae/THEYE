@@ -1,7 +1,6 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
-import 'widgets/desktop_frame.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -76,7 +75,6 @@ void main() async {
       appWindow.minSize = const Size(1024, 640);
       appWindow.size = initialSize;
       appWindow.alignment = Alignment.center;
-      // Don't set title here - let DesktopFrame handle it visually
       // Setting title here can cause native title bar to appear
       appWindow.show();
     });
@@ -183,15 +181,12 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           ),
         ),
         builder: (context, child) {
-          // Pointer + keyboard bump idle timer; DesktopFrame for custom title bar on Windows
-          return DesktopFrame(
-            title: CompanyConfig.instance.profile.companyName.isEmpty
-                ? 'THEYE Car Sales System'
-                : CompanyConfig.instance.profile.companyName,
-            child: MachineLockOverlay(
-              child: SessionActivityWrapper(
-                child: child ?? const SizedBox.shrink(),
-              ),
+          // Pointer + keyboard bump the idle timer. The window's title bar is
+          // the operating system's own -- no custom one, so there is exactly
+          // one set of minimise/maximise/close controls.
+          return MachineLockOverlay(
+            child: SessionActivityWrapper(
+              child: child ?? const SizedBox.shrink(),
             ),
           );
         },

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
 
-import 'widgets/window_chrome.dart';
 
 import 'config/pos_config.dart';
 import 'config/theye_storage.dart';
@@ -24,7 +23,6 @@ void main() async {
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
-      titleBarStyle: TitleBarStyle.hidden,
     ),
     () async {
       await windowManager.show();
@@ -48,9 +46,6 @@ class AgriPosApp extends StatelessWidget {
       create: (_) => ThemeProvider()..loadFromPrefs(),
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) => MaterialApp(
-          // Custom title bar: main() hides the OS one, so the window
-          // buttons must come from us, on every screen.
-          builder: (context, child) => WindowChrome(child: child),
           title: PosConfig.instance.profile.companyName.isEmpty
               ? 'THEYE Supermarket POS'
               : PosConfig.instance.profile.companyName,
