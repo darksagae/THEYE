@@ -45,10 +45,18 @@ Public Sub CreateAllButtons()
     AddRow "Login", "B7", Array("BtnLogin"), Array("Sign in"), Array("mod_App.Login")
 
     AddRow "Dashboard", "A11", _
-        Array("BtnInv", "BtnExp", "BtnBooks", "BtnRefresh", "BtnSet", "BtnOut"), _
-        Array("Inventory", "Expenses", "Trial balance", "Refresh", "Settings", "Sign out"), _
-        Array("mod_App.GoInventory", "mod_App.RefreshExpenses", "mod_App.RefreshBooks", _
-              "mod_App.RefreshDashboard", "mod_App.OpenSettings", "mod_App.Logout")
+        Array("BtnSale", "BtnInv", "BtnExp", "BtnBooks", "BtnRefresh", "BtnSet", "BtnOut"), _
+        Array("New sale", "Inventory", "Expenses", "Trial balance", "Refresh", _
+              "Settings", "Sign out"), _
+        Array("mod_App.GoSale", "mod_App.GoInventory", "mod_App.RefreshExpenses", _
+              "mod_App.RefreshBooks", "mod_App.RefreshDashboard", _
+              "mod_App.OpenSettings", "mod_App.Logout")
+
+    AddRow "Sale", "A6", _
+        Array("BtnLookup", "BtnComplete", "BtnClearSale", "BtnSaleBack"), _
+        Array("Look up items", "Complete sale", "Clear", "Back"), _
+        Array("mod_Sale.RefreshCart", "mod_Sale.CompleteSale", "mod_Sale.ClearSale", _
+              "mod_App.GoDashboard")
 
     AddRow "Inventory", "A3", _
         Array("BtnInvSave", "BtnInvReload", "BtnInvBack"), _

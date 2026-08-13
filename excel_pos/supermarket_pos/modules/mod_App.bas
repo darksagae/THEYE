@@ -6,12 +6,13 @@ Option Explicit
 ' Everything product-specific lives in mod_Config, so this file is identical
 ' across the three products.
 '
-' Scope note, deliberately: this reads the money side and writes only the
-' product catalogue. Sales, stock receipts and expenses each post balanced
-' double-entry journal lines through the app's Ledger service, and
-' Ledger.post rejects an unbalanced entry -- so those stay in the app rather
-' than being re-implemented here where they could drift and quietly break
-' the books.
+' Scope: reads the money side, writes the product catalogue, and records
+' cash/mobile sales through mod_Sale -- which reproduces the app's own
+' Ledger.postSale legs and refuses to write anything if they do not balance.
+'
+' Still app-only: loan sales (they open a debtor record with a pledged date
+' and split the debit between cash and receivables), stock receipts, and
+' expenses.
 ' ============================================================================
 
 Private Const SH_LOGIN As String = "Login"
@@ -19,6 +20,7 @@ Private Const SH_DASH As String = "Dashboard"
 Private Const SH_INV As String = "Inventory"
 Private Const SH_EXP As String = "Expenses"
 Private Const SH_BOOKS As String = "Books"
+Private Const SH_SALE As String = "Sale"
 Private Const SH_SET As String = "Settings"
 
 Private Const INV_HEADER_ROW As Long = 4
@@ -39,7 +41,7 @@ Private Sub ShowOnly(ByVal name As String)
     ThisWorkbook.Worksheets(name).Visible = xlSheetVisible
     ThisWorkbook.Worksheets(name).Activate
     Dim flow As Variant, s As Variant
-    flow = Array(SH_LOGIN, SH_DASH, SH_INV, SH_EXP, SH_BOOKS)
+    flow = Array(SH_LOGIN, SH_DASH, SH_INV, SH_EXP, SH_BOOKS, SH_SALE)
     For Each s In flow
         If s <> name Then ThisWorkbook.Worksheets(s).Visible = xlSheetHidden
     Next s
@@ -324,6 +326,12 @@ Public Sub GoInventory()
     RefreshInventory
 End Sub
 
+Public Sub GoSale()
+    If Not EnsureDb() Then Exit Sub
+    ShowOnly SH_SALE
+    ThisWorkbook.Worksheets(SH_SALE).Range("A9").Select
+End Sub
+
 Public Sub OpenSettings()
     mDbPath = ""
     ThisWorkbook.Worksheets(SH_SET).Visible = xlSheetVisible
@@ -331,3 +339,67 @@ Public Sub OpenSettings()
         IIf(DatabasePath() = "", "-- not found --", DatabasePath())
     ThisWorkbook.Worksheets(SH_SET).Activate
 End Sub
+
+' ---------------------------------------------------------------- exposed to mod_Sale
+
+''' Public wrapper so the till can open the database the same way.
+Public Function EnsureDbPublic() As Boolean
+    EnsureDbPublic = EnsureDb()
+End Function
+
+Public Function CurrentUser() As String
+    CurrentUser = mUser
+End Function
+
+''' Tax settings come from the same pos_profile.json the app writes, so the
+''' VAT split in mod_Sale matches whatever the company configured.
+Public Function ProfileTaxEnabled() As Boolean
+    ProfileTaxEnabled = (LCase$(ProfileValue("taxEnabled")) = "true")
+End Function
+
+Public Function ProfileVatRate() As Double
+    ProfileVatRate = Val(ProfileValue("vatRate"))
+End Function
+
+''' Raw value for a key in pos_profile.json -- handles both quoted strings
+''' and bare numbers/booleans.
+Private Function ProfileValue(ByVal key As String) As String
+    Dim path As String
+    path = FindUnder(Environ$("APPDATA"), "pos_profile.json", 3)
+    If path = "" Then path = FindUnder(Environ$("LOCALAPPDATA"), "pos_profile.json", 3)
+    If path = "" Then Exit Function
+
+    Dim st As Object
+    Set st = CreateObject("ADODB.Stream")
+    st.Type = 2
+    st.Charset = "utf-8"
+    st.Open
+    st.LoadFromFile path
+    Dim json As String
+    json = st.ReadText
+    st.Close
+
+    Dim quote As String
+    quote = Chr$(34)
+
+    Dim p As Long
+    p = InStr(json, quote & key & quote)
+    If p = 0 Then Exit Function
+    p = InStr(p + Len(key) + 2, json, ":")
+    If p = 0 Then Exit Function
+
+    Dim i As Long, ch As String, out As String
+    i = p + 1
+    Do While i <= Len(json)
+        ch = Mid$(json, i, 1)
+        If ch = " " Or ch = quote Then
+            i = i + 1
+        ElseIf ch = "," Or ch = "}" Or ch = vbCr Or ch = vbLf Then
+            Exit Do
+        Else
+            out = out & ch
+            i = i + 1
+        End If
+    Loop
+    ProfileValue = Trim$(out)
+End Function

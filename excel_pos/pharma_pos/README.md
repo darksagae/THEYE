@@ -10,40 +10,46 @@ straight out of that database.
 and expiring-soon counts), recent sales, inventory, expenses, and a trial
 balance straight from `journal_lines`.
 
-**Writes** — the product catalogue only: name, category, prices, low-stock
+**Sells** — the **Sale** sheet is a working till for **cash and mobile**
+sales. Type a barcode or product name, set quantities, press *Complete sale*.
+It writes the same seven things the app writes: the `sales` row, a
+`sale_items` row per line, the stock decrement, a `stock_moves` 'out' move
+per line, an `audit_log` entry, and the balanced `journal_entries` +
+`journal_lines` — the same legs as `Ledger.postSale` (channel account debit,
+sales revenue net of VAT, VAT payable, cost of sales, inventory), with VAT
+extracted from the inclusive total exactly as `Ledger._vatOf` does. As in
+`Ledger.post`, the entry is proved to balance **before** anything is
+written, and the sale is refused rather than half-recorded if it does not.
+
+**Writes** — the product catalogue: name, category, prices, low-stock
 threshold, expiry, barcode, tag, batch, supplier and reorder qty. Bulk-edit hundreds of rows and
 press **Save changes**, which is the thing Excel is genuinely better at than
 a POS form.
 
 Batch no, Supplier and Reorder qty are included, matching this product's extra `products` columns.
 
-## What it deliberately does not do
+## What stays in the app
 
-It does not record sales, stock receipts or expenses.
+**Loan sales**, **stock receipts** and **expenses**.
 
-Each of those posts balanced double-entry journal lines through the app's
-`Ledger` service. A single sale writes six: the channel account (or a
-cash/receivable split for a loan sale), sales revenue net of VAT, VAT
-payable, cost of sales, and inventory. `Ledger.post` rejects an unbalanced
-entry outright.
+A loan sale additionally opens a debtor record with a customer, contact and
+pledged date, and splits the debit between cash and receivables. Stock
+receipts and expenses post their own journal entries. Each is a second set
+of rules that would then live in two places, so they are left where the
+posting logic lives once. Choosing `loan` on the Sale sheet is refused with
+an explanation rather than written incorrectly.
 
-Re-implementing that VAT split, the loan handling and the account codes in
-VBA would mean the same rules living in two places, and any drift would
-quietly corrupt the books — a wrong trial balance is worse than a missing
-feature. So those actions stay in the app, where the posting logic lives
-once.
-
-That is also why **stock is read-only** here: stock moves through sales and
-stock receipts, and both post to the books.
+**Stock is read-only in the Inventory sheet** for the same reason: it moves
+through sales (handled here, with the posting) and stock receipts (not).
 
 ## Setup — one time
 
 1. Right-click the `.xlsx` → Properties → tick **Unblock** → OK. (Skipping
    this makes Excel open it read-only, which blocks the VBA import.)
 2. File → Options → Customize Ribbon → tick **Developer**.
-3. **Alt+F11** → File → Import File… → select all four `.bas` files in
+3. **Alt+F11** → File → Import File… → select all five `.bas` files in
    `modules/` (Ctrl+click): `mod_SQLite`, `mod_Config`, `mod_App`,
-   `mod_Setup`.
+   `mod_Sale`, `mod_Setup`.
 4. Double-click **ThisWorkbook** in the Project pane, paste:
    ```vb
    Private Sub Workbook_Open()
@@ -71,6 +77,7 @@ app-support folder; if that fails, type the path on the **Settings** sheet.
 | `modules/mod_SQLite.bas` | `winsqlite3.dll` wrapper |
 | `modules/mod_Config.bas` | **The only product-specific module** — database name and the inventory column mapping |
 | `modules/mod_App.bas` | Sign-in, dashboard, inventory read/write, expenses, trial balance |
+| `modules/mod_Sale.bas` | The till: cart, totals, and the full sale write including the journal posting |
 | `modules/mod_Setup.bas` | Run once; creates and wires every button |
 
 `mod_App`, `mod_SQLite` and `mod_Setup` are byte-identical across the three
@@ -82,8 +89,13 @@ There is no Excel in the environment this was written in, so the VBA has not
 executed. What could be checked without it was: the inventory columns in
 `mod_Config` match both the sheet's header row and the real `products`
 schema, the editable-column indices line up with their `UPDATE` clause, and
-every button macro resolves to a real `Public Sub`. Expect a debugging round
-on first run — report the macro name and exact error text.
+every button macro resolves to a real `Public Sub`, every table and column
+`mod_Sale` writes exists in this product's schema, and its six account codes
+match `Ledger`'s constants. Expect a debugging round on first run — report
+the macro name and exact error text.
+
+Worth doing on first use: record one small cash sale here, then open the
+app's Books screen and confirm the trial balance still balances.
 
 ## Concurrency
 
