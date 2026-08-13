@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -172,17 +171,12 @@ class _LoginScreenState extends State<LoginScreen>
             decoration:
                 BoxDecoration(gradient: themeProvider.backgroundGradient),
             child: SafeArea(
-              child: Stack(
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      // Left side - Image section (50%)
-                      Expanded(flex: 1, child: _buildLeftSection()),
-                      // Right side - Login form (50%)
-                      Expanded(flex: 1, child: _buildRightSection()),
-                    ],
-                  ),
-                  Positioned(top: 0, right: 0, child: _buildWindowButtons()),
+                  // Left side - Image section (50%)
+                  Expanded(flex: 1, child: _buildLeftSection()),
+                  // Right side - Login form (50%)
+                  Expanded(flex: 1, child: _buildRightSection()),
                 ],
               ),
             ),
@@ -192,26 +186,6 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _buildWindowButtons() {
-    Widget button(IconData icon, String tip, Future<void> Function() action) =>
-        IconButton(
-          icon: Icon(icon, size: 16, color: GlassLiquidTheme.textTertiary),
-          splashRadius: 16,
-          tooltip: tip,
-          onPressed: () => action(),
-        );
-    return Row(children: [
-      button(Icons.remove, 'Minimise', windowManager.minimize),
-      button(Icons.crop_square, 'Maximise', () async {
-        if (await windowManager.isMaximized()) {
-          await windowManager.unmaximize();
-        } else {
-          await windowManager.maximize();
-        }
-      }),
-      button(Icons.close, 'Close', windowManager.close),
-    ]);
-  }
 
   Widget _buildLeftSection() {
     return FutureBuilder<Uint8List>(
