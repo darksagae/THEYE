@@ -12,6 +12,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/glass_liquid_theme.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/company_logo.dart';
 import '../providers/theme_provider.dart';
 import 'home_screen.dart';
 import '../models/standard_items.dart';
@@ -362,10 +363,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
           child: SizedBox(
             width: 140,
             height: 80,
-            child: Image.asset(
-              'assets/logo/logo.png',
-              fit: BoxFit.contain,
-            ),
+            child: const CompanyLogo(fit: BoxFit.contain),
           ),
         ),
         const SizedBox(height: GlassLiquidTheme.spacingLarge),

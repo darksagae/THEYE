@@ -6,6 +6,7 @@ import '../screens/root_gate.dart';
 import '../screens/home_screen.dart';
 import '../services/auth_service.dart';
 import '../services/session_timeout_service.dart';
+import 'company_logo.dart';
 
 class DesktopFrame extends StatelessWidget {
   final Widget child;
@@ -79,7 +80,8 @@ class DesktopFrame extends StatelessWidget {
   }
 }
 
-/// NSB logo in the custom title bar: goes to Dashboard (home tab) when logged in.
+/// Company logo in the custom title bar: goes to Dashboard (home tab) when
+/// logged in. Falls back to the company name when no logo is uploaded yet.
 class _TitleBarLogo extends StatelessWidget {
   final String? title;
   final TextStyle titleStyle;
@@ -124,15 +126,11 @@ class _TitleBarLogo extends StatelessWidget {
           splashColor: colorScheme.onSurface.withOpacity(0.12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Image.asset(
-              'assets/logo/logo.png',
+            child: CompanyLogo(
               height: 24,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return title != null
-                    ? Text(title!, style: titleStyle)
-                    : const SizedBox.shrink();
-              },
+              placeholder: title != null
+                  ? Text(title!, style: titleStyle)
+                  : const SizedBox.shrink(),
             ),
           ),
         ),

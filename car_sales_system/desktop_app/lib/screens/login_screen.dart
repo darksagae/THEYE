@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../widgets/glass_container.dart';
 import 'home_screen.dart';
 import '../widgets/glass_liquid_theme.dart';
+import '../widgets/company_logo.dart';
 import '../models/standard_items.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -130,25 +131,22 @@ class _LoginScreenState extends State<LoginScreen> {
       width: 450, // Same width as login card
       height: 80,
       child: Center(
-        child: Image.asset(
-          'assets/logo/logo.png',
+        child: CompanyLogo(
           height: 80,
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              height: 80,
-              child: Center(
-                child: Text(
-                  StandardItems.companyName,
-                  style: GoogleFonts.poppins(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+          placeholder: SizedBox(
+            height: 80,
+            child: Center(
+              child: Text(
+                StandardItems.companyName,
+                style: GoogleFonts.poppins(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

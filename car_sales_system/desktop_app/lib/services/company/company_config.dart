@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -289,8 +288,28 @@ class CompanyConfig {
     return dest;
   }
 
-  /// The company logo bytes — the uploaded one, falling back to the bundled
-  /// placeholder so the app never renders broken images.
+  /// Initials for the company, used as a neutral stand-in wherever the logo
+  /// would go before one has been uploaded. Empty when the name is still blank.
+  String get initials {
+    final words = profile.companyName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '';
+    return words
+        .take(2)
+        .map((w) => w[0].toUpperCase())
+        .join();
+  }
+
+  /// The company's uploaded logo, or empty bytes when they have not uploaded
+  /// one yet.
+  ///
+  /// Deliberately no bundled fallback: this repo ships no company's artwork,
+  /// so falling back to an asset would stamp whichever logo happened to be in
+  /// the build onto another company's invoices. Callers render their own
+  /// neutral placeholder instead — see [CompanyLogo].
   Future<Uint8List> logoBytes() async {
     if (_logoCache != null) return _logoCache!;
     if (profile.logoPath.isNotEmpty) {
@@ -300,9 +319,7 @@ class CompanyConfig {
         return _logoCache!;
       }
     }
-    final data = await rootBundle.load('assets/logo/logo.png');
-    _logoCache = data.buffer.asUint8List();
-    return _logoCache!;
+    return Uint8List(0);
   }
 
   /// Cached signature/stamp bytes for synchronous PDF builders.
