@@ -79,22 +79,116 @@ account signs in to the control app.
 
 See `docs/QUESTIONNAIRE.md` for the full onboarding specification.
 
-## Viewing the UI without a desktop machine
+## Running the apps without a desktop machine (Codespaces + noVNC)
 
-This repo's `.devcontainer/` gives you a real, interactive Linux desktop in
-the browser via [GitHub Codespaces](https://github.com/features/codespaces)
-— usable from a phone, no laptop or local install required:
+`.devcontainer/` gives you a real, interactive Linux desktop in the browser
+via [GitHub Codespaces](https://github.com/features/codespaces) — usable
+from a phone, nothing installed locally.
 
-1. On the repo's GitHub page, tap **Code → Codespaces → Create codespace**.
-2. Wait for `postCreateCommand` to finish installing Flutter + the Linux
-   desktop build deps (a few minutes on first create).
-3. Open forwarded port **6080** from the **Ports** tab — that's a noVNC
-   desktop (password `vscode`).
-4. In a Codespace terminal: `cd car_sales_system/desktop_app && flutter pub
-   get && flutter run -d linux` (swap in `agri_pos`, `pharma_pos`,
-   `supermarket_pos`, or `produce_system` for the other products). The app
-   window opens inside the noVNC tab and is clickable like any desktop app.
-5. For the Next.js sites (`store_website`, `website_template`), skip the
-   desktop and just `npm install && npm run dev` — forwarded port 3000 opens
-   directly in the browser.
+**Create it once:** on the repo page, **Code → Codespaces → Create
+codespace**. `postCreateCommand` runs `.devcontainer/setup.sh`, which
+installs the Linux desktop build deps and the Flutter SDK (a few minutes).
+
+### 1. Open the desktop
+
+**Ports** tab → port **6080** → open in browser. Password: `vscode`.
+Leave that tab open — Flutter app windows render *there*, not in the
+terminal.
+
+### 2. Put Flutter on PATH
+
+`flutter: command not found` is nearly always PATH, not a missing install —
+`setup.sh` appends the export to `~/.bashrc`, so only shells opened *before*
+it ran are missing it.
+
+```bash
+ls -la ~/flutter/bin/flutter        # does it exist?
+```
+
+**Exists** → just export it (new terminals pick it up automatically):
+
+```bash
+export PATH="$HOME/flutter/bin:$PATH"
+flutter --version                   # expect 3.38.3
+```
+
+**Missing** → re-run the installer, then export:
+
+```bash
+cd /workspaces/THEYE
+bash .devcontainer/setup.sh
+export PATH="$HOME/flutter/bin:$PATH"
+flutter --version
+```
+
+`flutter --version` must print **3.38.3**. If it says `unknown source`, the
+SDK was fetched without tags — delete `~/flutter` and re-run `setup.sh`,
+which full-clones precisely to avoid that.
+
+### 3. Pick the branch you want to run
+
+```bash
+cd /workspaces/THEYE
+git fetch origin
+git checkout <branch>
+git pull origin <branch>
+```
+
+### 4. Run a product
+
+```bash
+cd /workspaces/THEYE/car_sales_system/desktop_app   # or agri_pos, pharma_pos,
+                                                    # supermarket_pos, produce_system
+git checkout -- pubspec.lock                        # undo any local re-resolve
+flutter clean
+flutter pub get
+flutter run -d linux                                # lowercase 'linux'
+```
+
+The window appears in the **noVNC tab**. Press `r` in the terminal to hot
+reload, `q` to quit. Run one product at a time.
+
+### 5. The Next.js sites
+
+No desktop needed — forwarded port 3000 opens directly:
+
+```bash
+cd /workspaces/THEYE/store_website    # or website_template
+npm install
+npm run dev
+```
+
+### Gotchas
+
+| Symptom | Cause / fix |
+|---|---|
+| `flutter: command not found` | PATH — see step 2, or open a fresh terminal |
+| `unknown source` as the version | SDK cloned without tags; `rm -rf ~/flutter` and re-run `setup.sh` |
+| `qr_flutter … version solving failed` | Same root cause as above — the SDK version isn't resolving |
+| `IconData can't be extended` | Wrong Flutter version. Must be 3.38.3, the revision every `.metadata` pins |
+| Build succeeds, no window | noVNC tab (port 6080) isn't open |
+| `-d Linux` doesn't match | Device id is lowercase `linux` |
+
+## Building Windows installers
+
+`.github/workflows/build-windows.yml` builds all five products on
+GitHub-hosted Windows runners — no Windows PC needed.
+
+**Actions → "Build Windows Release" → Run workflow**, choosing the branch
+you want built. Five jobs run in parallel (~6 min each, `fail-fast: false`
+so one failure doesn't cancel the rest). Each uploads two artifacts:
+
+- `windows-installer-<product>` — `Setup.exe` (Program Files, Start Menu
+  shortcut, uninstaller), built with Inno Setup from `installer/app.iss`
+- `windows-portable-<product>` — extract-and-run zip
+
+The workflow only appears in the Actions list if it exists on the default
+branch (a `workflow_dispatch` rule), but the branch picker still controls
+which code is checked out and built.
+
+## Excel front-ends
+
+`excel_pos/` holds Excel/VBA front-ends that read and write the *same*
+SQLite databases as the desktop apps — see each one's README:
+`excel_pos/car_sales_system/` and `excel_pos/produce_system/`.
 # THEYE
