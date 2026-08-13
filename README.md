@@ -137,6 +137,7 @@ git pull origin <branch>
 ### 4. Run a product
 
 ```bash
+export DISPLAY=:1                                   # the noVNC desktop's display
 cd /workspaces/THEYE/car_sales_system/desktop_app   # or agri_pos, pharma_pos,
                                                     # supermarket_pos, produce_system
 git checkout -- pubspec.lock                        # undo any local re-resolve
@@ -144,6 +145,10 @@ flutter clean
 flutter pub get
 flutter run -d linux                                # lowercase 'linux'
 ```
+
+`DISPLAY` matters: terminals don't inherit it, so without it the build
+succeeds and then dies with `Gtk-WARNING **: cannot open display:`. If `:1`
+is wrong, `ls /tmp/.X11-unix/` shows which exists (`X1` → `:1`, `X0` → `:0`).
 
 The window appears in the **noVNC tab**. Press `r` in the terminal to hot
 reload, `q` to quit. Run one product at a time.
@@ -166,8 +171,10 @@ npm run dev
 | `unknown source` as the version | SDK cloned without tags; `rm -rf ~/flutter` and re-run `setup.sh` |
 | `qr_flutter … version solving failed` | Same root cause as above — the SDK version isn't resolving |
 | `IconData can't be extended` | Wrong Flutter version. Must be 3.38.3, the revision every `.metadata` pins |
-| Build succeeds, no window | noVNC tab (port 6080) isn't open |
+| `Gtk-WARNING … cannot open display:` | `DISPLAY` unset — `export DISPLAY=:1` |
+| Build succeeds, no window | noVNC tab (port 6080) isn't open, or `DISPLAY` unset |
 | `-d Linux` doesn't match | Device id is lowercase `linux` |
+| `NN packages have newer versions` | Expected and harmless — the SDK is pinned, so pub reports newer packages it deliberately won't take |
 
 ## Building Windows installers
 
