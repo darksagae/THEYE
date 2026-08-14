@@ -1,5 +1,5 @@
-name: car_sales_control
-description: "THEYE Car Sales Control Center — monitor your dealership from anywhere."
+name: nsb_motors_mobile
+description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -41,7 +41,6 @@ dependencies:
   file_picker: ^8.1.2
   shared_preferences: ^2.3.2
   url_launcher: ^6.3.1
-  path: ^1.9.0
   path_provider: ^2.1.5
   share_plus: ^7.2.2
   crypto: ^3.0.3
@@ -81,14 +80,12 @@ flutter:
     - assets/logo/
     - assets/login/
 
-# Launcher icon. app_icon.png is a neutral placeholder — each client replaces
-# it with their own square PNG and re-runs `dart run flutter_launcher_icons`.
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/logo/app_icon.png
+  image_path: assets/logo/logo.png
   adaptive_icon_background: "#1A1A1A"
-  adaptive_icon_foreground: assets/logo/app_icon.png
+  adaptive_icon_foreground: assets/logo/logo.png
   adaptive_icon_foreground_inset: 60%
   remove_alpha_ios: true
 

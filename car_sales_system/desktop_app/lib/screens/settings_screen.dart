@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../database/database_helper.dart';
 import '../widgets/glass_container.dart';
+import 'company_profile_screen.dart';
 import 'email_config_screen.dart';
 import 'pdf_management_screen.dart';
 import 'data_management_screen.dart';
@@ -50,6 +51,19 @@ class SettingsScreen extends StatelessWidget {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
+                        _buildSettingsCard(
+                          context,
+                          'Company Profile',
+                          'Change your logo, company name, contacts and default TT charge',
+                          Icons.business,
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CompanyProfileScreen(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         _buildSettingsCard(
                           context,
                           'Database Status',
@@ -251,7 +265,7 @@ class SettingsScreen extends StatelessWidget {
                         _buildSettingsCard(
                           context,
                           'Machine Portal Settings',
-                          'Configure connection to portal.7void.uk',
+                          'Configure connection to theye.7void.uk',
                           Icons.settings_remote,
                           () => _showMachinePortalSettings(context),
                         ),
@@ -310,7 +324,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Relay URL: https://portal.7void.uk',
+              'Relay URL: https://theye.7void.uk',
               style: TextStyle(color: Colors.white54, fontSize: 12),
             ),
           ],

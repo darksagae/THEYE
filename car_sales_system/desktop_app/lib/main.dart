@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
-import 'package:bitsdojo_window/bitsdojo_window.dart';
+import 'package:window_manager/window_manager.dart';
+import 'widgets/desktop_frame.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -22,6 +24,7 @@ import 'services/session_timeout_service.dart';
 import 'services/machine_relay_service.dart';
 import 'widgets/machine_lock_overlay.dart';
 import 'services/company/company_config.dart';
+import 'services/company/branding_push_service.dart';
 import 'screens/setup/setup_wizard_screen.dart';
 
 void main() async {
@@ -30,15 +33,20 @@ void main() async {
   // Load the per-company profile first — branding and feature gates
   // everywhere else depend on it.
   final setupDone = await CompanyConfig.instance.load();
-  final profile = CompanyConfig.instance.profile;
+
+  // Warm the logo cache so the title bar and login screen paint the company's
+  // logo on the first frame instead of flashing the initials placeholder.
+  await CompanyConfig.instance.logoBytes();
 
   // Initialize database factory for Linux/Desktop
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
-  // Cloud/remote services only make sense once setup is done and the
-  // company chose an online mode.
-  if (setupDone && profile.usesCloud) {
+  // Cloud/remote services only make sense once setup is done and the company
+  // chose an online mode. An "Offline only" install starts none of them: no
+  // relay, no pairing, no heartbeat, no WhatsApp queue, no branding push.
+  final cloudEnabled = CompanyConfig.instance.cloudEnabled;
+  if (cloudEnabled) {
     await MachineRelayService().initialize();
 
     // Initialize remote command system only if device is paired
@@ -56,8 +64,9 @@ void main() async {
     }
   }
 
-  // Initialize WhatsApp service manager (auto-start service)
-  if (setupDone) {
+  // The WhatsApp queue runs through the client's Postgres and the control
+  // app's phone server, so it belongs to the cloud side of the split too.
+  if (cloudEnabled) {
     try {
       await WhatsAppServiceManager().initialize();
       print('✅ WhatsApp service manager initialized');
@@ -66,18 +75,34 @@ void main() async {
       // Continue app startup even if WhatsApp service fails
       // App will fallback to manual WhatsApp method
     }
+
+    // Catch the control app up on any branding it missed while it was off the
+    // network. No-ops when nothing changed; never blocks startup.
+    unawaited(BrandingPushService.instance.pushIfChanged());
+  } else if (setupDone) {
+    print('ℹ️ Offline-only install — cloud, control centre and WhatsApp queue '
+        'are disabled by the company profile.');
   }
-  
-  // Initialize window settings for all desktop platforms
+
+  // Hide the native title bar and draw our own, matching the other THEYE
+  // products. Without `titleBarStyle: hidden` the GTK header bar from the
+  // Linux runner stacks on top of [DesktopFrame]'s bar — two title bars.
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    doWhenWindowReady(() {
-      const initialSize = Size(1280, 800);
-      appWindow.minSize = const Size(1024, 640);
-      appWindow.size = initialSize;
-      appWindow.alignment = Alignment.center;
-      // Setting title here can cause native title bar to appear
-      appWindow.show();
-    });
+    await windowManager.ensureInitialized();
+    unawaited(windowManager.waitUntilReadyToShow(
+      const WindowOptions(
+        size: Size(1280, 800),
+        minimumSize: Size(1024, 640),
+        center: true,
+        backgroundColor: Colors.transparent,
+        skipTaskbar: false,
+        titleBarStyle: TitleBarStyle.hidden,
+      ),
+      () async {
+        await windowManager.show();
+        await windowManager.focus();
+      },
+    ));
   }
 
   runApp(SalesSystemApp(setupComplete: setupDone));
@@ -181,12 +206,15 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           ),
         ),
         builder: (context, child) {
-          // Pointer + keyboard bump the idle timer. The window's title bar is
-          // the operating system's own -- no custom one, so there is exactly
-          // one set of minimise/maximise/close controls.
-          return MachineLockOverlay(
-            child: SessionActivityWrapper(
-              child: child ?? const SizedBox.shrink(),
+          // Pointer + keyboard bump idle timer; DesktopFrame for custom title bar on Windows
+          return DesktopFrame(
+            title: CompanyConfig.instance.profile.companyName.isEmpty
+                ? 'THEYE Car Sales System'
+                : CompanyConfig.instance.profile.companyName,
+            child: MachineLockOverlay(
+              child: SessionActivityWrapper(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           );
         },

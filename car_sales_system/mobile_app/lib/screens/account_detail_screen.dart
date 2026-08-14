@@ -4,7 +4,6 @@ import '../services/cloud_control_service.dart';
 import '../theme/leon_theme.dart';
 import '../widgets/leon/leon_bezel_card.dart';
 import '../widgets/leon/leon_section_header.dart';
-import '../widgets/company_logo.dart';
 import '../config/app_branding.dart';
 
 class AccountDetailScreen extends StatefulWidget {
@@ -282,7 +281,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen>
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: const CompanyLogo(width: 28, height: 28),
+              child: Image.asset('assets/logo/logo.png', width: 28, height: 28, fit: BoxFit.contain),
             ),
             const SizedBox(width: 10),
             Expanded(

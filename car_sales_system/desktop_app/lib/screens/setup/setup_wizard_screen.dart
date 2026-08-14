@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/company/branding_push_service.dart';
 import '../../services/company/company_config.dart';
 import '../../services/company/developer_contact.dart';
 import '../root_gate.dart';
@@ -62,6 +64,39 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     }
   }
 
+  /// Index of the control-centre step, which only applies to companies that
+  /// chose an online mode.
+  static const int _controlCentreStep = 8;
+
+  /// A company running offline-only has no control centre: it exists to watch
+  /// the system remotely, which needs the cloud. Skip the question entirely
+  /// rather than collecting an answer that will never be honoured.
+  bool _stepApplies(int step) =>
+      step != _controlCentreStep || _profile.mode != OperationMode.offlineOnly;
+
+  int _stepAfter(int from) {
+    var next = from + 1;
+    while (next < _steps.length - 1 && !_stepApplies(next)) {
+      next++;
+    }
+    return next;
+  }
+
+  int _stepBefore(int from) {
+    var prev = from - 1;
+    while (prev > 0 && !_stepApplies(prev)) {
+      prev--;
+    }
+    return prev;
+  }
+
+  Future<void> _goTo(int step) async {
+    setState(() => _step = step);
+    _pageController.animateToPage(step,
+        duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    await CompanyConfig.instance.save(); // survive interruption mid-setup
+  }
+
   Future<void> _next() async {
     if (!_validateCurrent()) return;
     if (_step == 9 && _profile.websiteEnabled) {
@@ -70,17 +105,15 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           .requestDomainRegistration(_profile.websiteDomain.trim());
     }
     if (_step < _steps.length - 1) {
-      setState(() => _step++);
-      _pageController.animateToPage(_step,
-          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      await CompanyConfig.instance.save(); // survive interruption mid-setup
+      await _goTo(_stepAfter(_step));
     }
   }
 
   void _back() {
     if (_step > 0) {
-      setState(() => _step--);
-      _pageController.animateToPage(_step,
+      final prev = _stepBefore(_step);
+      setState(() => _step = prev);
+      _pageController.animateToPage(prev,
           duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     }
   }
@@ -88,6 +121,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Future<void> _finish() async {
     _profile.setupComplete = true;
     await CompanyConfig.instance.save();
+    // Hand the fresh branding to the control app if it is already reachable;
+    // otherwise pairing and the next launch will deliver it.
+    unawaited(BrandingPushService.instance.push());
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const RootGate()));
@@ -96,13 +132,15 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   void _toast(String msg) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(msg)));
 
-  Future<void> _pickImage(void Function(String path) assign, String name) async {
+  /// Picks an image and hands it to [apply], which is responsible for copying
+  /// it into the profile and repointing [CompanyProfile] atomically.
+  Future<void> _pickImage(Future<void> Function(String path) apply) async {
     final res = await FilePicker.platform.pickFiles(
         type: FileType.custom, allowedExtensions: ['png', 'jpg', 'jpeg']);
     final path = res?.files.single.path;
     if (path == null) return;
-    final saved = await CompanyConfig.instance.importBrandingImage(path, name);
-    setState(() => assign(saved));
+    await apply(path);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -168,25 +206,38 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             child: ListView.builder(
               itemCount: _steps.length,
               itemBuilder: (_, i) {
-                final done = i < _step;
+                final skipped = !_stepApplies(i);
+                final done = i < _step && !skipped;
                 final active = i == _step;
                 return ListTile(
                   dense: true,
                   leading: Icon(
-                    done
-                        ? Icons.check_circle
-                        : (active
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off),
+                    skipped
+                        ? Icons.remove_circle_outline
+                        : done
+                            ? Icons.check_circle
+                            : (active
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off),
                     size: 18,
-                    color: done
-                        ? Colors.greenAccent
-                        : (active ? Colors.lightBlueAccent : Colors.white24),
+                    color: skipped
+                        ? Colors.white12
+                        : done
+                            ? Colors.greenAccent
+                            : (active
+                                ? Colors.lightBlueAccent
+                                : Colors.white24),
                   ),
-                  title: Text(_steps[i],
-                      style: TextStyle(
-                          fontSize: 13,
-                          color: active ? Colors.white : Colors.white54)),
+                  title: Text(
+                    skipped ? '${_steps[i]} — not needed offline' : _steps[i],
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: skipped
+                          ? Colors.white24
+                          : (active ? Colors.white : Colors.white54),
+                      fontStyle: skipped ? FontStyle.italic : FontStyle.normal,
+                    ),
+                  ),
                 );
               },
             ),
@@ -342,7 +393,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: () =>
-                  _pickImage((p) => _profile.logoPath = p, 'logo'),
+                  _pickImage(CompanyConfig.instance.setLogoImage),
               icon: const Icon(Icons.upload),
               label: Text(_profile.logoPath.isEmpty
                   ? 'Upload logo'
@@ -412,6 +463,28 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               body: f.$3,
               onChanged: (v) => setState(() => _profile.invoiceFormat = v),
             ),
+          const SizedBox(height: 16),
+          TextFormField(
+            initialValue: _profile.ttChargeUsd.toStringAsFixed(2),
+            decoration: _dec('Default TT charge (USD)').copyWith(
+              helperText:
+                  'Telegraphic transfer fee added to every Phase 1 invoice. '
+                  'Staff can still override it per invoice. Enter 0 if you '
+                  'do not charge one.',
+              helperMaxLines: 3,
+            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: (v) {
+              final parsed = double.tryParse((v ?? '').trim());
+              if (parsed == null) return 'Enter an amount, e.g. 40.00';
+              if (parsed < 0) return 'TT charge cannot be negative';
+              return null;
+            },
+            onChanged: (v) {
+              final parsed = double.tryParse(v.trim());
+              if (parsed != null && parsed >= 0) _profile.ttChargeUsd = parsed;
+            },
+          ),
           const SizedBox(height: 8),
           Card(
             color: const Color(0xFF1B2230),
@@ -587,8 +660,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                       fit: BoxFit.contain),
                 ),
               ElevatedButton.icon(
-                onPressed: () => _pickImage(
-                    (p) => _profile.signatureImagePath = p, 'signature'),
+                onPressed: () =>
+                    _pickImage(CompanyConfig.instance.setSignatureImage),
                 icon: const Icon(Icons.upload),
                 label: Text(_profile.signatureBlock == SignatureBlockType.stamp
                     ? 'Upload stamp image'
@@ -677,10 +750,16 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           _reviewRow('Logo', p.logoPath.isEmpty ? '— missing —' : 'uploaded'),
           _reviewRow('Mode', modeLabel(p.mode)),
           _reviewRow('Invoice format', p.invoiceFormat.name),
+          _reviewRow('Default TT charge',
+              'USD ${p.ttChargeUsd.toStringAsFixed(2)}'),
           _reviewRow('Bank payee', p.bank.payee),
           _reviewRow('Address', p.addressLine),
           _reviewRow('Signature block', p.signatureBlock.name),
-          _reviewRow('Control center', p.controlCenter.name),
+          _reviewRow(
+              'Control center',
+              p.mode == OperationMode.offlineOnly
+                  ? 'None — offline only'
+                  : p.controlCenter.name),
           _reviewRow('Website',
               p.websiteEnabled ? p.websiteDomain : 'No website'),
           const SizedBox(height: 16),

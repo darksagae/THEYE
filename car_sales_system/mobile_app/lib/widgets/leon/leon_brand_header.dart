@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../theme/leon_theme.dart';
 import '../../config/app_branding.dart';
-import '../company_logo.dart';
 
-/// Company logo + company name on every control screen.
+/// Company logo + NSBMotors Ug on every control screen.
 class LeonBrandHeader extends StatelessWidget {
   final String? title;
   final String? subtitle;
@@ -18,14 +17,6 @@ class LeonBrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Rebuild when the company name or logo changes in Settings → Branding.
-    return ValueListenableBuilder<int>(
-      valueListenable: AppBranding.revision,
-      builder: (context, _, __) => _buildHeader(context),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Row(
@@ -33,7 +24,21 @@ class LeonBrandHeader extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: const CompanyLogo(width: 42, height: 42),
+            child: Image.asset(
+              'assets/logo/logo.png',
+              width: 42,
+              height: 42,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: LeonColors.accentTint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.directions_car_rounded, color: LeonColors.accent, size: 22),
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

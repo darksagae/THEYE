@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
+import 'package:flutter/painting.dart' show FileImage;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -129,6 +131,10 @@ class CompanyProfile {
   String signatureImagePath; // signature or stamp image
   String qrData; // payload when signatureBlock == qrCode ('' => auto)
   ControlCenterChoice controlCenter;
+  /// Default TT (telegraphic transfer) charge in USD added to every Phase 1
+  /// invoice. Inherited from the reference dealer as a flat 40; each company
+  /// sets its own, and the invoice form still allows a per-invoice override.
+  double ttChargeUsd;
   bool websiteEnabled;
   String websiteDomain;
   // Per-company cloud credentials (filled by 7VoidLabs on provisioning).
@@ -153,6 +159,7 @@ class CompanyProfile {
     this.signatureImagePath = '',
     this.qrData = '',
     this.controlCenter = ControlCenterChoice.desktopApp,
+    this.ttChargeUsd = 40,
     this.websiteEnabled = false,
     this.websiteDomain = '',
     this.cloudProjectId = '',
@@ -183,6 +190,7 @@ class CompanyProfile {
         'signatureImagePath': signatureImagePath,
         'qrData': qrData,
         'controlCenter': controlCenter.name,
+        'ttChargeUsd': ttChargeUsd,
         'websiteEnabled': websiteEnabled,
         'websiteDomain': websiteDomain,
         'cloudProjectId': cloudProjectId,
@@ -215,6 +223,7 @@ class CompanyProfile {
         controlCenter: ControlCenterChoice.values.firstWhere(
             (c) => c.name == j['controlCenter'],
             orElse: () => ControlCenterChoice.desktopApp),
+        ttChargeUsd: (j['ttChargeUsd'] as num?)?.toDouble() ?? 40,
         websiteEnabled: j['websiteEnabled'] ?? false,
         websiteDomain: j['websiteDomain'] ?? '',
         cloudProjectId: j['cloudProjectId'] ?? '',
@@ -225,7 +234,9 @@ class CompanyProfile {
 }
 
 /// Singleton that loads/saves the company profile and serves branding assets
-/// (logo, signature/stamp) everywhere the frame previously used NSB assets.
+/// (logo, signature/stamp) everywhere the frame previously used the reference
+/// company's assets. The frame ships with no company artwork of its own — when
+/// nothing has been uploaded yet, callers get empty bytes and render initials.
 class CompanyConfig {
   CompanyConfig._();
   static final CompanyConfig instance = CompanyConfig._();
@@ -235,6 +246,17 @@ class CompanyConfig {
   Uint8List? _logoCache;
   Uint8List? _signatureCache;
 
+  /// Bumped whenever the branding caches are invalidated (profile loaded, new
+  /// logo/signature imported). Widgets listen to this so an upload in the
+  /// wizard repaints every logo in the app at once.
+  final ValueNotifier<int> brandingRevision = ValueNotifier<int>(0);
+
+  void _invalidateBranding() {
+    _logoCache = null;
+    _signatureCache = null;
+    brandingRevision.value++;
+  }
+
   /// Recommended logo upload spec, shown in the wizard and used on invoices
   /// (header + watermark are rendered from this same file).
   static const String logoSpec =
@@ -242,6 +264,31 @@ class CompanyConfig {
       '(1024×1024 recommended), max 1 MB.';
 
   bool get isSetupComplete => profile.setupComplete;
+
+  /// The single authority on whether this install may talk to the network.
+  ///
+  /// A company that chose "Offline only" gets no cloud sync, no control-centre
+  /// pairing, no relay and no portal calls — the choice has to mean something
+  /// at runtime, not just in the wizard. Every cloud entry point consults this,
+  /// so a new call site cannot silently bypass it.
+  ///
+  /// False before setup finishes too: nothing should phone home from a system
+  /// that has not been configured yet.
+  bool get cloudEnabled => profile.setupComplete && profile.usesCloud;
+
+  /// Whether a control-centre (phone/desktop admin app) is part of this
+  /// install. Offline-only companies do not have one — it exists to watch the
+  /// system remotely, which requires the cloud.
+  bool get controlCentreEnabled => cloudEnabled;
+
+  /// Points the profile at a scratch directory so tests can exercise the
+  /// branding import without touching the real user profile.
+  @visibleForTesting
+  void useProfileDirectory(Directory dir) {
+    _dir = dir;
+    profile = CompanyProfile();
+    _invalidateBranding();
+  }
 
   Future<Directory> _profileDir() async {
     if (_dir != null) return _dir!;
@@ -261,8 +308,7 @@ class CompanyConfig {
       final f = _profileFile(dir);
       if (!await f.exists()) return false;
       profile = CompanyProfile.fromJson(jsonDecode(await f.readAsString()));
-      _logoCache = null;
-      _signatureCache = null;
+      _invalidateBranding();
       return profile.setupComplete;
     } catch (_) {
       return false;
@@ -276,40 +322,90 @@ class CompanyConfig {
   }
 
   /// Copy an uploaded branding image into the profile dir and return its path.
+  ///
+  /// The destination filename carries a timestamp, and any previous file for
+  /// the same [name] is deleted. Writing to a stable path (`logo.png`) is what
+  /// used to break "Replace logo": `Image.file`/`FileImage` key Flutter's image
+  /// cache on the path, so a replacement at the same path kept painting the old
+  /// picture until restart. A fresh path is a fresh cache key.
   Future<String> importBrandingImage(String sourcePath, String name) async {
     final dir = await _profileDir();
     final branding = Directory(p.join(dir.path, 'branding'));
     if (!await branding.exists()) await branding.create(recursive: true);
+
     final ext = p.extension(sourcePath);
-    final dest = p.join(branding.path, '$name$ext');
+    final dest =
+        p.join(branding.path, '${name}_${DateTime.now().millisecondsSinceEpoch}$ext');
     await File(sourcePath).copy(dest);
-    _logoCache = null;
-    _signatureCache = null;
+
+    await _removeSupersededBranding(branding, name, keep: dest);
     return dest;
   }
 
-  /// Initials for the company, used as a neutral stand-in wherever the logo
-  /// would go before one has been uploaded. Empty when the name is still blank.
-  String get initials {
-    final words = profile.companyName
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
-    if (words.isEmpty) return '';
-    return words
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
+  /// Imports [sourcePath] as the company logo and points the profile at it.
+  ///
+  /// Copy, assign and cache-invalidate happen together on purpose: invalidating
+  /// before `profile.logoPath` moves would let a listener re-read the *old*
+  /// file and cache it again, which is the other half of a broken "Replace".
+  Future<void> setLogoImage(String sourcePath) async {
+    final saved = await importBrandingImage(sourcePath, 'logo');
+    profile.logoPath = saved;
+    _invalidateBranding();
+    await logoBytes();
+    brandingRevision.value++;
   }
 
-  /// The company's uploaded logo, or empty bytes when they have not uploaded
-  /// one yet.
+  /// Imports [sourcePath] as the signature/stamp image. See [setLogoImage].
+  Future<void> setSignatureImage(String sourcePath) async {
+    final saved = await importBrandingImage(sourcePath, 'signature');
+    profile.signatureImagePath = saved;
+    _invalidateBranding();
+    await signatureBytes();
+    brandingRevision.value++;
+  }
+
+  /// Drops the company logo and falls back to the initials mark.
+  Future<void> clearLogoImage() async {
+    final dir = await _profileDir();
+    final branding = Directory(p.join(dir.path, 'branding'));
+    if (await branding.exists()) {
+      await _removeSupersededBranding(branding, 'logo', keep: '');
+    }
+    profile.logoPath = '';
+    _invalidateBranding();
+  }
+
+  /// Deletes older files for this branding slot so the profile dir does not
+  /// grow with every replacement.
+  Future<void> _removeSupersededBranding(
+    Directory branding,
+    String name, {
+    required String keep,
+  }) async {
+    try {
+      await for (final entity in branding.list(followLinks: false)) {
+        if (entity is! File || entity.path == keep) continue;
+        final base = p.basenameWithoutExtension(entity.path);
+        // Matches both the new "logo_<stamp>" files and the legacy "logo".
+        if (base == name || base.startsWith('${name}_')) {
+          await entity.delete();
+          await FileImage(entity).evict();
+        }
+      }
+    } catch (_) {
+      // A leftover file is harmless; never fail an upload over cleanup.
+    }
+  }
+
+  /// Cached logo bytes for synchronous callers (flicker-free widget rebuilds).
+  /// Empty until [logoBytes] has been awaited once.
+  Uint8List get logoBytesSync => _logoCache ?? Uint8List(0);
+
+  /// The company logo bytes, or empty when the company has not uploaded one.
   ///
-  /// Deliberately no bundled fallback: this repo ships no company's artwork,
-  /// so falling back to an asset would stamp whichever logo happened to be in
-  /// the build onto another company's invoices. Callers render their own
-  /// neutral placeholder instead — see [CompanyLogo].
+  /// There is deliberately no bundled fallback image: shipping one company's
+  /// artwork as the default is how the reference brand used to leak into every
+  /// client's install. Callers render [initials] instead — see `CompanyLogo`.
   Future<Uint8List> logoBytes() async {
     if (_logoCache != null) return _logoCache!;
     if (profile.logoPath.isNotEmpty) {
@@ -320,6 +416,17 @@ class CompanyConfig {
       }
     }
     return Uint8List(0);
+  }
+
+  /// Up to two initials from the company name, for the no-logo placeholder.
+  String get initials {
+    final words = profile.companyName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '';
+    return words.take(2).map((w) => w[0].toUpperCase()).join();
   }
 
   /// Cached signature/stamp bytes for synchronous PDF builders.
@@ -363,7 +470,7 @@ class CompanyConfig {
   }
 
   /// Safe filename prefix derived from the company name
-  /// (replaces the old "NSBmotors_" prefix on generated PDFs).
+  /// (replaces the reference brand's hardcoded prefix on generated PDFs).
   String get fileSlug {
     final s = profile.companyName.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '');
     return s.isEmpty ? 'Company' : s;

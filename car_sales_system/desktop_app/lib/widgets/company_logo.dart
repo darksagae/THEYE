@@ -8,8 +8,8 @@ import '../services/company/company_config.dart';
 ///
 /// Every logo in the UI goes through this widget so one upload rebrands the
 /// whole app at once. There is no bundled image behind it: when the company
-/// has not uploaded a logo yet you get [CompanyLogoPlaceholder] (its
-/// initials), never another company's artwork.
+/// has not uploaded a logo yet you get [CompanyLogoPlaceholder] (its initials),
+/// never another company's artwork.
 class CompanyLogo extends StatelessWidget {
   const CompanyLogo({
     super.key,
@@ -28,22 +28,35 @@ class CompanyLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Uint8List>(
-      future: CompanyConfig.instance.logoBytes(),
-      builder: (context, snapshot) {
-        final bytes = snapshot.data;
-        if (bytes == null || bytes.isEmpty) return _fallback(context);
-        return Image.memory(
-          bytes,
-          width: width,
-          height: height,
-          fit: fit,
-          gaplessPlayback: true,
-          errorBuilder: (context, _, __) => _fallback(context),
+    final config = CompanyConfig.instance;
+    return ValueListenableBuilder<int>(
+      valueListenable: config.brandingRevision,
+      builder: (context, _, __) {
+        // Fast path: the cache is warm, so no frame renders the placeholder
+        // first and then swaps to the logo.
+        final cached = config.logoBytesSync;
+        if (cached.isNotEmpty) return _image(context, cached);
+
+        return FutureBuilder<Uint8List>(
+          future: config.logoBytes(),
+          builder: (context, snapshot) {
+            final bytes = snapshot.data;
+            if (bytes == null || bytes.isEmpty) return _fallback(context);
+            return _image(context, bytes);
+          },
         );
       },
     );
   }
+
+  Widget _image(BuildContext context, Uint8List bytes) => Image.memory(
+        bytes,
+        width: width,
+        height: height,
+        fit: fit,
+        gaplessPlayback: true,
+        errorBuilder: (context, _, __) => _fallback(context),
+      );
 
   Widget _fallback(BuildContext context) =>
       placeholder ?? CompanyLogoPlaceholder(width: width, height: height);
@@ -51,7 +64,7 @@ class CompanyLogo extends StatelessWidget {
 
 /// Neutral stand-in for a company that has not uploaded a logo: its initials
 /// on a tinted rounded square, falling back to a car glyph when even the
-/// company name is still blank (a fresh install, before the wizard runs).
+/// company name is still blank (fresh install, before the wizard runs).
 class CompanyLogoPlaceholder extends StatelessWidget {
   const CompanyLogoPlaceholder({super.key, this.width, this.height});
 
