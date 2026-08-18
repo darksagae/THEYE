@@ -24,13 +24,17 @@ Master timeline and specifications for software and features in development.
 
 **Planned Additions - FOCUSED ON POS & MANAGEMENT SYSTEMS:**
 
-| Software | Status | Stack | Platforms | ETA | Owner |
-|----------|--------|-------|-----------|-----|-------|
-| Movie Box (media app, **not** a POS) | 📋 | Flutter | Android TV, iOS, Windows, Linux | Q3 2026 | [Pending] |
-| School Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
-| Property Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
-| Membership Management | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
-| Restaurant Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
+| Software | Status | Stack | Platforms | Notes |
+|----------|--------|-------|-----------|-------|
+| Movie Box (media app, **not** a POS) | 🧪 Beta | Flutter | Android TV, iOS, Windows, Linux | Built. Apple TV not possible in Flutter |
+| School Management | 🧪 Beta | Flutter | Windows, Linux | Built |
+| Property Management | 🧪 Beta | Flutter | Windows, Linux | Built |
+| Membership Management | 🧪 Beta | Flutter | Windows, Linux | Built |
+| Restaurant Management | 🧪 Beta | Flutter | Windows, Linux | Built. Kitchen display included |
+
+All five are registered in `.github/workflows/build-windows.yml`,
+`scripts/build_linux_releases.sh` and the store listing. See
+`POS_SYSTEMS/TEMPLATE_REUSE.md` for how they share the template.
 
 **Note:** All systems include desktop POS + mobile apps + admin dashboards (not standalone web platforms)
 

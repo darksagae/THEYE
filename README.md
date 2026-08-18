@@ -15,6 +15,10 @@ system for their company — no rebuild by the developer needed.
 | 4 | Supermarket POS | `supermarket_pos/` | POS shell, barcode‑first |
 | 5 | Produce System | `produce_system/` | Offloading/onloading truck ledgers |
 | 6 | Movie Box | `movie_box/` | Media app for Android TV, iOS, Windows, Linux — not a till |
+| 7 | School Management | `school_manager/` | Fees, students, attendance |
+| 8 | Property Management | `property_manager/` | Units, leases, rent arrears, maintenance |
+| 9 | Membership Management | `membership_manager/` | Members, plans, renewals, check-in |
+| 10 | Restaurant Management | `restaurant_manager/` | Orders, kitchen display, bills |
 
 Each product is an **independent, downloadable, customizable** project.
 

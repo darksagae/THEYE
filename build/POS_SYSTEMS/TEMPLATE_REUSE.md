@@ -1,5 +1,29 @@
 # Reusing the THEYE template for a new product
 
+> **Read this box first — the recipe below has been superseded for new work.**
+>
+> When this was written, the only way to reuse the template was to copy files out
+> of an existing product. That is no longer true. There are now two real packages:
+>
+> | Package | Holds |
+> |---|---|
+> | `shared/theye_ui` | Glass/liquid theme, the 20 widgets, `CompanyLogo` |
+> | `shared/theye_pos` | Company profile, storage, sign-in, sidebar shell, setup wizard, audit trail, double-entry books, the eight core tables |
+>
+> A new till depends on both by path and is then a `pubspec.yaml`, a `main.dart`
+> that wires `TheyeStorage.configure()` and `Ledger.configure()`, a database that
+> calls `PosCoreSchema.create()` before adding its own tables, and one screen per
+> sidebar tab. `school_manager/` is the shortest worked example; the other three
+> built in the same pass are `property_manager/`, `membership_manager/` and
+> `restaurant_manager/`.
+>
+> The rest of this document is still worth reading. §1 explains what the template
+> actually is and where the five original copies have drifted, §4 is the widget
+> reference, §5 covers branding versus theming, and §6 lists the four places
+> outside a product directory where it has to be registered or it will never ship.
+> Only the file-copying in §3 is replaced by the packages above.
+
+
 Every THEYE product wears the same glass/liquid look. This is how a new one inherits it
 instead of reinventing it.
 

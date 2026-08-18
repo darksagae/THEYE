@@ -42,6 +42,22 @@ jobs:
             path: movie_box
             exe: movie_box
             display: "Movie Box"
+          - name: school_manager
+            path: school_manager
+            exe: school_manager
+            display: "School Management"
+          - name: property_manager
+            path: property_manager
+            exe: property_manager
+            display: "Property Management"
+          - name: membership_manager
+            path: membership_manager
+            exe: membership_manager
+            display: "Membership Management"
+          - name: restaurant_manager
+            path: restaurant_manager
+            exe: restaurant_manager
+            display: "Restaurant Management"
     steps:
       - uses: actions/checkout@v4
 

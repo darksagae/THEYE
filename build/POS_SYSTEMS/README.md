@@ -12,21 +12,38 @@ root README gets wrong about how the template is shared.
 - **Supermarket POS** (`supermarket_pos/`) — barcode-first retail checkout
 - **Produce System** (`produce_system/`) — truck offloading/onloading ledgers
 
-## Planned Systems
+## New Systems — built
 
-| Product | Kind | Platforms | Shell |
-|---|---|---|---|
-| Movie Box | Media / streaming | Android TV, iOS, Windows, Linux | Top nav rail + poster rails |
-| School Management | POS + admin | Windows, Linux | Standard sidebar |
-| Property Management | POS + admin | Windows, Linux | Standard sidebar |
-| Membership Management | POS + admin | Windows, Linux | Standard sidebar |
-| Restaurant Management | POS + kitchen | Windows, Linux | Sidebar + second kitchen window |
+| Product | Directory | Kind | Platforms | Shell |
+|---|---|---|---|---|
+| Movie Box | `movie_box/` | Media | Android TV, iOS, Windows, Linux | Top nav rail + poster rails |
+| School Management | `school_manager/` | Till + admin | Windows, Linux | Shared sidebar |
+| Property Management | `property_manager/` | Till + admin | Windows, Linux | Shared sidebar |
+| Membership Management | `membership_manager/` | Till + admin | Windows, Linux | Shared sidebar |
+| Restaurant Management | `restaurant_manager/` | Till + kitchen | Windows, Linux | Shared sidebar + kitchen grid |
 
-Movie Box is the odd one out: it is not a till, and it reuses the theme tokens without the
-sidebar shell. See §8 of TEMPLATE_REUSE.md and `../PROPOSALS/movie-box/PROPOSAL.md`.
+All five analyse with 0 errors and 0 warnings and build a Linux release.
 
-Restaurant Management should be built **last** of the four POS products — its kitchen display
-is a second window, the only one of the four needing a shell the template does not provide.
+Movie Box is the odd one out: it is not a till, so it takes the theme tokens
+without the sidebar shell, the POS-shaped cards or the ledger. See §8 of
+TEMPLATE_REUSE.md and `../PROPOSALS/movie-box/PROPOSAL.md`.
+
+## The two shared packages
+
+New products build on these rather than copying the template again:
+
+| Package | Holds |
+|---|---|
+| `shared/theye_ui` | Glass/liquid theme, the 20 widgets, `CompanyLogo` |
+| `shared/theye_pos` | Company profile, storage, sign-in, sidebar shell, setup wizard, audit trail, double-entry books, the eight core tables |
+
+A new till is then a `pubspec.yaml`, a `main.dart` that wires `TheyeStorage` and
+`Ledger`, a database that calls `PosCoreSchema.create()` and adds its own tables,
+and one screen per sidebar tab. `school_manager/` is the shortest worked example.
+
+The five products that shipped before these packages still carry their own copies
+and are deliberately not migrated — that is a separate change, and not one worth
+risking a trading till for.
 
 ## Adding a New Product
 

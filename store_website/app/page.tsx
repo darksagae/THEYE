@@ -63,6 +63,58 @@ const products = [
     ],
   },
   {
+    id: "school_manager",
+    icon: "\ud83c\udf93",
+    name: "School Management",
+    blurb:
+      "Fees, students, attendance and the books in one place. Fees are charged per class, so changing one moves every student in it at once.",
+    features: [
+      "Fee desk with balance, receipt and books in one step",
+      "Daily register — mark twice and it corrects, not duplicates",
+      "Guardian contacts on every student",
+      "Trial balance and audit trail for the head teacher",
+    ],
+  },
+  {
+    id: "property_manager",
+    icon: "\ud83c\udfe2",
+    name: "Property Management",
+    blurb:
+      "Properties, units, tenants and arrears. Rent follows the lease, so raising an advertised rent never rewrites what a sitting tenant owes.",
+    features: [
+      "Rent desk with arrears per lease",
+      "Month-end is idempotent — run it twice, owe the same",
+      "One live lease per unit, enforced",
+      "Maintenance tickets, urgent first",
+    ],
+  },
+  {
+    id: "membership_manager",
+    icon: "\ud83c\udfcb\ufe0f",
+    name: "Membership Management",
+    blurb:
+      "Members, plans and renewals for gyms, clubs and associations. Membership is a dated window, not a flag somebody has to remember to switch off.",
+    features: [
+      "Front desk check-in that refuses lapsed members",
+      "Renew early and keep the days you already paid for",
+      "Chase list of who lapses this week",
+      "Sell a plan and take the money in one step",
+    ],
+  },
+  {
+    id: "restaurant_manager",
+    icon: "\ud83c\udf7d\ufe0f",
+    name: "Restaurant Management",
+    blurb:
+      "Order terminal, kitchen display and the books. An order line keeps the price it was sold at, so editing the menu never rewrites yesterday's bills.",
+    features: [
+      "Kitchen screen readable from across the pass",
+      "Tickets go ready on their own when every line is done",
+      "A settled bill cannot be settled twice",
+      "Cash, mobile money and bank each to their own account",
+    ],
+  },
+  {
     id: "produce_system",
     icon: "🚛",
     name: "Produce System",

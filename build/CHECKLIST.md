@@ -19,13 +19,24 @@ Track the progress of proposed software and features through each stage of devel
 
 ### POS Systems - Development Pipeline (August 2026)
 
-| Software | Status | Concept | Review | Design | Dev | Testing | Docs | Launch | Notes |
-|----------|--------|---------|--------|--------|-----|---------|------|--------|-------|
-| Movie Box | 📋 | ✅ | ❌ | - | - | - | - | - | Media app for TV/iOS/Win/Linux — D-pad nav is the risk |
-| School Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Fee collection + admin, 12 weeks |
-| Property Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Tenant/rent/maintenance, 16 weeks |
-| Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing + check-in, 16 weeks |
-| Restaurant Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Most complex, highest ROI, 20 weeks |
+| Software | Status | Concept | Design | Dev | Testing | Docs | Launch | Notes |
+|----------|--------|---------|--------|-----|---------|------|--------|-------|
+| Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 19 tests. Not yet run on real TV hardware |
+| School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 14 tests. Fee desk, students, attendance |
+| Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Rent desk, properties, maintenance |
+| Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Front desk, members, renewals |
+| Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 19 tests. Terminal, kitchen display, menu |
+
+**Shared foundation** (both packages analyse clean):
+
+| Package | Tests | What it holds |
+|---|---|---|
+| `shared/theye_ui` | 12 | Glass/liquid theme, 20 widgets, CompanyLogo |
+| `shared/theye_pos` | 20 | Profile, storage, sign-in, sidebar shell, audit, ledger |
+
+Every product above analyses with **0 errors and 0 warnings** and builds a Linux
+release. What is left before Launch is real-hardware use: a till on a counter, a
+TV with a remote, and a first client's data.
 
 ---
 
