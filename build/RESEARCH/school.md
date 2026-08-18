@@ -17,8 +17,8 @@ eliminated on the feature grid.
 | Student records — admission number, class, guardian contact | **Yes** |
 | Attendance, per student per day | **Yes** |
 | Fee billing and receipting | **Yes** |
-| **Gradebook and report cards** | Marks are stored; nothing reads them |
-| **Timetable** | No |
+| **Gradebook and report cards** | **Yes** — built |
+| **Timetable** | **Yes** — built |
 | Parent portal / parent communication | No |
 | Reporting — collections, arrears, attendance summaries | Partial |
 
@@ -45,13 +45,13 @@ arrears are already books-accurate rather than a separate tally.
 
 ## Backlog
 
-**1. Report cards** *(building now)*
+**1. Report cards** — **built**
 Per-term marks entry per class and subject, a computed average and position,
 and a printable card carrying the school's own name and logo. The single most
 named feature we do not have, and the one a parent physically receives — which
 makes it the feature a head teacher judges the software by.
 
-**2. Timetable** *(building now)*
+**2. Timetable** — **built**
 Periods per day, a grid per class, teacher assignment, and clash detection when
 one teacher is placed in two rooms at once. Named as core in all three sources.
 

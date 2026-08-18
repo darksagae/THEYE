@@ -16,11 +16,11 @@ compared"](https://www.getkisi.com/blog/best-gym-management-systems-compared)
 | Subscriptions, renewals, expiry | **Yes** |
 | Payments and receipting | **Yes** |
 | Check-in at the desk | **Yes** |
-| **Freeze / pause a membership** | No |
+| **Freeze / pause a membership** | **Yes** — built |
 | **Upgrade / downgrade / cancel mid-term** | No |
 | Class and session booking | No |
 | Door access control | No |
-| **At-risk member detection** | No |
+| **At-risk member detection** | **Yes** — built |
 | No-show and expiry reminders | No |
 
 Freeze is the one that stands out. Every source lists it, and it is the single
@@ -53,13 +53,13 @@ is not already there.
 
 ## Backlog
 
-**1. Freeze / pause a membership** *(building now)*
+**1. Freeze / pause a membership** — **built**
 A hold with a start and an end, which pushes `ends_on` out by the days held so
 the member gets back exactly what they paid for. Frozen members are refused at
 the door with a reason rather than a flat "not allowed", and the front desk can
 lift a hold early.
 
-**2. At-risk members** *(building now)*
+**2. At-risk members** — **built**
 A report of active members whose last check-in is older than a threshold, and
 whose visit rate has fallen against their own previous rate — the second half
 matters, because a member who always came twice a month is not at risk for

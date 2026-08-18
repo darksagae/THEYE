@@ -18,8 +18,8 @@ features"](https://www.aireuspos.com/blog/restaurant-pos-system-features)
 | Offline operation and recovery | **Yes** — local SQLite, no server to lose |
 | Role permissions | **Yes** — shared staff/manager model |
 | Sales reporting | Partial — the books, no product-mix report |
-| **Split and merged checks** | No |
-| **86 an item** (mark it sold out) | Column exists; no way to set it |
+| **Split and merged checks** | **Yes** — built |
+| **86 an item** (mark it sold out) | **Yes** — built |
 | Floor plan, table moves, server transfers | No |
 | Seat-level ordering and course timing | No |
 
@@ -54,12 +54,12 @@ is representable today — what is missing is the way to split the *lines*.
 
 ## Backlog
 
-**1. Split and merge a bill** *(building now)*
+**1. Split and merge a bill** — **built**
 Split by line (move items to a second check), split evenly by cover, and merge
 two open checks into one. Each resulting check settles independently through
 the existing `order_payments`.
 
-**2. 86 an item** *(building now)*
+**2. 86 an item** — **built**
 A toggle on the menu screen that greys the item out on the terminal and shows
 it struck through on the kitchen display. One column, already there.
 

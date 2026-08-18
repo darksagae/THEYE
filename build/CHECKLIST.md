@@ -22,10 +22,10 @@ Track the progress of proposed software and features through each stage of devel
 | Software | Status | Concept | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|-----|---------|------|--------|-------|
 | Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 54 tests. TMDB metadata + Internet Archive catalogue. Not yet run on real TV hardware |
-| School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 14 tests. Fee desk, students, attendance |
-| Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Rent desk, properties, maintenance |
-| Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Front desk, members, renewals |
-| Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 19 tests. Terminal, kitchen display, menu |
+| School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Fee desk, students, attendance, gradebook + report cards, timetable |
+| Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
+| Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |
+| Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 34 tests. Terminal, kitchen display, menu, split/merge bills, 86 |
 
 **Shared foundation** (both packages analyse clean):
 
@@ -34,9 +34,14 @@ Track the progress of proposed software and features through each stage of devel
 | `shared/theye_ui` | 12 | Glass/liquid theme, 20 widgets, CompanyLogo |
 | `shared/theye_pos` | 20 | Profile, storage, sign-in, sidebar shell, audit, ledger |
 
-Every product above analyses with **0 errors and 0 warnings** and builds a Linux
-release. What is left before Launch is real-hardware use: a till on a counter, a
-TV with a remote, and a first client's data.
+Every product above analyses with **0 errors, 0 warnings and 0 infos** and
+builds a Linux release, as do both shared packages. Feature coverage against the
+established software in each category is tracked in
+[RESEARCH/](RESEARCH/README.md) — the top two gaps per product have been built;
+the rest of each backlog is written down there rather than half-started.
+
+What is left before Launch is real-hardware use: a till on a counter, a TV with
+a remote, and a first client's data.
 
 ---
 

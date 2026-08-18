@@ -3,12 +3,15 @@
 What the established products in each category actually ship, what of that we
 have, and what is worth building next.
 
-| Product | Doc | Built next |
+| Product | Doc | Top gaps — now built |
 |---|---|---|
-| School Management | [school.md](school.md) | Report cards, timetable |
+| School Management | [school.md](school.md) | Gradebook, report cards, timetable |
 | Restaurant Management | [restaurant.md](restaurant.md) | Split/merge bill, 86 an item |
 | Property Management | [property.md](property.md) | Automated late fees, rent roll + owner statement |
 | Membership Management | [membership.md](membership.md) | Freeze/pause, at-risk members |
+
+The top two gaps per product were built. Everything below them in each backlog
+is written down rather than half-started.
 
 ## How to read these
 
@@ -19,8 +22,8 @@ Each doc has the same three sections:
   anyone looks at the software.
 - **Where we stand** — an honest inventory of the tables and screens that exist
   today, taken from the code rather than from the roadmap.
-- **Backlog** — the gaps, ordered. The top two per product were built; the rest
-  are written down rather than half-built.
+- **Backlog** — the gaps, ordered. Items marked **built** shipped; the rest are
+  written down rather than half-built.
 
 ## What this research is not
 

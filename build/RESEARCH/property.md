@@ -12,9 +12,9 @@ software"](https://www.tenantcloud.com/property-management/features-of-property-
 | Rent collection and receipting | **Yes** |
 | Arrears tracking | **Yes** |
 | Maintenance work orders | **Yes** (tickets; no vendor) |
-| **Automated late fees** | No |
-| **Rent roll** | No |
-| **Owner statements** | No |
+| **Automated late fees** | **Yes** — built |
+| **Rent roll** | **Yes** — built |
+| **Owner statements** | **Yes** — built |
 | Tenant screening | No |
 | Vendor tracking on work orders | No |
 | Lease expiry and renewal reminders | No |
@@ -49,13 +49,13 @@ and a drawer that expected notes never handed over will not reconcile.
 
 ## Backlog
 
-**1. Automated late fees** *(building now)*
+**1. Automated late fees** — **built**
 A per-property rule — grace days, then a fixed amount or a percentage, once or
 per period. Raised as an ordinary `rent_charge` so it flows through arrears and
 the ledger with no special case, and visible before it is applied so nobody is
 surprised by a charge the software invented.
 
-**2. Rent roll and owner statement** *(building now)*
+**2. Rent roll and owner statement** — **built**
 Rent roll: every unit, its tenant, its rent, what is paid and what is owed, as
 at a date. Owner statement: for one property over a period — rent collected,
 expenses deducted, management fee, net to the owner — printable with the
