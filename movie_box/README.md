@@ -85,8 +85,36 @@ export PATH="$HOME/flutter/bin:$PATH"   # Flutter 3.38.3, pinned in .metadata
 flutter pub get
 flutter analyze && flutter test
 flutter build linux --release
-flutter build apk --release             # needs the Android SDK
 ```
+
+### Android
+
+Needs the Android SDK with **platform 36** — Flutter 3.38.3 requires it, and
+older platform images fail `flutter doctor`.
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+flutter build apk --release --split-per-abi
+```
+
+Always `--split-per-abi`. A universal APK is ~94 MB because media_kit bundles
+libmpv for every architecture; split, an arm64 device downloads ~32 MB. Install
+`app-arm64-v8a-release.apk` on an Android TV box or a modern phone.
+
+CI builds these in `.github/workflows/build-android.yml`, which fails the build
+if the leanback declarations ever go missing from the manifest — without them
+the app does not appear on a TV home screen at all, and that is not something
+you would notice until someone tried it on a television.
+
+Verify a built APK yourself with:
+
+```bash
+$ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging app-arm64-v8a-release.apk \
+  | grep -E "leanback|touchscreen"
+```
+
+Expect `leanback-launchable-activity` and both features marked
+`uses-feature-not-required`.
 
 Playback uses `media_kit` (libmpv), not `video_player`, which has no Linux
 implementation. On Linux this needs `libmpv-dev` at build time and `libmpv2` at

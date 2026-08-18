@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
 mkdir -p dist
-rm -f dist/*.zip
+rm -f dist/*.zip dist/*.apk
 
 package() {
   local name="$1" dir="$2"
@@ -36,5 +36,28 @@ for app in agri_pos pharma_pos supermarket_pos produce_system movie_box \
   package "$app" "$app"
 done
 package car_sales_system car_sales_system/desktop_app
+
+# Movie Box also ships on Android. Guarded, because this script's job is Linux
+# zips and most people running it will not have an Android SDK — a missing SDK
+# should skip the APK, not fail the whole release.
+if [ -n "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
+  echo "=== building movie_box APKs ==="
+  (cd movie_box && flutter build apk --release --split-per-abi >/dev/null)
+  # arm64 is what Android TV boxes and modern phones run, and it is the one the
+  # store links to. The others go alongside for older hardware.
+  for abi in arm64-v8a armeabi-v7a x86_64; do
+    src="movie_box/build/app/outputs/flutter-apk/app-${abi}-release.apk"
+    [ -f "$src" ] || continue
+    case "$abi" in
+      arm64-v8a)   name=arm64 ;;
+      armeabi-v7a) name=arm32 ;;
+      *)           name="$abi" ;;
+    esac
+    cp "$src" "dist/movie_box_android_${name}.apk"
+    echo "=== packaged dist/movie_box_android_${name}.apk ==="
+  done
+else
+  echo "=== skipping movie_box APKs: no ANDROID_HOME/ANDROID_SDK_ROOT ==="
+fi
 
 ls -la dist/

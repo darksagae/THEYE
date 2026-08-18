@@ -1,4 +1,14 @@
-const products = [
+type Product = {
+  id: string;
+  icon: string;
+  name: string;
+  blurb: string;
+  features: string[];
+  /** Only Movie Box ships an APK; the tills are Windows/Linux only. */
+  androidApk?: boolean;
+};
+
+const products: Product[] = [
   {
     id: "car_sales_system",
     icon: "🚗",
@@ -56,11 +66,12 @@ const products = [
     blurb:
       "Your own media library on the TV, the phone and the desktop: a ten-foot interface with poster rails, resume-where-you-left-off, and a remote-friendly layout. Not a till \u2014 it sells nothing.",
     features: [
-      "Android TV & Google TV, plus Windows, Linux and phones",
+      "Android TV & Google TV APK, plus Windows and Linux",
       "Navigable entirely with a remote's D-pad",
       "Your catalogue, from a folder scan or your own manifest",
       "Your name and logo \u2014 nothing is bundled",
     ],
+    androidApk: true,
   },
   {
     id: "school_manager",
@@ -166,6 +177,17 @@ export default function Home() {
               >
                 Linux
               </a>
+              {/* Only Movie Box ships on Android; the tills are desktop-only.
+                  arm64 is what Android TV boxes and modern phones run — the
+                  other ABIs are on the release page for older hardware. */}
+              {p.androidApk && (
+                <a
+                  className="btn secondary"
+                  href={`/downloads/${p.id}_android_arm64.apk`}
+                >
+                  Android TV
+                </a>
+              )}
             </div>
           </div>
         ))}
