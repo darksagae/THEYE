@@ -140,7 +140,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Positioned.fill(
               child: error != null
                   ? _PlaybackError(message: error)
-                  : Video(controller: _controller, controls: AdaptiveVideoControls),
+                  : Video(
+                      controller: _controller,
+                      controls: AdaptiveVideoControls,
+                    ),
             ),
             Positioned(
               top: GlassLiquidTheme.spacingMedium,

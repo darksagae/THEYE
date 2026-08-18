@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -26,6 +25,7 @@ class TopNavRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.onSearch,
+    this.onDiscover,
     this.onMyList,
     this.onSettings,
   });
@@ -34,6 +34,7 @@ class TopNavRail extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final VoidCallback? onSearch;
+  final VoidCallback? onDiscover;
   final VoidCallback? onMyList;
   final VoidCallback? onSettings;
 
@@ -78,6 +79,12 @@ class TopNavRail extends StatelessWidget {
                     icon: FontAwesomeIcons.magnifyingGlass,
                     label: 'Search',
                     onPressed: onSearch!,
+                  ),
+                if (onDiscover != null)
+                  _IconItem(
+                    icon: FontAwesomeIcons.compass,
+                    label: 'Discover',
+                    onPressed: onDiscover!,
                   ),
                 if (onMyList != null)
                   _IconItem(

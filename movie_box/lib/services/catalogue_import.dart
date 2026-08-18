@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import '../config/movie_box_config.dart';
 import '../db/movie_box_database.dart';
 import '../models/models.dart';
+import 'tmdb_client.dart';
 
 /// Gets the operator's library into the database.
 ///
@@ -90,32 +91,107 @@ class CatalogueImport {
     final categories = await db.categories();
     final movies = categories.where((c) => c.name == 'Movies').firstOrNull;
 
+    final tmdb = TmdbClient(apiKey: MovieBoxConfig.instance.profile.tmdbApiKey);
+
     var added = 0;
     var skipped = 0;
+    var enriched = 0;
 
-    await for (final entity in dir.list(recursive: true, followLinks: false)) {
-      if (entity is! File) continue;
-      if (!_videoExtensions.contains(p.extension(entity.path).toLowerCase())) {
-        skipped++;
-        continue;
+    try {
+      await for (final entity in dir.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (entity is! File) continue;
+        if (!_videoExtensions.contains(
+          p.extension(entity.path).toLowerCase(),
+        )) {
+          skipped++;
+          continue;
+        }
+        final title = MediaTitle(
+          name: _nameFromFilename(entity.path),
+          year: _yearFromFilename(entity.path),
+          posterPath: findArtwork(entity.path),
+          backdropPath: findArtwork(entity.path, suffix: '-backdrop'),
+          sourcePath: entity.path,
+        );
+        if (await enrich(title, tmdb)) enriched++;
+        try {
+          final id = await db.upsertTitle(title);
+          if (movies != null) await db.assignCategory(id, movies.id!);
+          added++;
+        } on ArgumentError {
+          skipped++;
+        }
       }
-      final title = MediaTitle(
-        name: _nameFromFilename(entity.path),
-        year: _yearFromFilename(entity.path),
-        posterPath: findArtwork(entity.path),
-        backdropPath: findArtwork(entity.path, suffix: '-backdrop'),
-        sourcePath: entity.path,
-      );
-      try {
-        final id = await db.upsertTitle(title);
-        if (movies != null) await db.assignCategory(id, movies.id!);
-        added++;
-      } on ArgumentError {
-        skipped++;
-      }
+    } finally {
+      tmdb.close();
     }
 
-    return ImportResult(added: added, skipped: skipped);
+    return ImportResult(added: added, skipped: skipped, enriched: enriched);
+  }
+
+  /// Fills the gaps in [title] from TMDB, in place. Returns whether anything
+  /// was filled.
+  ///
+  /// **Local data always wins.** If the operator put a poster next to the file
+  /// or wrote a synopsis into their manifest, that is a deliberate choice and
+  /// TMDB does not overwrite it — this only fills fields that are still empty.
+  /// A folder scan leaves almost all of them empty, which is exactly the case
+  /// this exists for: without it, a scanned library is grey cards with
+  /// filenames on them.
+  ///
+  /// Silent when TMDB is not configured or not reachable, by design. A venue
+  /// whose connection is down still gets its scan, just without artwork.
+  static Future<bool> enrich(MediaTitle title, TmdbClient tmdb) async {
+    if (!tmdb.enabled) return false;
+    final match = await tmdb.search(
+      title.name,
+      year: title.year,
+      series: title.isSeries,
+    );
+    if (match == null) return false;
+
+    var changed = false;
+    if (title.year == null && match.year != null) {
+      title.year = match.year;
+      changed = true;
+    }
+    if (title.rating == null && match.rating != null) {
+      title.rating = match.rating;
+      changed = true;
+    }
+    if (title.synopsis.trim().isEmpty && match.synopsis.isNotEmpty) {
+      title.synopsis = match.synopsis;
+      changed = true;
+    }
+    if (title.genres.isEmpty && match.genres.isNotEmpty) {
+      title.genres = match.genres;
+      changed = true;
+    }
+    if (title.posterPath == null) {
+      final path = await tmdb.downloadImage(
+        match.posterUrlPath,
+        basename: 'tmdb_${match.tmdbId}_poster',
+      );
+      if (path != null) {
+        title.posterPath = path;
+        changed = true;
+      }
+    }
+    if (title.backdropPath == null) {
+      final path = await tmdb.downloadImage(
+        match.backdropUrlPath,
+        basename: 'tmdb_${match.tmdbId}_backdrop',
+        size: 'w1280',
+      );
+      if (path != null) {
+        title.backdropPath = path;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   static Future<ImportResult> _readManifest(String pathOrUri) async {
@@ -135,8 +211,10 @@ class CatalogueImport {
     }
 
     final db = MovieBoxDatabase.instance;
+    final tmdb = TmdbClient(apiKey: MovieBoxConfig.instance.profile.tmdbApiKey);
     var added = 0;
     var skipped = 0;
+    var enriched = 0;
 
     for (final raw in entries) {
       if (raw is! Map<String, dynamic>) {
@@ -156,6 +234,7 @@ class CatalogueImport {
         sourcePath: raw['path'] as String?,
         sourceUri: raw['uri'] as String?,
       );
+      if (await enrich(title, tmdb)) enriched++;
       try {
         await db.upsertTitle(title);
         added++;
@@ -167,7 +246,8 @@ class CatalogueImport {
       }
     }
 
-    return ImportResult(added: added, skipped: skipped);
+    tmdb.close();
+    return ImportResult(added: added, skipped: skipped, enriched: enriched);
   }
 
   /// "The.Last.House.2026.1080p.mkv" -> "The Last House".
@@ -197,15 +277,29 @@ class CatalogueImport {
 }
 
 class ImportResult {
-  ImportResult({this.added = 0, this.skipped = 0, this.error});
+  ImportResult({
+    this.added = 0,
+    this.skipped = 0,
+    this.enriched = 0,
+    this.error,
+  });
 
   final int added;
   final int skipped;
+
+  /// How many entries TMDB filled in. Reported separately because zero here
+  /// with a healthy [added] is the signal that the key is missing or wrong —
+  /// otherwise a silent degrade looks identical to a working scan.
+  final int enriched;
+
   final String? error;
 
   bool get ok => error == null;
 
-  String get summary => error ?? 'Added $added, skipped $skipped.';
+  String get summary =>
+      error ??
+      'Added $added, skipped $skipped'
+          '${enriched > 0 ? ', $enriched enriched from TMDB' : ''}.';
 }
 
 extension _FirstOrNull<T> on Iterable<T> {

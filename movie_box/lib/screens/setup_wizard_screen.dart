@@ -28,7 +28,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   static const _stepCatalogue = 3;
   static const _stepPlayback = 4;
 
-  static const _steps = ['Welcome', 'Your name', 'Logo', 'Catalogue', 'Playback'];
+  static const _steps = [
+    'Welcome',
+    'Your name',
+    'Logo',
+    'Catalogue',
+    'Playback',
+  ];
 
   final _config = MovieBoxConfig.instance;
   final _nameController = TextEditingController();
@@ -71,8 +77,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     });
 
     final profile = _config.profile;
-    if (_step == _stepIdentity) profile.operatorName = _nameController.text.trim();
-    if (_step == _stepCatalogue) profile.cataloguePath = _pathController.text.trim();
+    if (_step == _stepIdentity) {
+      profile.operatorName = _nameController.text.trim();
+    }
+    if (_step == _stepCatalogue) {
+      profile.cataloguePath = _pathController.text.trim();
+    }
     await _config.save();
 
     if (_step == _steps.length - 1) {
@@ -234,8 +244,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           const SizedBox(height: GlassLiquidTheme.spacingMedium),
           GlassInputField(
             controller: _pathController,
-            hintText: _config.profile.catalogueSource ==
-                    CatalogueSource.folderScan
+            hintText:
+                _config.profile.catalogueSource == CatalogueSource.folderScan
                 ? '/home/you/Videos'
                 : '/home/you/catalogue.json',
             labelText: 'Location',

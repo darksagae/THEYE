@@ -241,8 +241,10 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   double _estimateIntensityFromColors(Color a, Color b, Color c) {
-    // Rough estimate based on perceived luminance average
-    double lum(Color x) => (0.299 * x.red + 0.587 * x.green + 0.114 * x.blue) / 255.0;
+    // Rough estimate based on perceived luminance average. The channels are
+    // already 0..1 doubles on Color's current API, so there is no /255 here —
+    // the weights sum to 1 and the result lands in the same range as before.
+    double lum(Color x) => 0.299 * x.r + 0.587 * x.g + 0.114 * x.b;
     final avg = (lum(a) + lum(b) + lum(c)) / 3.0;
     // Map luminance roughly back to intensity range
     return avg.clamp(0.0, 1.0);

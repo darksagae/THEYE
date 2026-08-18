@@ -23,6 +23,10 @@ import '../models/models.dart';
 /// bind on Android or iOS; those platforms have SQLite in the OS and reach it
 /// through the `sqflite` plugin instead. Getting this wrong does not fail at
 /// compile time — it throws on first database access, on device only.
+/// One cached lookup. A record rather than a model class — it never leaves the
+/// database layer and the domain does not know it exists.
+typedef TmdbCacheRow = ({int? tmdbId, String payload, String fetchedAt});
+
 class MovieBoxDatabase {
   MovieBoxDatabase._();
   static final MovieBoxDatabase instance = MovieBoxDatabase._();
@@ -35,6 +39,11 @@ class MovieBoxDatabase {
   /// user-visible location, so without this every test run would share one
   /// database and accumulate each other's rows.
   static String? debugDatabasePath;
+
+  /// Bumped whenever a table changes. Every bump needs a matching step in
+  /// [_upgrade] *and* the same DDL in [_create] — an install that upgrades and
+  /// a fresh install must end up with identical schemas.
+  static const schemaVersion = 2;
 
   static bool get _usesFfi =>
       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
@@ -56,8 +65,9 @@ class MovieBoxDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('movie_box.db'),
       options: OpenDatabaseOptions(
-        version: 1,
+        version: schemaVersion,
         onCreate: _create,
+        onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
@@ -157,6 +167,8 @@ class MovieBoxDatabase {
         value TEXT NOT NULL)
     ''');
 
+    await _createTmdbCache(d);
+
     await d.execute('CREATE INDEX idx_titles_kind ON titles(kind)');
     await d.execute('CREATE INDEX idx_episodes_season ON episodes(season_id)');
 
@@ -165,7 +177,10 @@ class MovieBoxDatabase {
     final now = DateTime.now().toIso8601String();
     const seedCategories = ['Movies', 'TV Series', 'Anime', 'Kids', 'Short'];
     for (var i = 0; i < seedCategories.length; i++) {
-      await d.insert('categories', {'name': seedCategories[i], 'sort_order': i});
+      await d.insert('categories', {
+        'name': seedCategories[i],
+        'sort_order': i,
+      });
     }
     await d.insert('profiles', {
       'name': 'Default',
@@ -173,6 +188,63 @@ class MovieBoxDatabase {
       'created_at': now,
     });
   }
+
+  /// v1 -> v2: the TMDB lookup cache.
+  ///
+  /// Written as a ladder of `if`s rather than a switch so a machine two
+  /// versions behind walks every step in order. Existing installs have real
+  /// catalogues in them; this must never be a drop-and-recreate.
+  Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 2) await _createTmdbCache(d);
+  }
+
+  /// Metadata lookups, keyed by the query rather than by TMDB id.
+  ///
+  /// Keyed that way because the expensive thing to avoid repeating is the
+  /// *search* — including the searches that found nothing, which are cached as
+  /// an empty payload. Rescanning a library of family videos TMDB has never
+  /// heard of should cost no requests the second time.
+  static Future<void> _createTmdbCache(Database d) => d.execute('''
+      CREATE TABLE tmdb_cache(
+        query_key TEXT PRIMARY KEY,
+        tmdb_id INTEGER,
+        payload TEXT NOT NULL,
+        fetched_at TEXT NOT NULL)
+    ''');
+
+  // ------------------------------------------------------------ tmdb cache
+
+  Future<TmdbCacheRow?> readTmdbCache(String key) async {
+    final rows = await (await db).query(
+      'tmdb_cache',
+      where: 'query_key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return (
+      tmdbId: rows.first['tmdb_id'] as int?,
+      payload: rows.first['payload'] as String,
+      fetchedAt: rows.first['fetched_at'] as String,
+    );
+  }
+
+  Future<void> writeTmdbCache({
+    required String key,
+    required String payload,
+    int? tmdbId,
+  }) async {
+    await (await db).insert('tmdb_cache', {
+      'query_key': key,
+      'tmdb_id': tmdbId,
+      'payload': payload,
+      'fetched_at': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Settings offers this so an operator who has fixed a bad key, or whose
+  /// artwork came back wrong, can force the next scan to ask again.
+  Future<int> clearTmdbCache() async => (await db).delete('tmdb_cache');
 
   // ---------------------------------------------------------------- titles
 
@@ -321,9 +393,7 @@ class MovieBoxDatabase {
       final episode = progress.episodeId == null
           ? null
           : await episodeById(progress.episodeId!);
-      out.add(
-        ResumeEntry(title: title, progress: progress, episode: episode),
-      );
+      out.add(ResumeEntry(title: title, progress: progress, episode: episode));
       if (out.length >= limit) break;
     }
     return out;
@@ -332,11 +402,9 @@ class MovieBoxDatabase {
   // --------------------------------------------------------------- my list
 
   Future<List<MediaTitle>> myList() async {
-    final rows = await (await db).rawQuery(
-      '''SELECT t.* FROM titles t
+    final rows = await (await db).rawQuery('''SELECT t.* FROM titles t
          JOIN my_list m ON m.title_id = t.id
-         ORDER BY m.added_at DESC''',
-    );
+         ORDER BY m.added_at DESC''');
     return rows.map(MediaTitle.fromRow).toList();
   }
 

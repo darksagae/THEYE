@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movie_box/db/movie_box_database.dart';
 import 'package:movie_box/models/models.dart';
 import 'package:movie_box/services/catalogue_import.dart';
+import 'package:movie_box/widgets/back_shortcut.dart';
 import 'package:movie_box/widgets/focus_ring.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -313,4 +314,79 @@ void main() {
       expect(node.hasFocus, isTrue);
     });
   });
+
+  group('BackShortcut', () {
+    // The bug this covers: every pushed screen in Movie Box is a bare Scaffold
+    // with no app bar, so before BackShortcut a desktop user who opened
+    // Settings had no way back at all short of killing the app.
+    Future<void> pumpPushed(WidgetTester tester, Widget screen) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => screen),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Escape leaves a pushed screen', (tester) async {
+      await pumpPushed(
+        tester,
+        const BackShortcut(child: Scaffold(body: Text('pushed'))),
+      );
+      expect(find.text('pushed'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.text('pushed'), findsNothing);
+    });
+
+    testWidgets('the back chip leaves a pushed screen', (tester) async {
+      // The keyboard route is not one a mouse user will find, so the visible
+      // control is tested separately rather than assumed to follow.
+      await pumpPushed(
+        tester,
+        const BackShortcut(
+          child: Scaffold(
+            body: Column(children: [BackChip(), Text('pushed')]),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(BackChip));
+      await tester.pumpAndSettle();
+
+      expect(find.text('pushed'), findsNothing);
+    });
+
+    testWidgets('the wrapper never steals a card\'s focus', (tester) async {
+      // It autofocuses so the shortcut works on a screen with nothing
+      // focusable, but a rail that autofocuses its first poster must still win
+      // — otherwise the first arrow press on a television goes nowhere.
+      final node = FocusNode();
+      addTearDown(node.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BackShortcut(
+            child: Scaffold(
+              body: Focus(focusNode: node, autofocus: true, child: const Text('card')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(node.hasFocus, isTrue);
+    });
+  });
+
 }

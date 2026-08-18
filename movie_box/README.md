@@ -53,16 +53,53 @@ the first arrow press goes nowhere and the app looks dead.
 
 ## Getting the catalogue in
 
-Two operator-controlled routes, set in the wizard and changeable in Settings:
+Three operator-controlled routes, set in the wizard and changeable in Settings:
 
 - **Folder scan** — point at a directory; video files are indexed, and
   release-scene noise is stripped from filenames
   (`The.Last.House.2026.1080p.x265.mkv` → *The Last House*, 2026).
 - **JSON manifest** — a file the operator maintains, naming local paths or URLs
   they control.
+- **Discover** (the compass in the nav rail) — browse the Internet Archive's
+  public-domain feature-film collection and add titles straight to the library.
+  These are real streams, legitimately redistributable, and they give an empty
+  install something playable on day one.
 
 `titles` and `episodes` each carry both `source_path` and `source_uri`, so
 adding a remote source later is a code change, not a schema migration.
+
+## Artwork and metadata
+
+A folder scan on its own yields grey cards with filenames on them, because a
+video file carries no poster. Two things fill that in, in this order:
+
+1. **Artwork already on the operator's disk.** `<video>.jpg` beside the file,
+   `poster.jpg` for a one-film-per-folder library, or a `posters/` sibling
+   directory. Whatever is found here always wins.
+2. **TMDB**, if the operator has entered their own key in Settings. It fills
+   only the fields still empty — poster, backdrop, year, rating, genres,
+   synopsis — and downloads artwork into their own `artwork/` folder so the
+   library still renders with the network down.
+
+**No API key is bundled, and none ever should be.** A key shipped inside an APK
+is extractable in about a minute, is shared by every install, and gets revoked
+the moment one client hammers it — taking every other client's artwork down with
+it. Keys are free from themoviedb.org. With no key, everything else works
+identically; there is simply no enrichment.
+
+Lookups are cached in `tmdb_cache`, **including misses**. A library of family
+videos that TMDB has never heard of costs one request per file on the first
+scan and none on any scan after it.
+
+### On streaming current films
+
+TMDB supplies metadata, not video. No legitimate API streams current commercial
+films: those are licensed per title and per territory, and any endpoint offering
+"all the latest movies" is redistributing someone else's work. A product built
+on one cannot be sold to a named business, listed on Play, or defended when the
+client is the one who receives the letter. So Movie Box plays what the operator
+holds, plus the public-domain catalogue in Discover, and lists TMDB's trending
+titles as *listings* — clearly marked as not in the library.
 
 ## Three places this diverges from the POS template
 
@@ -123,6 +160,14 @@ runtime.
 `linux/CMakeLists.txt` sets `MIMALLOC_USE_STATIC_LIBS OFF`, which links the
 system mimalloc rather than downloading and statically linking it at configure
 time. See the comment there — reverting is one deleted line.
+
+## Leaving a screen
+
+Every pushed screen (Search, Settings, Discover, Detail, Player) takes
+**Escape** or the remote's Back key, and shows a back arrow in its header.
+Android TV's system Back would have covered the remote, but on Windows and
+Linux there is no system back — see `lib/widgets/back_shortcut.dart`, including
+why it uses a `FocusScope` rather than an autofocusing `Focus`.
 
 ## Verifying it on a TV
 

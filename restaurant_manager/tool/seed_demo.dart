@@ -1,4 +1,7 @@
 // Demo data for Restaurant Management. Run with: flutter test tool/seed_demo.dart
+// A developer seed script, not shipped code: printing is how it reports.
+// ignore_for_file: avoid_print
+
 import 'dart:math';
 
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';

@@ -47,10 +47,10 @@ class GlassContainer extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: backgroundColor ?? Colors.white.withOpacity(0.08),
+        color: backgroundColor ?? Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? Colors.white.withOpacity(0.25),
+          color: borderColor ?? Colors.white.withValues(alpha: 0.25),
           width: borderWidth,
         ),
         boxShadow: boxShadow ?? [
@@ -64,8 +64,8 @@ class GlassContainer extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withOpacity(0.12),
-            Colors.white.withOpacity(0.06),
+            Colors.white.withValues(alpha: 0.12),
+            Colors.white.withValues(alpha: 0.06),
           ],
         ),
       ),
@@ -280,6 +280,13 @@ class GlassInputField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
+
+  /// Fired when the field is submitted — Enter on a keyboard, the action key
+  /// on a soft keyboard, or OK on a remote. Search boxes need it; without one
+  /// the only way to run a search is to reach for the button beside it, which
+  /// on a television means leaving the field and travelling there.
+  final void Function(String)? onSubmitted;
+
   final void Function()? onTap;
   final bool readOnly;
   final int? maxLines;
@@ -298,6 +305,7 @@ class GlassInputField extends StatelessWidget {
     this.keyboardType,
     this.validator,
     this.onChanged,
+    this.onSubmitted,
     this.onTap,
     this.readOnly = false,
     this.maxLines = 1,
@@ -350,6 +358,7 @@ class GlassInputField extends StatelessWidget {
         keyboardType: keyboardType,
         validator: validator,
         onChanged: onChanged,
+        onFieldSubmitted: onSubmitted,
         onTap: onTap,
         readOnly: readOnly,
         maxLines: maxLines,

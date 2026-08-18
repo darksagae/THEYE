@@ -124,13 +124,13 @@ class GlassLiquidTheme {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        glassPrimary.withOpacity(0.8),
-        glassSecondary.withOpacity(0.6),
+        glassPrimary.withValues(alpha: 0.8),
+        glassSecondary.withValues(alpha: 0.6),
       ],
     ),
     borderRadius: BorderRadius.circular(radiusLarge),
     border: Border.all(
-      color: glassBorder.withOpacity(0.3),
+      color: glassBorder.withValues(alpha: 0.3),
       width: 1,
     ),
     boxShadow: [
@@ -143,10 +143,10 @@ class GlassLiquidTheme {
   );
 
   static BoxDecoration get glassCardDecoration => BoxDecoration(
-    color: glassPrimary.withOpacity(0.72),
+    color: glassPrimary.withValues(alpha: 0.72),
     borderRadius: BorderRadius.circular(radiusXLarge),
     border: Border.all(
-      color: glassBorder.withOpacity(0.2),
+      color: glassBorder.withValues(alpha: 0.2),
       width: 1,
     ),
     boxShadow: [
@@ -162,8 +162,8 @@ class GlassLiquidTheme {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      glassPrimary.withOpacity(0.8),
-      glassSecondary.withOpacity(0.6),
+      glassPrimary.withValues(alpha: 0.8),
+      glassSecondary.withValues(alpha: 0.6),
     ],
   );
 

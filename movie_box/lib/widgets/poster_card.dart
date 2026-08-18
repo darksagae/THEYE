@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../models/models.dart';
+import 'artwork_image.dart';
 import 'focus_ring.dart';
 
 /// One poster in a rail or a grid.
@@ -111,10 +110,10 @@ class _Artwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = path;
-    if (p != null && p.isNotEmpty && File(p).existsSync()) {
-      return Image.file(
-        File(p),
+    final provider = artworkProvider(path);
+    if (provider != null) {
+      return Image(
+        image: provider,
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => _fallback(),

@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../widgets/focus_ring.dart';
 import '../widgets/hero_banner.dart';
 import 'player_screen.dart';
+import '../widgets/back_shortcut.dart';
 
 /// One title: metadata, and either a Play button (movie) or its episodes.
 class DetailScreen extends StatefulWidget {
@@ -75,76 +76,100 @@ class _DetailScreenState extends State<DetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: GlassLiquidTheme.currentBackground,
-      body: Container(
-        decoration: BoxDecoration(gradient: GlassLiquidTheme.glassGradient),
-        child: SafeArea(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.only(
-                    bottom: GlassLiquidTheme.spacingXXLarge,
-                  ),
-                  children: [
-                    HeroBanner(
-                      title: widget.title,
-                      autofocus: true,
-                      height: 380,
-                      onPlay: () =>
-                          _play(resumeFrom: _progress?.positionSeconds ?? 0),
-                      onDetails: _toggleMyList,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: GlassLiquidTheme.spacingXLarge,
-                      ),
-                      child: Row(
+    return BackShortcut(
+      child: Scaffold(
+        backgroundColor: GlassLiquidTheme.currentBackground,
+        body: Container(
+          decoration: BoxDecoration(gradient: GlassLiquidTheme.glassGradient),
+          child: SafeArea(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : Stack(
+                    children: [
+                      ListView(
+                        padding: const EdgeInsets.only(
+                          bottom: GlassLiquidTheme.spacingXXLarge,
+                        ),
                         children: [
-                          FaIcon(
-                            _inMyList
-                                ? FontAwesomeIcons.solidBookmark
-                                : FontAwesomeIcons.bookmark,
-                            size: 13,
-                            color: GlassLiquidTheme.textTertiary,
+                          HeroBanner(
+                            title: widget.title,
+                            autofocus: true,
+                            height: 380,
+                            onPlay: () => _play(
+                              resumeFrom: _progress?.positionSeconds ?? 0,
+                            ),
+                            onDetails: _toggleMyList,
                           ),
-                          const SizedBox(width: GlassLiquidTheme.spacingSmall),
-                          Text(
-                            _inMyList ? 'In your list' : 'Not in your list',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: GlassLiquidTheme.textTertiary,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: GlassLiquidTheme.spacingXLarge,
+                            ),
+                            child: Row(
+                              children: [
+                                FaIcon(
+                                  _inMyList
+                                      ? FontAwesomeIcons.solidBookmark
+                                      : FontAwesomeIcons.bookmark,
+                                  size: 13,
+                                  color: GlassLiquidTheme.textTertiary,
+                                ),
+                                const SizedBox(
+                                  width: GlassLiquidTheme.spacingSmall,
+                                ),
+                                Text(
+                                  _inMyList
+                                      ? 'In your list'
+                                      : 'Not in your list',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: GlassLiquidTheme.textTertiary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                          for (final season in _seasons) ...[
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingLarge,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: GlassLiquidTheme.spacingXLarge,
+                              ),
+                              child: Text(
+                                season.name.isEmpty
+                                    ? 'Season ${season.number}'
+                                    : season.name,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w600,
+                                  color: GlassLiquidTheme.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            for (final ep
+                                in _episodes[season.id!] ?? const <Episode>[])
+                              _EpisodeRow(
+                                episode: ep,
+                                onPressed: () => _play(episode: ep),
+                              ),
+                          ],
                         ],
                       ),
-                    ),
-                    for (final season in _seasons) ...[
-                      const SizedBox(height: GlassLiquidTheme.spacingLarge),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: GlassLiquidTheme.spacingXLarge,
-                        ),
-                        child: Text(
-                          season.name.isEmpty
-                              ? 'Season ${season.number}'
-                              : season.name,
-                          style: GoogleFonts.poppins(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
-                            color: GlassLiquidTheme.textPrimary,
-                          ),
-                        ),
+                      // Over the hero rather than above it: the backdrop runs
+                      // to the top of the screen and a header bar would cost
+                      // it 60px on a layout meant to be read across a room.
+                      const Positioned(
+                        top: GlassLiquidTheme.spacingMedium,
+                        left: GlassLiquidTheme.spacingMedium,
+                        child: BackChip(),
                       ),
-                      const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                      for (final ep in _episodes[season.id!] ?? const <Episode>[])
-                        _EpisodeRow(
-                          episode: ep,
-                          onPressed: () => _play(episode: ep),
-                        ),
                     ],
-                  ],
-                ),
+                  ),
+          ),
         ),
       ),
     );

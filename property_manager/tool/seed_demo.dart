@@ -1,5 +1,8 @@
 // Demo data for Property Management. See school_manager/tool/seed_demo.dart.
 // Run with: flutter test tool/seed_demo.dart
+// A developer seed script, not shipped code: printing is how it reports.
+// ignore_for_file: avoid_print
+
 import 'dart:math';
 
 import 'package:property_manager/db/property_manager_database.dart';

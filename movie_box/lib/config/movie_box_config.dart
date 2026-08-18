@@ -30,6 +30,7 @@ class MovieBoxProfile {
     this.logoPath,
     this.catalogueSource = CatalogueSource.folderScan,
     this.cataloguePath = '',
+    this.tmdbApiKey = '',
     this.resumeThresholdPercent = 95,
     this.autoplayNextEpisode = true,
     this.setupComplete = false,
@@ -44,6 +45,16 @@ class MovieBoxProfile {
   /// Folder to scan, or path/URL of the manifest, depending on
   /// [catalogueSource].
   String cataloguePath;
+
+  /// The operator's own TMDB key, entered in Settings.
+  ///
+  /// Deliberately not bundled with the app. A shipped key would be shared by
+  /// every install, is trivially extractable from an APK, and gets revoked the
+  /// moment one client hammers it — taking every other client's artwork down
+  /// with it. Keys are free from themoviedb.org.
+  ///
+  /// Empty means metadata lookup is simply off; nothing else changes.
+  String tmdbApiKey;
 
   /// Past this percentage a title counts as finished and leaves Continue
   /// Watching, rather than sitting there at "99% watched" forever.
@@ -71,6 +82,7 @@ class MovieBoxProfile {
     'logoPath': logoPath,
     'catalogueSource': catalogueSource.name,
     'cataloguePath': cataloguePath,
+    'tmdbApiKey': tmdbApiKey,
     'resumeThresholdPercent': resumeThresholdPercent,
     'autoplayNextEpisode': autoplayNextEpisode,
     'setupComplete': setupComplete,
@@ -85,6 +97,7 @@ class MovieBoxProfile {
       orElse: () => CatalogueSource.folderScan,
     ),
     cataloguePath: (j['cataloguePath'] ?? '') as String,
+    tmdbApiKey: (j['tmdbApiKey'] ?? '') as String,
     resumeThresholdPercent: (j['resumeThresholdPercent'] ?? 95) as int,
     autoplayNextEpisode: (j['autoplayNextEpisode'] ?? true) as bool,
     setupComplete: (j['setupComplete'] ?? false) as bool,

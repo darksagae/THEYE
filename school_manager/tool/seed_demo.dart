@@ -4,6 +4,9 @@
 // It goes through the product's own public API rather than raw SQL, so seeding
 // exercises the same paths the UI does — a seed that succeeds is also a check
 // that those paths work.
+// A developer seed script, not shipped code: printing is how it reports.
+// ignore_for_file: avoid_print
+
 import 'dart:math';
 
 import 'package:school_manager/db/school_manager_database.dart';

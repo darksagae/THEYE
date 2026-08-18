@@ -10,6 +10,7 @@ import '../widgets/hero_banner.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/top_nav_rail.dart';
 import 'detail_screen.dart';
+import 'discover_screen.dart';
 import 'player_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -33,6 +34,15 @@ class _AppShellState extends State<AppShell> {
   int _section = 0; // 0 = Home; 1..n = categories
   bool _loading = true;
 
+  /// Bumped whenever something a section reads might have changed underneath
+  /// it — playback progress, my-list, or titles added from Discover. It is fed
+  /// into the body's `key`, which is what actually forces the reload: the
+  /// bodies load in `initState`, so rebuilding them with the same key leaves
+  /// them showing what they read on the way in. Before this, exiting a player
+  /// at 30% left Continue Watching claiming the old position until the app was
+  /// restarted.
+  int _revision = 0;
+
   @override
   void initState() {
     super.initState();
@@ -54,7 +64,7 @@ class _AppShellState extends State<AppShell> {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) setState(() {}); // progress/my-list may have changed
+    if (mounted) setState(() => _revision++);
   }
 
   @override
@@ -71,15 +81,18 @@ class _AppShellState extends State<AppShell> {
                 selectedIndex: _section,
                 onSelected: (i) => setState(() => _section = i),
                 onSearch: () => _open(const SearchScreen()),
+                onDiscover: () => _open(const DiscoverScreen()),
                 onSettings: () => _open(const SettingsScreen()),
               ),
               Expanded(
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _section == 0
-                    ? HomeBody(onOpen: _open)
+                    ? HomeBody(key: ValueKey('home-$_revision'), onOpen: _open)
                     : CategoryBody(
-                        key: ValueKey(_categories[_section - 1].id),
+                        key: ValueKey(
+                          'cat-${_categories[_section - 1].id}-$_revision',
+                        ),
                         category: _categories[_section - 1],
                         onOpen: _open,
                       ),
