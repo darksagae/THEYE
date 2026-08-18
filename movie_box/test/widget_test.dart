@@ -97,6 +97,61 @@ void main() {
     });
   });
 
+  group('artwork discovery', () {
+    // Without this a folder scan sets no poster at all and every card in the
+    // app falls back to title text. Nothing is downloaded — this only finds
+    // files the operator already has.
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync('art_'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    File touch(String relative) {
+      final f = File('${dir.path}/$relative');
+      f.parent.createSync(recursive: true);
+      return f..writeAsStringSync('x');
+    }
+
+    test('finds a poster sharing the video basename', () {
+      final video = touch('The Last House.mkv');
+      final poster = touch('The Last House.jpg');
+      expect(CatalogueImport.findArtwork(video.path), poster.path);
+    });
+
+    test('finds poster.jpg for a one-film-per-folder library', () {
+      final video = touch('Film/movie.mp4');
+      final poster = touch('Film/poster.jpg');
+      expect(CatalogueImport.findArtwork(video.path), poster.path);
+    });
+
+    test('finds a posters/ sibling directory', () {
+      final video = touch('Holiday.mp4');
+      final poster = touch('posters/Holiday.png');
+      expect(CatalogueImport.findArtwork(video.path), poster.path);
+    });
+
+    test('prefers the exact basename over a generic poster.jpg', () {
+      final video = touch('Holiday.mp4');
+      final exact = touch('Holiday.jpg');
+      touch('poster.jpg');
+      expect(CatalogueImport.findArtwork(video.path), exact.path);
+    });
+
+    test('backdrops use their own names', () {
+      final video = touch('Holiday.mp4');
+      final backdrop = touch('Holiday-backdrop.jpg');
+      expect(
+        CatalogueImport.findArtwork(video.path, suffix: '-backdrop'),
+        backdrop.path,
+      );
+    });
+
+    test('returns null rather than guessing when there is nothing', () {
+      final video = touch('Holiday.mp4');
+      expect(CatalogueImport.findArtwork(video.path), isNull);
+    });
+  });
+
   group('database', () {
     late Directory tmp;
 

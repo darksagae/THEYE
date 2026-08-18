@@ -174,12 +174,18 @@ class _Brand extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       child: Row(
         children: [
-          CompanyLogo(
-            loadBytes: PosConfig.instance.logoBytes,
-            initials: profile.initials,
-            fallbackIcon: Icons.storefront_rounded,
-            width: 40,
-            height: 40,
+          ValueListenableBuilder<int>(
+            valueListenable: PosConfig.instance.logoRevision,
+            builder: (context, revision, _) => CompanyLogo(
+              // The key forces the FutureBuilder inside to re-read the bytes;
+              // without it the old image stays cached on screen.
+              key: ValueKey(revision),
+              loadBytes: PosConfig.instance.logoBytes,
+              initials: profile.initials,
+              fallbackIcon: Icons.storefront_rounded,
+              width: 40,
+              height: 40,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

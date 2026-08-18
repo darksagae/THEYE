@@ -31,6 +31,41 @@ class CatalogueImport {
     '.wmv',
   };
 
+  static const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+
+  /// Finds artwork the operator already has sitting next to their media.
+  ///
+  /// Nothing is downloaded and nothing is bundled — this only looks for files
+  /// already on their disk, which keeps the white-label rule intact. Without it
+  /// a folder scan sets no poster at all and every card falls back to title
+  /// text, which is not what the product is supposed to look like.
+  ///
+  /// Checked in the order people actually organise libraries:
+  ///
+  ///   1. `The Last House.jpg`       — beside the video, same basename
+  ///   2. `poster.jpg`               — one film per folder
+  ///   3. `posters/The Last House.jpg`
+  ///
+  /// [suffix] picks the backdrop variants instead (`<name>-backdrop.jpg`,
+  /// `backdrop.jpg`).
+  static String? findArtwork(String videoPath, {String suffix = ''}) {
+    final dir = p.dirname(videoPath);
+    final base = p.basenameWithoutExtension(videoPath);
+    final bare = suffix.isEmpty ? 'poster' : suffix;
+
+    for (final ext in _imageExtensions) {
+      final candidates = [
+        p.join(dir, '$base$suffix$ext'),
+        p.join(dir, '$bare$ext'),
+        p.join(dir, suffix.isEmpty ? 'posters' : 'backdrops', '$base$ext'),
+      ];
+      for (final c in candidates) {
+        if (File(c).existsSync()) return c;
+      }
+    }
+    return null;
+  }
+
   /// Result of a scan, so the UI can say what happened rather than just
   /// finishing silently.
   static Future<ImportResult> run() async {
@@ -67,6 +102,8 @@ class CatalogueImport {
       final title = MediaTitle(
         name: _nameFromFilename(entity.path),
         year: _yearFromFilename(entity.path),
+        posterPath: findArtwork(entity.path),
+        backdropPath: findArtwork(entity.path, suffix: '-backdrop'),
         sourcePath: entity.path,
       );
       try {

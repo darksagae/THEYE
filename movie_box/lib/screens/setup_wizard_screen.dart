@@ -24,10 +24,11 @@ class SetupWizardScreen extends StatefulWidget {
 class _SetupWizardScreenState extends State<SetupWizardScreen> {
   static const _stepWelcome = 0;
   static const _stepIdentity = 1;
-  static const _stepCatalogue = 2;
-  static const _stepPlayback = 3;
+  static const _stepLogo = 2;
+  static const _stepCatalogue = 3;
+  static const _stepPlayback = 4;
 
-  static const _steps = ['Welcome', 'Your name', 'Catalogue', 'Playback'];
+  static const _steps = ['Welcome', 'Your name', 'Logo', 'Catalogue', 'Playback'];
 
   final _config = MovieBoxConfig.instance;
   final _nameController = TextEditingController();
@@ -191,6 +192,25 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             controller: _nameController,
             hintText: 'e.g. Kampala Film Club',
             labelText: 'Name',
+          ),
+        ];
+
+      case _stepLogo:
+        return [
+          _heading('Your logo'),
+          _para(
+            'Optional, and changeable later in Settings. Until one is set, the '
+            'navigation bar shows your initials — never anyone else\'s mark.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          LogoPicker(
+            onImport: _config.importLogo,
+            loadBytes: _config.logoBytes,
+            initials: _config.profile.initials,
+            fallbackIcon: Icons.movie_rounded,
+            specText:
+                'PNG with a transparent background, square, 512x512 px minimum.',
+            onChanged: () => setState(() {}),
           ),
         ];
 

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:path/path.dart' as p;
 
 import 'theye_storage.dart';
@@ -149,6 +151,14 @@ class PosConfig {
   PosProfile profile = PosProfile();
   Uint8List? _logoCache;
 
+  /// Bumped whenever the logo changes.
+  ///
+  /// Without this, importing a logo updates the Settings preview but leaves the
+  /// sidebar showing the old initials until the app is restarted — which reads
+  /// as "it did not work" at the exact moment the operator is checking whether
+  /// it did. Anything that paints the logo listens to this.
+  final ValueNotifier<int> logoRevision = ValueNotifier<int>(0);
+
   static const _profileFile = 'pos_profile.json';
 
   Future<PosProfile> load() async {
@@ -190,6 +200,7 @@ class PosConfig {
     profile.logoPath = dest;
     _logoCache = null;
     await save();
+    logoRevision.value++;
   }
 
   /// Bytes for [CompanyLogo]. Null when none has been uploaded, which renders

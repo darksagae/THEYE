@@ -60,6 +60,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _sectionTitle('Your branding'),
+                      const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                      LogoPicker(
+                        onImport: _config.importLogo,
+                        loadBytes: _config.logoBytes,
+                        initials: _config.profile.initials,
+                        fallbackIcon: Icons.movie_rounded,
+                        specText:
+                            'PNG with a transparent background, square, '
+                            '512x512 px minimum.',
+                        onChanged: () => setState(() {}),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                GlassPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       _sectionTitle('Catalogue'),
                       const SizedBox(height: GlassLiquidTheme.spacingSmall),
                       GlassInputField(

@@ -1,0 +1,319 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:theye_ui/theye_ui.dart';
+
+import 'pos_config.dart';
+import 'pos_core_schema.dart';
+import 'session.dart';
+
+/// Company details, the logo, and the look of this machine.
+///
+/// Added because none of the products built on this package had a Settings
+/// screen at all. Everything the setup wizard collected was therefore write-once:
+/// a company that mistyped its phone number, moved premises, or registered for
+/// VAT later had no way to correct any of it short of editing
+/// `company/pos_profile.json` by hand.
+class PosSettingsScreen extends StatefulWidget {
+  const PosSettingsScreen({super.key, required this.database});
+
+  /// Used only to write an audit entry when settings change — who changed the
+  /// company's tax number is exactly the sort of thing a manager later has to
+  /// answer for.
+  final Future<dynamic> Function() database;
+
+  @override
+  State<PosSettingsScreen> createState() => _PosSettingsScreenState();
+}
+
+class _PosSettingsScreenState extends State<PosSettingsScreen> {
+  final _config = PosConfig.instance;
+
+  late final _name = TextEditingController(text: _config.profile.companyName);
+  late final _phone = TextEditingController(text: _config.profile.phonePrimary);
+  late final _address = TextEditingController(text: _config.profile.address);
+  late final _email = TextEditingController(text: _config.profile.email);
+  late final _currency = TextEditingController(text: _config.profile.currency);
+  late final _taxId = TextEditingController(text: _config.profile.taxId);
+  late final _vatRate = TextEditingController(
+    text: _config.profile.vatRate.toStringAsFixed(0),
+  );
+
+  String? _error;
+  String? _saved;
+
+  @override
+  void dispose() {
+    for (final c in [
+      _name,
+      _phone,
+      _address,
+      _email,
+      _currency,
+      _taxId,
+      _vatRate,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final invalid = PosProfile.validateCompanyName(_name.text);
+    if (invalid != null) {
+      setState(() {
+        _error = invalid;
+        _saved = null;
+      });
+      return;
+    }
+    final rate = double.tryParse(_vatRate.text.trim());
+    if (rate == null || rate < 0 || rate > 100) {
+      setState(() {
+        _error = 'VAT rate must be a number between 0 and 100';
+        _saved = null;
+      });
+      return;
+    }
+
+    final p = _config.profile
+      ..companyName = _name.text.trim()
+      ..phonePrimary = _phone.text.trim()
+      ..address = _address.text.trim()
+      ..email = _email.text.trim()
+      ..currency = _currency.text.trim().toUpperCase()
+      ..taxId = _taxId.text.trim()
+      ..vatRate = rate;
+    await _config.save();
+
+    final d = await widget.database();
+    await PosCoreSchema.audit(
+      d,
+      operator: Session.instance.username,
+      action: 'settings-changed',
+      details: p.companyName,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _error = null;
+      _saved = 'Saved.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
+
+    return GlassScreen(
+      header: GlassHeader(
+        icon: Icons.settings,
+        title: 'Settings',
+        actions: [
+          GlassActionButton(icon: Icons.save, label: 'Save', onPressed: _save),
+        ],
+      ),
+      child: ListView(
+        children: [
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _section('Your logo'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                // setState so the preview and the sidebar pick it up at once.
+                LogoPicker(
+            onImport: PosConfig.instance.importLogo,
+            loadBytes: PosConfig.instance.logoBytes,
+            initials: PosConfig.instance.profile.initials,
+            fallbackIcon: Icons.storefront_rounded,
+            specText: PosProfile.logoSpec,
+            onChanged: () => setState(() {}),
+          ),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _section('Company'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(controller: _name, labelText: 'Company name'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(controller: _phone, labelText: 'Phone'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(controller: _address, labelText: 'Address'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(controller: _email, labelText: 'Email'),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _section('Currency and tax'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(
+                  controller: _currency,
+                  labelText: 'Currency code',
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(
+                  controller: _taxId,
+                  labelText: 'Tax registration (TIN)',
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(controller: _vatRate, labelText: 'VAT rate %'),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: GlassLiquidTheme.spacingSmall,
+                  ),
+                  child: Text(
+                    'A rate of 0 posts no tax lines at all.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: GlassLiquidTheme.textTertiary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _section('Appearance'),
+                Text(
+                  'This machine only. Colour is a preference here, not part of '
+                  'the company profile, so two tills in one shop can differ.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Wrap(
+                  spacing: GlassLiquidTheme.spacingSmall,
+                  runSpacing: GlassLiquidTheme.spacingSmall,
+                  children: [
+                    for (final name in theme.availableThemes)
+                      _ThemeSwatch(
+                        name: name,
+                        selected: theme.currentTheme == name,
+                        onTap: () => theme.setTheme(name),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Text(
+                  'Hue',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                Slider(
+                  min: 0,
+                  max: 360,
+                  value: theme.hue.clamp(0, 360),
+                  onChanged: theme.setHue,
+                ),
+                Text(
+                  'Depth',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                Slider(
+                  min: 0,
+                  max: 1,
+                  value: theme.intensity.clamp(0, 1),
+                  onChanged: theme.setIntensity,
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: theme.resetToDefault,
+                    child: const Text('Reset appearance'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null || _saved != null)
+            Padding(
+              padding: const EdgeInsets.only(
+                top: GlassLiquidTheme.spacingMedium,
+              ),
+              child: Text(
+                _error ?? _saved!,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: _error != null
+                      ? GlassLiquidTheme.error
+                      : GlassLiquidTheme.success,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String text) => Text(
+    text,
+    style: GoogleFonts.poppins(
+      fontSize: 17,
+      fontWeight: FontWeight.w600,
+      color: GlassLiquidTheme.textPrimary,
+    ),
+  );
+}
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: selected ? 0.16 : 0.06),
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          border: Border.all(
+            color: selected
+                ? GlassLiquidTheme.accentBlue
+                : Colors.white.withValues(alpha: 0.12),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Text(
+          name.replaceAll('_', ' '),
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: GlassLiquidTheme.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}

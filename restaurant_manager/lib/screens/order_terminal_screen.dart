@@ -158,7 +158,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                             return GlassListCard(
                               title: (o['ticket_no'] ?? '') as String,
                               subtitle:
-                                  '${o['table_label'] ?? o['kind']} · '
+                                  '${o['table_label'] ?? RestaurantDatabase.kindLabel((o['kind'] ?? '') as String)} · '
                                   '${money.format(((o['total'] ?? 0) as num).toDouble())}',
                               chips: [
                                 GlassChip(

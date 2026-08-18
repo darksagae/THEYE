@@ -42,8 +42,9 @@ class PosSetupWizard extends StatefulWidget {
 class _PosSetupWizardState extends State<PosSetupWizard> {
   static const _stepWelcome = 0;
   static const _stepCompany = 1;
-  static const _stepContact = 2;
-  static const _stepMoney = 3;
+  static const _stepLogo = 2;
+  static const _stepContact = 3;
+  static const _stepMoney = 4;
 
   final _config = PosConfig.instance;
   final _name = TextEditingController();
@@ -60,6 +61,7 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
   List<String> get _labels => [
     'Welcome',
     'Company',
+    'Logo',
     'Contact',
     'Money',
     ...widget.extraSteps.map((s) => s.label),
@@ -229,11 +231,30 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
         return [
           _heading('What is the company called?'),
           _para(
-            'Appears on every screen and every printed document. '
-            '${PosProfile.logoSpec} Add the logo from Settings once you are in.',
+            'Appears on every screen and every printed document. At least four '
+            'characters, and short enough to sit in a receipt header.',
           ),
           const SizedBox(height: GlassLiquidTheme.spacingMedium),
           GlassInputField(controller: _name, labelText: 'Company name'),
+        ];
+
+      case _stepLogo:
+        return [
+          _heading('Your logo'),
+          _para(
+            'Optional, and changeable later from Settings. Until one is set, '
+            'screens show your initials — never a logo belonging to anyone '
+            'else.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          LogoPicker(
+            onImport: PosConfig.instance.importLogo,
+            loadBytes: PosConfig.instance.logoBytes,
+            initials: PosConfig.instance.profile.initials,
+            fallbackIcon: Icons.storefront_rounded,
+            specText: PosProfile.logoSpec,
+            onChanged: () => setState(() {}),
+          ),
         ];
 
       case _stepContact:
@@ -269,8 +290,10 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
           _heading('Ready'),
           _para(
             'Sign in with username "manager" and password "manager", then '
-            'change that immediately from the staff screen. Anyone who can '
-            'reach this machine can sign in until you do.',
+            'change that immediately from the Staff screen. Anyone who can '
+            'reach this machine can sign in until you do.\n\n'
+            'Everything you have just entered can be corrected later in '
+            'Settings.',
           ),
         ];
     }

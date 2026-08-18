@@ -15,6 +15,7 @@ dependencies:
   shared_preferences: ^2.3.2      # ThemeProvider persistence
   google_fonts: ^6.2.1            # Poppins, used across glass_ui
   font_awesome_flutter: ^10.6.0   # icons in glass_ui
+  file_picker: ^8.1.2             # native file dialog for LogoPicker
 
 dev_dependencies:
   flutter_test:

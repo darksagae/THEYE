@@ -15,12 +15,19 @@ class ContentRail extends StatelessWidget {
     super.key,
     required this.heading,
     required this.children,
-    this.height = 265,
+    this.height = 300,
     this.trailing,
   });
 
   final String heading;
   final List<Widget> children;
+
+  /// Tall enough for the whole card, not just its poster.
+  ///
+  /// A 150px-wide PosterCard is 225 of poster, plus the focus ring's border,
+  /// the gap, the title and an optional subtitle — a little over 270. At the
+  /// previous 265 the title line was sliced off along the bottom of every rail,
+  /// which is only visible once there is real data in it.
   final double height;
   final Widget? trailing;
 

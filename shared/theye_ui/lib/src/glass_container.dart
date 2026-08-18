@@ -308,6 +308,36 @@ class GlassInputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final field = _field();
+    if (labelText == null) return field;
+
+    // The label is drawn above the field rather than handed to InputDecoration.
+    //
+    // Material floats a label onto its own border line, which sits at the top
+    // edge of the decoration. This widget's border belongs to the surrounding
+    // GlassContainer and has no gap cut in it, so a floated label gets sliced
+    // in half by the glass edge — and contentPadding does not help, because it
+    // moves the text, not the label. Putting the label outside the container
+    // sidesteps the whole mechanism.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            labelText!,
+            style: GlassLiquidTheme.caption.copyWith(
+              color: GlassLiquidTheme.textTertiary,
+            ),
+          ),
+        ),
+        field,
+      ],
+    );
+  }
+
+  Widget _field() {
     return GlassContainer(
       backgroundColor: backgroundColor ?? GlassLiquidTheme.glassPrimary,
       borderColor: borderColor ?? GlassLiquidTheme.glassBorder,
@@ -325,8 +355,9 @@ class GlassInputField extends StatelessWidget {
         maxLines: maxLines,
         style: GlassLiquidTheme.bodyLarge,
         decoration: InputDecoration(
-          hintText: hintText,
-          labelText: labelText,
+          // Falls back to the label as placeholder text when no hint is given,
+          // so an empty field still says what it is.
+          hintText: hintText ?? labelText,
           hintStyle: GlassLiquidTheme.bodyMedium.copyWith(
             color: GlassLiquidTheme.textTertiary,
           ),

@@ -86,6 +86,18 @@ class RestaurantDatabase {
     await d.execute('CREATE INDEX idx_orders_status ON orders(status)');
   }
 
+  /// How an order kind should read on screen.
+  ///
+  /// The stored values are snake_case identifiers ('dine_in'), which were
+  /// leaking straight onto the order terminal and every kitchen ticket. Staff
+  /// should never be shown a database enum.
+  static String kindLabel(String kind) => switch (kind) {
+    'dine_in' => 'Dine in',
+    'takeaway' => 'Takeaway',
+    'delivery' => 'Delivery',
+    _ => kind,
+  };
+
   Future<String> _nextTicketNo() async {
     final d = await db;
     final t = DateTime.now();

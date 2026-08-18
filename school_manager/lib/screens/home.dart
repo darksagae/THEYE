@@ -56,6 +56,12 @@ class SchoolHome extends StatelessWidget {
           managerOnly: true,
         ),
         (
+          label: 'Settings',
+          icon: FontAwesomeIcons.gear,
+          screen: PosSettingsScreen(database: () => db.db),
+          managerOnly: true,
+        ),
+        (
           label: 'Audit',
           icon: FontAwesomeIcons.clockRotateLeft,
           screen: PosAuditScreen(database: () => db.db),

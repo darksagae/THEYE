@@ -128,7 +128,7 @@ class _KitchenScreenState extends State<KitchenScreen> {
                         ],
                       ),
                       Text(
-                        '${o['table_label'] ?? o['kind']}',
+                        '${o['table_label'] ?? RestaurantDatabase.kindLabel((o['kind'] ?? '') as String)}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: GlassLiquidTheme.textTertiary,

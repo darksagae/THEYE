@@ -15,4 +15,5 @@ export 'src/company_logo.dart';
 export 'src/glass_container.dart';
 export 'src/glass_liquid_theme.dart';
 export 'src/glass_ui.dart';
+export 'src/logo_picker.dart';
 export 'src/theme_provider.dart';
