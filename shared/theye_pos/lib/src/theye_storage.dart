@@ -59,6 +59,14 @@ class TheyeStorage {
   /// The SQLite database.
   static Future<Directory> dataDir() => _sub('data');
 
+  /// Documents the product generates for the company to keep or hand out —
+  /// report cards, owner statements, exported ledgers.
+  ///
+  /// Separate from [dataDir] on purpose: this folder is meant to be opened,
+  /// printed and emailed by staff, while `data/` holds files nobody should be
+  /// touching by hand.
+  static Future<Directory> reportsDir() => _sub('reports');
+
   static Future<String> databaseFile(String name) async =>
       p.join((await dataDir()).path, name);
 }

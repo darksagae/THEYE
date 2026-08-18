@@ -95,6 +95,54 @@ Future<void> main() async {
     );
   }
 
-  print('School seeded: ${students.length} students, ${classes.length} classes.');
+  // Subjects, marks and a timetable, so the Gradebook and Timetable screens
+  // open with something in them rather than an empty grid.
+  const subjectNames = [
+    'Mathematics',
+    'English',
+    'Science',
+    'Social Studies',
+  ];
+  final subjects = <int>[];
+  for (final name in subjectNames) {
+    subjects.add(await db.addSubject(name));
+  }
+
+  const term = '2026 T2';
+  for (final id in students) {
+    for (final subject in subjects) {
+      // A tenth left unmarked on purpose: an unmarked subject and a score of
+      // zero must look different on screen, and a full grid never shows that.
+      if (rng.nextInt(10) == 0) continue;
+      await db.saveMark(
+        studentId: id,
+        subjectId: subject,
+        term: term,
+        score: (35 + rng.nextInt(60)).toDouble(),
+      );
+    }
+  }
+
+  const teachers = ['Mr Okello', 'Ms Nakato', 'Mr Ssentongo', 'Ms Achieng'];
+  for (final (classIndex, classId) in classes.indexed) {
+    for (var day = 1; day <= 5; day++) {
+      for (var period = 1; period <= 5; period++) {
+        await db.setTimetableSlot(
+          classId: classId,
+          day: day,
+          period: period,
+          subjectId: subjects[(day + period) % subjects.length],
+          // Offset by class so no two classes share a teacher at the same
+          // time — a seeded timetable full of clashes would be noise.
+          teacher: teachers[(classIndex + period) % teachers.length],
+        );
+      }
+    }
+  }
+
+  print(
+    'School seeded: ${students.length} students, ${classes.length} classes, '
+    '${subjects.length} subjects, marks for $term and a timetable.',
+  );
   await db.close();
 }

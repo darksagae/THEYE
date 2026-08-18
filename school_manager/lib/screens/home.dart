@@ -5,7 +5,9 @@ import 'package:theye_pos/theye_pos.dart';
 import '../db/school_manager_database.dart';
 import 'attendance_screen.dart';
 import 'fee_desk_screen.dart';
+import 'gradebook_screen.dart';
 import 'students_screen.dart';
+import 'timetable_screen.dart';
 
 /// School Management's destinations.
 ///
@@ -38,6 +40,18 @@ class SchoolHome extends StatelessWidget {
           label: 'Attendance',
           icon: FontAwesomeIcons.clipboardCheck,
           screen: const AttendanceScreen(),
+          managerOnly: false,
+        ),
+        (
+          label: 'Gradebook',
+          icon: FontAwesomeIcons.graduationCap,
+          screen: const GradebookScreen(),
+          managerOnly: false,
+        ),
+        (
+          label: 'Timetable',
+          icon: FontAwesomeIcons.tableCells,
+          screen: const TimetableScreen(),
           managerOnly: false,
         ),
         (
