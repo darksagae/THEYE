@@ -19,8 +19,10 @@ library;
 
 export 'src/ledger.dart';
 export 'src/login_screen.dart';
+export 'src/pos_common_screens.dart';
 export 'src/pos_config.dart';
 export 'src/pos_core_schema.dart';
 export 'src/pos_shell.dart';
 export 'src/session.dart';
+export 'src/setup_wizard.dart';
 export 'src/theye_storage.dart';

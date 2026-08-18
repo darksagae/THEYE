@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theye_ui.dart';
+
+import 'pos_config.dart';
+
+/// One extra question a product wants to ask during setup.
+typedef PosSetupStep = ({String label, String heading, String blurb, Widget body});
+
+/// First-run setup, shared across the till products.
+///
+/// The questions that matter are the same everywhere — who is this company,
+/// how do we reach them, what currency, what tax registration — so they live
+/// here. A product adds its own steps through [extraSteps] rather than forking
+/// the whole wizard, which is how the five existing products each ended up with
+/// their own 700-900 line copy.
+///
+/// Shape is deliberately the same as those copies so the code reads familiar:
+/// an `int _step`, parallel switches for validation and body, a save on every
+/// advance, and `setupComplete = true` at the end.
+class PosSetupWizard extends StatefulWidget {
+  const PosSetupWizard({
+    super.key,
+    required this.productTitle,
+    required this.onFinished,
+    this.extraSteps = const [],
+  });
+
+  /// e.g. 'School Management'. Shown on the welcome step.
+  final String productTitle;
+
+  /// Built once setup completes.
+  final WidgetBuilder onFinished;
+
+  /// Product-specific questions, asked after the shared ones.
+  final List<PosSetupStep> extraSteps;
+
+  @override
+  State<PosSetupWizard> createState() => _PosSetupWizardState();
+}
+
+class _PosSetupWizardState extends State<PosSetupWizard> {
+  static const _stepWelcome = 0;
+  static const _stepCompany = 1;
+  static const _stepContact = 2;
+  static const _stepMoney = 3;
+
+  final _config = PosConfig.instance;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _currency = TextEditingController(text: 'UGX');
+  final _taxId = TextEditingController();
+  final _vatRate = TextEditingController(text: '0');
+
+  int _step = 0;
+  String? _error;
+  bool _busy = false;
+
+  List<String> get _labels => [
+    'Welcome',
+    'Company',
+    'Contact',
+    'Money',
+    ...widget.extraSteps.map((s) => s.label),
+    'Finish',
+  ];
+
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _address, _currency, _taxId, _vatRate]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _validate() {
+    switch (_step) {
+      case _stepCompany:
+        return PosProfile.validateCompanyName(_name.text);
+      case _stepContact:
+        if (_phone.text.trim().isEmpty) return 'A contact number is required';
+        return null;
+      case _stepMoney:
+        if (_currency.text.trim().isEmpty) return 'A currency is required';
+        final rate = double.tryParse(_vatRate.text.trim());
+        if (rate == null || rate < 0 || rate > 100) {
+          return 'VAT rate must be a number between 0 and 100';
+        }
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  Future<void> _next() async {
+    final invalid = _validate();
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+
+    final p = _config.profile;
+    switch (_step) {
+      case _stepCompany:
+        p.companyName = _name.text.trim();
+      case _stepContact:
+        p.phonePrimary = _phone.text.trim();
+        p.address = _address.text.trim();
+      case _stepMoney:
+        p.currency = _currency.text.trim().toUpperCase();
+        p.taxId = _taxId.text.trim();
+        p.vatRate = double.tryParse(_vatRate.text.trim()) ?? 0;
+    }
+    await _config.save();
+
+    if (_step == _labels.length - 1) {
+      p.setupComplete = true;
+      await _config.save();
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute<void>(builder: widget.onFinished));
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _step++;
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: GlassLiquidTheme.currentBackground,
+      body: Container(
+        decoration: BoxDecoration(gradient: GlassLiquidTheme.glassGradient),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(GlassLiquidTheme.spacingXLarge),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(GlassLiquidTheme.spacingXLarge),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Step ${_step + 1} of ${_labels.length} · ${_labels[_step]}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          letterSpacing: 1.2,
+                          color: GlassLiquidTheme.textTertiary,
+                        ),
+                      ),
+                      const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                      ..._body(),
+                      if (_error != null) ...[
+                        const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                        Text(
+                          _error!,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: GlassLiquidTheme.error,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: GlassLiquidTheme.spacingXLarge),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (_step > 0)
+                            TextButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _step--),
+                              child: const Text('Back'),
+                            ),
+                          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                          GlassButton(
+                            onPressed: _busy ? null : _next,
+                            child: Text(
+                              _step == _labels.length - 1 ? 'Finish' : 'Next',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body() {
+    final extraStart = _stepMoney + 1;
+    final extraEnd = extraStart + widget.extraSteps.length;
+
+    if (_step >= extraStart && _step < extraEnd) {
+      final s = widget.extraSteps[_step - extraStart];
+      return [_heading(s.heading), _para(s.blurb), const SizedBox(height: 16), s.body];
+    }
+
+    switch (_step) {
+      case _stepWelcome:
+        return [
+          _heading('Set up ${widget.productTitle}'),
+          _para(
+            'A few questions, and this becomes your system. Nothing here is '
+            'pre-filled with anyone else\'s details — the name, the logo and '
+            'the numbers on every document are all yours.',
+          ),
+        ];
+
+      case _stepCompany:
+        return [
+          _heading('What is the company called?'),
+          _para(
+            'Appears on every screen and every printed document. '
+            '${PosProfile.logoSpec} Add the logo from Settings once you are in.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassInputField(controller: _name, labelText: 'Company name'),
+        ];
+
+      case _stepContact:
+        return [
+          _heading('How do people reach you?'),
+          _para('Printed on receipts and statements.'),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassInputField(controller: _phone, labelText: 'Phone'),
+          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+          GlassInputField(controller: _address, labelText: 'Address'),
+        ];
+
+      case _stepMoney:
+        return [
+          _heading('Currency and tax'),
+          _para(
+            'A VAT rate of 0 means no tax lines are posted at all — leave it '
+            'there if the company is not registered.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassInputField(controller: _currency, labelText: 'Currency code'),
+          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+          GlassInputField(
+            controller: _taxId,
+            labelText: 'Tax registration (TIN), if any',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+          GlassInputField(controller: _vatRate, labelText: 'VAT rate %'),
+        ];
+
+      default:
+        return [
+          _heading('Ready'),
+          _para(
+            'Sign in with username "manager" and password "manager", then '
+            'change that immediately from the staff screen. Anyone who can '
+            'reach this machine can sign in until you do.',
+          ),
+        ];
+    }
+  }
+
+  Widget _heading(String text) => Text(
+    text,
+    style: GoogleFonts.poppins(
+      fontSize: 24,
+      fontWeight: FontWeight.w600,
+      color: GlassLiquidTheme.textPrimary,
+    ),
+  );
+
+  Widget _para(String text) => Padding(
+    padding: const EdgeInsets.only(top: GlassLiquidTheme.spacingSmall),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        fontSize: 14,
+        height: 1.5,
+        color: GlassLiquidTheme.textTertiary,
+      ),
+    ),
+  );
+}
