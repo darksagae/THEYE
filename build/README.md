@@ -15,6 +15,7 @@ build/
 ├── POS_SYSTEMS/
 │   ├── README.md                # Product list + the real repo layout
 │   └── TEMPLATE_REUSE.md        # ← the scaffolding recipe. Read this first.
+├── RESEARCH/                    # What competitors ship, and our gaps against it
 ├── INTEGRATIONS/                # Payment, SMS, hardware integrations
 ├── DESIGN_ASSETS/               # Branding, mockups, reference images
 └── WEB_PLATFORMS/               # Out of scope — kept for reference only
@@ -56,8 +57,15 @@ See **ROADMAP.md** for timelines and **PROPOSALS/<name>/PROPOSAL.md** for each s
 It is the recipe for inheriting the existing glass/liquid theme, cards and app skeleton, and it
 corrects what the root README says about `shared/themes` (which nothing actually imports).
 
+## What to build next
+
+`RESEARCH/` holds a per-product comparison against the established software in
+each category — table stakes, an honest inventory of what exists in the code
+today, and a prioritised backlog. Start there rather than guessing at features.
+
 ## Quick Links
 
 - [THEYE Main README](../README.md)
 - [Product Roadmap](ROADMAP.md)
 - [Proposal Template](PROPOSALS/TEMPLATE.md)
+- [Competitor research](RESEARCH/README.md)

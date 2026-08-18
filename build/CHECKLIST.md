@@ -21,7 +21,7 @@ Track the progress of proposed software and features through each stage of devel
 
 | Software | Status | Concept | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|-----|---------|------|--------|-------|
-| Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 19 tests. Not yet run on real TV hardware |
+| Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 54 tests. TMDB metadata + Internet Archive catalogue. Not yet run on real TV hardware |
 | School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 14 tests. Fee desk, students, attendance |
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Rent desk, properties, maintenance |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 13 tests. Front desk, members, renewals |
@@ -115,6 +115,7 @@ When you create a proposal in `PROPOSALS/[software-name]/PROPOSAL.md`:
 
 - [Proposal Template](PROPOSALS/TEMPLATE.md)
 - [Roadmap](ROADMAP.md)
+- [Competitor research](RESEARCH/README.md)
 - [Design Assets](DESIGN_ASSETS/README.md)
 - [POS Systems Guide](POS_SYSTEMS/README.md)
 - [Web Platforms Guide](WEB_PLATFORMS/README.md)
