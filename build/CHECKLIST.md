@@ -26,6 +26,8 @@ Track the progress of proposed software and features through each stage of devel
 | Queue Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Kiosk + staff + displays |
 | Employee Leave Management | 📋 | ✅ | ❌ | - | - | - | - | - | Workflow + analytics |
 | Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing focus |
+| Rent Reminder System | 📋 | ✅ | ❌ | - | - | - | - | - | Lightweight, high-impact tool |
+| Restaurant Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Most complex, highest ROI |
 
 ---
 

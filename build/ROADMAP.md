@@ -28,6 +28,8 @@ Planned additions:
 | Property Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Membership Management | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Queue Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
+| Restaurant Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
+| Rent Reminder System | 📋 | Next.js | Web | Q3 2026 | [Pending] |
 
 ### Web Platforms
 
@@ -43,6 +45,8 @@ Planned:
 | Employee Leave Portal | 📋 | Next.js | Leave requests & approvals | Q3 2026 | [Pending] |
 | Membership Hub | 📋 | Next.js | Member portal & admin dashboard | Q4 2026 | [Pending] |
 | Queue Management Dashboard | 📋 | React | Real-time queue analytics | Q1 2027 | [Pending] |
+| Rent Reminder Dashboard | 📋 | Next.js | Automated reminders & tracking | Q3 2026 | [Pending] |
+| Restaurant Management Dashboard | 📋 | Next.js | Sales analytics & inventory | Q1 2027 | [Pending] |
 
 ### Integrations & APIs
 
