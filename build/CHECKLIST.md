@@ -21,7 +21,7 @@ Track the progress of proposed software and features through each stage of devel
 
 | Software | Status | Concept | Review | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|--------|-----|---------|------|--------|-------|
-| Movie Box | 📋 | ✅ | ❌ | - | - | - | - | - | Cinema ticketing POS, 8 weeks |
+| Movie Box | 📋 | ✅ | ❌ | - | - | - | - | - | Media app for TV/iOS/Win/Linux — D-pad nav is the risk |
 | School Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Fee collection + admin, 12 weeks |
 | Property Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Tenant/rent/maintenance, 16 weeks |
 | Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing + check-in, 16 weeks |

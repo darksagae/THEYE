@@ -26,7 +26,7 @@ Master timeline and specifications for software and features in development.
 
 | Software | Status | Stack | Platforms | ETA | Owner |
 |----------|--------|-------|-----------|-----|-------|
-| Movie Box | 📋 | Flutter | Win/Linux/Tablets | Q3 2026 | [Pending] |
+| Movie Box (media app, **not** a POS) | 📋 | Flutter | Android TV, iOS, Windows, Linux | Q3 2026 | [Pending] |
 | School Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Property Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Membership Management | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
@@ -46,8 +46,8 @@ Planned integrations:
 |-------------|--------|------|---------|-----|---------|
 | Payment Gateways | 📋 | API | Stripe, Paystack, Flutterwave, M-Pesa | Q3 2026 | All POS systems |
 | SMS/WhatsApp | 📋 | API | Africa's Talking, Twilio for notifications | Q3 2026 | All systems |
-| Thermal Printers | 📋 | Hardware | Receipt & ticket printing | Q3 2026 | Movie Box, Restaurant, School |
-| Barcode Scanners | 📋 | Hardware | Inventory, attendance scanning | Q4 2026 | School, Restaurant, Property |
+| Thermal Printers | 📋 | Hardware | Receipt printing | Q3 2026 | Restaurant, School, Property, Membership |
+| Barcode Scanners | 📋 | Hardware | Inventory, attendance scanning | Q4 2026 | School, Restaurant, Membership |
 | Cash Registers | 📋 | Hardware | Hardware integration for POS | Q3 2026 | All POS systems |
 
 ### Analytics & Reporting

@@ -1,337 +1,157 @@
-# Movie Box - Cinema Ticketing System Proposal
+# Movie Box — Media App Proposal
 
-**Status:** 📋 Concept  
-**Created:** 2026-08-18  
-**Last Updated:** 2026-08-18  
+**Status:** 📋 Concept
+**Created:** 2026-08-18
 **Owner:** [To be assigned]
+
+> **Supersedes** the earlier cinema-ticketing proposal of the same name. That described a box
+> office till — seats, showtimes, concession POS. This is a different product: a media app for
+> televisions and personal devices. The ticketing concept is not carried forward here.
 
 ---
 
 ## Overview
 
-### Name
-Movie Box - Cinema Management & Ticketing System
+A **white-label media application** for televisions, phones and desktops. The operator loads
+their own catalogue; the app is the browse-and-play shell around it.
+
+Reference interface: a ten-foot layout with a top navigation rail (Home / Movies / TV Series /
+Anime / Kids / Short), a hero banner carrying rating · year · genre, a **Continue Watching**
+rail with per-title progress, and poster rails beneath.
 
 ### Category
-- [x] POS System (Retail/Inventory)
-- [ ] Web Platform
-- [x] Control Portal (Admin/Analytics)
-- [x] Integration (API/Third-party)
-- [ ] AI/Automation
-- [x] Analytics/Reporting
-- [ ] Other: **Entertainment/Cinema Management**
+- [x] Media / entertainment application
+- [ ] POS system — **this is not a till**; it takes payments from nobody and keeps no books
 
-### Executive Summary
-A complete cinema ticketing and management system for movie theaters. Handles ticket sales (assigned seating), concession POS (popcorn, drinks), screen scheduling, seat inventory, cash reconciliation, and daily analytics. Replaces manual ticket booking, paper seating charts, and disconnected concession registers with one integrated system.
+### Scope note
 
----
-
-## Problem Statement
-
-### Current Gap
-Most cinemas use:
-- Manual ticket booking (cash register or paper)
-- Handwritten or printed seating charts
-- Separate concession POS (not integrated)
-- No real-time occupancy visibility
-- Manual cash counting and reconciliation
-- Paper-based reporting
-- No data on popular shows or peak hours
-
-### Target Users
-- Cinema chains (10-100 screens)
-- Independent cinemas (1-5 screens)
-- Multiplex cinemas
-- Drive-in cinemas
-- Event venues (theater productions)
-
-### Market Opportunity
-- Every cinema needs ticketing system
-- Growing cinema market in East Africa
-- Recurring revenue: Monthly software fee per cinema
-- Upsell: Loyalty programs, concession management, movie scheduling
-- Data valuable for marketing
+Per the repo's own rule (root `README.md`, "Rules of this repo"), THEYE ships no company's
+branding, credentials or artwork. Movie Box holds to that: **no catalogue, no content sources
+and no artwork are bundled or scraped.** It is the player and the catalogue shell; the operator
+supplies material they hold the rights to, the same way every other THEYE product is filled
+with the client's own data on first run.
 
 ---
 
-## Solution Design
+## Platforms
 
-### Core Features
+| Target | Status |
+|---|---|
+| **Android TV / Google TV** | Supported. One APK serves phone and TV — add `<uses-feature android:name="android.software.leanback" android:required="false"/>` plus a `LEANBACK_LAUNCHER` intent filter. |
+| **iOS** (iPhone / iPad) | Supported. |
+| **Windows, Linux** | Supported — same targets as every existing product. |
+| **Apple TV (tvOS)** | **Not possible in Flutter.** Flutter has no tvOS target. Options: drop Apple TV, cover it with AirPlay from the iOS app, or budget a separate native tvOS app. **Open decision.** |
+| Samsung Tizen / LG webOS | Not Flutter. Separate builds if genuinely required. |
 
-1. **Ticket Sales (POS)**
-   - Select movie and show time
-   - Assigned seating (visual seat map)
-   - Real-time seat availability
-   - Multiple ticket types (adult, child, senior, group discounts)
-   - Payment methods (cash, mobile money, card)
-   - Receipt printing
-   - Bulk booking (groups)
-   - Online ticket pre-booking (optional queueing system)
+"On TVs" is therefore deliverable as **Android TV / Google TV**, which covers the large
+majority of the smart-TV install base. Flagging this rather than letting "TVs" quietly imply
+Apple TV as well.
 
-2. **Seat Management**
-   - Visual cinema screen layout
-   - Real-time seat status (available, booked, blocked)
-   - Different seat prices (premium, standard, economy)
-   - Handicap accessible seats
-   - VIP/couple seats
-   - Seat blocking for cleaning/maintenance
-   - Occupancy display (for staff)
+`pharma_pos/control_app/` is the in-repo precedent for a Flutter app carrying
+`android/ios/linux/windows` together.
 
-3. **Show Management**
-   - Add/edit movie shows (title, time, screen)
-   - Movie posters and descriptions
-   - Show duration
-   - Schedule multiple shows per screen
-   - Enable/disable shows
-   - Price management per show/time
-   - Matinee vs. evening pricing
+---
 
-4. **Concession POS (Integrated)**
-   - Popcorn, drinks, candy menu
-   - Quick item selection
-   - Combo deals (popcorn + drink bundles)
-   - Inventory tracking (stock levels)
-   - Automatic reorder alerts
-   - Pricing by size (S, M, L)
-   - Same payment as ticket (bundled or separate)
+## What it reuses from the template — and what it does not
 
-5. **Cash & Payment Management**
-   - Shift management (open/close shift)
-   - Cash drawer tracking
-   - Expected vs. actual cash reconciliation
-   - Payment method reconciliation
-   - Daily, weekly, monthly reports
-   - Cashier performance (tickets sold, concessions sold)
+Reuses (see `../../POS_SYSTEMS/TEMPLATE_REUSE.md`):
 
-6. **Reporting & Analytics**
-   - Daily box office (total revenue)
-   - Revenue by show/time/screen
-   - Occupancy rates per show
-   - Popular movies/times
-   - Concession sales by item
-   - Cashier performance
-   - Peak hours analysis
-   - Profit margins
+- **All design tokens** — `GlassLiquidTheme` colours, the accent ramp, spacing 4/8/16/24/32/48,
+  the five radii, the eight text styles. The palette's near-black surface
+  (`_currentBackground = 0xFF0A0A0A`) already matches a media UI, so this lands visually
+  consistent with the POS products by default.
+- **Chrome widgets** — `GlassContainer`, `GlassCard`, `GlassDialog`, `GlassField`,
+  `GlassButton` for the nav rail, overlays, dialogs and settings.
+- `ThemeProvider` and its presets / hue-intensity persistence.
+- A trimmed setup wizard and `CompanyLogo` for operator branding.
 
-7. **Staff Management**
-   - User login by role (ticket seller, concession, cashier, manager)
-   - Permission control
-   - Performance tracking (sales, speed)
-   - Shift schedules
-   - Attendance tracking
+Does **not** reuse:
 
-8. **Integrations**
-   - Payment gateway (M-Pesa, Airtel, card)
-   - Print receipt and ticket
-   - SMS booking confirmations
-   - Email for group bookings
+- **The 280px sidebar shell.** A ten-foot UI is a top rail plus horizontal carousels.
+- `GlassListCard`, `GlassDataTable`, `GlassStatCard` — POS-shaped, no place here.
+- `Ledger` and the chart of accounts — this product sells nothing.
+- `receipt_service.dart`, `pdf`, `printing`, `postgres`, `mailer`.
 
-### Technical Stack
+Glass belongs on the chrome, not over the artwork: posters are the content and must not sit
+behind a frosted layer.
 
-**For Ticketing/POS (Desktop/Tablet):**
-- [x] Flutter (Windows/Linux for desktop, iOS/Android for tablets)
-- [ ] Touchscreen optimized
-- [ ] Barcode scanner for ticket validation
+---
 
-**For Manager Dashboard:**
-- [ ] Flutter desktop app (Windows/Linux)
-- [ ] Real-time occupancy display
-- [ ] Analytics and reports
+## Screens
 
-**Database:**
-- [x] Postgres (Neon) - seat inventory, shows, bookings
+| Screen | Contents |
+|---|---|
+| `HomeScreen` | Hero banner (backdrop, ★ rating · year · genres), Continue Watching rail, Trending rail, Categories |
+| `CategoryScreen` | Poster grid per section — Movies / TV Series / Anime / Kids / Short |
+| `DetailScreen` | Metadata, synopsis, season + episode list, Play, Add to list |
+| `PlayerScreen` | Playback, resume from saved position, subtitle and audio track selection |
+| `SearchScreen` | Title search |
+| `MyListScreen` | Saved titles |
+| `SettingsScreen` | Operator branding, playback defaults, theme |
 
-### Architecture
+New widgets, built on the shared tokens: `TopNavRail`, `HeroBanner`, `ContentRail`
+(horizontal carousel), `PosterCard`, `ContinueWatchingCard` (poster + progress bar +
+"21% watched"), `FocusRing`.
 
-```
-Movie Box - Cinema Ticketing System
+---
 
-Ticket POS Terminal (Flutter)
-├── Movie/show selection
-├── Seat selection (visual map)
-├── Payment processing
-├── Ticket printing
-└── Receipt printing
+## The three hard parts
 
-Concession POS (Flutter)
-├── Menu items
-├── Combo deals
-├── Payment integration
-├── Inventory tracking
-└── Receipt printing
+**1. D-pad focus navigation.** A television has no cursor. Every interactive element needs a
+visible focused state and a sane traversal order, using Flutter's `Focus`,
+`FocusTraversalGroup` and `DirectionalFocusIntent`. Rails must scroll the focused card into
+view. **None of these APIs appear anywhere in this repo today** — there is no in-house pattern
+to copy, so `FocusRing` gets built once and every card routes through it. This is the item most
+likely to be underestimated.
 
-Manager Dashboard (Flutter)
-├── Occupancy display (real-time)
-├── Revenue tracking
-├── Show scheduling
-├── Staff management
-├── Analytics & reports
-└── Cash reconciliation
+**2. Three template assumptions break off the desktop.**
 
-Backend APIs (Node.js)
-├── Show management
-├── Seat inventory
-├── Booking management
-├── Payment processing
-├── Analytics
-└── Staff management
+- `databaseFactoryFfi` (used unconditionally in `pharma_pos/lib/db/pos_database.dart`) is
+  desktop-only. Android and iOS need plain `sqflite`, selected behind a platform switch.
+- `theye_storage.dart` writes to a deliberately visible `%PUBLIC%\Theye` / `~/Theye`. Sandboxed
+  mobile platforms reject that — mobile needs `getApplicationDocumentsDirectory()`.
+- `window_manager` is desktop-only and must not be called on mobile.
+
+**3. Video playback on Linux.** `video_player` has no Linux implementation and Linux is a
+required target, so `media_kit` is the candidate. Confirm its licence terms before committing.
+
+---
+
+## Data
+
+`lib/db/movie_box_database.dart`, version 1, single `_create`, no `_upgrade` ladder yet.
+Follows the `PosDatabase` shape — private-constructor singleton, `PRAGMA foreign_keys = ON`.
+
+Tables: `titles`, `seasons`, `episodes`, `categories`, `title_categories`, `watch_progress`
+(title/episode, position, percent, updated_at), `my_list`, `profiles`, `settings`.
+
+No `staff`, `shifts`, `accounts` or `journal_*` — none of the POS bookkeeping applies.
+
+---
+
+## Verification
+
+```bash
+cd movie_box
+flutter analyze && flutter test
+flutter build linux --release
+export DISPLAY=:1 && flutter run -d linux     # desktop first
+flutter build apk                              # then sideload to Android TV or a TV emulator
 ```
 
-### White-Label & Customization
-
-Each cinema can customize:
-- Cinema name and branding
-- Screen names and capacities
-- Seat pricing tiers (premium, standard, economy)
-- Movie posters and descriptions
-- Concession menu and pricing
-- Discount policies
-- Ticket pricing (matinee vs. evening)
-- Receipt format
+The acceptance test that matters: **navigate the entire app with a D-pad only**, never
+touching a mouse or touchscreen. Every element must show focus, and no rail may trap it.
+Then play a title, exit at 30%, reopen, and confirm Continue Watching shows it at 30% and
+resumes there. Confirm the operator's logo and name appear in the nav rail.
 
 ---
 
-## Implementation Plan
+## Open decisions
 
-### Phase 1: Foundation (Weeks 1-2)
-- **Deliverables:**
-  - [ ] UI mockups (ticket POS, concession, dashboard)
-  - [ ] Database schema (shows, seats, bookings)
-  - [ ] Seat mapping logic
-  - [ ] GitHub branch
-
-### Phase 2: Development (Weeks 3-8)
-- **Ticket POS (Flutter):**
-  - [ ] Movie/show selection
-  - [ ] Visual seat map
-  - [ ] Ticket pricing & types
-  - [ ] Payment processing
-  - [ ] Ticket printing
-  
-- **Concession POS (Flutter):**
-  - [ ] Menu management
-  - [ ] Combo deals
-  - [ ] Payment integration
-  - [ ] Inventory tracking
-  
-- **Manager Dashboard (Flutter):**
-  - [ ] Occupancy display
-  - [ ] Revenue tracking
-  - [ ] Show scheduling
-  - [ ] Analytics
-
-### Phase 3: Testing & Polish (Weeks 9-10)
-- [ ] Payment integration testing (all methods)
-- [ ] Concurrent ticket booking testing
-- [ ] Performance under high load
-- [ ] Beta testing with cinema
-
-### Phase 4: Launch (Week 11)
-- [ ] Production deployment
-- [ ] On-site training
-- [ ] Hardware setup (registers, printers)
-
-### Dependencies
-
-- [ ] Requires: Payment gateway setup, printer drivers
-- [ ] Blocks: None
-- [ ] External: Payment provider APIs
-
----
-
-## Acceptance Criteria
-
-### Functional
-- [ ] Can add movies, shows, and screens
-- [ ] Seat map displays correctly with availability
-- [ ] Tickets sold automatically reduce seat availability
-- [ ] Payment processing working (multiple methods)
-- [ ] Receipts and tickets printing
-- [ ] Concession items tracked in inventory
-- [ ] Cash reconciliation accurate
-- [ ] Reports showing revenue, occupancy, popularity
-
-### Non-Functional
-- [ ] Performance: Seat selection < 500ms
-- [ ] Reliability: 99.9% uptime (critical for service)
-- [ ] Scalability: 100+ concurrent ticket buyers
-- [ ] Payment success: 99.5%+
-
-### User Stories
-
-**As a ticket seller,**  
-**I want to see available seats visually,**  
-**So that I can sell tickets quickly and accurately**
-
-**As a cinema manager,**  
-**I want to see occupancy rates per show,**  
-**So that I can optimize scheduling and staffing**
-
-**As a cinema owner,**  
-**I want integrated ticket + concession reporting,**  
-**So that I understand total revenue per show**
-
----
-
-## Resource Requirements
-
-### Team
-- [ ] Flutter Developer: 2, 8 weeks
-- [ ] Backend Developer: 1, 8 weeks
-- [ ] Designer: 50 hours
-- [ ] QA: 1.5 weeks
-- [ ] DevOps: Setup payment, printers (3 days)
-
-### Infrastructure
-- [ ] Neon Postgres
-- [ ] Payment gateway (M-Pesa, Paystack)
-- [ ] Thermal printers for tickets/receipts
-- [ ] Backup power supply
-
-### Cost Estimate
-- Development: $6,000-9,000
-- Infrastructure/Hosting: $100-150/month
-- Per-cinema deployment: Printer + register hardware $500-1,000
-- Total Initial: $6,000-9,000
-
----
-
-## Success Metrics
-
-### Business Metrics
-- [ ] Adoption: 20+ cinemas in first year
-- [ ] Revenue per cinema: $500-2,000/month
-- [ ] Total revenue: $3,000+/month
-
-### Technical Metrics
-- [ ] POS uptime: 99.9%+
-- [ ] Ticket printing reliability: 99.9%+
-- [ ] Payment success: 99.5%+
-- [ ] Seat availability response: < 500ms
-
----
-
-## Risks & Mitigation
-
-| Risk | Impact | Probability | Mitigation |
-|------|--------|------------|-----------|
-| High concurrent bookings | High | Medium | Database optimization, caching, load testing |
-| Printer failures | Medium | Low | Backup printer support, digital tickets |
-| Payment failures | High | Low | Multiple payment methods, offline mode |
-
----
-
-## Sign-Off
-
-- **Proposed by:** User / agroffarm@gmail.com
-- **Approved by:** [Pending]
-- **Date:** 2026-08-18
-
----
-
-## Notes
-
-**Strong market fit:** Every cinema needs ticketing. Growing cinema market in East Africa. Recurring revenue per cinema.
-
-**Quick ROI:** 8 weeks to launch, can start generating revenue immediately.
-
+- **Apple TV.** Settle before scaffolding — it changes what "on TVs" means in the store listing.
+- **iOS distribution.** Needs an Apple Developer account, a macOS CI runner and signing
+  certificates. None exist in this repo today; `.github/workflows/build-windows.yml` has no
+  precedent for an Android or iOS job.
+- **Catalogue ingestion.** How the operator loads their library — local folder scan, a manifest
+  file, or a URL the operator controls — is unspecified and should be decided before the DB
+  schema is frozen.

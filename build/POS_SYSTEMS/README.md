@@ -1,61 +1,76 @@
-# POS Systems
+# THEYE Products
 
-Planned and in-development Point-of-Sale systems for retail, inventory, and business operations.
+Planned and in-development systems. **Start with [TEMPLATE_REUSE.md](TEMPLATE_REUSE.md)** —
+it is the scaffolding recipe every new product follows, and it corrects several things the
+root README gets wrong about how the template is shared.
 
 ## Existing Systems (in `/`)
 
-- **Car Sales System** — Dealership inventory and sales management
-- **Agri POS** — Agricultural produce and sales tracking
-- **Pharma POS** — Pharmacy inventory with expiry management
-- **Supermarket POS** — Retail checkout with barcode scanning
-- **Produce System** — Farm/market inventory and truck ledgers
+- **Car Sales System** (`car_sales_system/`) — dealership inventory and sales
+- **Agri POS** (`agri_pos/`) — agricultural inputs, replenishment ledger, till loans
+- **Pharma POS** (`pharma_pos/`) — pharmacy inventory with batch and expiry control
+- **Supermarket POS** (`supermarket_pos/`) — barcode-first retail checkout
+- **Produce System** (`produce_system/`) — truck offloading/onloading ledgers
 
-## New Systems (Planned)
+## Planned Systems
 
-[To be added via proposal process — see `../PROPOSALS/TEMPLATE.md`]
+| Product | Kind | Platforms | Shell |
+|---|---|---|---|
+| Movie Box | Media / streaming | Android TV, iOS, Windows, Linux | Top nav rail + poster rails |
+| School Management | POS + admin | Windows, Linux | Standard sidebar |
+| Property Management | POS + admin | Windows, Linux | Standard sidebar |
+| Membership Management | POS + admin | Windows, Linux | Standard sidebar |
+| Restaurant Management | POS + kitchen | Windows, Linux | Sidebar + second kitchen window |
 
-### Template: Adding a New POS System
+Movie Box is the odd one out: it is not a till, and it reuses the theme tokens without the
+sidebar shell. See §8 of TEMPLATE_REUSE.md and `../PROPOSALS/movie-box/PROPOSAL.md`.
 
-1. Create proposal: `../PROPOSALS/[system-name]/PROPOSAL.md`
-2. Update main roadmap: `../ROADMAP.md`
-3. Once approved:
-   - Create directory: `../../[system-name]/`
-   - Create desktop app: `../../[system-name]/desktop_app/`
-   - Create control app: `../../[system-name]/control_app/`
-   - Create optional web: `../../website_template/` fork for customer site
+Restaurant Management should be built **last** of the four POS products — its kitchen display
+is a second window, the only one of the four needing a shell the template does not provide.
 
-### Technical Requirements
+## Adding a New Product
 
-All POS systems follow this architecture:
+1. Write the proposal: `../PROPOSALS/<product>/PROPOSAL.md` (start from `../PROPOSALS/TEMPLATE.md`)
+2. Add it to `../ROADMAP.md` and `../CHECKLIST.md`
+3. Once approved, scaffold it by following [TEMPLATE_REUSE.md](TEMPLATE_REUSE.md)
+
+## Actual Layout
+
+The desktop app **is** the product root. There is no `desktop_app/` subfolder — only
+`car_sales_system/` uses that split, and it is the exception:
 
 ```
-new_pos_system/
-├── pubspec.yaml              # Shared Flutter config
-├── .metadata                 # Flutter version pin (must be 3.38.3)
-├── desktop_app/
-│   ├── pubspec.yaml
-│   └── lib/main.dart
-├── control_app/
-│   ├── pubspec.yaml
-│   └── lib/main.dart
-├── shared/
-│   ├── themes/              # Glass/liquid theme (linked from shared/)
-│   └── models/              # Database models
-└── README.md
+<product>/
+├── pubspec.yaml
+├── .metadata              # must pin Flutter 3.38.3, revision 19074d12f7...
+├── lib/
+│   ├── main.dart
+│   ├── config/            theye_storage.dart, pos_config.dart, countries.dart
+│   ├── db/                <product>_database.dart
+│   ├── models/            models.dart          (one file, all models)
+│   ├── screens/           one file per sidebar tab, flat
+│   ├── services/          ledger.dart, receipt_service.dart, ...
+│   ├── theme/             glass_liquid_theme.dart, theme_provider.dart
+│   └── widgets/           glass_ui.dart, glass_container.dart
+├── linux/  windows/
+└── control_app/           nested, independent Flutter app (own pubspec,
+                           own android/ios/linux/windows, "leon" theme)
 ```
 
-**Stack:** Flutter (Windows/Linux desktop, Android/iOS mobile)  
-**Database:** SQLite (offline) + Postgres (cloud sync via access_portal API)  
-**Cloud:** Neon Postgres with per-client database provisioning  
+Note: the theme is **copy-pasted into `lib/theme/`**, not linked from `shared/`. The root
+README claims otherwise; `shared/` is a stranded snapshot that nothing imports and that does
+not compile. TEMPLATE_REUSE.md §1 has the detail.
 
-### Setup Wizard Integration
+**Stack:** Flutter 3.38.3 (pinned), Windows + Linux desktop
+**Database:** SQLite via `sqflite` + `sqflite_common_ffi`, raw SQL, no ORM
+**Cloud (optional):** Neon Postgres with per-client database provisioning via `access_portal/`
 
-Each system is customized via first-run questionnaire at `../../docs/QUESTIONNAIRE.md`:
-- Company name, logo, branding
-- Invoice/receipt formats
-- User accounts and permissions
-- Cloud sync credentials
+## Setup Wizard Integration
 
----
+Every product is configured on first run by a wizard specified in `../../docs/QUESTIONNAIRE.md`
+— company name, logo, contact, books/financial year, tax, offline/online mode, receipt format,
+control centre. It writes `PosProfile` to `company/pos_profile.json` and flips `setupComplete`.
 
-See `../PROPOSALS/TEMPLATE.md` to propose a new system.
+Nothing about a client's identity is hardcoded. Branding is per company (name + logo from the
+wizard); **theme colour is per machine**, a user preference persisted to `SharedPreferences`,
+not a company field — so a new product does not need a colour fork to look distinct per client.
