@@ -81,9 +81,16 @@ class Ledger {
   static const _debitNormal = {'asset', 'expense'};
 
   /// The account code money lands in for a POS channel.
+  /// Which asset account money arriving by this route lands in.
+  ///
+  /// 'bank' matters as much as 'card': a school fee or a month's rent paid by
+  /// transfer is extremely common, and booking it to Cash on Hand would make
+  /// the drawer reconciliation expect physical notes that were never handed
+  /// over. Anything unrecognised still falls back to cash, because an
+  /// unbookable payment is worse than a slightly wrong account.
   static String channelAccount(String channel) => switch (channel) {
         'mobile' => mobileMoney,
-        'card' => cardBank,
+        'card' || 'bank' || 'transfer' => cardBank,
         _ => cash,
       };
 

@@ -67,6 +67,28 @@ void main() {
     });
   });
 
+  group('channelAccount', () {
+    test('cash goes to cash', () {
+      expect(Ledger.channelAccount('cash'), Ledger.cash);
+    });
+
+    test('mobile money has its own account', () {
+      expect(Ledger.channelAccount('mobile'), Ledger.mobileMoney);
+    });
+
+    test('bank and card both settle through the bank account', () {
+      // Booking a transfer to Cash on Hand would make the drawer
+      // reconciliation expect notes nobody ever handed over.
+      expect(Ledger.channelAccount('bank'), Ledger.cardBank);
+      expect(Ledger.channelAccount('transfer'), Ledger.cardBank);
+      expect(Ledger.channelAccount('card'), Ledger.cardBank);
+    });
+
+    test('an unknown channel falls back to cash rather than failing', () {
+      expect(Ledger.channelAccount('barter'), Ledger.cash);
+    });
+  });
+
   group('core schema and ledger', () {
     late Database db;
     late Directory tmp;
