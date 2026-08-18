@@ -5,7 +5,9 @@ import 'package:theye_pos/theye_pos.dart';
 import '../db/property_manager_database.dart';
 import 'maintenance_screen.dart';
 import 'properties_screen.dart';
+import 'late_fees_screen.dart';
 import 'rent_desk_screen.dart';
+import 'reports_screen.dart';
 
 class PropertyHome extends StatelessWidget {
   const PropertyHome({super.key});
@@ -34,6 +36,18 @@ class PropertyHome extends StatelessWidget {
           icon: FontAwesomeIcons.screwdriverWrench,
           screen: const MaintenanceScreen(),
           managerOnly: false,
+        ),
+        (
+          label: 'Late fees',
+          icon: FontAwesomeIcons.gavel,
+          screen: const LateFeesScreen(),
+          managerOnly: true,
+        ),
+        (
+          label: 'Reports',
+          icon: FontAwesomeIcons.fileInvoiceDollar,
+          screen: const ReportsScreen(),
+          managerOnly: true,
         ),
         (
           label: 'Staff',

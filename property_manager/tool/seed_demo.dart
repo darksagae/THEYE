@@ -25,6 +25,7 @@ Future<void> main() async {
     ..setupComplete = true;
   await config.save();
 
+  var tickets = 0;
   final rng = Random(11);
   const tenantNames = ['Ada Byron','Grace Hopper','Moses Kato','Sarah Nakato','Peter Odongo',
     'Miriam Achan','Joel Sserunjogi','Ruth Nabwire','Ken Obonyo','Diana Amuge','Paul Wafula',
@@ -72,17 +73,48 @@ Future<void> main() async {
         );
       }
 
-      if (rng.nextInt(5) == 0) {
-        await db.raiseTicket(
+      if (rng.nextInt(3) == 0) {
+        final ticket = await db.raiseTicket(
           unitId: unitId,
           summary: ['Burst pipe under the sink','Repaint the hallway',
                     'Front door lock sticking','No hot water'][rng.nextInt(4)],
           priority: ['low','normal','urgent'][rng.nextInt(3)],
         );
+        // Every other one is closed with a cost, so an owner statement has
+        // something to deduct. Alternating rather than random: a demo where
+        // maintenance happens to come out at zero shows nothing.
+        if (tickets++ % 2 == 0) {
+          await db.setTicketStatus(
+            ticket,
+            'done',
+            cost: (30 + rng.nextInt(170)) * 1000,
+          );
+        }
       }
     }
   }
+
+  // An owner and a management fee per building, so the statement has a
+  // landlord to address and a fee to deduct.
+  const owners = ['Mrs Nakato', 'Mr Ssekandi', 'Kampala Trust Ltd'];
+  for (final (i, property) in (await db.properties()).indexed) {
+    await db.setPropertyOwner(
+      propertyId: property['id'] as int,
+      ownerName: owners[i % owners.length],
+      managementFeePercent: [8.0, 10.0, 12.5][i % 3],
+    );
+  }
+
+  // A house late-fee rule, left unapplied on purpose: the Late fees screen
+  // should open showing what is due and waiting for someone to press the
+  // button, which is the behaviour worth seeing on a demo.
+  await db.setLateFeeRule(graceDays: 5, fixedAmount: 20000, percent: 1);
+
   final leases = await db.activeLeases();
-  print('Property seeded: ${leases.length} active leases.');
+  final pending = await db.pendingLateFees();
+  print(
+    'Property seeded: ${leases.length} active leases, '
+    '${pending.length} late fees waiting to be applied.',
+  );
   await db.close();
 }
