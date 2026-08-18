@@ -17,17 +17,15 @@ Track the progress of proposed software and features through each stage of devel
 
 ## Current Projects
 
-### Proposed Software (August 2026)
+### POS Systems - Development Pipeline (August 2026)
 
 | Software | Status | Concept | Review | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|--------|-----|---------|------|--------|-------|
-| Property Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Desktop + mobile + web |
-| Expense Tracker | 📋 | ✅ | ❌ | - | - | - | - | - | Web + mobile, receipt OCR |
-| Queue Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Kiosk + staff + displays |
-| Employee Leave Management | 📋 | ✅ | ❌ | - | - | - | - | - | Workflow + analytics |
-| Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing focus |
-| Rent Reminder System | 📋 | ✅ | ❌ | - | - | - | - | - | Lightweight, high-impact tool |
-| Restaurant Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Most complex, highest ROI |
+| Movie Box | 📋 | ✅ | ❌ | - | - | - | - | - | Cinema ticketing POS, 8 weeks |
+| School Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Fee collection + admin, 12 weeks |
+| Property Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Tenant/rent/maintenance, 16 weeks |
+| Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing + check-in, 16 weeks |
+| Restaurant Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Most complex, highest ROI, 20 weeks |
 
 ---
 

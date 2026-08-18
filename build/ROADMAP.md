@@ -13,57 +13,42 @@ Master timeline and specifications for software and features in development.
 
 ## Planned Software by Category
 
-### Point-of-Sale Systems (Desktop/Mobile)
+### Point-of-Sale & Management Systems (Desktop/Mobile/Admin)
 
-Current products:
-- ✅ Car Sales System
-- ✅ Agri POS
-- ✅ Pharma POS
-- ✅ Supermarket POS
-- ✅ Produce System
+**Current THEYE Products (Retail/Inventory):**
+- ✅ Car Sales System (dealer inventory + sales)
+- ✅ Agri POS (agricultural produce)
+- ✅ Pharma POS (pharmacy with expiry tracking)
+- ✅ Supermarket POS (barcode-first retail)
+- ✅ Produce System (farm/market inventory & truck ledgers)
 
-Planned additions:
+**Planned Additions - FOCUSED ON POS & MANAGEMENT SYSTEMS:**
+
 | Software | Status | Stack | Platforms | ETA | Owner |
 |----------|--------|-------|-----------|-----|-------|
+| Movie Box | 📋 | Flutter | Win/Linux/Tablets | Q3 2026 | [Pending] |
+| School Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Property Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
 | Membership Management | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
-| Queue Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
 | Restaurant Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
-| Rent Reminder System | 📋 | Next.js | Web | Q3 2026 | [Pending] |
 
-### Web Platforms
+**Note:** All systems include desktop POS + mobile apps + admin dashboards (not standalone web platforms)
 
-Current:
-- ✅ software.7void.uk (store/downloads)
-- ✅ accesstheye.7void.uk (control portal)
-- ✅ website_template (customer sites)
-
-Planned:
-| Platform | Status | Stack | Purpose | ETA | Owner |
-|----------|--------|-------|---------|-----|-------|
-| Expense Tracker Dashboard | 📋 | Next.js | Business expense tracking & reporting | Q4 2026 | [Pending] |
-| Employee Leave Portal | 📋 | Next.js | Leave requests & approvals | Q3 2026 | [Pending] |
-| Membership Hub | 📋 | Next.js | Member portal & admin dashboard | Q4 2026 | [Pending] |
-| Queue Management Dashboard | 📋 | React | Real-time queue analytics | Q1 2027 | [Pending] |
-| Rent Reminder Dashboard | 📋 | Next.js | Automated reminders & tracking | Q3 2026 | [Pending] |
-| Restaurant Management Dashboard | 📋 | Next.js | Sales analytics & inventory | Q1 2027 | [Pending] |
-
-### Integrations & APIs
+### Integrations & APIs (Critical for POS)
 
 Current:
-- ✅ Neon Postgres (cloud tenancy)
-- ✅ Vercel (hosting)
+- ✅ Neon Postgres (multi-tenant database)
+- ✅ Vercel (web dashboards/control portals)
 - ✅ Cloudflare (DNS)
 
 Planned integrations:
-| Integration | Status | Type | Purpose | ETA | Owner |
-|-------------|--------|------|---------|-----|-------|
-| Payment Gateways | 📋 | API | Stripe, Paystack, Flutterwave for billing | Q3 2026 | [Pending] |
-| SMS/WhatsApp | 📋 | API | Twilio, Africa's Talking for notifications | Q3 2026 | [Pending] |
-| Mobile Money | 📋 | API | MTN, Airtel, Equity for payments | Q4 2026 | [Pending] |
-| Google Calendar | 📋 | API | Sync schedules and leave | Q3 2026 | [Pending] |
-| Google Vision | 📋 | API | Receipt OCR for expenses | Q4 2026 | [Pending] |
-| Accounting Software | 📋 | API | QuickBooks, Xero, Wave export | Q1 2027 | [Pending] |
+| Integration | Status | Type | Purpose | ETA | Used By |
+|-------------|--------|------|---------|-----|---------|
+| Payment Gateways | 📋 | API | Stripe, Paystack, Flutterwave, M-Pesa | Q3 2026 | All POS systems |
+| SMS/WhatsApp | 📋 | API | Africa's Talking, Twilio for notifications | Q3 2026 | All systems |
+| Thermal Printers | 📋 | Hardware | Receipt & ticket printing | Q3 2026 | Movie Box, Restaurant, School |
+| Barcode Scanners | 📋 | Hardware | Inventory, attendance scanning | Q4 2026 | School, Restaurant, Property |
+| Cash Registers | 📋 | Hardware | Hardware integration for POS | Q3 2026 | All POS systems |
 
 ### Analytics & Reporting
 

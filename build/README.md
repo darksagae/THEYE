@@ -11,11 +11,12 @@ build/
 ├── PROPOSALS/                   # Feature & software proposals
 │   ├── TEMPLATE.md             # Template for new proposals
 │   └── [software-name]/        # Proposal directory per software
-├── POS_SYSTEMS/                # Planned POS & retail systems
-├── WEB_PLATFORMS/              # Planned web apps & portals
-├── INTEGRATIONS/               # Third-party integrations & APIs
-└── DESIGN_ASSETS/              # Branding, mockups, reference images
+├── POS_SYSTEMS/                # Planned POS & retail/service systems
+├── DESIGN_ASSETS/              # Branding, mockups, reference images
+└── NOTES/                       # Implementation notes & research
 ```
+
+**NOTE:** Focus is on **POS and desktop/mobile management systems** only. Web platforms are excluded (except dashboards that support mobile/desktop apps).
 
 ## Adding New Software
 
@@ -24,17 +25,18 @@ build/
 3. **Link related mockups** to `DESIGN_ASSETS/`
 4. **Update this README** if adding new categories
 
-## Current Status
+## Current Status - POS & Desktop/Mobile Systems Only
 
-| Software | Status | Category | Target |
-|----------|--------|----------|--------|
-| Rent Reminder System | 📋 Concept | Property Management | Q3 2026 |
-| Employee Leave Management | 📋 Concept | HR Software | Q3 2026 |
-| Property Management System | 📋 Concept | Business Software | Q4 2026 |
-| Expense Tracker | 📋 Concept | Business Software | Q4 2026 |
-| Membership Management | 📋 Concept | SaaS/Recurring Billing | Q4 2026 |
-| Queue Management System | 📋 Concept | Service Management | Q1 2027 |
-| Restaurant Management System | 📋 Concept | Hospitality POS | Q1 2027 |
+| Software | Status | Category | Target | Type |
+|----------|--------|----------|--------|------|
+| Movie Box | 📋 Concept | Cinema Ticketing | Q3 2026 | POS |
+| School Management System | 📋 Concept | Education | Q4 2026 | POS + Admin |
+| Property Management System | 📋 Concept | Property Management | Q4 2026 | POS + Admin |
+| Membership Management | 📋 Concept | Fitness/Clubs | Q4 2026 | POS + Admin |
+| Restaurant Management System | 📋 Concept | Food Service | Q1 2027 | POS + Kitchen + Admin |
+
+**Focused on:** Desktop (Windows/Linux) + Mobile (iOS/Android) + Analytics/Admin dashboards  
+**Excluded:** Web-only platforms (use native apps instead)
 
 See **ROADMAP.md** for detailed timelines and specifications. View individual proposals in **PROPOSALS/[software-name]/PROPOSAL.md**.
 
