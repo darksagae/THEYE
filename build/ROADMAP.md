@@ -25,7 +25,9 @@ Current products:
 Planned additions:
 | Software | Status | Stack | Platforms | ETA | Owner |
 |----------|--------|-------|-----------|-----|-------|
-| [To add] | 📋 | Flutter | Win/Linux/Mobile | - | - |
+| Property Management System | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
+| Membership Management | 📋 | Flutter | Win/Linux/Mobile | Q4 2026 | [Pending] |
+| Queue Management System | 📋 | Flutter | Win/Linux/Mobile | Q1 2027 | [Pending] |
 
 ### Web Platforms
 
@@ -37,7 +39,10 @@ Current:
 Planned:
 | Platform | Status | Stack | Purpose | ETA | Owner |
 |----------|--------|-------|---------|-----|-------|
-| [To add] | 📋 | Next.js | - | - | - |
+| Expense Tracker Dashboard | 📋 | Next.js | Business expense tracking & reporting | Q4 2026 | [Pending] |
+| Employee Leave Portal | 📋 | Next.js | Leave requests & approvals | Q3 2026 | [Pending] |
+| Membership Hub | 📋 | Next.js | Member portal & admin dashboard | Q4 2026 | [Pending] |
+| Queue Management Dashboard | 📋 | React | Real-time queue analytics | Q1 2027 | [Pending] |
 
 ### Integrations & APIs
 
@@ -49,7 +54,12 @@ Current:
 Planned integrations:
 | Integration | Status | Type | Purpose | ETA | Owner |
 |-------------|--------|------|---------|-----|-------|
-| [To add] | 📋 | - | - | - | - |
+| Payment Gateways | 📋 | API | Stripe, Paystack, Flutterwave for billing | Q3 2026 | [Pending] |
+| SMS/WhatsApp | 📋 | API | Twilio, Africa's Talking for notifications | Q3 2026 | [Pending] |
+| Mobile Money | 📋 | API | MTN, Airtel, Equity for payments | Q4 2026 | [Pending] |
+| Google Calendar | 📋 | API | Sync schedules and leave | Q3 2026 | [Pending] |
+| Google Vision | 📋 | API | Receipt OCR for expenses | Q4 2026 | [Pending] |
+| Accounting Software | 📋 | API | QuickBooks, Xero, Wave export | Q1 2027 | [Pending] |
 
 ### Analytics & Reporting
 

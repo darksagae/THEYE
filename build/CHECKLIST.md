@@ -17,11 +17,15 @@ Track the progress of proposed software and features through each stage of devel
 
 ## Current Projects
 
-### [To be added]
+### Proposed Software (August 2026)
 
 | Software | Status | Concept | Review | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|--------|-----|---------|------|--------|-------|
-| TBD | 📋 | ✅ | ❌ | - | - | - | - | - | Waiting for leadership review |
+| Property Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Desktop + mobile + web |
+| Expense Tracker | 📋 | ✅ | ❌ | - | - | - | - | - | Web + mobile, receipt OCR |
+| Queue Management System | 📋 | ✅ | ❌ | - | - | - | - | - | Kiosk + staff + displays |
+| Employee Leave Management | 📋 | ✅ | ❌ | - | - | - | - | - | Workflow + analytics |
+| Membership Management | 📋 | ✅ | ❌ | - | - | - | - | - | Recurring billing focus |
 
 ---
 

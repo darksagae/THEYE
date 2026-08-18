@@ -28,9 +28,13 @@ build/
 
 | Software | Status | Category | Target |
 |----------|--------|----------|--------|
-| [To be added] | Planned | - | Q3 2026 |
+| Property Management System | 📋 Concept | Business Software | Q4 2026 |
+| Expense Tracker | 📋 Concept | Business Software | Q4 2026 |
+| Queue Management System | 📋 Concept | Service Management | Q1 2027 |
+| Employee Leave Management | 📋 Concept | HR Software | Q3 2026 |
+| Membership Management | 📋 Concept | SaaS/Recurring Billing | Q4 2026 |
 
-See **ROADMAP.md** for detailed timelines and specifications.
+See **ROADMAP.md** for detailed timelines and specifications. View individual proposals in **PROPOSALS/[software-name]/PROPOSAL.md**.
 
 ## Quick Links
 
