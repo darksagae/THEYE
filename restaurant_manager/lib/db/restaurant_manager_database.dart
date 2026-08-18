@@ -140,6 +140,25 @@ class RestaurantDatabase {
         orderBy: 'category, name',
       );
 
+  /// "86" an item — the kitchen's word for having run out of it.
+  ///
+  /// The column has existed since the first schema with nothing able to set
+  /// it, which meant the only way to stop selling the fish was to delete it
+  /// from the menu and retype it in the morning — taking its price and its
+  /// history with it.
+  ///
+  /// Only affects what can be *ordered from now on*. Lines already on a ticket
+  /// keep their copied name and price, so 86'ing something mid-service never
+  /// changes a bill that is already open.
+  Future<void> setMenuItemAvailable(int menuItemId, bool available) async {
+    await (await db).update(
+      'menu_items',
+      {'available': available ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [menuItemId],
+    );
+  }
+
   Future<({int orderId, String ticketNo})> openOrder({
     int? tableId,
     String kind = 'dine_in',
@@ -303,15 +322,58 @@ class RestaurantDatabase {
     ''');
   }
 
-  /// Settles the bill and posts it to the books in one step.
+  /// Money already taken against this ticket.
+  Future<double> amountPaid(int orderId) async {
+    final rows = await (await db).rawQuery(
+      'SELECT COALESCE(SUM(amount), 0) AS p FROM order_payments '
+      'WHERE order_id = ?',
+      [orderId],
+    );
+    return ((rows.first['p'] ?? 0) as num).toDouble();
+  }
+
+  Future<double> amountOutstanding(int orderId) async =>
+      await orderTotal(orderId) - await amountPaid(orderId);
+
+  /// Anything within half a cent of zero is zero.
+  ///
+  /// Money is stored as REAL here, matching the rest of the suite, so a bill
+  /// split three ways leaves a fraction behind that no amount of correct
+  /// arithmetic removes. Without this a table would be left owing 0.0000001
+  /// and the ticket would never close.
+  static const settlementEpsilon = 0.005;
+
+  /// Splitting a bill evenly, with the rounding remainder on the last share.
+  ///
+  /// A pure function because this is where an even split actually goes wrong:
+  /// 100 divided three ways is 33.33 three times, which is 99.99, and the
+  /// missing cent has to land somewhere deliberate rather than in a rounding
+  /// mode nobody chose.
+  static List<double> evenShares(double total, int ways) {
+    if (ways < 1) throw ArgumentError('Cannot split fewer than one way');
+    final share = (total / ways * 100).floorToDouble() / 100;
+    final shares = List<double>.filled(ways, share);
+    final remainder = total - share * ways;
+    shares[ways - 1] = ((share + remainder) * 100).roundToDouble() / 100;
+    return shares;
+  }
+
+  /// Takes money against a ticket and posts it to the books in one step.
+  ///
+  /// [amount] defaults to whatever is still outstanding, so the ordinary case —
+  /// one person settling the whole bill — is unchanged. Passing a smaller
+  /// amount is how a bill gets split by cover: several payments, possibly by
+  /// different methods, and the ticket closes when they add up.
+  ///
+  /// Every payment posts its own journal, so the books show what was actually
+  /// taken and by what method rather than one lump at the end.
   Future<double> settle({
     required int orderId,
     required String method,
     required String operator,
+    double? amount,
   }) async {
     final d = await db;
-    final total = await orderTotal(orderId);
-    if (total <= 0) throw ArgumentError('Nothing to settle on that ticket');
 
     final order = await d.query(
       'orders',
@@ -324,18 +386,39 @@ class RestaurantDatabase {
       throw ArgumentError('That order is already paid');
     }
 
+    final outstanding = await amountOutstanding(orderId);
+    if (outstanding <= settlementEpsilon) {
+      throw ArgumentError('Nothing to settle on that ticket');
+    }
+
+    final taking = amount ?? outstanding;
+    if (taking <= 0) throw ArgumentError('Amount must be more than zero');
+    if (taking > outstanding + settlementEpsilon) {
+      // Overpayment is a tip or a mistake, and this till knows how to book
+      // neither. Refusing is better than quietly crediting sales with money
+      // the customer did not spend on food.
+      throw ArgumentError(
+        'That is more than the ${outstanding.toStringAsFixed(2)} outstanding',
+      );
+    }
+
     await d.insert('order_payments', {
       'order_id': orderId,
-      'amount': total,
+      'amount': taking,
       'method': method,
       'at': DateTime.now().toIso8601String(),
     });
-    await d.update(
-      'orders',
-      {'status': 'paid', 'closed_at': DateTime.now().toIso8601String()},
-      where: 'id = ?',
-      whereArgs: [orderId],
-    );
+
+    final stillOwed = outstanding - taking;
+    final closed = stillOwed <= settlementEpsilon;
+    if (closed) {
+      await d.update(
+        'orders',
+        {'status': 'paid', 'closed_at': DateTime.now().toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [orderId],
+      );
+    }
 
     await Ledger.post(
       type: 'sale',
@@ -343,19 +426,160 @@ class RestaurantDatabase {
       memo: 'Restaurant order',
       operator: operator,
       lines: [
-        {'account': Ledger.channelAccount(method), 'debit': total, 'credit': 0.0},
-        {'account': Ledger.salesRevenue, 'debit': 0.0, 'credit': total},
+        {
+          'account': Ledger.channelAccount(method),
+          'debit': taking,
+          'credit': 0.0,
+        },
+        {'account': Ledger.salesRevenue, 'debit': 0.0, 'credit': taking},
       ],
     );
 
     await PosCoreSchema.audit(
       d,
       operator: operator,
-      action: 'order-settled',
-      details: '${order.first['ticket_no']}, $total',
+      action: closed ? 'order-settled' : 'order-part-settled',
+      details: '${order.first['ticket_no']}, $taking',
     );
 
-    return total;
+    return taking;
+  }
+
+  // ------------------------------------------------------- split and merge
+
+  /// Moves [lineIds] onto a new ticket at the same table.
+  ///
+  /// The most-cited gap in a full-service till, and one with no workaround: a
+  /// bill that cannot be split has to be settled on paper, which is the whole
+  /// point of the till gone.
+  ///
+  /// Moving the lines rather than apportioning the total is what makes this
+  /// safe. `order_items` already copies each item's name and price at the
+  /// moment of ordering, so a line carries its own money and can move between
+  /// tickets without anything being recalculated — and each resulting ticket
+  /// settles through the ordinary [settle] path with no special case.
+  ///
+  /// Returns the new ticket.
+  Future<({int orderId, String ticketNo})> splitOrder({
+    required int orderId,
+    required List<int> lineIds,
+    required String operator,
+  }) async {
+    if (lineIds.isEmpty) throw ArgumentError('Pick the lines to move first');
+    final d = await db;
+
+    final order = await d.query(
+      'orders',
+      where: 'id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (order.isEmpty) throw ArgumentError('No such order');
+    if (order.first['status'] == 'paid') {
+      throw ArgumentError('That order is already paid');
+    }
+    if (await amountPaid(orderId) > 0) {
+      // Splitting after money has been taken would leave that payment sitting
+      // against whichever half kept the original ticket number, which is not a
+      // decision the software should make on a manager's behalf.
+      throw ArgumentError('Settle or void the part payment before splitting');
+    }
+
+    final lines = await linesOf(orderId);
+    final ids = lines.map((l) => l['id'] as int).toSet();
+    if (!lineIds.every(ids.contains)) {
+      throw ArgumentError('Those lines are not all on this ticket');
+    }
+    if (lineIds.toSet().length == ids.length) {
+      throw ArgumentError('Leave at least one item on the original ticket');
+    }
+
+    final fresh = await openOrder(
+      tableId: order.first['table_id'] as int?,
+      kind: order.first['kind'] as String,
+      operator: operator,
+    );
+
+    for (final id in lineIds) {
+      await d.update(
+        'order_items',
+        {'order_id': fresh.orderId},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+
+    // The new ticket inherits where the original had got to. Splitting a bill
+    // after the food has gone to the kitchen must not send it a second time.
+    await d.update(
+      'orders',
+      {'status': order.first['status']},
+      where: 'id = ?',
+      whereArgs: [fresh.orderId],
+    );
+
+    await PosCoreSchema.audit(
+      d,
+      operator: operator,
+      action: 'order-split',
+      details:
+          '${order.first['ticket_no']} -> ${fresh.ticketNo}, '
+          '${lineIds.length} lines',
+    );
+
+    return fresh;
+  }
+
+  /// Pours [fromOrderId] into [intoOrderId] and voids the empty one.
+  ///
+  /// Two tables pushed together, or a party that arrived in shifts. Voided
+  /// rather than deleted so the ticket number is still explicable afterwards
+  /// and the audit trail has something to point at.
+  Future<void> mergeOrders({
+    required int intoOrderId,
+    required int fromOrderId,
+    required String operator,
+  }) async {
+    if (intoOrderId == fromOrderId) {
+      throw ArgumentError('Pick two different tickets');
+    }
+    final d = await db;
+
+    final orders = await d.query(
+      'orders',
+      where: 'id IN (?, ?)',
+      whereArgs: [intoOrderId, fromOrderId],
+    );
+    if (orders.length != 2) throw ArgumentError('No such order');
+    if (orders.any((o) => o['status'] == 'paid')) {
+      throw ArgumentError('A paid ticket cannot be merged');
+    }
+    if (await amountPaid(fromOrderId) > 0 ||
+        await amountPaid(intoOrderId) > 0) {
+      throw ArgumentError('Settle or void the part payment before merging');
+    }
+
+    await d.update(
+      'order_items',
+      {'order_id': intoOrderId},
+      where: 'order_id = ?',
+      whereArgs: [fromOrderId],
+    );
+    await d.update(
+      'orders',
+      {'status': 'void', 'closed_at': DateTime.now().toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [fromOrderId],
+    );
+
+    final from = orders.firstWhere((o) => o['id'] == fromOrderId);
+    final into = orders.firstWhere((o) => o['id'] == intoOrderId);
+    await PosCoreSchema.audit(
+      d,
+      operator: operator,
+      action: 'order-merged',
+      details: '${from['ticket_no']} into ${into['ticket_no']}',
+    );
   }
 
   Future<void> close() async {

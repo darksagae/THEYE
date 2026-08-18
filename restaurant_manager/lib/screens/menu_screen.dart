@@ -95,13 +95,39 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 
+  /// "86" — the kitchen's word for having run out.
+  ///
+  /// The alternative staff have had until now is deleting the dish and
+  /// retyping it in the morning, which loses its price, its category and every
+  /// report that ever mentioned it. This is a flag, and it is reversible in
+  /// one tap when the delivery arrives.
+  Future<void> _toggleAvailable(Map<String, Object?> item) async {
+    final id = item['id'] as int;
+    final nowAvailable = ((item['available'] ?? 0) as int) == 0;
+    await _db.setMenuItemAvailable(id, nowAvailable);
+    final d = await _db.db;
+    await PosCoreSchema.audit(
+      d,
+      operator: Session.instance.username,
+      action: nowAvailable ? 'menu-item-back-on' : 'menu-item-86',
+      details: (item['name'] ?? '') as String,
+    );
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final off = _items.where((m) => m['available'] == 0).length;
+
     return GlassScreen(
       header: GlassHeader(
         icon: Icons.restaurant_menu,
         title: 'Menu',
-        pill: _loading ? null : '${_items.length}',
+        pill: _loading
+            ? null
+            : off == 0
+            ? '${_items.length}'
+            : '${_items.length}  \u00b7  $off off',
         actions: [
           GlassActionButton(icon: Icons.add, label: 'Add dish', onPressed: _add),
         ],
@@ -115,17 +141,37 @@ class _MenuScreenState extends State<MenuScreen> {
               subtitle: 'Add the first dish to start taking orders.',
             )
           : GlassDataTable(
-              columns: const ['Dish', 'Category', 'Price', 'Available'],
+              columns: const ['Dish', 'Category', 'Price', 'On the menu', ''],
               rows: [
                 for (final m in _items)
-                  [
-                    Text((m['name'] ?? '') as String),
-                    Text((m['category'] ?? '') as String),
-                    Text(((m['price'] ?? 0) as num).toStringAsFixed(0)),
-                    Text(((m['available'] ?? 0) as int) == 1 ? 'yes' : 'no'),
-                  ],
+                  _row(m),
               ],
             ),
     );
+  }
+
+  List<Widget> _row(Map<String, Object?> m) {
+    final on = ((m['available'] ?? 0) as int) == 1;
+    final struck = on ? null : TextDecoration.lineThrough;
+    return [
+      Text(
+        (m['name'] ?? '') as String,
+        style: TextStyle(
+          decoration: struck,
+          color: on ? Colors.white : Colors.white54,
+        ),
+      ),
+      Text((m['category'] ?? '') as String),
+      Text(((m['price'] ?? 0) as num).toStringAsFixed(0)),
+      GlassChip(
+        label: on ? 'On' : '86',
+        color: on ? GlassLiquidTheme.success : GlassLiquidTheme.accentOrange,
+      ),
+      GlassActionButton(
+        icon: on ? Icons.remove_circle_outline : Icons.add_circle_outline,
+        label: on ? '86 it' : 'Back on',
+        onPressed: () => _toggleAvailable(m),
+      ),
+    ];
   }
 }

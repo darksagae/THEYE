@@ -23,8 +23,14 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   int? _orderId;
   String? _ticketNo;
   double _total = 0;
+  double _paid = 0;
   String _method = 'cash';
   bool _loading = true;
+
+  /// Line ids ticked for a split. Kept per ticket: switching tickets clears it,
+  /// because carrying a selection across would let a waiter move a line off a
+  /// bill they are no longer looking at.
+  final Set<int> _selected = {};
 
   @override
   void initState() {
@@ -34,7 +40,10 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 
   Future<void> _load() async {
     final orders = await _db.openOrders();
-    final menu = await _db.menu();
+    // Everything, including what has been 86'd. An item that has run out is
+    // shown struck through rather than removed, so staff can see it exists and
+    // is off rather than wonder where it went.
+    final menu = await _db.menu(availableOnly: false);
     if (!mounted) return;
     setState(() {
       _orders = orders;
@@ -47,17 +56,22 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   Future<void> _select(int orderId) async {
     final lines = await _db.linesOf(orderId);
     final total = await _db.orderTotal(orderId);
+    final paid = await _db.amountPaid(orderId);
     final match = _orders.where((o) => o['id'] == orderId);
     if (!mounted) return;
     setState(() {
+      if (_orderId != orderId) _selected.clear();
       _orderId = orderId;
       _ticketNo = match.isEmpty
           ? _ticketNo
           : match.first['ticket_no'] as String;
       _lines = lines;
       _total = total;
+      _paid = paid;
     });
   }
+
+  double get _outstanding => _total - _paid;
 
   Future<void> _newOrder() async {
     final result = await _db.openOrder(
@@ -71,6 +85,10 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   Future<void> _add(Map<String, Object?> item) async {
     final id = _orderId;
     if (id == null) return;
+    if (item['available'] == 0) {
+      _toast('${item['name']} is 86\u2019d.');
+      return;
+    }
     try {
       await _db.addLine(orderId: id, menuItemId: item['id'] as int);
       await _load();
@@ -91,26 +109,212 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     }
   }
 
-  Future<void> _settle() async {
+  Future<void> _settle({double? amount}) async {
     final id = _orderId;
     if (id == null) return;
     try {
-      final total = await _db.settle(
+      final taken = await _db.settle(
         orderId: id,
         method: _method,
         operator: Session.instance.username,
+        amount: amount,
       );
-      setState(() {
-        _orderId = null;
-        _lines = const [];
-        _total = 0;
-      });
-      await _load();
-      _toast('Settled $_ticketNo — $total');
+      final closed = await _db.amountOutstanding(id) <=
+          RestaurantDatabase.settlementEpsilon;
+      if (closed) {
+        setState(() {
+          _orderId = null;
+          _lines = const [];
+          _total = 0;
+          _paid = 0;
+          _selected.clear();
+        });
+        await _load();
+        _toast('Settled $_ticketNo \u2014 $taken');
+      } else {
+        await _load();
+        _toast('Took $taken');
+      }
     } on ArgumentError catch (e) {
       _toast(e.message.toString());
     }
   }
+
+  /// Moves the ticked lines onto a ticket of their own.
+  Future<void> _split() async {
+    final id = _orderId;
+    if (id == null) return;
+    try {
+      final fresh = await _db.splitOrder(
+        orderId: id,
+        lineIds: _selected.toList(),
+        operator: Session.instance.username,
+      );
+      _selected.clear();
+      await _load();
+      await _select(fresh.orderId);
+      _toast('Split onto ${fresh.ticketNo}');
+    } on ArgumentError catch (e) {
+      _toast(e.message.toString());
+    }
+  }
+
+  /// Two tables pushed together, or a party that arrived in shifts.
+  Future<void> _merge() async {
+    final id = _orderId;
+    if (id == null) return;
+    final others = _orders.where((o) => o['id'] != id).toList();
+    if (others.isEmpty) {
+      _toast('There is no other open ticket to merge.');
+      return;
+    }
+
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => GlassDialog(
+        title: 'Merge into $_ticketNo',
+        icon: Icons.merge_type,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final o in others)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: GlassDialogButton(
+                  label:
+                      '${o['ticket_no']}  \u00b7  '
+                      '${((o['total'] ?? 0) as num).toDouble().toStringAsFixed(0)}',
+                  onPressed: () => Navigator.of(context).pop(o['id'] as int),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          GlassDialogButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+
+    try {
+      await _db.mergeOrders(
+        intoOrderId: id,
+        fromOrderId: chosen,
+        operator: Session.instance.username,
+      );
+      await _load();
+      _toast('Merged');
+    } on ArgumentError catch (e) {
+      _toast(e.message.toString());
+    }
+  }
+
+  /// Splitting the bill by cover rather than by item.
+  ///
+  /// Shares are taken one at a time, which is how it happens at a table — the
+  /// ticket closes when they add up, and the shares are recomputed from what
+  /// is still outstanding so a change of mind halfway through still balances.
+  Future<void> _splitEvenly() async {
+    final id = _orderId;
+    if (id == null) return;
+    var ways = 2;
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final outstanding = _outstanding;
+          final shares = RestaurantDatabase.evenShares(outstanding, ways);
+          return GlassDialog(
+            title: 'Split evenly',
+            icon: Icons.groups,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${outstanding.toStringAsFixed(0)} outstanding',
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (var n = 2; n <= 8; n++)
+                      GlassDialogButton(
+                        label: '$n',
+                        primary: n == ways,
+                        onPressed: () => setDialogState(() => ways = n),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Text(
+                  // The rounding remainder lands on the last share on purpose,
+                  // rather than in whatever rounding mode happened to apply.
+                  shares.map((s) => s.toStringAsFixed(0)).join('  +  '),
+                  style: GlassLiquidTheme.bodyMedium.copyWith(
+                    color: GlassLiquidTheme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              GlassDialogButton(
+                label: 'Close',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              GlassDialogButton(
+                label: 'Take one share',
+                primary: true,
+                onPressed: () async {
+                  await _settle(amount: shares.first);
+                  if (!context.mounted) return;
+                  if (_orderId != id) {
+                    Navigator.of(context).pop(); // ticket closed
+                  } else {
+                    setDialogState(() {});
+                  }
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _totalRow(String label, String amount, {bool muted = false}) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontWeight: muted ? FontWeight.w400 : FontWeight.w600,
+          fontSize: muted ? 13 : 14,
+          color: muted
+              ? GlassLiquidTheme.textTertiary
+              : GlassLiquidTheme.textPrimary,
+        ),
+      ),
+      Text(
+        amount,
+        style: GoogleFonts.poppins(
+          fontWeight: muted ? FontWeight.w400 : FontWeight.w600,
+          fontSize: muted ? 13 : 14,
+          color: muted
+              ? GlassLiquidTheme.textTertiary
+              : GlassLiquidTheme.textPrimary,
+        ),
+      ),
+    ],
+  );
 
   void _toast(String message) {
     if (!mounted) return;
@@ -205,20 +409,29 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                   itemCount: _menu.length,
                                   itemBuilder: (context, i) {
                                     final m = _menu[i];
+                                    final off = m['available'] == 0;
                                     return ListTile(
                                       dense: true,
-                                      enabled: _orderId != null,
+                                      enabled: _orderId != null && !off,
                                       title: Text(
                                         (m['name'] ?? '') as String,
                                         style: GoogleFonts.poppins(
                                           fontSize: 13,
-                                          color: GlassLiquidTheme.textPrimary,
+                                          color: off
+                                              ? GlassLiquidTheme.textTertiary
+                                              : GlassLiquidTheme.textPrimary,
+                                          decoration: off
+                                              ? TextDecoration.lineThrough
+                                              : null,
                                         ),
                                       ),
                                       trailing: Text(
-                                        money.format(
-                                          ((m['price'] ?? 0) as num).toDouble(),
-                                        ),
+                                        off
+                                            ? '86'
+                                            : money.format(
+                                                ((m['price'] ?? 0) as num)
+                                                    .toDouble(),
+                                              ),
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,
                                           color:
@@ -262,65 +475,74 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                 child: ListView(
                                   children: [
                                     for (final l in _lines)
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 3,
+                                      _TicketLine(
+                                        label:
+                                            '${((l['quantity'] ?? 1) as num).toStringAsFixed(0)}\u00d7 ${l['name']}',
+                                        amount: money.format(
+                                          ((l['unit_price'] ?? 0) as num)
+                                                  .toDouble() *
+                                              ((l['quantity'] ?? 1) as num)
+                                                  .toDouble(),
                                         ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                '${((l['quantity'] ?? 1) as num).toStringAsFixed(0)}× ${l['name']}',
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 13,
-                                                  color: GlassLiquidTheme
-                                                      .textSecondary,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              money.format(
-                                                ((l['unit_price'] ?? 0) as num)
-                                                        .toDouble() *
-                                                    ((l['quantity'] ?? 1)
-                                                            as num)
-                                                        .toDouble(),
-                                              ),
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 13,
-                                                color: GlassLiquidTheme
-                                                    .textTertiary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                        selected:
+                                            _selected.contains(l['id'] as int),
+                                        onTap: () => setState(() {
+                                          final id = l['id'] as int;
+                                          if (!_selected.remove(id)) {
+                                            _selected.add(id);
+                                          }
+                                        }),
                                       ),
                                   ],
                                 ),
                               ),
                               const Divider(),
+                              _totalRow('Total', money.format(_total)),
+                              if (_paid > 0) ...[
+                                _totalRow(
+                                  'Paid so far',
+                                  money.format(_paid),
+                                  muted: true,
+                                ),
+                                _totalRow(
+                                  'Outstanding',
+                                  money.format(_outstanding),
+                                ),
+                              ],
+                              const SizedBox(
+                                height: GlassLiquidTheme.spacingSmall,
+                              ),
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'Total',
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w600,
-                                      color: GlassLiquidTheme.textPrimary,
+                                  Expanded(
+                                    child: GlassButton(
+                                      // Enabled only when some but not all
+                                      // lines are ticked: moving everything is
+                                      // a rename, not a split.
+                                      onPressed: _selected.isEmpty ||
+                                              _selected.length == _lines.length
+                                          ? null
+                                          : _split,
+                                      child: Text(
+                                        _selected.isEmpty
+                                            ? 'Split off items'
+                                            : 'Split off ${_selected.length}',
+                                      ),
                                     ),
                                   ),
-                                  Text(
-                                    money.format(_total),
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w600,
-                                      color: GlassLiquidTheme.textPrimary,
+                                  const SizedBox(
+                                    width: GlassLiquidTheme.spacingSmall,
+                                  ),
+                                  Expanded(
+                                    child: GlassButton(
+                                      onPressed: _merge,
+                                      child: const Text('Merge in'),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(
-                                height: GlassLiquidTheme.spacingMedium,
+                                height: GlassLiquidTheme.spacingSmall,
                               ),
                               GlassButton(
                                 onPressed: _send,
@@ -342,9 +564,28 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                               const SizedBox(
                                 height: GlassLiquidTheme.spacingSmall,
                               ),
-                              GlassButton(
-                                onPressed: _settle,
-                                child: const Text('Settle bill'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: GlassButton(
+                                      onPressed: _settle,
+                                      child: Text(
+                                        _paid > 0
+                                            ? 'Settle the rest'
+                                            : 'Settle bill',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    width: GlassLiquidTheme.spacingSmall,
+                                  ),
+                                  Expanded(
+                                    child: GlassButton(
+                                      onPressed: _splitEvenly,
+                                      child: const Text('Split evenly'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -352,6 +593,68 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// One line on the ticket, tickable so it can be moved to a split bill.
+class _TicketLine extends StatelessWidget {
+  const _TicketLine({
+    required this.label,
+    required this.amount,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String amount;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusSmall),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected
+              ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.22)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusSmall),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
+              size: 16,
+              color: selected
+                  ? GlassLiquidTheme.accentBlue
+                  : GlassLiquidTheme.textTertiary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: GlassLiquidTheme.textSecondary,
+                ),
+              ),
+            ),
+            Text(
+              amount,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: GlassLiquidTheme.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

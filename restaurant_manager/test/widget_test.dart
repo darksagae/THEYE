@@ -5,6 +5,15 @@ import 'package:restaurant_manager/db/restaurant_manager_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
 
+/// Every journal the ledger accepts is balanced, so the debits and the credits
+/// across the whole trial balance must cancel. Anything else means money was
+/// invented or lost between the till and the books.
+bool _netsToZero(List<LedgerBalance> trial) {
+  final debits = trial.fold<double>(0, (sum, b) => sum + b.debit);
+  final credits = trial.fold<double>(0, (sum, b) => sum + b.credit);
+  return (debits - credits).abs() < 0.01;
+}
+
 void main() {
   late Directory tmp;
   final db = RestaurantDatabase.instance;
@@ -258,4 +267,271 @@ void main() {
       expect(rows, hasLength(1));
     });
   });
+
+  group('86 an item', () {
+    test('an 86’d item is off the orderable menu but still on the list',
+        () async {
+      // Not deleted: deleting it would take its price, its category and every
+      // report that ever mentioned it, and someone would retype it in the
+      // morning.
+      final id = await db.addMenuItem('Tilapia', 25000);
+      await db.setMenuItemAvailable(id, false);
+
+      expect(await db.menu(), isEmpty);
+      expect(await db.menu(availableOnly: false), hasLength(1));
+
+      await db.setMenuItemAvailable(id, true);
+      expect(await db.menu(), hasLength(1));
+    });
+
+    test('86ing something does not touch a bill already open', () async {
+      // order_items copies the name and price at the moment of ordering, which
+      // is exactly what makes this safe mid-service.
+      final item = await db.addMenuItem('Tilapia', 25000);
+      final order = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: order.orderId, menuItemId: item);
+
+      await db.setMenuItemAvailable(item, false);
+
+      expect(await db.orderTotal(order.orderId), 25000);
+      expect((await db.linesOf(order.orderId)).single['name'], 'Tilapia');
+    });
+  });
+
+  group('splitting a bill', () {
+    Future<({int orderId, String ticketNo, List<int> lines})> ticket() async {
+      final beer = await db.addMenuItem('Beer', 5000);
+      final fish = await db.addMenuItem('Fish', 25000);
+      final order = await db.openOrder(operator: 'waiter');
+      final a = await db.addLine(orderId: order.orderId, menuItemId: beer);
+      final b = await db.addLine(orderId: order.orderId, menuItemId: fish);
+      return (orderId: order.orderId, ticketNo: order.ticketNo, lines: [a, b]);
+    }
+
+    test('moves the picked lines onto a ticket of their own', () async {
+      final t = await ticket();
+      final fresh = await db.splitOrder(
+        orderId: t.orderId,
+        lineIds: [t.lines.first],
+        operator: 'waiter',
+      );
+
+      expect(await db.orderTotal(t.orderId), 25000);
+      expect(await db.orderTotal(fresh.orderId), 5000);
+      expect(fresh.ticketNo, isNot(t.ticketNo));
+    });
+
+    test('refuses to move every line, which is a rename not a split', () async {
+      final t = await ticket();
+      await expectLater(
+        db.splitOrder(
+          orderId: t.orderId,
+          lineIds: t.lines,
+          operator: 'waiter',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('refuses lines belonging to another ticket', () async {
+      final t = await ticket();
+      final other = await ticket();
+      await expectLater(
+        db.splitOrder(
+          orderId: t.orderId,
+          lineIds: [other.lines.first],
+          operator: 'waiter',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('refuses to split once money has been taken', () async {
+      // The payment would otherwise sit against whichever half kept the
+      // original ticket number, and that is not a call the software should
+      // make on a manager's behalf.
+      final t = await ticket();
+      await db.settle(
+        orderId: t.orderId,
+        method: 'cash',
+        operator: 'waiter',
+        amount: 5000,
+      );
+      await expectLater(
+        db.splitOrder(
+          orderId: t.orderId,
+          lineIds: [t.lines.first],
+          operator: 'waiter',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('the new ticket inherits where the original had got to', () async {
+      // Splitting after the food has gone through must not send it twice.
+      final t = await ticket();
+      await db.sendToKitchen(t.orderId);
+      final fresh = await db.splitOrder(
+        orderId: t.orderId,
+        lineIds: [t.lines.first],
+        operator: 'waiter',
+      );
+      final orders = await db.openOrders();
+      final row = orders.firstWhere((o) => o['id'] == fresh.orderId);
+      expect(row['status'], 'sent');
+    });
+
+    test('both halves settle independently and both reach the books', () async {
+      final t = await ticket();
+      final fresh = await db.splitOrder(
+        orderId: t.orderId,
+        lineIds: [t.lines.first],
+        operator: 'waiter',
+      );
+      await db.settle(orderId: t.orderId, method: 'cash', operator: 'waiter');
+      await db.settle(
+          orderId: fresh.orderId, method: 'mobile', operator: 'waiter');
+
+      expect(_netsToZero(await Ledger.trialBalance()), isTrue);
+    });
+  });
+
+  group('merging tickets', () {
+    test('pours one ticket into another and voids the empty one', () async {
+      final beer = await db.addMenuItem('Beer', 5000);
+      final a = await db.openOrder(operator: 'waiter');
+      final b = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: a.orderId, menuItemId: beer);
+      await db.addLine(orderId: b.orderId, menuItemId: beer, quantity: 2);
+
+      await db.mergeOrders(
+        intoOrderId: a.orderId,
+        fromOrderId: b.orderId,
+        operator: 'waiter',
+      );
+
+      expect(await db.orderTotal(a.orderId), 15000);
+      expect(await db.orderTotal(b.orderId), 0);
+      // Voided rather than deleted, so the ticket number is still explicable.
+      final open = await db.openOrders();
+      expect(open.map((o) => o['id']), isNot(contains(b.orderId)));
+    });
+
+    test('refuses to merge a ticket with itself', () async {
+      final a = await db.openOrder(operator: 'waiter');
+      await expectLater(
+        db.mergeOrders(
+          intoOrderId: a.orderId,
+          fromOrderId: a.orderId,
+          operator: 'waiter',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('refuses to merge a paid ticket', () async {
+      final beer = await db.addMenuItem('Beer', 5000);
+      final a = await db.openOrder(operator: 'waiter');
+      final b = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: a.orderId, menuItemId: beer);
+      await db.addLine(orderId: b.orderId, menuItemId: beer);
+      await db.settle(orderId: b.orderId, method: 'cash', operator: 'waiter');
+
+      await expectLater(
+        db.mergeOrders(
+          intoOrderId: a.orderId,
+          fromOrderId: b.orderId,
+          operator: 'waiter',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('splitting by cover', () {
+    test('shares add back up to the total, remainder on the last', () {
+      // 100 three ways is 33.33 three times, which is 99.99. The missing cent
+      // has to land somewhere deliberate.
+      expect(RestaurantDatabase.evenShares(100, 3), [33.33, 33.33, 33.34]);
+      expect(RestaurantDatabase.evenShares(90, 3), [30, 30, 30]);
+      expect(
+        RestaurantDatabase.evenShares(100, 3).reduce((a, b) => a + b),
+        closeTo(100, 0.001),
+      );
+    });
+
+    test('part payments close the ticket only when they add up', () async {
+      final beer = await db.addMenuItem('Beer', 5000);
+      final order = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: order.orderId, menuItemId: beer, quantity: 2);
+
+      await db.settle(
+        orderId: order.orderId,
+        method: 'cash',
+        operator: 'waiter',
+        amount: 4000,
+      );
+      expect(await db.amountOutstanding(order.orderId), 6000);
+      expect(
+        (await db.openOrders()).map((o) => o['id']),
+        contains(order.orderId),
+      );
+
+      await db.settle(
+        orderId: order.orderId,
+        method: 'mobile',
+        operator: 'waiter',
+        amount: 6000,
+      );
+      expect(await db.amountOutstanding(order.orderId), 0);
+      expect(
+        (await db.openOrders()).map((o) => o['id']),
+        isNot(contains(order.orderId)),
+      );
+    });
+
+    test('refuses to take more than is outstanding', () async {
+      // Overpayment is a tip or a mistake, and this till books neither.
+      // Crediting sales with money nobody spent on food is worse than a
+      // refusal.
+      final beer = await db.addMenuItem('Beer', 5000);
+      final order = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: order.orderId, menuItemId: beer);
+
+      await expectLater(
+        db.settle(
+          orderId: order.orderId,
+          method: 'cash',
+          operator: 'waiter',
+          amount: 6000,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('each part payment posts its own balanced journal', () async {
+      final beer = await db.addMenuItem('Beer', 5000);
+      final order = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: order.orderId, menuItemId: beer, quantity: 2);
+
+      for (final share in RestaurantDatabase.evenShares(10000, 2)) {
+        await db.settle(
+          orderId: order.orderId,
+          method: 'cash',
+          operator: 'waiter',
+          amount: share,
+        );
+      }
+
+      final trial = await Ledger.trialBalance();
+      expect(_netsToZero(trial), isTrue);
+      expect(
+        trial
+            .firstWhere((b) => b.code == Ledger.salesRevenue)
+            .credit,
+        closeTo(10000, 0.01),
+      );
+    });
+  });
+
 }
