@@ -153,7 +153,7 @@ void main() {
       // Who keeps being turned away is exactly what the front desk needs to
       // see, so a refusal is data, not just a "no".
       final id = await db.addMember(memberNo: 'M1', name: 'Ada');
-      expect(await db.checkIn(id), isFalse);
+      expect((await db.checkIn(id)).allowed, isFalse);
 
       final recent = await db.recentCheckIns();
       expect(recent, hasLength(1));
@@ -169,7 +169,7 @@ void main() {
         method: 'cash',
         operator: 'manager',
       );
-      expect(await db.checkIn(id), isTrue);
+      expect((await db.checkIn(id)).allowed, isTrue);
     });
   });
 
@@ -204,4 +204,432 @@ void main() {
       expect(await db.expiringSoon(days: 30), isEmpty);
     });
   });
+
+  group('holds', () {
+    Future<(int memberId, int planId)> subscribed() async {
+      final planId = await db.addPlan('Monthly', 100000, 30);
+      final memberId = await db.addMember(memberNo: 'M1', name: 'Ada Byron');
+      await db.sellPlan(
+        memberId: memberId,
+        planId: planId,
+        method: 'cash',
+        operator: 'desk',
+      );
+      return (memberId, planId);
+    }
+
+    test('daysHeld counts whole days and never goes negative', () {
+      // The arithmetic the whole feature turns on. Getting it wrong either
+      // sells a member days they did not buy or quietly takes days they paid
+      // for, and both are the sort of thing a member notices and the gym does
+      // not.
+      expect(
+        MembershipDatabase.daysHeld(DateTime(2026, 8, 1), DateTime(2026, 8, 8)),
+        7,
+      );
+      // Same day is zero days, not one.
+      expect(
+        MembershipDatabase.daysHeld(DateTime(2026, 8, 1), DateTime(2026, 8, 1)),
+        0,
+      );
+      // Times of day are irrelevant; only whole days count.
+      expect(
+        MembershipDatabase.daysHeld(
+          DateTime(2026, 8, 1, 23, 59),
+          DateTime(2026, 8, 2, 0, 1),
+        ),
+        1,
+      );
+      // Lifting a hold that has not started yet gives nothing back.
+      expect(
+        MembershipDatabase.daysHeld(DateTime(2026, 8, 8), DateTime(2026, 8, 1)),
+        0,
+      );
+    });
+
+    test('a hold has to end after it starts', () async {
+      final (memberId, _) = await subscribed();
+      await expectLater(
+        db.holdMembership(
+          memberId: memberId,
+          startedOn: DateTime(2026, 8, 10),
+          endsOn: DateTime(2026, 8, 10),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('overlapping holds are refused', () async {
+      // Two holds over the same dates would each extend the expiry for days
+      // the member only lost once, which is free membership by accident.
+      final (memberId, _) = await subscribed();
+      await db.holdMembership(
+        memberId: memberId,
+        startedOn: DateTime(2026, 8, 1),
+        endsOn: DateTime(2026, 8, 31),
+      );
+      await expectLater(
+        db.holdMembership(
+          memberId: memberId,
+          startedOn: DateTime(2026, 8, 15),
+          endsOn: DateTime(2026, 9, 15),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('coming back early gives back only the days actually paused',
+        () async {
+      // Booked for a month, back after a week: the member gets a week. This is
+      // the case a flag on the subscription cannot express at all.
+      final (memberId, _) = await subscribed();
+      final before = await db.expiryFor(memberId);
+
+      final holdId = await db.holdMembership(
+        memberId: memberId,
+        startedOn: DateTime(2026, 8, 1),
+        endsOn: DateTime(2026, 8, 31),
+      );
+      final days = await db.liftHold(
+        holdId: holdId,
+        on: DateTime(2026, 8, 8),
+        operator: 'desk',
+      );
+
+      expect(days, 7);
+      final after = await db.expiryFor(memberId);
+      expect(after!.difference(before!).inDays, 7);
+    });
+
+    test('a hold cannot be lifted twice', () async {
+      final (memberId, _) = await subscribed();
+      final holdId = await db.holdMembership(
+        memberId: memberId,
+        startedOn: DateTime(2026, 8, 1),
+        endsOn: DateTime(2026, 8, 31),
+      );
+      await db.liftHold(
+        holdId: holdId,
+        on: DateTime(2026, 8, 8),
+        operator: 'desk',
+      );
+      await expectLater(
+        db.liftHold(
+          holdId: holdId,
+          on: DateTime(2026, 8, 9),
+          operator: 'desk',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a paused member is refused at the door, with a reason', () async {
+      // "Not allowed" leaves the desk unable to answer the next question. On
+      // hold and lapsed are different conversations: one needs the hold
+      // lifting, the other needs to buy a plan.
+      final (memberId, _) = await subscribed();
+      await db.holdMembership(
+        memberId: memberId,
+        startedOn: DateTime(2026, 8, 1),
+        endsOn: DateTime(2026, 8, 31),
+      );
+
+      final decision = await db.checkIn(memberId, at: DateTime(2026, 8, 10));
+      expect(decision.allowed, isFalse);
+      expect(decision.isOnHold, isTrue);
+      expect(decision.holdEndsOn, DateTime(2026, 8, 31));
+    });
+
+    test('a lapsed member is refused differently', () async {
+      final planId = await db.addPlan('Monthly', 100000, 30);
+      final memberId = await db.addMember(memberNo: 'M2', name: 'Grace');
+      await db.sellPlan(
+        memberId: memberId,
+        planId: planId,
+        method: 'cash',
+        operator: 'desk',
+        on: DateTime(2026, 1, 1),
+      );
+
+      final decision = await db.checkIn(memberId, at: DateTime(2026, 8, 10));
+      expect(decision.allowed, isFalse);
+      expect(decision.isOnHold, isFalse);
+      expect(decision.reason, contains('lapsed'));
+    });
+
+    test('the door still opens for everyone else', () async {
+      final (memberId, _) = await subscribed();
+      final decision = await db.checkIn(memberId);
+      expect(decision.allowed, isTrue);
+    });
+
+    test('a paused member is off the renewal chase list', () async {
+      // Ringing somebody about a renewal after they told you they were
+      // pausing is how a pause turns into a cancellation.
+      final planId = await db.addPlan('Weekly', 30000, 3);
+      final memberId = await db.addMember(memberNo: 'M3', name: 'Ada');
+      await db.sellPlan(
+        memberId: memberId,
+        planId: planId,
+        method: 'cash',
+        operator: 'desk',
+      );
+
+      expect(
+        (await db.expiringSoon(days: 7)).map((r) => r['id']),
+        contains(memberId),
+      );
+
+      final today = DateTime.now();
+      await db.holdMembership(
+        memberId: memberId,
+        startedOn: today.subtract(const Duration(days: 1)),
+        endsOn: today.add(const Duration(days: 30)),
+      );
+
+      expect(
+        (await db.expiringSoon(days: 7)).map((r) => r['id']),
+        isNot(contains(memberId)),
+      );
+    });
+  });
+
+  group('at-risk members', () {
+    /// Records [count] visits, [everyDays] apart, ending [endingDaysAgo] ago.
+    Future<void> visits(
+      int memberId, {
+      required int count,
+      required int everyDays,
+      required int endingDaysAgo,
+      required DateTime now,
+    }) async {
+      for (var i = 0; i < count; i++) {
+        await (await db.db).insert('check_ins', {
+          'member_id': memberId,
+          'at': now
+              .subtract(Duration(days: endingDaysAgo + i * everyDays))
+              .toIso8601String(),
+          'allowed': 1,
+        });
+      }
+    }
+
+    Future<int> paidUpMember(String no, String name, DateTime now) async {
+      final planId = await db.addPlan('Annual $no', 900000, 365);
+      final memberId = await db.addMember(memberNo: no, name: name);
+      await db.sellPlan(
+        memberId: memberId,
+        planId: planId,
+        method: 'cash',
+        operator: 'desk',
+        on: now.subtract(const Duration(days: 100)),
+      );
+      return memberId;
+    }
+
+    test('catches a regular who has stopped coming', () async {
+      final now = DateTime(2026, 8, 18);
+      final memberId = await paidUpMember('M1', 'Ada Byron', now);
+      // Was in twice a week for six weeks, then nothing for a month.
+      await visits(
+        memberId,
+        count: 12,
+        everyDays: 3,
+        endingDaysAgo: 30,
+        now: now,
+      );
+
+      final atRisk = await db.atRiskMembers(quietDays: 21, asAt: now);
+      expect(atRisk, hasLength(1));
+      expect(atRisk.single.name, 'Ada Byron');
+      expect(atRisk.single.quietForDays, 30);
+      expect(atRisk.single.visitsEarlier, greaterThan(0));
+      expect(atRisk.single.visitsRecent, lessThan(atRisk.single.visitsEarlier));
+    });
+
+    test('leaves alone somebody who was never a regular', () async {
+      // The half that makes the list worth reading. A member who has always
+      // come twice in six weeks is not at risk for having missed a fortnight,
+      // and a report that says they are gets ignored within a week.
+      final now = DateTime(2026, 8, 18);
+      final memberId = await paidUpMember('M2', 'Occasional Joe', now);
+      await visits(
+        memberId,
+        count: 2,
+        everyDays: 40,
+        endingDaysAgo: 25,
+        now: now,
+      );
+
+      expect(await db.atRiskMembers(quietDays: 21, asAt: now), isEmpty);
+    });
+
+    test('leaves alone somebody who came in yesterday', () async {
+      final now = DateTime(2026, 8, 18);
+      final memberId = await paidUpMember('M3', 'Still Here', now);
+      await visits(
+        memberId,
+        count: 12,
+        everyDays: 3,
+        endingDaysAgo: 1,
+        now: now,
+      );
+
+      expect(await db.atRiskMembers(quietDays: 21, asAt: now), isEmpty);
+    });
+
+    test('leaves alone somebody who is on hold', () async {
+      // They told the gym they were going, which is the opposite of drifting
+      // away — and chasing them about it is exactly the wrong move.
+      final now = DateTime(2026, 8, 18);
+      final memberId = await paidUpMember('M4', 'On Holiday', now);
+      await visits(
+        memberId,
+        count: 12,
+        everyDays: 3,
+        endingDaysAgo: 30,
+        now: now,
+      );
+      await db.holdMembership(
+        memberId: memberId,
+        startedOn: now.subtract(const Duration(days: 30)),
+        endsOn: now.add(const Duration(days: 30)),
+      );
+
+      expect(await db.atRiskMembers(quietDays: 21, asAt: now), isEmpty);
+    });
+
+    test('leaves alone somebody whose membership has already lapsed',
+        () async {
+      // They are a renewal problem, not a retention one, and they are already
+      // on the chase list. Naming them twice makes both lists worse.
+      final now = DateTime(2026, 8, 18);
+      final planId = await db.addPlan('Monthly', 100000, 30);
+      final memberId = await db.addMember(memberNo: 'M5', name: 'Long Gone');
+      await db.sellPlan(
+        memberId: memberId,
+        planId: planId,
+        method: 'cash',
+        operator: 'desk',
+        on: now.subtract(const Duration(days: 200)),
+      );
+      await visits(
+        memberId,
+        count: 12,
+        everyDays: 3,
+        endingDaysAgo: 30,
+        now: now,
+      );
+
+      expect(await db.atRiskMembers(quietDays: 21, asAt: now), isEmpty);
+    });
+  });
+
+  group('schema migration', () {
+    test('a v1 club keeps its subscriptions and gains holds', () async {
+      final path = '${tmp.path}/legacy.db';
+      final legacy = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) async {
+            await PosCoreSchema.create(d, productSalt: 'membership_manager');
+            await d.execute(
+              'CREATE TABLE plans('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'name TEXT NOT NULL UNIQUE,'
+              'price REAL NOT NULL,'
+              'days INTEGER NOT NULL,'
+              'active INTEGER NOT NULL DEFAULT 1)',
+            );
+            await d.execute(
+              'CREATE TABLE members('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'member_no TEXT NOT NULL UNIQUE,'
+              'name TEXT NOT NULL,'
+              "phone TEXT NOT NULL DEFAULT '',"
+              'joined_at TEXT NOT NULL,'
+              'active INTEGER NOT NULL DEFAULT 1)',
+            );
+            await d.execute(
+              'CREATE TABLE subscriptions('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'member_id INTEGER NOT NULL REFERENCES members(id),'
+              'plan_id INTEGER NOT NULL REFERENCES plans(id),'
+              'starts_on TEXT NOT NULL,'
+              'ends_on TEXT NOT NULL,'
+              'price REAL NOT NULL,'
+              'created_at TEXT NOT NULL)',
+            );
+            await d.execute(
+              'CREATE TABLE payments('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'member_id INTEGER NOT NULL REFERENCES members(id),'
+              'subscription_id INTEGER REFERENCES subscriptions(id),'
+              'receipt_no TEXT NOT NULL,'
+              'amount REAL NOT NULL,'
+              "method TEXT NOT NULL CHECK(method IN ('cash','mobile','bank')),"
+              'operator TEXT NOT NULL,'
+              'at TEXT NOT NULL)',
+            );
+            await d.execute(
+              'CREATE TABLE check_ins('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'member_id INTEGER NOT NULL REFERENCES members(id),'
+              'at TEXT NOT NULL,'
+              'allowed INTEGER NOT NULL)',
+            );
+
+            final now = DateTime.now();
+            await d.insert('plans', {
+              'name': 'Monthly',
+              'price': 100000,
+              'days': 30,
+              'active': 1,
+            });
+            await d.insert('members', {
+              'member_no': 'M1',
+              'name': 'Ada Byron',
+              'joined_at': now.toIso8601String(),
+              'active': 1,
+            });
+            await d.insert('subscriptions', {
+              'member_id': 1,
+              'plan_id': 1,
+              'starts_on': DateTime(now.year, now.month, now.day)
+                  .toIso8601String(),
+              'ends_on':
+                  DateTime(now.year, now.month, now.day + 30).toIso8601String(),
+              'price': 100000,
+              'created_at': now.toIso8601String(),
+            });
+          },
+        ),
+      );
+      await legacy.close();
+
+      MembershipDatabase.debugDatabasePath = path;
+
+      // The membership somebody paid for survived.
+      expect((await db.members()).single['name'], 'Ada Byron');
+      expect(await db.isCurrent(1), isTrue);
+
+      // And the new table works, not merely exists.
+      final holdId = await db.holdMembership(
+        memberId: 1,
+        startedOn: DateTime.now(),
+        endsOn: DateTime.now().add(const Duration(days: 14)),
+      );
+      expect(await db.activeHold(1), isNotNull);
+      expect(
+        await db.liftHold(
+          holdId: holdId,
+          on: DateTime.now().add(const Duration(days: 3)),
+          operator: 'desk',
+        ),
+        3,
+      );
+    });
+  });
+
 }

@@ -44,22 +44,29 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
   }
 
   Future<void> _checkIn(Map<String, Object?> member) async {
-    final allowed = await _db.checkIn(member['id'] as int);
+    final decision = await _db.checkIn(member['id'] as int);
     await _load();
     if (!mounted) return;
+
+    // A refusal says which refusal it is. Somebody on hold needs their hold
+    // lifting; somebody lapsed needs to buy a plan. Offering a plan to the
+    // first is both wrong and slightly insulting.
+    final message = decision.allowed
+        ? '${member['name']} \u2014 welcome in'
+        : decision.isOnHold
+        ? '${member['name']} \u2014 on hold until '
+              '${DateFormat('d MMM').format(decision.holdEndsOn!)}'
+        : '${member['name']} \u2014 ${decision.reason.toLowerCase()}';
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          allowed
-              ? '${member['name']} — welcome in'
-              : '${member['name']} — membership has lapsed',
-        ),
-        backgroundColor: allowed
+        content: Text(message),
+        backgroundColor: decision.allowed
             ? GlassLiquidTheme.success
             : GlassLiquidTheme.warning,
       ),
     );
-    if (!allowed) await _offerPlan(member);
+    if (!decision.allowed && !decision.isOnHold) await _offerPlan(member);
   }
 
   Future<void> _offerPlan(Map<String, Object?> member) async {

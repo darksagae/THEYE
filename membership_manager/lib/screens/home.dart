@@ -6,6 +6,7 @@ import '../db/membership_manager_database.dart';
 import 'front_desk_screen.dart';
 import 'members_screen.dart';
 import 'renewals_screen.dart';
+import 'retention_screen.dart';
 
 class MembershipHome extends StatelessWidget {
   const MembershipHome({super.key});
@@ -34,6 +35,12 @@ class MembershipHome extends StatelessWidget {
           icon: FontAwesomeIcons.bell,
           screen: const RenewalsScreen(),
           managerOnly: false,
+        ),
+        (
+          label: 'Retention',
+          icon: FontAwesomeIcons.heartPulse,
+          screen: const RetentionScreen(),
+          managerOnly: true,
         ),
         (
           label: 'Staff',
