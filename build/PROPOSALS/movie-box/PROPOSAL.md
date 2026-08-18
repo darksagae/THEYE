@@ -40,7 +40,7 @@ with the client's own data on first run.
 | **Android TV / Google TV** | Supported. One APK serves phone and TV — add `<uses-feature android:name="android.software.leanback" android:required="false"/>` plus a `LEANBACK_LAUNCHER` intent filter. |
 | **iOS** (iPhone / iPad) | Supported. |
 | **Windows, Linux** | Supported — same targets as every existing product. |
-| **Apple TV (tvOS)** | **Not possible in Flutter.** Flutter has no tvOS target. Options: drop Apple TV, cover it with AirPlay from the iOS app, or budget a separate native tvOS app. **Open decision.** |
+| **Apple TV (tvOS)** | **Not delivered.** Flutter has no tvOS target. Decided: out of scope; the iOS build AirPlays to an Apple TV, which covers the common case. |
 | Samsung Tizen / LG webOS | Not Flutter. Separate builds if genuinely required. |
 
 "On TVs" is therefore deliverable as **Android TV / Google TV**, which covers the large
@@ -146,12 +146,31 @@ resumes there. Confirm the operator's logo and name appear in the nav rail.
 
 ---
 
-## Open decisions
+## Status
 
-- **Apple TV.** Settle before scaffolding — it changes what "on TVs" means in the store listing.
-- **iOS distribution.** Needs an Apple Developer account, a macOS CI runner and signing
-  certificates. None exist in this repo today; `.github/workflows/build-windows.yml` has no
-  precedent for an Android or iOS job.
-- **Catalogue ingestion.** How the operator loads their library — local folder scan, a manifest
-  file, or a URL the operator controls — is unspecified and should be decided before the DB
-  schema is frozen.
+**Built.** See `movie_box/` and its README. Analyze is clean (0 errors, 0 warnings, 0 infos),
+19 tests pass, `flutter build linux --release` succeeds.
+
+Not yet verified: the APK, and the D-pad walkthrough on real TV hardware — the build container
+had no Android SDK and no display. Both are written up as the acceptance test in
+`movie_box/README.md`.
+
+## Decisions taken
+
+- **Apple TV: out of scope.** Flutter cannot target tvOS. "On TVs" ships as Android TV /
+  Google TV, which is the large majority of the smart-TV install base. The iOS build AirPlays
+  to an Apple TV. Revisit only if a native tvOS app gets its own budget.
+- **Catalogue ingestion: folder scan or JSON manifest**, both operator-controlled. `titles` and
+  `episodes` each carry a nullable `source_path` *and* a nullable `source_uri`, so adding a
+  remote source later is a code change rather than a schema migration.
+- **iOS: deferred, not designed out.** The `ios/` folder exists and the code stays iOS-clean,
+  but no CI job is added — that needs an Apple Developer account, a `macos-latest` runner and
+  signing certificates, none of which exist in this repo. A credentials problem, not a code one.
+
+## Still open
+
+- **Android CI.** `.github/workflows/build-windows.yml` has no Android job. Adding one is
+  straightforward (the existing runners can build an APK) but was left out of the first pass.
+- **Artwork ingestion.** Posters and backdrops are read from paths the manifest supplies. A
+  folder scan currently finds no artwork at all, so a scanned library falls back to title text
+  on every card. Worth a convention (`<video>.poster.jpg` alongside the file, say).

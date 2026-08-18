@@ -50,6 +50,19 @@ const products = [
     ],
   },
   {
+    id: "movie_box",
+    icon: "\ud83c\udfac",
+    name: "Movie Box",
+    blurb:
+      "Your own media library on the TV, the phone and the desktop: a ten-foot interface with poster rails, resume-where-you-left-off, and a remote-friendly layout. Not a till \u2014 it sells nothing.",
+    features: [
+      "Android TV & Google TV, plus Windows, Linux and phones",
+      "Navigable entirely with a remote's D-pad",
+      "Your catalogue, from a folder scan or your own manifest",
+      "Your name and logo \u2014 nothing is bundled",
+    ],
+  },
+  {
     id: "produce_system",
     icon: "🚛",
     name: "Produce System",

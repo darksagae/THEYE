@@ -31,7 +31,7 @@ package() {
   echo "=== packaged dist/${name}_linux_x64.zip ==="
 }
 
-for app in agri_pos pharma_pos supermarket_pos produce_system; do
+for app in agri_pos pharma_pos supermarket_pos produce_system movie_box; do
   package "$app" "$app"
 done
 package car_sales_system car_sales_system/desktop_app

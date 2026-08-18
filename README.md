@@ -14,9 +14,17 @@ system for their company — no rebuild by the developer needed.
 | 3 | Pharma POS | `pharma_pos/` | POS shell, expiry‑critical |
 | 4 | Supermarket POS | `supermarket_pos/` | POS shell, barcode‑first |
 | 5 | Produce System | `produce_system/` | Offloading/onloading truck ledgers |
+| 6 | Movie Box | `movie_box/` | Media app for Android TV, iOS, Windows, Linux — not a till |
 
 Each product is an **independent, downloadable, customizable** project.
-They share only the glass/liquid **theme** (`shared/themes`).
+
+They share the glass/liquid **theme**, but note *how*. The five original
+products each carry their own copy under `lib/theme/` and `lib/widgets/`, and
+those copies have drifted. `shared/themes/` is a stranded 2026-07-19 snapshot:
+nothing imports it and it does not compile where it sits.
+
+New products use **`shared/theye_ui/`**, a real package they depend on by path.
+See `build/POS_SYSTEMS/TEMPLATE_REUSE.md` before scaffolding anything.
 
 ## Platform matrix
 

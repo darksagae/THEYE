@@ -38,6 +38,10 @@ jobs:
             path: produce_system
             exe: produce_system
             display: "Produce System"
+          - name: movie_box
+            path: movie_box
+            exe: movie_box
+            display: "Movie Box"
     steps:
       - uses: actions/checkout@v4
 
