@@ -1,10 +1,12 @@
 # Uganda university: the regulations `campus_manager` has to obey
 
-Researched now, built next round. Recorded here so none of it is lost.
+Researched over two rounds and now built into schema v2. Kept as the record
+of *why* each number in the product is what it is.
 
 The primary source is Makerere's *Guidelines: Operations of the
 Semester/Credit Unit System, Undergraduate Programmes*, which most Ugandan
-universities' own regulations track closely.
+universities' own regulations track closely, plus Makerere's published
+examinations and grading regulations.
 
 ---
 
@@ -17,8 +19,12 @@ Every course is assessed in **two parts**:
   and one take-home assignment, or two tests**.
 - **University Examination** — a **maximum of 70%**.
 
-`campus_manager` currently stores one score per enrolment and has no components
-at all. That is the largest single gap.
+This was the largest single gap: `campus_manager` stored one score per
+enrolment and had no components at all. It now records a mark per component
+and computes the total, and the weights are validated against the rule above
+as a **set** — coursework 30–40 *in total*, examination ≤70, the whole thing
+adding to 100. Checking each row on its own would let 40 and 70 through and
+produce marks out of 110.
 
 ## Grading
 
@@ -40,8 +46,14 @@ The scale, verbatim:
 
 **Pass mark is 50% — grade D.** Credits are earned at D or better.
 
-Our seeded default is missing **A+** and **E-**, and has E at 1.0 rather than
-1.5. Worth correcting even though the bands are editable.
+The shipped default was missing **A+** and **E-**, and had E at 1.0 rather
+than 1.5. Corrected, and the v2 migration corrects an existing install too —
+but **only if the operator has not edited the bands**. A university that set
+its own scale has made a decision, and a migration is not the place to
+overrule it.
+
+Note that **A+ and A are both worth 5.0**. The scale tops out; a mark of 95
+earns the same points as 85 and only the letter differs.
 
 ## Credit units and load
 
@@ -58,10 +70,25 @@ courses in a programme may be core. An audited course earns no credit unit.
 
 - A student **shall retake** a course when next offered if they failed it at
   the first assessment, in order to reach the 50% pass mark.
+- A retake is the **whole course**, not just the paper: "one repeats not only
+  the exam as was the case in the past, but the course works and lectures as
+  well". The student must attend the lectures and satisfy the coursework
+  component again.
 - Failing the **same** course at the **second** assessment earns a **warning**.
 - Failing it at the **third** assessment means **discontinuation**.
+- **"A student shall not be allowed to accumulate more than five retake
+  Courses at a time."** Verbatim, from Makerere's examinations regulations.
+  This is the rule that forces a student to stay back and clear the backlog
+  rather than stacking a sixth retake on top — students at MUBS "are advised
+  to stay back a semester when they have a CGPA below 2.0 or accumulate more
+  than five retakes". A student is allowed **at most two stay-put periods,
+  each an academic year**.
+- After a retake, **the better of the two grades** counts toward the CGPA.
 - A student **may** retake a course they passed, to improve a low grade. If the
   retake is **not better, the first sitting stands on the transcript**.
+- A **final-year student whose results have already been classified** by the
+  college board and who has qualified for the award **may not retake**
+  anything.
 - **Conceded pass**: discretionary, only after at least three attempts, using
   the better grade, and only where the CGPA will still be at least 2.0.
 
@@ -74,11 +101,16 @@ compulsory retake, which is a different rule with a different reason.
   merely the core ones.
 - **Probationary Progress** — **CGPA below 2.0**. The student progresses,
   carrying the failed course forward as a retake.
-- **Discontinuation** — three failures of the same course, or **overstaying a
-  programme by more than two years**. Other institutions add three consecutive
-  probations.
+- **Discontinuation** — three failures of the same course, **overstaying a
+  programme by more than two years**, or accumulating **three consecutive
+  probations** (CGPA below 2.00 for three consecutive semesters). The last of
+  these is Makerere's own rule, not just other institutions'.
 
-None of this exists in `campus_manager` today.
+A fourth state falls out of the first two and is the commonest of all: a
+student with a healthy CGPA who failed one course. They are not on probation
+and they have not made normal progress either — they are **carrying a
+retake**, and saying so is more use to a registrar than forcing them into
+whichever of the two boxes fits worse.
 
 ## Classification
 
@@ -91,21 +123,42 @@ None of this exists in `campus_manager` today.
 
 Our bands already match this exactly.
 
-**Higher degrees are not classified.** Masters and PhD get no class. Our
-`classification` getter would currently award a Masters student a First Class,
-which is wrong against the regulation.
+**Higher degrees are not classified.** Only bachelors students are classified
+into first, second-class honours and pass degrees; **Masters and PhD awards
+carry no class at all**. Our `classification` getter would currently award a
+Masters student a First Class, which is wrong against the regulation.
+
+One documented exception, not modelled: medical and veterinary degrees may be
+awarded with **distinction** or **credit**. Backlog, not day one.
 
 ## Intakes and study modes
 
-- **Three intakes a year**, commonly **January, May and August** — names vary
-  by institution (UCU calls them Advent, Easter and Trinity; KIU uses January,
-  April and August).
+**Correction to an earlier note in this file.** It is not "three intakes,
+January/May/August". The number *and* the months differ by institution:
+
+| Institution | Intakes | Months |
+|---|---|---|
+| **Makerere** | **one** | August (Semester I Aug–Dec, Semester II Jan–May, then a **recess term** Jun–Aug) |
+| Uganda Christian | three | September (Advent), January (Easter), May (Trinity) |
+| Kampala International | three | January, April, August |
+| UTAMU | three | January, May, September |
+| Cavendish | three | including an August intake |
+
+So the country's largest university runs **one** intake a year and the private
+universities run three under three different sets of names. Any hardcoded list
+of intake months is wrong for somebody, which is the whole argument for
+intakes being **rows the operator names**.
+
+Makerere also runs a **recess term** after Semester II — a third teaching
+period, not an intake.
+
 - **Study modes**: **day, evening and weekend**, plus distance/external.
   Evening and weekend programmes are aimed at working students, and a
-  university runs the same programme across several modes at once.
+  university runs the same programme across several modes at once. The mode
+  is a property of the **student**, not the programme.
 
-Neither is modelled. An intake is not the same thing as a semester — a student
-belongs to an intake for their whole programme, and sits semesters within it.
+An intake is not the same thing as a semester — a student belongs to an intake
+for their whole programme, and sits semesters within it.
 
 ## Award levels
 
@@ -116,22 +169,43 @@ Certificate, Diploma, **Bachelors**, Postgraduate Diploma, **Masters**, **PhD**.
 - PhD: minimum 3 years, by research and dissertation. The thesis goes to at
   least two examiners, **one external to the university**.
 
-## Backlog for `campus_manager`
+## Built (schema v2)
 
-In priority order:
+1. ✅ **Assessment components** — coursework 30–40% and examination ≤70%,
+   validated as a set and as a total, editable on the Regulations screen,
+   entered per component and shown on the transcript.
+2. ✅ **Progression** — normal / carrying retakes / probation / discontinued,
+   computed at a semester, with the reason named.
+3. ✅ **Retake rules** — warning at the second failure, discontinuation at the
+   third, a fourth sitting refused, and the **five-at-a-time cap** enforced
+   per semester.
+4. ✅ **Intakes and study modes** — intakes as named rows, mode on the student.
+5. ✅ **Award levels**, with **no classification on higher degrees**.
+6. ✅ **The full Makerere grade scale**, A+ through E- with interpretations,
+   corrected by migration only where the operator had not edited it.
+7. ✅ Semester load validated against the 28 CU ceiling; audited courses
+   excluded from the load and from the GPA.
 
-1. **Assessment components** — coursework 30–40% and examination ≤70%, with the
-   weights as editable data and the split shown on the transcript.
-2. **Progression** — normal / probation / discontinued, computed per semester,
-   with the reason named.
-3. **Retake rules proper** — compulsory versus improvement, the warning at the
-   second failure, discontinuation at the third.
-4. **Intakes and study modes** — on the student, not the semester.
-5. **Award levels**, with **no classification on higher degrees**.
-6. **The full Makerere grade scale**, including A+ and E-.
-7. Semester load validation against 15–21 CU normal, 28 CU maximum.
-8. Prerequisites and clash checking on enrolment.
-9. Conceded pass, as a discretionary board action with an audit entry.
+Two further bugs found while building, both fixed with tests:
+
+- Re-weighting the assessment split **destroyed every component mark already
+  entered**, because the rows were replaced rather than updated and
+  `component_scores` cascades on delete.
+- `creditsEarned` counted any course with non-zero grade points. A mark of 49
+  is an E — 1.5 points, no credit. The total a graduation board checks was
+  inflated by every course a student nearly passed.
+
+## Still backlog
+
+1. Prerequisites and timetable clash checking on enrolment.
+2. Conceded pass, as a discretionary board action with an audit entry.
+3. Overstay: discontinuation after more than two years beyond the programme
+   length, and the two-period stay-put cap.
+4. Recess term as a third teaching period.
+5. Distinction / credit on medical and veterinary awards.
+6. The improvement retake proper — a voluntary retake that is *not* better
+   must leave the first sitting standing, which is a different rule from
+   "count the best attempt".
 
 ---
 
@@ -146,4 +220,12 @@ Sources:
 · [KIU academic calendar](https://kiu.ac.ug/academics.php?i=academic-calendar)
 · [Ndejje evening and distance programmes](https://ndejjeuniversity.ac.ug/admissions/)
 
-**Last updated:** 2026-08-20
+Additional sources for the second round:
+[Makerere: Examinations](https://mak.ac.ug/students/examinations)
+· [Makerere academic calendar — one intake, August, plus a recess term](https://mak.ac.ug/students/academic-calendar)
+· [UCU intakes: Advent, Easter, Trinity](https://ucu.ac.ug/admission-announcements/)
+· [UTAMU — January, May, September](https://utamu.ac.ug/)
+· [Ndejje — day, evening, weekend and in-service](https://ndejjeuniversity.ac.ug/admissions/)
+
+**Last updated:** 2026-08-20 (second round: retake cap, probation count,
+intake correction, award classification)

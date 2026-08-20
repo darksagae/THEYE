@@ -29,7 +29,7 @@ Master timeline and specifications for software and features in development.
 | Movie Box (media app, **not** a POS) | 🧪 Beta | Flutter | Android TV, iOS, Windows, Linux | Built. Apple TV not possible in Flutter |
 | School Management | 🧪 Beta | Flutter | Windows, Linux | Built. **Primary only** — secondary split out, see RESEARCH/uganda-secondary.md |
 | Secondary Management | 🧪 Beta | Flutter | Windows, Linux | Built. O-level and A-level together, both mid-reform |
-| Campus Management | 🧪 Beta | Flutter | Windows, Linux | Built. Universities — upgrade pending, see RESEARCH/uganda-university.md |
+| Campus Management | 🧪 Beta | Flutter | Windows, Linux | Built. Universities — assessment split, progression, retake rules, intakes and award levels, see RESEARCH/uganda-university.md |
 | Property Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Membership Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Restaurant Management | 🧪 Beta | Flutter | Windows, Linux | Built. Kitchen display included |

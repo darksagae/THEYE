@@ -22,6 +22,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   List<Map<String, Object?>> _students = const [];
   List<Map<String, Object?>> _programmes = const [];
+  List<Map<String, Object?>> _intakes = const [];
   String _query = '';
   bool _loading = true;
 
@@ -34,10 +35,12 @@ class _StudentsScreenState extends State<StudentsScreen> {
   Future<void> _load() async {
     final students = await _db.students(query: _query);
     final programmes = await _db.programmes();
+    final intakes = await _db.intakes();
     if (!mounted) return;
     setState(() {
       _students = students;
       _programmes = programmes;
+      _intakes = intakes;
       _loading = false;
     });
   }
@@ -53,6 +56,13 @@ class _StudentsScreenState extends State<StudentsScreen> {
     final phone = TextEditingController();
     var programmeId = _programmes.first['id'] as int;
     var year = 1;
+    // Defaulted from the intakes already loaded rather than re-read here, so
+    // the dialog opens without an await between it and the context.
+    var intakeId =
+        (_intakes.where((i) => i['current'] == 1).firstOrNull ??
+                _intakes.lastOrNull)?['id']
+            as int?;
+    var mode = CampusDatabase.modeDay;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -112,6 +122,52 @@ class _StudentsScreenState extends State<StudentsScreen> {
                     ),
                 ],
               ),
+              if (_intakes.isNotEmpty) ...[
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Text(
+                  'Intake',
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final intake in _intakes)
+                      _Pill(
+                        label: (intake['name'] ?? '') as String,
+                        selected: intake['id'] == intakeId,
+                        onTap: () =>
+                            setInner(() => intakeId = intake['id'] as int),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              Text(
+                // A property of the student, not the programme: the same
+                // programme runs day, evening and weekend at once, and an
+                // evening student is on the same course as a day one.
+                'Study mode',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: GlassLiquidTheme.textTertiary,
+                ),
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in CampusDatabase.studyModes)
+                    _Pill(
+                      label: option[0].toUpperCase() + option.substring(1),
+                      selected: option == mode,
+                      onTap: () => setInner(() => mode = option),
+                    ),
+                ],
+              ),
             ],
           ),
           actions: [
@@ -146,6 +202,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
         programmeId: programmeId,
         yearOfStudy: year,
         phone: values.phone,
+        intakeId: intakeId,
+        studyMode: mode,
       );
       final d = await _db.db;
       await PosCoreSchema.audit(
@@ -194,7 +252,17 @@ class _StudentsScreenState extends State<StudentsScreen> {
               subtitle: 'Add a programme, then admit your first student.',
             )
           : GlassDataTable(
-              columns: const ['Reg. no', 'Name', 'Programme', 'Year', 'Phone'],
+              columnSpacing: 28,
+              columns: const [
+                'Reg. no',
+                'Name',
+                'Programme',
+                'Award',
+                'Year',
+                'Intake',
+                'Mode',
+                'Phone',
+              ],
               rows: [
                 for (final s in _students)
                   [
@@ -204,7 +272,25 @@ class _StudentsScreenState extends State<StudentsScreen> {
                       (s['programme_code'] ?? '—') as String,
                       style: const TextStyle(color: Colors.white70),
                     ),
+                    Text(
+                      CampusDatabase.awardLabel(
+                        (s['award_level'] ?? 'bachelors') as String,
+                      ),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
                     Text('Year ${s['year_of_study']}'),
+                    Text(
+                      (s['intake'] ?? '—') as String,
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    Text(
+                      (s['study_mode'] ?? '') as String,
+                      style: TextStyle(
+                        color: s['study_mode'] == CampusDatabase.modeDay
+                            ? Colors.white70
+                            : GlassLiquidTheme.accentPurple,
+                      ),
+                    ),
                     Text((s['phone'] ?? '') as String),
                   ],
               ],

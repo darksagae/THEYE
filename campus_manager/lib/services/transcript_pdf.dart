@@ -77,7 +77,10 @@ class TranscriptPdf {
             if (t.programme.isNotEmpty)
               ('Programme', t.programme.replaceAll('—', '-')),
             if (t.faculty.isNotEmpty) ('Faculty', t.faculty),
+            ('Award', CampusDatabase.awardLabel(t.awardLevel)),
             ('Year of study', '${t.yearOfStudy}'),
+            if (t.intake.isNotEmpty) ('Intake', t.intake),
+            ('Study mode', t.studyMode),
           ]),
           pw.SizedBox(height: 16),
 
@@ -117,8 +120,12 @@ class TranscriptPdf {
                     // needs to know which is which without counting.
                     line.attempt > 1
                         ? '${line.name} (retake ${line.attempt})'
+                        : line.category == 'audited'
+                        ? '${line.name} (audited)'
                         : line.name,
-                    '${line.creditUnits}',
+                    // An audited course carries no credit unit, and printing
+                    // one would suggest it counted toward the GPA.
+                    line.category == 'audited' ? '-' : '${line.creditUnits}',
                     line.score == null ? '-' : score.format(line.score),
                     line.grade.isEmpty ? '-' : line.grade,
                     line.points == null ? '-' : gpa.format(line.points),
@@ -144,7 +151,10 @@ class TranscriptPdf {
           _facts([
             ('Credits earned', '${t.creditsEarned}'),
             ('Cumulative GPA', gpa.format(t.cgpa)),
-            ('Classification', t.classification),
+            (
+              t.isClassified ? 'Classification' : 'Award',
+              t.classificationLine,
+            ),
           ], bold: true),
 
           pw.SizedBox(height: 24),
@@ -152,9 +162,20 @@ class TranscriptPdf {
             'CGPA is weighted by credit units. Retaken courses are listed for '
             'every attempt and counted once, on the '
             '${t.retakeRule == CampusDatabase.retakeLast ? 'last' : 'best'} '
-            'attempt.',
+            'attempt. Audited courses carry no credit unit and are excluded '
+            'from the GPA.',
             style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
           ),
+          if (!t.isClassified) ...[
+            pw.SizedBox(height: 4),
+            pw.Text(
+              // Stated rather than left as a gap, so a reader does not take a
+              // blank for an omission and go asking for the class.
+              '${CampusDatabase.awardLabel(t.awardLevel)} awards are not '
+              'classified. No class of award is conferred.',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+            ),
+          ],
           pw.SizedBox(height: 4),
           pw.Text(
             'Issued ${DateFormat('d MMMM yyyy').format(DateTime.now())}',

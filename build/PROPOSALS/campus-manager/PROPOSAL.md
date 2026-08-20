@@ -118,3 +118,43 @@ The backlog, deliberately written down rather than half-built:
    but must not enter the CGPA.
 5. **Hostel and research administration** — separate modules, each the size of
    a screen or three.
+
+
+---
+
+## Round two: the regulations, built in
+
+The first version modelled the *shape* of a university — faculties,
+programmes, courses with credit units, semester enrolment, credit-weighted
+GPA. What it did not model was the **rulebook**, and a university is mostly
+rulebook. The research is in
+[`../../RESEARCH/uganda-university.md`](../../RESEARCH/uganda-university.md).
+
+Schema v2 adds, with a migration that keeps every existing result:
+
+| | |
+|---|---|
+| **Assessment components** | Coursework 30–40%, examination ≤70%, adding to 100. Validated as a set, not row by row. Marks go in per component; the total is computed, never typed |
+| **Progression** | Normal / carrying retakes / probationary / discontinued, computed at a semester, **with the reason named** |
+| **Retakes** | Warning at the second failure of a course, discontinuation at the third, a fourth sitting refused, and the **five-at-a-time cap** enforced per semester |
+| **Intakes** | Rows the university names. Makerere runs **one** a year; private universities run three under three different sets of names |
+| **Study modes** | Day, evening, weekend, distance — on the student, because one programme runs across several at once |
+| **Award levels** | Certificate to PhD, and **higher degrees are not classified** |
+| **Course categories** | Core, elective, prerequisite, audited. An **audited course earns no credit unit** and stays out of the load and the GPA |
+| **Grade scale** | The published Makerere scale, A+ through E- with interpretations |
+| **Regulations screen** | Every one of those numbers, editable, with the rule stated beside it |
+
+### Three bugs this round found
+
+Worth recording, because each was silent:
+
+1. **A Masters transcript printed "First Class."** The classification getter
+   answered for every award level. Higher degrees carry no class at all.
+2. **Re-weighting the assessment split destroyed every mark already entered.**
+   The component rows were replaced rather than updated, and `component_scores`
+   cascades on delete.
+3. **`creditsEarned` counted any course with non-zero grade points.** A mark of
+   49 is an E: 1.5 points, no credit. The total a graduation board checks was
+   inflated by every course a student nearly passed.
+
+All three have tests that fail without the fix.

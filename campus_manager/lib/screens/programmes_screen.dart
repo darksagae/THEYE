@@ -60,6 +60,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
     final name = TextEditingController();
     final fee = TextEditingController(text: '0');
     var years = 3;
+    var awardLevel = CampusDatabase.awardBachelors;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -121,6 +122,42 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
                     ),
                 ],
               ),
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              Text(
+                'Award',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: GlassLiquidTheme.textTertiary,
+                ),
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final level in CampusDatabase.awardLevels)
+                    SelectablePill(
+                      label: CampusDatabase.awardLabel(level),
+                      selected: level == awardLevel,
+                      onTap: () => setInner(() => awardLevel = level),
+                    ),
+                ],
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              Text(
+                // Said at the point of choosing, because it is the rule most
+                // likely to be assumed the other way.
+                CampusDatabase.isClassified(awardLevel)
+                    ? 'Classified into First, Second Upper, Second Lower and '
+                          'Pass from the CGPA.'
+                    : 'Higher degrees are not classified. No class appears on '
+                          'the transcript.',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: CampusDatabase.isClassified(awardLevel)
+                      ? GlassLiquidTheme.textTertiary
+                      : GlassLiquidTheme.accentPurple,
+                  height: 1.4,
+                ),
+              ),
             ],
           ),
           actions: [
@@ -168,6 +205,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
         name: values.name,
         years: years,
         feePerSemester: values.fee,
+        awardLevel: awardLevel,
       );
       await _load();
     } on ArgumentError catch (e) {
@@ -186,6 +224,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
     final name = TextEditingController();
     var credits = 3;
     var year = 1;
+    var category = 'core';
 
     final ok = await showDialog<bool>(
       context: context,
@@ -254,6 +293,43 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
                     ),
                 ],
               ),
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              Text(
+                'Category',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: GlassLiquidTheme.textTertiary,
+                ),
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in const [
+                    'core',
+                    'elective',
+                    'prerequisite',
+                    'audited',
+                  ])
+                    SelectablePill(
+                      label: option,
+                      selected: option == category,
+                      onTap: () => setInner(() => category = option),
+                    ),
+                ],
+              ),
+              if (category == 'audited') ...[
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Text(
+                  'An audited course earns no credit unit. It appears on the '
+                  'transcript and counts toward neither the semester load nor '
+                  'the GPA.',
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.accentOrange,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ],
           ),
           actions: [
@@ -283,6 +359,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
         name: values.name,
         creditUnits: credits,
         yearOfStudy: year,
+        category: category,
       );
       await _load();
     } on ArgumentError catch (e) {
@@ -438,7 +515,13 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
                     )
                   else
                     GlassDataTable(
-                      columns: const ['Code', 'Course', 'Credits', 'Year'],
+                      columns: const [
+                        'Code',
+                        'Course',
+                        'Credits',
+                        'Year',
+                        'Category',
+                      ],
                       rows: [
                         for (final c in _courses)
                           [
@@ -451,6 +534,14 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
                               ),
                             ),
                             Text('Year ${c['year_of_study']}'),
+                            Text(
+                              (c['category'] ?? 'core') as String,
+                              style: TextStyle(
+                                color: c['category'] == 'audited'
+                                    ? GlassLiquidTheme.accentOrange
+                                    : Colors.white70,
+                              ),
+                            ),
                           ],
                       ],
                     ),

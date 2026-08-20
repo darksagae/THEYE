@@ -6,6 +6,7 @@ import '../db/campus_manager_database.dart';
 import 'enrolment_screen.dart';
 import 'fees_desk_screen.dart';
 import 'programmes_screen.dart';
+import 'regulations_screen.dart';
 import 'results_screen.dart';
 import 'students_screen.dart';
 import 'transcripts_screen.dart';
@@ -58,6 +59,12 @@ class CampusHome extends StatelessWidget {
           label: 'Programmes',
           icon: FontAwesomeIcons.building,
           screen: const ProgrammesScreen(),
+          managerOnly: true,
+        ),
+        (
+          label: 'Regulations',
+          icon: FontAwesomeIcons.scaleBalanced,
+          screen: const RegulationsScreen(),
           managerOnly: true,
         ),
         (

@@ -10,6 +10,16 @@ import 'widgets.dart';
 /// list a lecturer actually holds: everybody sitting CSC1101 this semester,
 /// whichever programme or year they are on. The attempt number is shown beside
 /// a retake so nobody enters last year's mark against this year's row.
+///
+/// Marks go in **per component** — the tests, the assignment, the university
+/// examination — because that is how the regulation assesses a course and how
+/// a lecturer actually has them. The total is computed, never typed, so it
+/// cannot disagree with the parts it is made of.
+///
+/// A component nobody has marked yet is **missing, not zero**: the weights
+/// re-normalise over whatever is in, so a register with coursework entered
+/// and the examination still to come shows real coursework marks rather than
+/// a column of apparent failures.
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({super.key});
 
@@ -23,6 +33,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
   List<Map<String, Object?>> _semesters = const [];
   List<Map<String, Object?>> _courses = const [];
   List<Map<String, Object?>> _register = const [];
+  List<AssessmentComponent> _components = const [];
+  Map<int, Map<int, double>> _componentScores = const {};
   CampusPolicy? _policy;
 
   int? _semesterId;
@@ -37,6 +49,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   Future<void> _load() async {
     final policy = await _db.policy();
+    final components = await _db.components();
     final semesters = await _db.semesters();
     final courses = await _db.courses();
     _semesterId ??= (await _db.currentSemester())?['id'] as int?;
@@ -48,6 +61,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
             courseId: _courseId!,
             semesterId: _semesterId!,
           );
+    final componentScores = (_semesterId == null || _courseId == null)
+        ? <int, Map<int, double>>{}
+        : await _db.componentScoresForRegister(
+            courseId: _courseId!,
+            semesterId: _semesterId!,
+          );
 
     if (!mounted) return;
     setState(() {
@@ -55,89 +74,189 @@ class _ResultsScreenState extends State<ResultsScreen> {
       _semesters = semesters;
       _courses = courses;
       _register = register;
+      _components = components;
+      _componentScores = componentScores;
       _loading = false;
     });
   }
 
-  Future<void> _enterScore(Map<String, Object?> row) async {
-    final existing = (row['score'] as num?)?.toDouble();
-    final controller = TextEditingController(
-      text: existing == null ? '' : _trimZero(existing),
-    );
-    String? error;
+  Future<void> _enterMarks(Map<String, Object?> row) async {
+    final enrolmentId = row['enrolment_id'] as int;
+    final existing = Map<int, double>.from(_componentScores[enrolmentId] ?? {});
+    final controllers = {
+      for (final component in _components)
+        component.id: TextEditingController(
+          text: existing[component.id] == null
+              ? ''
+              : _trimZero(existing[component.id]!),
+        ),
+    };
 
+    // A total already recorded without a breakdown — a migrated legacy mark,
+    // or one typed in directly. Shown so it is not silently overwritten by an
+    // empty form.
+    final legacyTotal = existing.isEmpty
+        ? (row['score'] as num?)?.toDouble()
+        : null;
+
+    double? runningTotal() {
+      final scores = <int, double>{};
+      for (final component in _components) {
+        final value = double.tryParse(controllers[component.id]!.text.trim());
+        if (value != null) scores[component.id] = value;
+      }
+      return CampusDatabase.weightedTotal(_components, scores);
+    }
+
+    String? error;
     final result = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setInner) => GlassDialog(
-          title: (row['name'] ?? '') as String,
-          icon: Icons.edit_note,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${row['registration_no']}'
-                '${(row['attempt'] as int) > 1 ? '  ·  attempt ${row['attempt']}' : ''}',
-                style: GlassLiquidTheme.caption.copyWith(
-                  color: GlassLiquidTheme.textTertiary,
-                ),
-              ),
-              const SizedBox(height: GlassLiquidTheme.spacingMedium),
-              GlassInputField(
-                controller: controller,
-                labelText: 'Score out of 100',
-                keyboardType: TextInputType.number,
-                onSubmitted: (_) => Navigator.of(context).pop('save'),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+        builder: (context, setInner) {
+          final total = runningTotal();
+          return GlassDialog(
+            title: (row['name'] ?? '') as String,
+            icon: Icons.edit_note,
+            width: 460,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  error!,
+                  '${row['registration_no']}'
+                  '${(row['attempt'] as int) > 1 ? '  ·  attempt ${row['attempt']}' : ''}',
                   style: GlassLiquidTheme.caption.copyWith(
-                    color: GlassLiquidTheme.accentOrange,
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
+                if (legacyTotal != null) ...[
+                  const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                  Text(
+                    'A total of ${_trimZero(legacyTotal)} is recorded with no '
+                    'breakdown. Entering components replaces it.',
+                    style: GlassLiquidTheme.caption.copyWith(
+                      color: GlassLiquidTheme.accentOrange,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                for (final component in _components) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GlassInputField(
+                          controller: controllers[component.id]!,
+                          labelText:
+                              '${component.name}  (${_trimZero(component.weight)}%)',
+                          hintText: 'Out of 100',
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setInner(() {}),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                ],
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Course mark',
+                      style: GlassLiquidTheme.bodyMedium.copyWith(
+                        color: GlassLiquidTheme.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      total == null ? '—' : _trimZero(total),
+                      style: GlassLiquidTheme.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  // Said out loud, because it is the rule most likely to be
+                  // mistaken for a bug when the exam has not been marked.
+                  'Blank means not marked. The weights re-normalise over '
+                  'whatever is entered, so a missing component does not '
+                  'count as a zero.',
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.textTertiary,
+                    height: 1.4,
+                  ),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                  Text(
+                    error!,
+                    style: GlassLiquidTheme.caption.copyWith(
+                      color: GlassLiquidTheme.accentOrange,
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-          actions: [
-            if (existing != null)
+            ),
+            actions: [
+              if (existing.isNotEmpty || legacyTotal != null)
+                GlassDialogButton(
+                  label: 'Clear',
+                  onPressed: () => Navigator.of(context).pop('clear'),
+                ),
               GlassDialogButton(
-                label: 'Clear',
-                onPressed: () => Navigator.of(context).pop('clear'),
+                label: 'Cancel',
+                onPressed: () => Navigator.of(context).pop(),
               ),
-            GlassDialogButton(
-              label: 'Cancel',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            GlassDialogButton(
-              label: 'Save',
-              primary: true,
-              onPressed: () {
-                final value = double.tryParse(controller.text.trim());
-                if (value == null || value < 0 || value > 100) {
-                  setInner(() => error = 'Enter a score between 0 and 100');
-                  return;
-                }
-                Navigator.of(context).pop('save');
-              },
-            ),
-          ],
-        ),
+              GlassDialogButton(
+                label: 'Save',
+                primary: true,
+                onPressed: () {
+                  for (final component in _components) {
+                    final text = controllers[component.id]!.text.trim();
+                    if (text.isEmpty) continue;
+                    final value = double.tryParse(text);
+                    if (value == null || value < 0 || value > 100) {
+                      setInner(
+                        () => error =
+                            '${component.name} must be between 0 and 100',
+                      );
+                      return;
+                    }
+                  }
+                  Navigator.of(context).pop('save');
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
 
-    final typed = controller.text.trim();
-    controller.dispose();
+    final typed = {
+      for (final component in _components)
+        component.id: controllers[component.id]!.text.trim(),
+    };
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
     if (result == null) return;
 
-    // Cleared means "not marked yet", which is a different fact from zero and
-    // is skipped by the GPA rather than counted as a fail.
-    await _db.recordScore(
-      row['enrolment_id'] as int,
-      result == 'clear' ? null : double.parse(typed),
-    );
+    if (result == 'clear') {
+      // Cleared means "not marked yet", which is a different fact from zero
+      // and is skipped by the GPA rather than counted as a fail.
+      await _db.recordScore(enrolmentId, null);
+    } else {
+      for (final component in _components) {
+        final text = typed[component.id]!;
+        await _db.recordComponentScore(
+          enrolmentId: enrolmentId,
+          componentId: component.id,
+          score: text.isEmpty ? null : double.parse(text),
+        );
+      }
+    }
     await _load();
   }
 
@@ -224,7 +343,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
     return SingleChildScrollView(
       child: GlassDataTable(
-        columns: const ['Reg. no', 'Student', 'Attempt', 'Score', 'Grade', ''],
+        columnSpacing: 24,
+        columns: [
+          'Reg. no',
+          'Student',
+          'Attempt',
+          for (final component in _components) component.name,
+          'Mark',
+          'Grade',
+          '',
+        ],
         rows: [
           for (final row in _register)
             [
@@ -238,6 +366,21 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       : Colors.white70,
                 ),
               ),
+              for (final component in _components)
+                Text(
+                  _componentScores[row['enrolment_id']]?[component.id] == null
+                      ? '—'
+                      : _trimZero(
+                          _componentScores[row['enrolment_id']]![component.id]!,
+                        ),
+                  style: TextStyle(
+                    color:
+                        _componentScores[row['enrolment_id']]?[component.id] ==
+                            null
+                        ? Colors.white38
+                        : Colors.white70,
+                  ),
+                ),
               // A dash, never a zero. "Not marked yet" and "scored nothing"
               // are different facts and a GPA must not confuse them.
               Text(
@@ -257,7 +400,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               GlassActionButton(
                 icon: Icons.edit,
                 label: 'Enter',
-                onPressed: () => _enterScore(row),
+                onPressed: () => _enterMarks(row),
               ),
             ],
         ],

@@ -162,7 +162,12 @@ class _TranscriptsScreenState extends State<TranscriptsScreen> {
                 children: [
                   _stat('CGPA', _gpa.format(transcript.cgpa)),
                   _stat('Credits earned', '${transcript.creditsEarned}'),
-                  _stat('Classification', transcript.classification),
+                  // Higher degrees are not classified, and the line says so
+                  // rather than showing a blank that reads as missing data.
+                  _stat(
+                    transcript.isClassified ? 'Classification' : 'Award',
+                    transcript.classificationLine,
+                  ),
                 ],
               ),
             ],
@@ -185,6 +190,10 @@ class _TranscriptsScreenState extends State<TranscriptsScreen> {
           ),
           const SizedBox(height: GlassLiquidTheme.spacingSmall),
           GlassDataTable(
+            // Six columns, and the last is the grade points the GPA is
+            // actually made of. Material's default spacing pushes it off the
+            // right edge.
+            columnSpacing: 28,
             columns: const ['Code', 'Course', 'CU', 'Score', 'Grade', 'Points'],
             rows: [
               for (final line in transcript.semesters[semester]!)

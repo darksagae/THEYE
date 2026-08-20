@@ -11,6 +11,13 @@ import 'widgets.dart';
 /// picks a course list every semester, and the same student may sit the same
 /// course twice. The attempt number is worked out by the database rather than
 /// entered, so a retake is always the row after the one before it.
+///
+/// It also shows the two things a registrar is really deciding on: **the
+/// credit load** against the normal range and the ceiling, and **where the
+/// student stands** — normal progress, carrying retakes, on probation, or
+/// discontinued, with the reason spelled out. Both are refusals the database
+/// enforces, so the screen shows them before the click rather than only
+/// explaining them after.
 class EnrolmentScreen extends StatefulWidget {
   const EnrolmentScreen({super.key});
 
@@ -25,6 +32,11 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
   List<Map<String, Object?>> _semesters = const [];
   List<Map<String, Object?>> _courses = const [];
   List<Map<String, Object?>> _enrolled = const [];
+
+  CampusPolicy? _policy;
+  Progression? _progression;
+  RetakeStanding? _standing;
+  int _load_ = 0;
 
   int? _studentId;
   int? _semesterId;
@@ -42,8 +54,12 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
     final semesters = await _db.semesters();
     _semesterId ??= (await _db.currentSemester())?['id'] as int?;
 
+    final policy = await _db.policy();
     var courses = <Map<String, Object?>>[];
     var enrolled = <Map<String, Object?>>[];
+    Progression? progression;
+    RetakeStanding? standing;
+    var load = 0;
     if (_studentId != null) {
       final student = students.where((s) => s['id'] == _studentId);
       if (student.isNotEmpty) {
@@ -56,15 +72,25 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
           _studentId!,
           semesterId: _semesterId,
         );
+        progression = await _db.progressionFor(
+          studentId: _studentId!,
+          semesterId: _semesterId!,
+        );
+        load = await _db.loadFor(_studentId!, _semesterId!);
       }
+      standing = await _db.retakeStandingFor(_studentId!);
     }
 
     if (!mounted) return;
     setState(() {
+      _policy = policy;
       _students = students;
       _semesters = semesters;
       _courses = courses;
       _enrolled = enrolled;
+      _progression = progression;
+      _standing = standing;
+      _load_ = load;
       _loading = false;
     });
   }
@@ -97,16 +123,16 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
     final enrolledCourseIds = {
       for (final e in _enrolled) e['course_id'] as int,
     };
-    final credits = _enrolled.fold<int>(
-      0,
-      (sum, e) => sum + (e['credit_units'] as int),
-    );
+    final policy = _policy;
 
     return GlassScreen(
       header: GlassHeader(
         icon: Icons.checklist,
         title: 'Enrolment',
-        pill: _studentId == null ? null : '$credits CU this semester',
+        pill: _studentId == null || policy == null
+            ? null
+            : '$_load_ CU  ·  normal ${policy.normalLoadMin}-'
+                  '${policy.normalLoadMax}, ceiling ${policy.maxLoad}',
       ),
       search: GlassSearchBar(
         hintText: 'Search students',
@@ -136,6 +162,10 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
                         ),
                     ],
                   ),
+                if (_progression != null) ...[
+                  const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                  _standingBanner(_progression!, _standing!),
+                ],
                 const SizedBox(height: GlassLiquidTheme.spacingMedium),
                 Expanded(
                   child: Row(
@@ -149,6 +179,82 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
                 ),
               ],
             ),
+    );
+  }
+
+  /// Where the student stands, and why.
+  ///
+  /// The reason matters more than the status. "Probationary progress" on its
+  /// own sends a registrar to look up a CGPA by hand; "CGPA 1.85 is below
+  /// 2.0" does not.
+  Widget _standingBanner(Progression progression, RetakeStanding standing) {
+    final colour = switch (progression.status) {
+      CampusDatabase.statusNormal => GlassLiquidTheme.success,
+      CampusDatabase.statusRetake => GlassLiquidTheme.accentBlue,
+      CampusDatabase.statusProbation => GlassLiquidTheme.accentOrange,
+      _ => GlassLiquidTheme.accentRed,
+    };
+
+    return GlassPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                progression.isDiscontinued
+                    ? Icons.block
+                    : progression.isNormal
+                    ? Icons.check_circle_outline
+                    : Icons.error_outline,
+                color: colour,
+                size: 20,
+              ),
+              const SizedBox(width: GlassLiquidTheme.spacingSmall),
+              Text(
+                progression.label,
+                style: GlassLiquidTheme.bodyMedium.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: GlassLiquidTheme.spacingMedium),
+              Text(
+                'CGPA ${progression.cgpa.toStringAsFixed(2)}',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: GlassLiquidTheme.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            progression.reason,
+            style: GlassLiquidTheme.caption.copyWith(color: colour),
+          ),
+          if (standing.warnings.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Warning: ${standing.warnings.join(', ')} failed twice. A third '
+              'failure discontinues.',
+              style: GlassLiquidTheme.caption.copyWith(
+                color: GlassLiquidTheme.accentOrange,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (standing.outstanding.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Carrying: ${standing.outstanding.join(', ')}',
+              style: GlassLiquidTheme.caption.copyWith(
+                color: GlassLiquidTheme.textTertiary,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -168,7 +274,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
           subtitle:
               '${s['registration_no']}  ·  '
               '${s['programme_code'] ?? 'no programme'}  ·  '
-              'Year ${s['year_of_study']}',
+              'Year ${s['year_of_study']}  ·  ${s['study_mode']}',
           onTap: () {
             setState(() => _studentId = s['id'] as int);
             _load();
@@ -236,8 +342,22 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
                           : GlassLiquidTheme.textPrimary,
                     ),
                   ),
+                  subtitle: c['category'] == 'core'
+                      ? null
+                      : Text(
+                          // An audited course is worth saying out loud: it
+                          // earns no credit unit and counts toward neither
+                          // the load nor the GPA.
+                          (c['category'] ?? '') as String,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: GlassLiquidTheme.textTertiary,
+                          ),
+                        ),
                   trailing: Text(
-                    '${c['credit_units']} CU',
+                    c['category'] == 'audited'
+                        ? 'audited'
+                        : '${c['credit_units']} CU',
                     style: const TextStyle(
                       fontSize: 12,
                       color: GlassLiquidTheme.textTertiary,
