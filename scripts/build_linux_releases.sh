@@ -32,7 +32,8 @@ package() {
 }
 
 for app in agri_pos pharma_pos supermarket_pos produce_system movie_box \
-           school_manager property_manager membership_manager restaurant_manager; do
+           school_manager campus_manager property_manager membership_manager \
+           restaurant_manager; do
   package "$app" "$app"
 done
 package car_sales_system car_sales_system/desktop_app

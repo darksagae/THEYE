@@ -82,8 +82,23 @@ const products: Product[] = [
     features: [
       "Fee desk with balance, receipt and books in one step",
       "Daily register — mark twice and it corrects, not duplicates",
-      "Guardian contacts on every student",
-      "Trial balance and audit trail for the head teacher",
+      "Gradebook and printable report cards, per term",
+      "Primary or secondary — grading scale is yours to edit",
+      "Timetable that catches a teacher booked in two rooms at once",
+    ],
+  },
+  {
+    id: "campus_manager",
+    icon: "\ud83c\udfdb\ufe0f",
+    name: "Campus Management",
+    blurb:
+      "For universities and tertiary institutions. Students enrol in courses each semester rather than sitting in a class, and the GPA is weighted by credit units \u2014 so a four-credit course counts four times a one-credit one.",
+    features: [
+      "Faculties, departments, programmes and courses",
+      "Semester enrolment, with retakes numbered automatically",
+      "Credit-weighted GPA and CGPA, and a printable transcript",
+      "A retake is listed for every attempt and counted once",
+      "Fees billed per semester, straight into the books",
     ],
   },
   {

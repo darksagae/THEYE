@@ -1,0 +1,5 @@
+# Flutter build output and generated ephemeral files.
+build/
+.dart_tool/
+linux/flutter/ephemeral/
+windows/flutter/ephemeral/

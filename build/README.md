@@ -36,6 +36,7 @@ build/
 |----------|--------|----------|--------|------|
 | Movie Box | 📋 Concept | Media / streaming | Q3 2026 | TV + mobile + desktop |
 | School Management System | 📋 Concept | Education | Q4 2026 | POS + Admin |
+| Campus Management System | 📋 Concept | Higher education | Q4 2026 | POS + Admin |
 | Property Management System | 📋 Concept | Property Management | Q4 2026 | POS + Admin |
 | Membership Management | 📋 Concept | Fitness/Clubs | Q4 2026 | POS + Admin |
 | Restaurant Management System | 📋 Concept | Food Service | Q1 2027 | POS + Kitchen + Admin |

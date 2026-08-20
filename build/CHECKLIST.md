@@ -22,7 +22,8 @@ Track the progress of proposed software and features through each stage of devel
 | Software | Status | Concept | Design | Dev | Testing | Docs | Launch | Notes |
 |----------|--------|---------|--------|-----|---------|------|--------|-------|
 | Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 54 tests. TMDB metadata + Internet Archive catalogue. Not yet run on real TV hardware |
-| School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Fee desk, students, attendance, gradebook + report cards, timetable |
+| School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 40 tests. Primary or secondary. Fee desk, attendance, gradebook + report cards, timetable |
+| Campus Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 26 tests. Universities. Enrolment, credit-weighted GPA, transcripts |
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |
 | Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 34 tests. Terminal, kitchen display, menu, split/merge bills, 86 |
