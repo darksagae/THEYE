@@ -15,6 +15,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
   final _db = SchoolDatabase.instance;
 
   List<Map<String, Object?>> _students = const [];
+
+  /// "Class" or "Stream", from the institution setting. Loaded once rather
+  /// than looked up per row.
+  String _noun = 'Class';
   List<Map<String, Object?>> _classes = const [];
   String _query = '';
   bool _loading = true;
@@ -26,10 +30,12 @@ class _StudentsScreenState extends State<StudentsScreen> {
   }
 
   Future<void> _load() async {
+    final school = await _db.institution();
     final students = await _db.students(query: _query);
     final classes = await _db.classes();
     if (!mounted) return;
     setState(() {
+      _noun = school.classNoun;
       _students = students;
       _classes = classes;
       _loading = false;
@@ -148,7 +154,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 return GlassListCard(
                   title: (s['name'] ?? '') as String,
                   subtitle:
-                      '${s['admission_no']}  ·  ${s['class_name'] ?? 'no class'}'
+                      '${s['admission_no']}  \u00b7  '
+                      '${s['class_name'] ?? 'no ${_noun.toLowerCase()}'}'
                       '${(s['guardian_phone'] as String?)?.isNotEmpty == true ? '  ·  ${s['guardian_phone']}' : ''}',
                 );
               },

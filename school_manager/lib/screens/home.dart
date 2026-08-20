@@ -6,6 +6,7 @@ import '../db/school_manager_database.dart';
 import 'attendance_screen.dart';
 import 'fee_desk_screen.dart';
 import 'gradebook_screen.dart';
+import 'institution_settings.dart';
 import 'students_screen.dart';
 import 'timetable_screen.dart';
 
@@ -72,7 +73,10 @@ class SchoolHome extends StatelessWidget {
         (
           label: 'Settings',
           icon: FontAwesomeIcons.gear,
-          screen: PosSettingsScreen(database: () => db.db),
+          screen: PosSettingsScreen(
+            database: () => db.db,
+            extraSections: const [InstitutionSettings()],
+          ),
           managerOnly: true,
         ),
         (

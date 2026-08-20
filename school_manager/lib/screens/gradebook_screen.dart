@@ -24,6 +24,7 @@ class GradebookScreen extends StatefulWidget {
 class _GradebookScreenState extends State<GradebookScreen> {
   final _db = SchoolDatabase.instance;
 
+  Institution? _school;
   List<Map<String, Object?>> _classes = const [];
   List<Map<String, Object?>> _subjects = const [];
   List<Map<String, Object?>> _students = const [];
@@ -51,6 +52,7 @@ class _GradebookScreenState extends State<GradebookScreen> {
   }
 
   Future<void> _load() async {
+    final school = await _db.institution();
     final classes = await _db.classes();
     final subjects = await _db.subjects();
     _classId ??= classes.isEmpty ? null : classes.first['id'] as int;
@@ -71,6 +73,7 @@ class _GradebookScreenState extends State<GradebookScreen> {
 
     if (!mounted) return;
     setState(() {
+      _school = school;
       _classes = classes;
       _subjects = subjects;
       _students = students;
@@ -315,9 +318,9 @@ class _GradebookScreenState extends State<GradebookScreen> {
       );
     }
     if (_students.isEmpty) {
-      return const GlassEmptyState(
+      return GlassEmptyState(
         icon: Icons.people_outline,
-        title: 'No students in this class',
+        title: 'No students in this ${_school?.classNoun.toLowerCase() ?? 'class'}',
       );
     }
 
@@ -356,7 +359,9 @@ class _GradebookScreenState extends State<GradebookScreen> {
           subject['name'] as String,
         ),
       Text(
-        average == null ? '—' : '${_trimZero(average)}  ${ReportCard.gradeFor(average)}',
+        average == null
+            ? '\u2014'
+            : '${_trimZero(average)}  ${_school?.gradeFor(average) ?? ''}',
         style: TextStyle(
           color: average == null ? Colors.white38 : Colors.white,
           fontWeight: FontWeight.w600,

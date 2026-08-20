@@ -6,6 +6,7 @@ have, and what is worth building next.
 | Product | Doc | Top gaps — now built |
 |---|---|---|
 | School Management | [school.md](school.md) | Gradebook, report cards, timetable |
+| — school levels | [school-levels.md](school-levels.md) | Primary/secondary as a setting; university split out |
 | Restaurant Management | [restaurant.md](restaurant.md) | Split/merge bill, 86 an item |
 | Property Management | [property.md](property.md) | Automated late fees, rent roll + owner statement |
 | Membership Management | [membership.md](membership.md) | Freeze/pause, at-risk members |
@@ -24,6 +25,11 @@ Each doc has the same three sections:
   today, taken from the code rather than from the roadmap.
 - **Backlog** — the gaps, ordered. Items marked **built** shipped; the rest are
   written down rather than half-built.
+
+[school-levels.md](school-levels.md) is the odd one out: it answers a product
+question rather than a feature one — whether primary, secondary and university
+are one product or three — and its conclusion is why `campus_manager/` exists
+separately from `school_manager/`.
 
 ## What this research is not
 

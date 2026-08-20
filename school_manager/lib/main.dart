@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'db/school_manager_database.dart';
 import 'screens/home.dart';
+import 'screens/level_step.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +68,7 @@ class SchoolApp extends StatelessWidget {
                 )
               : PosSetupWizard(
                   productTitle: 'School Management',
+                  extraSteps: [LevelStep.asStep()],
                   onFinished: (_) => PosLoginScreen(
                     database: () => SchoolDatabase.instance.db,
                     productSalt: 'school_manager',

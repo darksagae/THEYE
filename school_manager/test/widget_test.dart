@@ -288,7 +288,9 @@ void main() {
       expect(card.studentName, 'Ada');
       expect(card.lines, hasLength(2));
       expect(card.average, 80);
-      expect(card.grade, 'A');
+      // D2 rather than A: a fresh install now seeds the real UNEB scale
+      // instead of the invented A-F ladder this product shipped with.
+      expect(card.grade, 'D2');
       expect(card.position, 1);
       expect(card.outOf, 2);
       expect(card.positionText, '1 of 2');
@@ -338,10 +340,21 @@ void main() {
       expect(await db.markTerms(), ['2026 T2', '2026 T1']);
     });
 
-    test('grade bands are one definition, not one per screen', () {
-      expect(ReportCard.gradeFor(80), 'A');
-      expect(ReportCard.gradeFor(79.9), 'B');
-      expect(ReportCard.gradeFor(49.9), 'F');
+    test('grade bands come from the table, not from Dart', () async {
+      // The bands a school grades against are rows it can edit. UNEB has
+      // already replaced UCE's D1-F9 with A-E achievement levels once; a
+      // product that hardcodes a national scale is wrong in whichever year a
+      // ministry changes its mind.
+      final school = await db.institution();
+      expect(school.gradeFor(90), 'D1');
+      expect(school.gradeFor(72), 'C4');
+      expect(school.gradeFor(10), 'F9');
+
+      await db.useBandPreset('Achievement levels (A-E)');
+      final after = await db.institution();
+      expect(after.gradeFor(90), 'A');
+      expect(after.gradeFor(72), 'B');
+      expect(after.gradeFor(10), 'E');
     });
   });
 
@@ -490,6 +503,228 @@ void main() {
         subjectId: maths,
       );
       expect(await db.timetableFor(classId), hasLength(1));
+    });
+  });
+
+
+  group('school level', () {
+    test('defaults to primary, which is what it silently was', () async {
+      // Classes, a term, a fixed subject list, a class teacher and a position
+      // in class. An upgraded install must behave exactly as it did before
+      // anybody opened Settings.
+      final school = await db.institution();
+      expect(school.isPrimary, isTrue);
+      expect(school.classNoun, 'Class');
+      expect(school.usesAggregate, isTrue);
+    });
+
+    test('secondary changes the vocabulary', () async {
+      // Getting the word wrong is the sort of thing that makes software look
+      // like it was written for somebody else's country. S3 is the year;
+      // "S3 East" is the stream.
+      await db.setLevel(SchoolDatabase.levelSecondary);
+      final school = await db.institution();
+      expect(school.classNoun, 'Stream');
+      expect(school.classNounPlural, 'Streams');
+    });
+
+    test('refuses a level that is not one of the two', () async {
+      await expectLater(db.setLevel('university'), throwsArgumentError);
+      await expectLater(db.setLevel(''), throwsArgumentError);
+    });
+  });
+
+  group('grade bands', () {
+    test('are rows, and switching preset changes what a score is called',
+        () async {
+      // The reason this is data: UNEB has already replaced UCE's D1-F9 with
+      // A-E achievement levels once. A product that hardcodes a national scale
+      // is wrong in whichever year a ministry changes its mind.
+      expect((await db.institution()).gradeFor(90), 'D1');
+
+      await db.useBandPreset('Achievement levels (A-E)');
+      expect((await db.institution()).gradeFor(90), 'A');
+
+      await db.useBandPreset('UNEB (D1-F9)');
+      expect((await db.institution()).gradeFor(90), 'D1');
+    });
+
+    test('an unknown preset is refused rather than silently ignored',
+        () async {
+      await expectLater(db.useBandPreset('Nonsense'), throwsArgumentError);
+    });
+
+    test('a threshold can be moved, and a report card moves with it', () async {
+      final classId = await db.addClass('P7');
+      final student = await db.addStudent(
+        admissionNo: 'A1',
+        name: 'Ada',
+        classId: classId,
+      );
+      final maths = await db.addSubject('Mathematics');
+      await db.saveMark(
+        studentId: student,
+        subjectId: maths,
+        term: '2026 T1',
+        score: 84,
+      );
+
+      expect((await db.reportCardFor(student, '2026 T1'))!.grade, 'D2');
+
+      // A school that marks harder moves the line, and every card written
+      // afterwards follows.
+      await db.setBandMinimum('D1', 83);
+      expect((await db.reportCardFor(student, '2026 T1'))!.grade, 'D1');
+    });
+
+    test('thresholds cannot be made to overlap', () async {
+      // Two bands claiming 82 would make a grade depend on row order, which is
+      // not something anyone could explain to a parent.
+      await expectLater(db.setBandMinimum('D2', 90), throwsArgumentError);
+      await expectLater(db.setBandMinimum('D2', 70), throwsArgumentError);
+      await expectLater(db.setBandMinimum('D1', 140), throwsArgumentError);
+      await expectLater(db.setBandMinimum('Nope', 50), throwsArgumentError);
+    });
+  });
+
+  group('aggregate and division', () {
+    Future<int> pupilWithMarks(List<double> scores) async {
+      final classId = await db.addClass('P7');
+      final student = await db.addStudent(
+        admissionNo: 'A1',
+        name: 'Ada',
+        classId: classId,
+      );
+      const names = ['Maths', 'English', 'Science', 'SST', 'RE'];
+      for (var i = 0; i < scores.length; i++) {
+        final subject = await db.addSubject(names[i]);
+        await db.saveMark(
+          studentId: student,
+          subjectId: subject,
+          term: '2026 T1',
+          score: scores[i],
+        );
+      }
+      return student;
+    }
+
+    test('counts the best four and reads out a division', () async {
+      // Four D1s is aggregate 4, the best possible. The fifth subject is
+      // deliberately terrible and must not count.
+      final student = await pupilWithMarks([90, 88, 86, 85, 20]);
+      final card = (await db.reportCardFor(student, '2026 T1'))!;
+
+      expect(card.aggregate, 4);
+      expect(card.division, 'Division 1');
+    });
+
+    test('a weaker pupil lands in a lower division', () async {
+      // P7, P7, P8, P8 -> 7 + 7 + 8 + 8 = 30 -> Division 4.
+      final student = await pupilWithMarks([55, 52, 45, 42]);
+      final card = (await db.reportCardFor(student, '2026 T1'))!;
+
+      expect(card.aggregate, 30);
+      expect(card.division, 'Division 4');
+    });
+
+    test('fewer than four subjects has no aggregate at all', () async {
+      // Not zero, and not an aggregate over three. A partial term is not a
+      // result, and printing one would be inventing a number.
+      final student = await pupilWithMarks([90, 88, 86]);
+      final card = (await db.reportCardFor(student, '2026 T1'))!;
+
+      expect(card.aggregate, isNull);
+      expect(card.division, isNull);
+    });
+
+    test('a secondary school gets neither', () async {
+      // UNEB removed aggregates and divisions from UCE with the
+      // competency-based curriculum. Printing them anyway would be putting a
+      // number the ministry deleted onto a document a parent receives.
+      await db.setLevel(SchoolDatabase.levelSecondary);
+      final student = await pupilWithMarks([90, 88, 86, 85]);
+      final card = (await db.reportCardFor(student, '2026 T1'))!;
+
+      expect(card.school.isSecondary, isTrue);
+      expect(card.aggregate, isNull);
+      expect(card.division, isNull);
+      // The average and the grade are still there — only the aggregate goes.
+      expect(card.average, greaterThan(0));
+      expect(card.grade, isNotEmpty);
+    });
+  });
+
+  group('schema migration to v3', () {
+    test('a v2 school keeps its marks and starts as primary', () async {
+      final path = '${tmp.path}/legacy_v2.db';
+      final legacy = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (d, _) async {
+            await PosCoreSchema.create(d, productSalt: 'school_manager');
+            await d.execute(
+              'CREATE TABLE classes('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'name TEXT NOT NULL UNIQUE,'
+              'sort_order INTEGER NOT NULL DEFAULT 0)',
+            );
+            await d.execute(
+              'CREATE TABLE students('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'admission_no TEXT NOT NULL UNIQUE,'
+              'name TEXT NOT NULL,'
+              'class_id INTEGER REFERENCES classes(id),'
+              "guardian_name TEXT NOT NULL DEFAULT '',"
+              "guardian_phone TEXT NOT NULL DEFAULT '',"
+              'active INTEGER NOT NULL DEFAULT 1,'
+              'created_at TEXT NOT NULL)',
+            );
+            await d.execute(
+              'CREATE TABLE subjects('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'name TEXT NOT NULL UNIQUE)',
+            );
+            await d.execute(
+              'CREATE TABLE marks('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'student_id INTEGER NOT NULL REFERENCES students(id),'
+              'subject_id INTEGER NOT NULL REFERENCES subjects(id),'
+              'term TEXT NOT NULL,'
+              'score REAL NOT NULL,'
+              'UNIQUE(student_id, subject_id, term))',
+            );
+
+            await d.insert('classes', {'name': 'P7', 'sort_order': 0});
+            await d.insert('students', {
+              'admission_no': 'A1',
+              'name': 'Ada Byron',
+              'class_id': 1,
+              'active': 1,
+              'created_at': DateTime.now().toIso8601String(),
+            });
+            await d.insert('subjects', {'name': 'Mathematics'});
+            await d.insert('marks', {
+              'student_id': 1,
+              'subject_id': 1,
+              'term': '2026 T1',
+              'score': 90,
+            });
+          },
+        ),
+      );
+      await legacy.close();
+
+      SchoolDatabase.debugDatabasePath = path;
+
+      // A term of marks is a school's record of a child's year. Losing a row
+      // of it would be silent and unrecoverable.
+      expect((await db.marksFor(1, '2026 T1')), hasLength(1));
+
+      // And the install behaves exactly as it did before the setting existed.
+      final school = await db.institution();
+      expect(school.isPrimary, isTrue);
+      expect(school.gradeFor(90), 'D1');
     });
   });
 

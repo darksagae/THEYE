@@ -15,7 +15,7 @@ class SchoolDatabase {
   /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create] — a school that upgrades and a school
   /// installed fresh must end up with identical schemas.
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   /// How many teaching periods a day has. Six is the common shape; changing it
   /// is safe because the timetable stores the period number rather than a
@@ -122,6 +122,7 @@ class SchoolDatabase {
     ''');
 
     await _createTimetable(d);
+    await _createInstitution(d);
 
     await d.execute('CREATE INDEX idx_students_class ON students(class_id)');
     await d.execute(
@@ -136,6 +137,64 @@ class SchoolDatabase {
   /// upgrade runs there is a term of fees and attendance in here.
   Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) await _createTimetable(d);
+    if (from < 3) await _createInstitution(d);
+  }
+
+  /// v2 -> v3: what kind of school this is, and how it grades.
+  ///
+  /// Both tables are seeded so an upgraded install behaves exactly as it did
+  /// before anyone opens Settings. The level defaults to primary because that
+  /// is what this product silently was: classes, a term, a fixed subject list,
+  /// a class teacher and a position in class.
+  static Future<void> _createInstitution(Database d) async {
+    // One row, id pinned to 1. A CHECK rather than a comment, because a second
+    // row would mean two answers to "what kind of school is this" and every
+    // screen would quietly pick whichever came back first.
+    await d.execute('''
+      CREATE TABLE institution(
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        level TEXT NOT NULL CHECK(level IN ('primary','secondary')),
+        aggregate_subjects INTEGER NOT NULL DEFAULT 4)
+    ''');
+
+    /// Grade bands are rows, not a Dart constant, and that is the whole point.
+    /// UNEB has already replaced UCE's D1-F9 grades with A-E achievement
+    /// levels under the competency-based curriculum and dropped divisions,
+    /// while PLE still aggregates the best four on the old scale and schools
+    /// still hold historic results on it. A national grading scale is not a
+    /// constant, and a product that hardcodes one is wrong in whichever year a
+    /// ministry changes its mind.
+    await d.execute('''
+      CREATE TABLE grade_bands(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        min_score REAL NOT NULL,
+        points INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0)
+    ''');
+
+    await d.insert('institution', {
+      'id': 1,
+      'level': levelPrimary,
+      'aggregate_subjects': 4,
+    });
+    await _seedBands(d, uneb);
+  }
+
+  /// Replaces the band table wholesale with one of the [bandPresets].
+  ///
+  /// Wholesale because a half-applied scale is worse than either: a card
+  /// showing D1 next to B has no meaning at all.
+  static Future<void> _seedBands(Database d, List<GradeBand> preset) async {
+    await d.delete('grade_bands');
+    for (var i = 0; i < preset.length; i++) {
+      await d.insert('grade_bands', {
+        'name': preset[i].name,
+        'min_score': preset[i].minScore,
+        'points': preset[i].points,
+        'sort_order': i,
+      });
+    }
   }
 
   /// One row per filled slot. Empty periods are absent rather than stored as
@@ -394,6 +453,7 @@ class SchoolDatabase {
   /// rather than ranked last on an average of zero.
   Future<ReportCard?> reportCardFor(int studentId, String term) async {
     final d = await db;
+    final school = await institution();
 
     final student = await d.rawQuery(
       '''SELECT s.id, s.name, s.admission_no, s.class_id, c.name AS class_name
@@ -447,6 +507,7 @@ class SchoolDatabase {
     }
 
     return ReportCard(
+      school: school,
       studentName: student.first['name'] as String,
       admissionNo: student.first['admission_no'] as String,
       className: (student.first['class_name'] ?? '') as String,
@@ -524,6 +585,128 @@ class SchoolDatabase {
     );
   }
 
+  // ----------------------------------------------------------- institution
+
+  static const levelPrimary = 'primary';
+  static const levelSecondary = 'secondary';
+
+  /// The UNEB scale schools have used for decades, and still use for PLE and
+  /// for every result already in a filing cabinet. Points are the UACE
+  /// equivalents where they apply.
+  static const uneb = <GradeBand>[
+    GradeBand('D1', 85, 6),
+    GradeBand('D2', 80, 6),
+    GradeBand('C3', 75, 5),
+    GradeBand('C4', 70, 4),
+    GradeBand('C5', 65, 4),
+    GradeBand('C6', 60, 3),
+    GradeBand('P7', 50, 2),
+    GradeBand('P8', 40, 1),
+    GradeBand('F9', 0, 0),
+  ];
+
+  /// The achievement levels the new lower-secondary curriculum uses instead.
+  /// No aggregate, no division.
+  static const achievementLevels = <GradeBand>[
+    GradeBand('A', 80, 5),
+    GradeBand('B', 70, 4),
+    GradeBand('C', 60, 3),
+    GradeBand('D', 50, 2),
+    GradeBand('E', 0, 1),
+  ];
+
+  /// A plain percentage ladder, for a school that follows no national scale.
+  static const percentage = <GradeBand>[
+    GradeBand('A', 80, 5),
+    GradeBand('B', 70, 4),
+    GradeBand('C', 60, 3),
+    GradeBand('D', 50, 2),
+    GradeBand('F', 0, 0),
+  ];
+
+  static const bandPresets = <String, List<GradeBand>>{
+    'UNEB (D1-F9)': uneb,
+    'Achievement levels (A-E)': achievementLevels,
+    'Percentage (A-F)': percentage,
+  };
+
+  Future<Institution> institution() async {
+    final rows = await (await db).query('institution', limit: 1);
+    final bands = await gradeBands();
+    if (rows.isEmpty) {
+      return Institution(
+        level: levelPrimary,
+        aggregateSubjects: 4,
+        bands: bands,
+      );
+    }
+    return Institution(
+      level: rows.first['level'] as String,
+      aggregateSubjects: rows.first['aggregate_subjects'] as int,
+      bands: bands,
+    );
+  }
+
+  Future<void> setLevel(String level, {int? aggregateSubjects}) async {
+    if (level != levelPrimary && level != levelSecondary) {
+      throw ArgumentError('A school is primary or secondary, not "$level"');
+    }
+    await (await db).update(
+      'institution',
+      {
+        'level': level,
+        if (aggregateSubjects != null) 'aggregate_subjects': aggregateSubjects,
+      },
+      where: 'id = 1',
+    );
+  }
+
+  Future<List<GradeBand>> gradeBands() async {
+    final rows = await (await db).query('grade_bands', orderBy: 'sort_order');
+    return [
+      for (final row in rows)
+        GradeBand(
+          row['name'] as String,
+          (row['min_score'] as num).toDouble(),
+          row['points'] as int,
+        ),
+    ];
+  }
+
+  /// Switches the whole scale to one of [bandPresets].
+  Future<void> useBandPreset(String presetName) async {
+    final preset = bandPresets[presetName];
+    if (preset == null) throw ArgumentError('No such preset: $presetName');
+    await _seedBands(await db, preset);
+  }
+
+  /// Edits one band's threshold. Thresholds must stay in descending order or
+  /// a score would match two bands and the card would depend on row order.
+  Future<void> setBandMinimum(String name, double minScore) async {
+    if (minScore < 0 || minScore > 100) {
+      throw ArgumentError('A threshold outside 0-100 is a typo');
+    }
+    final bands = await gradeBands();
+    final index = bands.indexWhere((b) => b.name == name);
+    if (index < 0) throw ArgumentError('No band called "$name"');
+
+    final above = index == 0 ? 100.0 : bands[index - 1].minScore;
+    final below = index == bands.length - 1 ? -1.0 : bands[index + 1].minScore;
+    if (minScore >= above || minScore <= below) {
+      throw ArgumentError(
+        'That would overlap the band above or below it. '
+        'Keep thresholds in descending order.',
+      );
+    }
+
+    await (await db).update(
+      'grade_bands',
+      {'min_score': minScore},
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+  }
+
   Future<void> close() async {
     await _db?.close();
     _db = null;
@@ -539,6 +722,7 @@ typedef ReportCardLine = ({String subject, double score});
 /// preview must show the same numbers and neither should be doing arithmetic.
 class ReportCard {
   const ReportCard({
+    required this.school,
     required this.studentName,
     required this.admissionNo,
     required this.className,
@@ -548,6 +732,11 @@ class ReportCard {
     required this.position,
     required this.outOf,
   });
+
+  /// The level and the grade bands this card is written against. Carried on
+  /// the card rather than looked up by the PDF, so the document and the
+  /// on-screen preview can never disagree about what a 74 is called.
+  final Institution school;
 
   final String studentName;
   final String admissionNo;
@@ -561,19 +750,105 @@ class ReportCard {
   final int position;
   final int outOf;
 
-  /// The grade bands. Deliberately a single place: a school that wants its own
-  /// bands changes them here and the PDF, the preview and any future
-  /// transcript all move together.
-  static String gradeFor(double score) {
-    if (score >= 80) return 'A';
-    if (score >= 70) return 'B';
-    if (score >= 60) return 'C';
-    if (score >= 50) return 'D';
-    return 'F';
+  String gradeFor(double score) => school.gradeFor(score);
+
+  String get grade => school.gradeFor(average);
+
+  String get positionText => outOf == 0 ? '-' : '$position of $outOf';
+
+  /// The aggregate: the sum of grade points over the best [n] subjects, where
+  /// "best" means the lowest points on the UNEB scale.
+  ///
+  /// Primary only, and null on a secondary card, because the new
+  /// lower-secondary curriculum removed aggregates and divisions outright.
+  /// Printing one anyway would be inventing a number the ministry deleted.
+  int? get aggregate {
+    if (!school.usesAggregate) return null;
+    final n = school.aggregateSubjects;
+    if (lines.length < n) return null;
+    final scored = [for (final line in lines) school.aggregatePointsFor(line.score)]
+      ..sort();
+    return scored.take(n).fold<int>(0, (sum, p) => sum + p);
   }
 
-  String get grade => gradeFor(average);
+  /// PLE divisions from the aggregate over four subjects. Null whenever the
+  /// aggregate is.
+  String? get division {
+    final total = aggregate;
+    if (total == null) return null;
+    if (total <= 12) return 'Division 1';
+    if (total <= 23) return 'Division 2';
+    if (total <= 29) return 'Division 3';
+    if (total <= 34) return 'Division 4';
+    return 'Ungraded';
+  }
+}
 
-  String get positionText =>
-      outOf == 0 ? '-' : '$position of $outOf';
+/// One row of the grading scale.
+class GradeBand {
+  const GradeBand(this.name, this.minScore, this.points);
+
+  final String name;
+
+  /// Inclusive lower bound. The band above it starts where this one ends.
+  final double minScore;
+
+  /// UACE-style points, for a school that ranks by points rather than by
+  /// percentage. Zero on a fail.
+  final int points;
+}
+
+/// What kind of school this install is, and how it grades.
+class Institution {
+  const Institution({
+    required this.level,
+    required this.aggregateSubjects,
+    required this.bands,
+  });
+
+  final String level;
+
+  /// How many subjects the aggregate counts. Four for PLE.
+  final int aggregateSubjects;
+
+  final List<GradeBand> bands;
+
+  bool get isPrimary => level == SchoolDatabase.levelPrimary;
+  bool get isSecondary => level == SchoolDatabase.levelSecondary;
+
+  /// What a class is called to the people using this.
+  ///
+  /// A primary school says "class"; a secondary school says "stream", because
+  /// S3 is the year and "S3 East" is the stream. Getting the word wrong is the
+  /// sort of thing that makes software look like it was written for somebody
+  /// else's country.
+  String get classNoun => isPrimary ? 'Class' : 'Stream';
+  String get classNounPlural => isPrimary ? 'Classes' : 'Streams';
+
+  /// Aggregates and divisions are a primary-school instrument here. UNEB
+  /// removed them from UCE with the competency-based curriculum.
+  bool get usesAggregate => isPrimary;
+
+  /// The band a score falls in. Bands are ordered by threshold descending, so
+  /// the first match wins; an empty table degrades to the raw score rather
+  /// than throwing, because a report card that renders is worth more than one
+  /// that is correct about nothing.
+  String gradeFor(double score) {
+    for (final band in bands) {
+      if (score >= band.minScore) return band.name;
+    }
+    return bands.isEmpty ? score.round().toString() : bands.last.name;
+  }
+
+  /// Position of the band in the table, 1-based — which is the UNEB aggregate
+  /// contribution: D1 counts 1, D2 counts 2, F9 counts 9.
+  ///
+  /// Derived from the row order rather than stored, so a school that edits its
+  /// bands does not also have to keep a second column in step.
+  int aggregatePointsFor(double score) {
+    for (var i = 0; i < bands.length; i++) {
+      if (score >= bands[i].minScore) return i + 1;
+    }
+    return bands.length;
+  }
 }

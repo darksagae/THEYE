@@ -78,7 +78,10 @@ class ReportCardPdf {
             _facts([
               ('Student', card.studentName),
               ('Admission no', card.admissionNo),
-              ('Class', card.className.isEmpty ? '-' : card.className),
+              (
+                card.school.classNoun,
+                card.className.isEmpty ? '-' : card.className,
+              ),
             ]),
             pw.SizedBox(height: 18),
 
@@ -96,7 +99,7 @@ class ReportCardPdf {
                   [
                     line.subject,
                     money.format(line.score),
-                    ReportCard.gradeFor(line.score),
+                    card.gradeFor(line.score),
                   ],
               ],
             ),
@@ -104,8 +107,20 @@ class ReportCardPdf {
 
             _facts([
               ('Average', '${money.format(card.average)}  (${card.grade})'),
-              ('Position in class', card.positionText),
+              // The word follows the school: a secondary school says stream.
+              ('Position in ${card.school.classNoun.toLowerCase()}',
+                  card.positionText),
               ('Subjects marked', '${card.lines.length}'),
+              // Aggregate and division are printed only where they still
+              // exist. UNEB removed both from UCE with the competency-based
+              // curriculum, and printing them on a secondary card would be
+              // inventing a number the ministry deleted.
+              if (card.aggregate case final aggregate?)
+                (
+                  'Aggregate (best ${card.school.aggregateSubjects})',
+                  '$aggregate',
+                ),
+              if (card.division case final division?) ('Division', division),
             ]),
 
             pw.Spacer(),

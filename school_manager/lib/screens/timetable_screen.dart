@@ -22,6 +22,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  Institution? _school;
   List<Map<String, Object?>> _classes = const [];
   List<Map<String, Object?>> _subjects = const [];
 
@@ -38,6 +39,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
   }
 
   Future<void> _load() async {
+    final school = await _db.institution();
     final classes = await _db.classes();
     final subjects = await _db.subjects();
     _classId ??= classes.isEmpty ? null : classes.first['id'] as int;
@@ -51,6 +53,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     if (!mounted) return;
     setState(() {
+      _school = school;
       _classes = classes;
       _subjects = subjects;
       _slots = slots;
@@ -232,10 +235,12 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   Widget _grid() {
     if (_classId == null) {
-      return const GlassEmptyState(
+      return GlassEmptyState(
         icon: Icons.class_outlined,
-        title: 'No classes yet',
-        subtitle: 'Add a class before a timetable can be drawn.',
+        title: 'No ${_school?.classNounPlural.toLowerCase() ?? 'classes'} yet',
+        subtitle:
+            'Add a ${_school?.classNoun.toLowerCase() ?? 'class'} before a '
+            'timetable can be drawn.',
       );
     }
     if (_subjects.isEmpty) {

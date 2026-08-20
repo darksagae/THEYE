@@ -15,12 +15,28 @@ import 'session.dart';
 /// VAT later had no way to correct any of it short of editing
 /// `company/pos_profile.json` by hand.
 class PosSettingsScreen extends StatefulWidget {
-  const PosSettingsScreen({super.key, required this.database});
+  const PosSettingsScreen({
+    super.key,
+    required this.database,
+    this.extraSections = const [],
+  });
 
   /// Used only to write an audit entry when settings change — who changed the
   /// company's tax number is exactly the sort of thing a manager later has to
   /// answer for.
   final Future<dynamic> Function() database;
+
+  /// Panels a product adds to its own Settings, shown above Appearance.
+  ///
+  /// Every till shares this screen, and most of what it holds — company name,
+  /// contact, currency, tax — is genuinely the same everywhere. What is not is
+  /// product-specific: a school has to say whether it is primary or secondary,
+  /// and no other product has an opinion about that. This is the seam for it,
+  /// so School does not need a Settings tab of its own sitting next to this
+  /// one and answering half the same questions.
+  ///
+  /// Empty for the products that need nothing, which is why it is additive.
+  final List<Widget> extraSections;
 
   @override
   State<PosSettingsScreen> createState() => _PosSettingsScreenState();
@@ -183,6 +199,10 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
               ],
             ),
           ),
+          for (final section in widget.extraSections) ...[
+            const SizedBox(height: GlassLiquidTheme.spacingMedium),
+            section,
+          ],
           const SizedBox(height: GlassLiquidTheme.spacingMedium),
           GlassPanel(
             child: Column(
