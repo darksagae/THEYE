@@ -27,13 +27,14 @@ Master timeline and specifications for software and features in development.
 | Software | Status | Stack | Platforms | Notes |
 |----------|--------|-------|-----------|-------|
 | Movie Box (media app, **not** a POS) | 🧪 Beta | Flutter | Android TV, iOS, Windows, Linux | Built. Apple TV not possible in Flutter |
-| School Management | 🧪 Beta | Flutter | Windows, Linux | Built. Primary or secondary, set in Settings |
-| Campus Management | 🧪 Beta | Flutter | Windows, Linux | Built. Universities — separate product, see RESEARCH/school-levels.md |
+| School Management | 🧪 Beta | Flutter | Windows, Linux | Built. **Primary only** — secondary split out, see RESEARCH/uganda-secondary.md |
+| Secondary Management | 🧪 Beta | Flutter | Windows, Linux | Built. O-level and A-level together, both mid-reform |
+| Campus Management | 🧪 Beta | Flutter | Windows, Linux | Built. Universities — upgrade pending, see RESEARCH/uganda-university.md |
 | Property Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Membership Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Restaurant Management | 🧪 Beta | Flutter | Windows, Linux | Built. Kitchen display included |
 
-All six are registered in `.github/workflows/build-windows.yml`,
+All seven are registered in `.github/workflows/build-windows.yml`,
 `scripts/build_linux_releases.sh` and the store listing. See
 `POS_SYSTEMS/TEMPLATE_REUSE.md` for how they share the template.
 

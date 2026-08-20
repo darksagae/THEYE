@@ -7,7 +7,6 @@
 // A developer seed script, not shipped code: printing is how it reports.
 // ignore_for_file: avoid_print
 
-import 'dart:io';
 import 'dart:math';
 
 import 'package:school_manager/db/school_manager_database.dart';
@@ -141,16 +140,8 @@ Future<void> main() async {
     }
   }
 
-  // Level comes from the environment so the same seed can produce a primary
-  // school and a secondary one, which is the only way to see that the two
-  // report cards actually differ.
-  final level = Platform.environment['SCHOOL_LEVEL'] == 'secondary'
-      ? SchoolDatabase.levelSecondary
-      : SchoolDatabase.levelPrimary;
-  await db.setLevel(level);
-
   print(
-    'School seeded as $level: ${students.length} students, '
+    'Primary school seeded: ${students.length} pupils, '
     '${classes.length} classes, '
     '${subjects.length} subjects, marks for $term and a timetable.',
   );

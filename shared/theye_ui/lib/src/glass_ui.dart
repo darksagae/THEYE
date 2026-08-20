@@ -299,6 +299,11 @@ class GlassListCard extends StatefulWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
+  /// Shown in place of the icon circle. A person's photograph goes here — any
+  /// product listing people rather than things wants a face where the generic
+  /// icon would be. Takes precedence over [icon] when both are given.
+  final Widget? leading;
+
   const GlassListCard({
     super.key,
     this.icon,
@@ -307,6 +312,7 @@ class GlassListCard extends StatefulWidget {
     this.subtitle,
     this.chips = const [],
     this.trailing,
+    this.leading,
     this.onTap,
   });
 
@@ -333,7 +339,10 @@ class _GlassListCardState extends State<GlassListCard> {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                if (widget.icon != null) ...[
+                if (widget.leading != null) ...[
+                  widget.leading!,
+                  const SizedBox(width: 16),
+                ] else if (widget.icon != null) ...[
                   Container(
                     width: 50,
                     height: 50,
@@ -581,7 +590,18 @@ class GlassDataTable extends StatelessWidget {
   final List<String> columns;
   final List<List<Widget>> rows;
 
-  const GlassDataTable({super.key, required this.columns, required this.rows});
+  /// Gap between columns. Material's 56 is generous and right for a three- or
+  /// four-column table; a table with six narrow columns needs less, or its
+  /// last column — often the one the table exists to show — lands off the
+  /// right edge and has to be scrolled to.
+  final double columnSpacing;
+
+  const GlassDataTable({
+    super.key,
+    required this.columns,
+    required this.rows,
+    this.columnSpacing = 56,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -598,6 +618,7 @@ class GlassDataTable extends StatelessWidget {
           dataTextStyle:
               GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
           dividerThickness: 0.5,
+          columnSpacing: columnSpacing,
           columns: [for (final c in columns) DataColumn(label: Text(c))],
           rows: [
             for (final r in rows)

@@ -587,8 +587,17 @@ class SchoolDatabase {
 
   // ----------------------------------------------------------- institution
 
+  /// The only level this product covers.
+  ///
+  /// It used to hold a primary/secondary toggle. That toggle is gone, and the
+  /// reason is worth stating: a Ugandan secondary school runs **two
+  /// assessment regimes at once** — O-level at 20% school-based plus 80% UNEB
+  /// with achievement levels, A-level at 100% examination with points — and
+  /// both are mid-transition, with paper counts changed for 2026 and grading
+  /// changing again in 2028. None of that fits behind a setting on a product
+  /// whose report card carries an aggregate over four subjects. Secondary
+  /// schools use **Secondary Management**, which is built for it.
   static const levelPrimary = 'primary';
-  static const levelSecondary = 'secondary';
 
   /// The UNEB scale schools have used for decades, and still use for PLE and
   /// for every result already in a filing cabinet. Points are the UACE
@@ -647,9 +656,17 @@ class SchoolDatabase {
     );
   }
 
+  /// Kept for the aggregate setting; the level itself no longer moves.
+  ///
+  /// Anything other than primary is refused rather than quietly stored, so a
+  /// school that tries to run a secondary school on this is told where to go
+  /// instead of discovering it a term of marks later.
   Future<void> setLevel(String level, {int? aggregateSubjects}) async {
-    if (level != levelPrimary && level != levelSecondary) {
-      throw ArgumentError('A school is primary or secondary, not "$level"');
+    if (level != levelPrimary) {
+      throw ArgumentError(
+        'School Management is for primary schools. A secondary school uses '
+        'Secondary Management, which reports O-level and A-level separately.',
+      );
     }
     await (await db).update(
       'institution',
@@ -814,20 +831,16 @@ class Institution {
   final List<GradeBand> bands;
 
   bool get isPrimary => level == SchoolDatabase.levelPrimary;
-  bool get isSecondary => level == SchoolDatabase.levelSecondary;
 
-  /// What a class is called to the people using this.
-  ///
-  /// A primary school says "class"; a secondary school says "stream", because
-  /// S3 is the year and "S3 East" is the stream. Getting the word wrong is the
-  /// sort of thing that makes software look like it was written for somebody
-  /// else's country.
-  String get classNoun => isPrimary ? 'Class' : 'Stream';
-  String get classNounPlural => isPrimary ? 'Classes' : 'Streams';
+  /// What a class is called to the people using this. A primary school says
+  /// "class", and this product is primary schools.
+  String get classNoun => 'Class';
+  String get classNounPlural => 'Classes';
 
-  /// Aggregates and divisions are a primary-school instrument here. UNEB
-  /// removed them from UCE with the competency-based curriculum.
-  bool get usesAggregate => isPrimary;
+  /// PLE still reports an aggregate over the best four subjects and a
+  /// division, so this is always on here. It is off in Secondary Management,
+  /// where UNEB removed both.
+  bool get usesAggregate => true;
 
   /// The band a score falls in. Bands are ordered by threshold descending, so
   /// the first match wins; an empty table degrades to the raw score rather

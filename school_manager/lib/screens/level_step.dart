@@ -2,46 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
-import '../db/school_manager_database.dart';
 
-/// The setup wizard's one School-specific question.
+/// The setup wizard's one School-specific step.
 ///
-/// Asked at first run rather than left to be discovered in Settings, because
-/// it decides what a class is called and whether report cards carry an
-/// aggregate — and a school that enters a term of marks before finding the
-/// setting has already printed the wrong document.
-///
-/// It defaults to primary, which is what this product silently was before the
-/// setting existed.
-class LevelStep extends StatefulWidget {
+/// It used to ask primary or secondary. It no longer asks, because there is
+/// no longer a choice to make: a Ugandan secondary school runs O-level and
+/// A-level side by side under two different assessment regimes, and that does
+/// not fit behind a setting on a product whose report card carries an
+/// aggregate. So the step *states* what this product is, at the moment a
+/// school is deciding whether it has the right one — which is far cheaper
+/// than finding out after a term of marks.
+class LevelStep extends StatelessWidget {
   const LevelStep({super.key});
 
   /// Wraps this into the record shape `PosSetupWizard.extraSteps` takes.
   static PosSetupStep asStep() => (
     label: 'School',
-    heading: 'What kind of school is this?',
-    blurb:
-        'It sets the vocabulary and how results are reported. You can change '
-        'it later in Settings.',
+    heading: 'This is for a primary school',
+    blurb: 'Make sure it is the right product before you enter anything.',
     body: const LevelStep(),
   );
-
-  @override
-  State<LevelStep> createState() => _LevelStepState();
-}
-
-class _LevelStepState extends State<LevelStep> {
-  String _level = SchoolDatabase.levelPrimary;
-
-  @override
-  void initState() {
-    super.initState();
-    // Written straight away rather than on Next, because the wizard's shared
-    // steps own their own saving and there is no hook to join in on.
-    _save();
-  }
-
-  Future<void> _save() => SchoolDatabase.instance.setLevel(_level);
 
   @override
   Widget build(BuildContext context) {
@@ -49,25 +29,10 @@ class _LevelStepState extends State<LevelStep> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        GlassSegmented<String>(
-          selected: _level,
-          options: const [
-            (SchoolDatabase.levelPrimary, 'Primary', Icons.child_care),
-            (SchoolDatabase.levelSecondary, 'Secondary', Icons.school),
-          ],
-          onChanged: (value) {
-            setState(() => _level = value);
-            _save();
-          },
-        ),
-        const SizedBox(height: GlassLiquidTheme.spacingMedium),
         Text(
-          _level == SchoolDatabase.levelPrimary
-              ? 'Pupils belong to classes. Report cards carry an aggregate '
-                    'over the best four subjects, and a division.'
-              : 'Students belong to streams. No aggregate and no division — '
-                    'UNEB removed both from UCE under the competency-based '
-                    'curriculum.',
+          'Pupils belong to classes. Report cards carry an aggregate over the '
+          'best four subjects, and a division — which is how PLE still '
+          'reports.',
           style: GlassLiquidTheme.bodyMedium.copyWith(
             height: 1.5,
             color: GlassLiquidTheme.textSecondary,
@@ -75,10 +40,21 @@ class _LevelStepState extends State<LevelStep> {
         ),
         const SizedBox(height: GlassLiquidTheme.spacingMedium),
         Text(
-          'Running a university or a tertiary institution? That is a different '
-          'product — Campus Management — because a university has programmes '
-          'and courses rather than classes, and a credit-weighted GPA rather '
-          'than an average.',
+          'A secondary school needs Secondary Management. It is a separate '
+          'product because S1-S4 and S5-S6 are assessed under two different '
+          'regimes at the same time: 20% school-based plus 80% UNEB with '
+          'achievement levels at O-level, and 100% examination with points at '
+          'A-level. Neither carries an aggregate or a division.',
+          style: GlassLiquidTheme.caption.copyWith(
+            height: 1.4,
+            color: GlassLiquidTheme.textTertiary,
+          ),
+        ),
+        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+        Text(
+          'A university or tertiary institution needs Campus Management, '
+          'which has programmes and courses rather than classes, and a '
+          'credit-weighted GPA rather than an average.',
           style: GlassLiquidTheme.caption.copyWith(
             height: 1.4,
             color: GlassLiquidTheme.textTertiary,

@@ -46,6 +46,10 @@ jobs:
             path: school_manager
             exe: school_manager
             display: "School Management"
+          - name: secondary_manager
+            path: secondary_manager
+            exe: secondary_manager
+            display: "Secondary Management"
           - name: campus_manager
             path: campus_manager
             exe: campus_manager

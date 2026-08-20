@@ -36,27 +36,6 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
     setState(() => _school = school);
   }
 
-  Future<void> _setLevel(String level) async {
-    await _db.setLevel(level);
-    final d = await _db.db;
-    await PosCoreSchema.audit(
-      d,
-      operator: Session.instance.username,
-      action: 'school-level-changed',
-      details: level,
-    );
-    await _load();
-    if (!mounted) return;
-    setState(
-      () => _message = level == SchoolDatabase.levelSecondary
-          // Said plainly, because it changes a document a parent receives.
-          ? 'Report cards will no longer show an aggregate or a division. '
-                'UNEB removed both from UCE.'
-          : 'Report cards will show an aggregate over the best four subjects, '
-                'and a division.',
-    );
-  }
-
   Future<void> _usePreset(String name) async {
     await _db.useBandPreset(name);
     final d = await _db.db;
@@ -147,27 +126,19 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
           _section('This school'),
           const SizedBox(height: 4),
           _hint(
-            'Primary and secondary schools run the same way in most respects. '
-            'What differs is the vocabulary, and how results are reported — '
-            'so this is one setting rather than two products. A university is '
-            'different enough to be its own.',
-          ),
-          const SizedBox(height: GlassLiquidTheme.spacingMedium),
-          GlassSegmented<String>(
-            selected: school.level,
-            options: const [
-              (SchoolDatabase.levelPrimary, 'Primary', Icons.child_care),
-              (SchoolDatabase.levelSecondary, 'Secondary', Icons.school),
-            ],
-            onChanged: _setLevel,
+            'School Management is for primary schools. Report cards carry an '
+            'aggregate over the best ${school.aggregateSubjects} subjects, '
+            'and a division — which is how PLE still reports.',
           ),
           const SizedBox(height: GlassLiquidTheme.spacingSmall),
           _hint(
-            school.isPrimary
-                ? 'Classes. Report cards carry an aggregate over the best '
-                      '${school.aggregateSubjects} subjects, and a division.'
-                : 'Streams. No aggregate and no division — UNEB removed '
-                      'both from UCE under the competency-based curriculum.',
+            'A secondary school uses Secondary Management instead. It is a '
+            'separate product because a secondary school runs O-level and '
+            'A-level at the same time under two different assessment regimes '
+            '— 20% school-based plus 80% UNEB with achievement levels at '
+            'O-level, 100% examination with points at A-level — and neither '
+            'of them has an aggregate or a division. A university uses '
+            'Campus Management, for the same kind of reason.',
           ),
 
           const SizedBox(height: GlassLiquidTheme.spacingLarge),

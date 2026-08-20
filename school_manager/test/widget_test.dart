@@ -508,29 +508,29 @@ void main() {
 
 
   group('school level', () {
-    test('defaults to primary, which is what it silently was', () async {
-      // Classes, a term, a fixed subject list, a class teacher and a position
-      // in class. An upgraded install must behave exactly as it did before
-      // anybody opened Settings.
+    test('is primary, and every install is', () async {
       final school = await db.institution();
       expect(school.isPrimary, isTrue);
       expect(school.classNoun, 'Class');
       expect(school.usesAggregate, isTrue);
     });
 
-    test('secondary changes the vocabulary', () async {
-      // Getting the word wrong is the sort of thing that makes software look
-      // like it was written for somebody else's country. S3 is the year;
-      // "S3 East" is the stream.
-      await db.setLevel(SchoolDatabase.levelSecondary);
-      final school = await db.institution();
-      expect(school.classNoun, 'Stream');
-      expect(school.classNounPlural, 'Streams');
-    });
-
-    test('refuses a level that is not one of the two', () async {
+    test('refuses to be turned into a secondary school', () async {
+      // This product used to carry a primary/secondary toggle. It does not,
+      // because a Ugandan secondary school runs O-level and A-level at once
+      // under two different assessment regimes and neither has an aggregate.
+      // Refusing here is how a school finds out it has the wrong product
+      // before it enters a term of marks, rather than after.
+      await expectLater(db.setLevel('secondary'), throwsArgumentError);
       await expectLater(db.setLevel('university'), throwsArgumentError);
       await expectLater(db.setLevel(''), throwsArgumentError);
+    });
+
+    test('an existing install still reports as primary', () async {
+      // Whatever is in the row, the product behaves as one thing.
+      final school = await db.institution();
+      expect(school.classNounPlural, 'Classes');
+      expect(school.usesAggregate, isTrue);
     });
   });
 
@@ -637,18 +637,16 @@ void main() {
       expect(card.division, isNull);
     });
 
-    test('a secondary school gets neither', () async {
-      // UNEB removed aggregates and divisions from UCE with the
-      // competency-based curriculum. Printing them anyway would be putting a
-      // number the ministry deleted onto a document a parent receives.
-      await db.setLevel(SchoolDatabase.levelSecondary);
+    test('a full primary term gets both', () async {
+      // PLE still reports an aggregate over the best four and a division, and
+      // that is what this product is for. Secondary Management prints neither,
+      // because UNEB removed both from UCE.
       final student = await pupilWithMarks([90, 88, 86, 85]);
       final card = (await db.reportCardFor(student, '2026 T1'))!;
 
-      expect(card.school.isSecondary, isTrue);
-      expect(card.aggregate, isNull);
-      expect(card.division, isNull);
-      // The average and the grade are still there — only the aggregate goes.
+      expect(card.school.isPrimary, isTrue);
+      expect(card.aggregate, isNotNull);
+      expect(card.division, isNotNull);
       expect(card.average, greaterThan(0));
       expect(card.grade, isNotEmpty);
     });

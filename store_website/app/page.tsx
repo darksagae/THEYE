@@ -83,8 +83,25 @@ const products: Product[] = [
       "Fee desk with balance, receipt and books in one step",
       "Daily register — mark twice and it corrects, not duplicates",
       "Gradebook and printable report cards, per term",
-      "Primary or secondary — grading scale is yours to edit",
+      "Aggregate over the best four subjects, and a division \u2014 as PLE reports",
+      "Grading scale is rows you edit, not something fixed in the software",
       "Timetable that catches a teacher booked in two rooms at once",
+    ],
+  },
+  {
+    id: "secondary_manager",
+    icon: "\ud83e\uddea",
+    name: "Secondary Management",
+    blurb:
+      "For secondary schools, which run O-level and A-level at the same time under two different assessment regimes. O-level is 20% school-based plus 80% UNEB with achievement levels; A-level is 100% examination with points. Neither carries an aggregate or a division \u2014 UNEB removed both.",
+    features: [
+      "O-level and A-level side by side, level set per class",
+      "Assessment weights are rows you edit \u2014 ready for the 2028 A-level change",
+      "Marks per paper, and the paper count is per subject",
+      "Result 1 or Result 2 with the reason named, and Project Work as its own component",
+      "UACE points over the best three principals plus subsidiaries",
+      "Timetable drafted as a table, printed by class and by teacher",
+      "Photographs on students and teachers \u2014 optional, initials otherwise",
     ],
   },
   {
