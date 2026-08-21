@@ -210,6 +210,13 @@ which code is checked out and built.
 ## Excel front-ends
 
 `excel_pos/` holds Excel/VBA front-ends that read and write the *same*
-SQLite databases as the desktop apps — see each one's README:
-`excel_pos/car_sales_system/` and `excel_pos/produce_system/`.
+SQLite databases as the desktop apps — not exports, the same files. Eight
+pilots; see [`excel_pos/README.md`](excel_pos/README.md) for the index and the
+two check tools.
+
+The three school ones are built around **bulk mark entry**: a class of
+forty-five in a grid rather than a dialog per pupil, which is the one thing
+Excel is genuinely better at than the app. Secondary carries a column per
+paper per assessment component; campus computes the course total by weight and
+writes it back the way the app does.
 # THEYE

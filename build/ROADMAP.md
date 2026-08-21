@@ -94,3 +94,12 @@ Planned:
 
 **Last Updated:** 2026-08-18
 **Maintainer:** TBD
+
+## Excel companions
+
+`excel_pos/` — eight Excel/VBA front-ends onto the same SQLite databases the
+desktop apps use. The three school ones (School, Secondary, Campus) are built
+around bulk mark entry, and post fee payments to the same double-entry books.
+Two committed check tools stand in for the Excel nobody has here: one static,
+one that compiles every SQL statement against the real schema. See
+`excel_pos/README.md`.
