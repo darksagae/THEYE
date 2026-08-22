@@ -300,24 +300,42 @@ for key, spec in PRODUCTS.items():
     # -------------------------------------------------------------- Students
     ws = wb.create_sheet(spec["whos"])
     ws.sheet_view.showGridLines = False
-    band(ws, "A1:H1", spec["whos"], size=16, height=28)
-    label(ws, "A3", "Edit a row and press Save. To admit somebody, type them "
-                    "onto the first empty row — leave the ID blank.",
-          size=9, color=MUTED, italic=True)
-    ws.merge_cells("A3:H4")
-    ws["A3"].alignment = Alignment(wrap_text=True, vertical="top")
     if key == "campus_manager":
         heads = ["ID", spec["id_label"], "Name", "Programme code", "Year",
                  "Intake", "Mode", "Phone"]
         editable = [False, True, True, True, True, True, True, True]
         widths = [7, 18, 26, 16, 8, 14, 12, 16]
+        last_col = "H"
+        dob_col = None
     else:
-        heads = ["ID", spec["id_label"], "Name", "Class", "Guardian",
+        # Learner ID through Country mirror what schema v4 added to the app's
+        # own register. A school that has been entering these in the app must
+        # find them here too, or the workbook is a second, thinner idea of who
+        # a pupil is.
+        heads = ["ID", spec["id_label"], "Name", "Class", "Learner ID",
+                 "Date of birth", "Gender", "Country", "Guardian",
                  "Guardian phone"]
-        editable = [False, True, True, True, True, True]
-        widths = [7, 18, 26, 14, 24, 18]
+        editable = [False, True, True, True, True, True, True, True, True,
+                    True]
+        widths = [7, 18, 26, 14, 14, 14, 10, 12, 24, 18]
+        last_col = "J"
+        dob_col = 6
+    band(ws, f"A1:{last_col}1", spec["whos"], size=16, height=28)
+    label(ws, "A3", "Edit a row and press Save. To admit somebody, type them "
+                    "onto the first empty row — leave the ID blank.",
+          size=9, color=MUTED, italic=True)
+    ws.merge_cells(f"A3:{last_col}4")
+    ws["A3"].alignment = Alignment(wrap_text=True, vertical="top")
     grid(ws, HEAD_ROW - 1, heads, rows=BODY_ROWS, editable=editable,
          widths=widths)
+    if dob_col:
+        # Text, not a date format. Left as General, Excel silently rewrites
+        # anything that looks like a date into its own Date type the moment
+        # it is typed — using the *workbook's* locale, not the one on the
+        # birth certificate — and IsoDate() on the VBA side would then be
+        # reading a value Excel already got wrong rather than what was typed.
+        for r in range(HEAD_ROW, HEAD_ROW + BODY_ROWS):
+            ws.cell(row=r, column=dob_col).number_format = "@"
     ws.freeze_panes = ws.cell(row=HEAD_ROW, column=1)
 
     # --------------------------------------------------------- extra sheets

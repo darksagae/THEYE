@@ -98,13 +98,19 @@ End Function
 
 ' --------------------------------------------------------------- the roll
 
+''' ID, admission no, name, class, learner ID, date of birth, gender,
+''' country, guardian, guardian phone — the same particulars the app's own
+''' register carries. A school that has been entering these in the app must
+''' find them here too, or the workbook is a second, thinner idea of who a
+''' student is.
 Public Function RollColumnCount() As Long
-    RollColumnCount = 6
+    RollColumnCount = 10
 End Function
 
 Public Function RollSelectSql() As String
     RollSelectSql = _
         "SELECT s.id, s.admission_no, s.name, COALESCE(c.name, '')," & _
+        "       s.lin, s.date_of_birth, s.gender, s.country," & _
         "       s.guardian_name, s.guardian_phone" & _
         "  FROM students s LEFT JOIN classes c ON c.id = s.class_id" & _
         " WHERE s.active = 1 ORDER BY c.sort_order, s.name"
@@ -112,8 +118,9 @@ End Function
 
 Public Function RollInsertSql() As String
     RollInsertSql = _
-        "INSERT INTO students (admission_no, name, class_id, guardian_name," & _
-        " guardian_phone, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)"
+        "INSERT INTO students (admission_no, name, class_id, lin," & _
+        " date_of_birth, gender, country, guardian_name, guardian_phone," & _
+        " active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
 End Function
 
 Public Function RollInsertParams(ByVal ws As Worksheet, ByVal r As Long) As Variant
@@ -121,14 +128,19 @@ Public Function RollInsertParams(ByVal ws As Worksheet, ByVal r As Long) As Vari
         Trim$(CStr(ws.Cells(r, 2).Value)), _
         Trim$(CStr(ws.Cells(r, 3).Value)), _
         ClassId(CStr(ws.Cells(r, 4).Value)), _
-        Trim$(CStr(ws.Cells(r, 5).Value)), _
-        Trim$(CStr(ws.Cells(r, 6).Value)), _
+        UCase$(Trim$(CStr(ws.Cells(r, 5).Value))), _
+        mod_App.IsoDate(ws.Cells(r, 6).Value), _
+        Trim$(CStr(ws.Cells(r, 7).Value)), _
+        Trim$(CStr(ws.Cells(r, 8).Value)), _
+        Trim$(CStr(ws.Cells(r, 9).Value)), _
+        Trim$(CStr(ws.Cells(r, 10).Value)), _
         mod_App.IsoNow())
 End Function
 
 Public Function RollUpdateSql() As String
     RollUpdateSql = _
         "UPDATE students SET admission_no = ?, name = ?, class_id = ?," & _
+        " lin = ?, date_of_birth = ?, gender = ?, country = ?," & _
         " guardian_name = ?, guardian_phone = ? WHERE id = ?"
 End Function
 
@@ -137,8 +149,12 @@ Public Function RollUpdateParams(ByVal ws As Worksheet, ByVal r As Long) As Vari
         Trim$(CStr(ws.Cells(r, 2).Value)), _
         Trim$(CStr(ws.Cells(r, 3).Value)), _
         ClassId(CStr(ws.Cells(r, 4).Value)), _
-        Trim$(CStr(ws.Cells(r, 5).Value)), _
-        Trim$(CStr(ws.Cells(r, 6).Value)), _
+        UCase$(Trim$(CStr(ws.Cells(r, 5).Value))), _
+        mod_App.IsoDate(ws.Cells(r, 6).Value), _
+        Trim$(CStr(ws.Cells(r, 7).Value)), _
+        Trim$(CStr(ws.Cells(r, 8).Value)), _
+        Trim$(CStr(ws.Cells(r, 9).Value)), _
+        Trim$(CStr(ws.Cells(r, 10).Value)), _
         CLng(mod_App.Num(ws.Cells(r, 1).Value)))
 End Function
 

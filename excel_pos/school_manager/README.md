@@ -18,7 +18,17 @@ see a balance and admit a late arrival without switching windows.
   press Load, type, press Save.
 - **Fees** — balances per pupil for a term, and record a payment.
 - **Pupils** — read, edit, and admit in bulk by typing onto empty rows.
+  Carries the same particulars as the app's own register: admission number,
+  learner ID, date of birth, gender, country, guardian and phone.
 - **Dashboard** — the term's totals and the last fourteen receipts.
+
+The **Date of birth** column ships formatted as Text, on purpose. Left as a
+general cell, Excel silently rewrites anything that looks like a date into
+its own Date type the moment it is typed — using the workbook's own locale,
+not the one on the birth certificate — which is how `03/04/2015` becomes the
+wrong day for half the people who might open this file. Typed as text, a
+date is read exactly as written and converted to `YYYY-MM-DD` on Save. Leave
+the column's format alone.
 
 ## The mark grid
 

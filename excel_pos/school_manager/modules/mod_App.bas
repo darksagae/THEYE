@@ -511,6 +511,52 @@ Public Function IsoNow() As String
     IsoNow = Format$(Now, "yyyy-mm-dd") & "T" & Format$(Now, "hh:nn:ss")
 End Function
 
+''' A date, from whatever a person typed into a cell — text in the shape a
+''' birth certificate reads, or a value Excel has already turned into its own
+''' Date type, which happens the moment a recognisable date lands in a
+''' General-formatted cell.
+'''
+''' Mirrors `asIsoDate` on the Dart side of the register: stored as
+''' YYYY-MM-DD so the column sorts by day of the month, and kept exactly as
+''' typed when it cannot be read as a date at all — a date nobody can parse
+''' is still a date somebody wrote down, and losing it silently is worse
+''' than storing it as text. The date-of-birth column ships formatted as
+''' Text precisely so this sees what was typed rather than Excel's own
+''' locale-guessed reading of it; the IsDate branch below is only for a
+''' value pasted in from somewhere that was already a real date.
+Public Function IsoDate(ByVal v As Variant) As String
+    If IsEmpty(v) Or IsNull(v) Then IsoDate = "": Exit Function
+
+    If IsDate(v) And Not (VarType(v) = vbString) Then
+        IsoDate = Format$(CDate(v), "yyyy-mm-dd")
+        Exit Function
+    End If
+
+    Dim s As String
+    s = Trim$(CStr(v))
+    If s = "" Then IsoDate = "": Exit Function
+
+    ' Already the shape it should be.
+    If s Like "####-##-##" Then IsoDate = s: Exit Function
+
+    ' D/M/YYYY, D.M.YYYY or D-M-YYYY — the shape a birth certificate reads.
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$"
+    If re.Test(s) Then
+        Dim m As Object
+        Set m = re.Execute(s)
+        IsoDate = m(0).SubMatches(2) & "-" & _
+                  Right$("0" & m(0).SubMatches(1), 2) & "-" & _
+                  Right$("0" & m(0).SubMatches(0), 2)
+        Exit Function
+    End If
+
+    ' Kept exactly as typed. A date nobody can parse is still a date somebody
+    ' wrote down.
+    IsoDate = s
+End Function
+
 Public Sub ClearBody(ByVal ws As Worksheet, ByVal firstRow As Long, _
                      ByVal rowCount As Long, ByVal colCount As Long)
     If rowCount < 1 Or colCount < 1 Then Exit Sub
