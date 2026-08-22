@@ -352,6 +352,33 @@ Each school can customize:
 
 ---
 
+## How it is arranged
+
+The sidebar is in sections — **Academic**, **Finance**, **Operations** — with
+the Dashboard above the first heading. The whole Operations section disappears
+for a class teacher rather than leaving a heading with nothing under it.
+
+- A **dashboard** of the three things a head teacher is answerable for: who is
+  here, what has been marked, what has been paid. Classes with nothing marked
+  this term are named, because they are invisible until the week report cards
+  are due and by then the marks are a fortnight of evenings away.
+- The **register is a register**: one line per pupil carrying admission number,
+  **Learner Identification Number**, class, gender, guardian, and the fee
+  balance — coloured, because it is the one somebody is standing at the desk
+  about. Withdrawing a pupil takes them off the list and **keeps the record**:
+  a child who leaves in P4 has three years of receipts against their name.
+- **Marks entry is a spreadsheet, not a dialog per mark.** Forty pupils by
+  eight subjects is three hundred and twenty dialogs, which is why marks stayed
+  in a book. Every cell is a field, the row total adds up as it is typed, the
+  grade shows under each mark, and one Save writes the lot in a single
+  transaction — one bad cell writes none of it.
+- **Results and ranking** places the class subject by subject with the class
+  mean in the banner. Ordered by average and shown by total, because they have
+  not all sat the same number of subjects; ties share a position.
+- **Report cards** generate one at a time, for a class, or for the whole school
+  in one batch, and the card is previewed as paper before any of it prints.
+  Pupils with no marks are skipped and counted, never invented.
+
 ## Sign-Off
 
 - **Proposed by:** User / agroffarm@gmail.com

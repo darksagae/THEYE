@@ -843,6 +843,111 @@ void main() {
   });
 
   // ------------------------------------------------------------------------
+  group('bulk marks', () {
+    Future<({int student, int subject, int term, int component})> one() async {
+      final klass = await db.addClass(
+        'S4 North',
+        level: SecondaryDatabase.levelO,
+      );
+      final term = await db.addTerm('Term 3 2026', current: true);
+      final subject = await db.addSubject(
+        code: 'ENG',
+        name: 'English',
+        level: SecondaryDatabase.levelO,
+      );
+      final student = await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        classId: klass,
+      );
+      final component =
+          (await db.componentsFor(SecondaryDatabase.levelO)).first;
+      return (
+        student: student,
+        subject: subject,
+        term: term,
+        component: component.id,
+      );
+    }
+
+    test('a screenful saves in one go, and a null clears rather than zeroes',
+        () async {
+      final set = await one();
+      await db.saveMarks(
+        termId: set.term,
+        componentId: set.component,
+        paper: 1,
+        marks: {(set.student, set.subject): 74},
+      );
+      expect(
+        await db.marksFor(studentId: set.student, termId: set.term),
+        hasLength(1),
+      );
+
+      // Clearing a mark entered against the wrong student takes it away. A
+      // zero would be a real score of nothing, which is a different fact.
+      await db.saveMarks(
+        termId: set.term,
+        componentId: set.component,
+        paper: 1,
+        marks: {(set.student, set.subject): null},
+      );
+      expect(
+        await db.marksFor(studentId: set.student, termId: set.term),
+        isEmpty,
+      );
+    });
+
+    test('one bad score in the screenful writes none of it', () async {
+      final set = await one();
+      // Thirty rows half-written because the twenty-first was a typo is worse
+      // than nothing written at all.
+      await expectLater(
+        db.saveMarks(
+          termId: set.term,
+          componentId: set.component,
+          paper: 1,
+          marks: {(set.student, set.subject): 740},
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        await db.marksFor(studentId: set.student, termId: set.term),
+        isEmpty,
+      );
+    });
+
+    test('a paper is kept apart from the paper beside it', () async {
+      final set = await one();
+      await db.setSubjectPapers(set.subject, 2);
+      await db.saveMarks(
+        termId: set.term,
+        componentId: set.component,
+        paper: 1,
+        marks: {(set.student, set.subject): 60},
+      );
+      await db.saveMarks(
+        termId: set.term,
+        componentId: set.component,
+        paper: 2,
+        marks: {(set.student, set.subject): 80},
+      );
+
+      // Two marks, not one overwritten. A grid that saved both papers into the
+      // same row would silently lose half of every A-level subject.
+      final marks = await db.marksFor(
+        studentId: set.student,
+        termId: set.term,
+      );
+      expect(marks, hasLength(2));
+      expect(
+        marks.map((m) => m['score']).toSet(),
+        {60.0, 80.0},
+      );
+    });
+  });
+
+  // ------------------------------------------------------------------------
   group('ranking', () {
     test('an O-level class is ordered by average mark', () async {
       final set = await _rankedClass(db, SecondaryDatabase.levelO, const {

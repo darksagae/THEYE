@@ -484,7 +484,46 @@ void main() {
               'id INTEGER PRIMARY KEY AUTOINCREMENT,'
               'name TEXT NOT NULL UNIQUE)',
             );
+            // The v1 register: no learner number, no date of birth, no
+            // gender, no nationality.
+            await d.execute(
+              'CREATE TABLE students('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'admission_no TEXT NOT NULL UNIQUE,'
+              'name TEXT NOT NULL,'
+              'class_id INTEGER REFERENCES classes(id),'
+              "guardian_name TEXT NOT NULL DEFAULT '',"
+              "guardian_phone TEXT NOT NULL DEFAULT '',"
+              'active INTEGER NOT NULL DEFAULT 1,'
+              'created_at TEXT NOT NULL)',
+            );
+            await d.execute(
+              'CREATE TABLE fee_items('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'class_id INTEGER REFERENCES classes(id) ON DELETE CASCADE,'
+              'name TEXT NOT NULL,'
+              'amount REAL NOT NULL,'
+              "term TEXT NOT NULL DEFAULT '')",
+            );
+            await d.execute(
+              'CREATE TABLE fee_payments('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT,'
+              'student_id INTEGER NOT NULL REFERENCES students(id),'
+              'receipt_no TEXT NOT NULL,'
+              'amount REAL NOT NULL,'
+              "method TEXT NOT NULL CHECK(method IN ('cash','mobile','bank')),"
+              "term TEXT NOT NULL DEFAULT '',"
+              'operator TEXT NOT NULL,'
+              'at TEXT NOT NULL)',
+            );
             await d.insert('classes', {'name': 'P7', 'sort_order': 0});
+            await d.insert('students', {
+              'admission_no': 'ADM001',
+              'name': 'Grace Nakato',
+              'class_id': 1,
+              'guardian_phone': '0770000000',
+              'created_at': DateTime.now().toIso8601String(),
+            });
           },
         ),
       );
@@ -494,7 +533,21 @@ void main() {
       final classId = (await db.classes()).single['id'] as int;
       expect((await db.classes()).single['name'], 'P7');
 
-      // And the new table is actually usable, not merely present.
+      // The register survives the upgrade intact...
+      final pupil = (await db.students()).single;
+      expect(pupil['name'], 'Grace Nakato');
+      expect(pupil['guardian_phone'], '0770000000');
+      expect(pupil['class_name'], 'P7');
+
+      // ...and gains the new particulars blank, never guessed. Inventing a
+      // nationality for a register somebody else typed would be worse than
+      // leaving the field empty.
+      expect(pupil['lin'], '');
+      expect(pupil['date_of_birth'], '');
+      expect(pupil['gender'], '');
+      expect(pupil['country'], '');
+
+      // And the new tables are actually usable, not merely present.
       final maths = await db.addSubject('Mathematics');
       await db.setTimetableSlot(
         classId: classId,
@@ -503,6 +556,9 @@ void main() {
         subjectId: maths,
       );
       expect(await db.timetableFor(classId), hasLength(1));
+
+      await db.updateStudent(pupil['id'] as int, lin: 'u41200001');
+      expect((await db.studentProfile(pupil['id'] as int))!.lin, 'U41200001');
     });
   });
 
@@ -726,4 +782,286 @@ void main() {
     });
   });
 
+
+  // ------------------------------------------------------------------------
+  group('learner particulars', () {
+    test('a date typed the way a certificate reads is stored sortably',
+        () async {
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        dateOfBirth: '14/03/2015',
+      );
+      // Stored as an ISO date, or the column sorts by day of the month.
+      expect((await db.studentProfile(id))!.dateOfBirth, '2015-03-14');
+    });
+
+    test('a date nobody can parse is kept exactly as it was written', () async {
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        dateOfBirth: 'circa 2015',
+      );
+      // Kept, not dropped. A date nobody can parse is still a date somebody
+      // wrote down, and losing it silently is worse than showing it as typed.
+      expect((await db.studentProfile(id))!.dateOfBirth, 'circa 2015');
+      expect((await db.studentProfile(id))!.age, isNull);
+    });
+
+    test('age counts whole years and turns over on the birthday', () {
+      expect(SchoolDatabase.ageFrom('2015-03-14', on: DateTime(2026, 3, 13)),
+          10);
+      expect(SchoolDatabase.ageFrom('2015-03-14', on: DateTime(2026, 3, 14)),
+          11);
+      // Blank is not zero. A newborn is not what an empty field means.
+      expect(SchoolDatabase.ageFrom(''), isNull);
+    });
+
+    test('editing one field does not blank the others', () async {
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        lin: 'u41200001',
+        dateOfBirth: '2015-03-14',
+        gender: 'Female',
+        country: 'Uganda',
+      );
+      // A bursar correcting a phone number must not lose the date of birth
+      // somebody else spent an afternoon entering.
+      await db.updateStudent(id, guardianPhone: '0771111111');
+
+      final profile = (await db.studentProfile(id))!;
+      expect(profile.guardianPhone, '0771111111');
+      expect(profile.dateOfBirth, '2015-03-14');
+      expect(profile.gender, 'Female');
+      expect(profile.country, 'Uganda');
+      expect(profile.lin, 'U41200001');
+    });
+
+    test('a pupil is findable by their learner number', () async {
+      await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        lin: 'U41200001',
+      );
+      await db.addStudent(admissionNo: 'ADM002', name: 'Peter Okot');
+      expect((await db.students(query: '41200001')).single['name'],
+          'Grace Nakato');
+    });
+
+    test('withdrawing keeps the record and only takes them off the list',
+        () async {
+      final klass = await db.addClass('P7');
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+      );
+      await db.addFeeItem(classId: klass, name: 'Tuition', amount: 300000);
+      await db.takeFeePayment(
+        studentId: id,
+        amount: 300000,
+        method: 'cash',
+        operator: 'bursar',
+      );
+
+      await db.withdrawStudent(id);
+      expect(await db.students(), isEmpty);
+
+      // The receipts are still there. A school asked for them two years from
+      // now has to be able to produce them, and a delete would have taken
+      // them with it.
+      expect(await db.feesPaidBy(id), 300000);
+      expect((await db.studentProfile(id))!.active, isFalse);
+
+      await db.readmitStudent(id);
+      expect(await db.students(), hasLength(1));
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('bulk marks', () {
+    test('a screenful saves in one go, and a null clears rather than zeroes',
+        () async {
+      final klass = await db.addClass('P7');
+      final pupil = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+      );
+      final maths = await db.addSubject('Mathematics');
+      final english = await db.addSubject('English');
+
+      await db.saveMarks(
+        term: '2026 T1',
+        marks: {(pupil, maths): 78, (pupil, english): 64},
+      );
+      expect(await db.marksFor(klass, '2026 T1'), hasLength(2));
+
+      // Clearing a mark entered against the wrong child takes it away. A zero
+      // would be a real score of nothing, which is a different fact.
+      await db.saveMarks(term: '2026 T1', marks: {(pupil, english): null});
+      final left = await db.marksFor(klass, '2026 T1');
+      expect(left, hasLength(1));
+      expect(left.single['subject_id'], maths);
+    });
+
+    test('one bad mark in the screenful writes none of it', () async {
+      final klass = await db.addClass('P7');
+      final pupil = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+      );
+      final maths = await db.addSubject('Mathematics');
+      final english = await db.addSubject('English');
+
+      // Thirty rows half-written because the twenty-first was a typo is worse
+      // than nothing written at all.
+      await expectLater(
+        db.saveMarks(
+          term: '2026 T1',
+          marks: {(pupil, maths): 78, (pupil, english): 640},
+        ),
+        throwsArgumentError,
+      );
+      expect(await db.marksFor(klass, '2026 T1'), isEmpty);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('class ranking', () {
+    Future<({int klass, String term})> classOf(
+      Map<String, List<double>> marks,
+    ) async {
+      final klass = await db.addClass('P7');
+      final subjects = [
+        await db.addSubject('Mathematics'),
+        await db.addSubject('English'),
+      ];
+      var n = 0;
+      for (final entry in marks.entries) {
+        final pupil = await db.addStudent(
+          admissionNo: 'ADM00${n++}',
+          name: entry.key,
+          classId: klass,
+        );
+        for (final (index, score) in entry.value.indexed) {
+          await db.saveMark(
+            studentId: pupil,
+            subjectId: subjects[index],
+            term: '2026 T1',
+            score: score,
+          );
+        }
+      }
+      return (klass: klass, term: '2026 T1');
+    }
+
+    test('the class is placed in order with the mean at the top', () async {
+      final set = await classOf({
+        'Middle': [70, 70],
+        'Top': [90, 88],
+        'Bottom': [50, 46],
+      });
+
+      final ranking =
+          await db.classRanking(classId: set.klass, term: set.term);
+      expect(ranking.rows.map((r) => r.name), ['Top', 'Middle', 'Bottom']);
+      expect(ranking.rows.map((r) => r.position), [1, 2, 3]);
+      expect(ranking.rows.first.total, 178);
+      expect(ranking.maxTotal, 200);
+      // (178 + 140 + 96) / 3
+      expect(ranking.classMeanTotal, closeTo(138, 0.001));
+    });
+
+    test('equal results share a position and the next one skips', () async {
+      final set = await classOf({
+        'Tied A': [70, 72],
+        'Tied B': [72, 70],
+        'Top': [90, 90],
+        'Last': [40, 40],
+      });
+
+      final ranking =
+          await db.classRanking(classId: set.klass, term: set.term);
+      expect(ranking.rows.first.position, 1);
+      // Both on 71 are second. Breaking that tie would invent a difference
+      // between two identical results.
+      expect(ranking.rows.where((r) => r.position == 2).length, 2);
+      expect(ranking.rows.last.position, 4);
+    });
+
+    test('a pupil with no marks is listed but not placed, and not averaged in',
+        () async {
+      final set = await classOf({
+        'Marked': [80, 80],
+      });
+      await db.addStudent(
+        admissionNo: 'ADM999',
+        name: 'Unmarked',
+        classId: set.klass,
+      );
+
+      final ranking =
+          await db.classRanking(classId: set.klass, term: set.term);
+      expect(ranking.rows, hasLength(2));
+      final unmarked = ranking.rows.firstWhere((r) => r.name == 'Unmarked');
+      expect(unmarked.position, isNull);
+      expect(unmarked.total, isNull);
+      // Averaging them in as a zero would drag a class mean down by a
+      // clerical delay.
+      expect(ranking.classMeanTotal, 160);
+      expect(ranking.ranked, 1);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('dashboard and batches', () {
+    test('fees are billed per pupil, not per class', () async {
+      final klass = await db.addClass('P7');
+      for (var i = 0; i < 4; i++) {
+        await db.addStudent(
+          admissionNo: 'ADM00$i',
+          name: 'Pupil $i',
+          classId: klass,
+        );
+      }
+      await db.addFeeItem(classId: klass, name: 'Tuition', amount: 300000);
+
+      // One fee item of 300,000 against a class of four is 1.2m owed, not
+      // three hundred thousand.
+      final summary = await db.dashboardSummary(term: '2026 T1');
+      expect(summary.feesBilled, 1200000);
+      expect(summary.students, 4);
+    });
+
+    test('a bulk batch skips pupils with no marks rather than inventing cards',
+        () async {
+      final klass = await db.addClass('P7');
+      final maths = await db.addSubject('Mathematics');
+      final marked = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+      );
+      await db.addStudent(
+        admissionNo: 'ADM002',
+        name: 'Peter Okot',
+        classId: klass,
+      );
+      await db.saveMark(
+        studentId: marked,
+        subjectId: maths,
+        term: '2026 T1',
+        score: 80,
+      );
+
+      final cards = await db.reportCardsForClass(klass, '2026 T1');
+      expect(cards, hasLength(1));
+      expect(cards.single.studentName, 'Grace Nakato');
+      // The whole school is every class, and there is only one.
+      expect(await db.reportCardsForSchool('2026 T1'), hasLength(1));
+    });
+  });
 }

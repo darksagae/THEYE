@@ -15,7 +15,7 @@ system for their company — no rebuild by the developer needed.
 | 4 | Supermarket POS | `supermarket_pos/` | POS shell, barcode‑first |
 | 5 | Produce System | `produce_system/` | Offloading/onloading truck ledgers |
 | 6 | Movie Box | `movie_box/` | Media app for Android TV, iOS, Windows, Linux — not a till |
-| 7 | School Management | `school_manager/` | Primary schools — fees, attendance, gradebook with aggregate and division, timetable |
+| 7 | School Management | `school_manager/` | Primary schools — fees, attendance, grid marks entry, class ranking, report cards with aggregate and division, timetable |
 | 8 | Secondary Management | `secondary_manager/` | O-level and A-level together — 20/80 and 100% exam, papers per subject, Result 1/2, UACE points, timetable |
 | 9 | Campus Management | `campus_manager/` | Universities — coursework/exam split, credit-weighted GPA, progression and retake rules, intakes and study modes, transcripts |
 | 10 | Property Management | `property_manager/` | Units, leases, rent arrears, maintenance |

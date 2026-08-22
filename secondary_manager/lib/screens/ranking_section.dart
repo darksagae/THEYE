@@ -60,8 +60,21 @@ class _RankingSectionState extends State<RankingSection> {
     });
   }
 
-  bool get _isALevel =>
-      _rows.any((r) => r.slip != null && r.slip!.isALevel);
+  bool get _isALevel => _rows.any((r) => r.slip != null && r.slip!.isALevel);
+
+  /// The mean of those who were marked.
+  ///
+  /// Averaging in a student nobody has marked yet as a zero would drag a class
+  /// mean down by a clerical delay — which is the figure a head teacher takes
+  /// to a staff meeting.
+  double? get _classMean {
+    final scores = [
+      for (final row in _rows)
+        if (row.score case final s?) s,
+    ];
+    if (scores.isEmpty) return null;
+    return scores.reduce((a, b) => a + b) / scores.length;
+  }
 
   /// Every report card in the class, in one go.
   ///
@@ -70,14 +83,41 @@ class _RankingSectionState extends State<RankingSection> {
   /// inventing a document, and silently skipping them is how a class of thirty
   /// quietly produces twenty-six report cards on the morning they are handed
   /// out.
-  Future<void> _bulk() async {
-    final ready = _rows.where((r) => r.slip != null).toList();
+  Future<void> _bulk({bool wholeSchool = false}) async {
+    var ready = _rows
+        .where((r) => r.slip != null)
+        .map((r) => r.slip!)
+        .toList();
+    var roll = _rows.length;
+
+    if (wholeSchool) {
+      // Every class, not only the one on screen. The end-of-term batch.
+      ready = [];
+      roll = 0;
+      for (final klass in await _db.classes()) {
+        final rows = await _db.classRanking(
+          classId: klass['id'] as int,
+          termId: widget.termId,
+        );
+        roll += rows.length;
+        ready.addAll([
+          for (final row in rows)
+            if (row.slip case final slip?) slip,
+        ]);
+      }
+    }
+
     if (ready.isEmpty) {
-      _say('No marks in this class yet — nothing to print.');
+      _say(
+        wholeSchool
+            ? 'No marks this term anywhere — nothing to print.'
+            : 'No marks in this class yet — nothing to print.',
+      );
       return;
     }
-    final skipped = _rows.length - ready.length;
+    final skipped = roll - ready.length;
 
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => GlassDialog(
@@ -88,8 +128,9 @@ class _RankingSectionState extends State<RankingSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'One PDF per student for ${widget.className}, saved to the '
-              'reports folder.',
+              'One PDF per student for '
+              '${wholeSchool ? 'the whole school' : widget.className}, '
+              'saved to the reports folder.',
               style: GlassLiquidTheme.bodyMedium.copyWith(color: Colors.white),
             ),
             if (skipped > 0) ...[
@@ -125,8 +166,8 @@ class _RankingSectionState extends State<RankingSection> {
     setState(() => _generating = true);
     String? directory;
     var written = 0;
-    for (final row in ready) {
-      final path = await ResultSlipPdf.save(row.slip!);
+    for (final slip in ready) {
+      final path = await ResultSlipPdf.save(slip);
       directory ??= path.substring(0, path.lastIndexOf(RegExp(r'[/\\]')));
       written++;
     }
@@ -161,21 +202,32 @@ class _RankingSectionState extends State<RankingSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _banner(placed, isA),
+        const SizedBox(height: GlassLiquidTheme.spacingMedium),
         Row(
           children: [
             Expanded(
               child: Text(
-                '$placed of ${_rows.length} ranked  ·  ordered by '
-                '${isA ? 'UACE points' : 'average mark'}',
+                'Ordered by ${isA ? 'UACE points' : 'average mark'}. '
+                'No aggregate and no division at either level — both were '
+                'removed.',
                 style: GlassLiquidTheme.caption.copyWith(
                   color: GlassLiquidTheme.textTertiary,
                 ),
               ),
             ),
             GlassActionButton(
-              icon: _generating ? Icons.hourglass_top : Icons.picture_as_pdf,
-              label: _generating ? 'Generating…' : 'Bulk report cards',
+              icon: _generating ? Icons.hourglass_top : Icons.folder_copy,
+              label: _generating ? 'Generating…' : 'Bulk (class)',
               onPressed: _generating ? () {} : _bulk,
+            ),
+            const SizedBox(width: GlassLiquidTheme.spacingSmall),
+            GlassActionButton(
+              icon: Icons.apartment,
+              label: 'Bulk (school)',
+              onPressed: _generating
+                  ? () {}
+                  : () => _bulk(wholeSchool: true),
             ),
           ],
         ),
@@ -211,16 +263,76 @@ class _RankingSectionState extends State<RankingSection> {
     );
   }
 
+  /// The class mean, up top.
+  ///
+  /// The first question asked of any set of results is how the class did, not
+  /// how one student did, and it was the one number this screen made somebody
+  /// work out for themselves.
+  Widget _banner(int placed, bool isA) {
+    final mean = _classMean;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: GlassLiquidTheme.accentGreen.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+        border: Border.all(
+          color: GlassLiquidTheme.accentGreen.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.className.toUpperCase(),
+                  style: GlassLiquidTheme.heading3.copyWith(letterSpacing: 0.6),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${isA ? 'A-level' : 'O-level'}  ·  $placed of '
+                  '${_rows.length} ranked',
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isA ? 'Mean points' : 'Class mean',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: GlassLiquidTheme.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                mean == null
+                    ? '—'
+                    : isA
+                    ? _score.format(mean)
+                    : '${_score.format(mean)}%',
+                style: GlassLiquidTheme.heading3.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _row(RankedResult row, bool isA) {
     final slip = row.slip;
     return [
-      Text(
-        row.position?.toString() ?? '—',
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: row.position == null ? Colors.white38 : Colors.white,
-        ),
-      ),
+      PositionBadge(position: row.position),
       PersonPhoto(name: row.name, photoPath: row.photoPath, size: 30),
       Text(row.name),
       Text(row.admissionNo, style: const TextStyle(color: Colors.white70)),

@@ -32,9 +32,19 @@ Future<void> main() async {
   await config.save();
 
   final rng = Random(7);
-  const firstNames = ['Aisha','Brian','Catherine','David','Esther','Frank','Grace','Henry',
-    'Irene','Joseph','Kevin','Lydia','Moses','Nakato','Owen','Patience','Quinton','Rebecca',
-    'Samuel','Teddy','Umar','Violet','Wasswa','Yasin'];
+  // Name and gender together, so the register does not read as nonsense. A
+  // demo where Brian is recorded female is one a head teacher stops trusting
+  // on the first screen, whatever the rest of it does.
+  const firstNames = <(String, String)>[
+    ('Aisha', 'Female'), ('Brian', 'Male'), ('Catherine', 'Female'),
+    ('David', 'Male'), ('Esther', 'Female'), ('Frank', 'Male'),
+    ('Grace', 'Female'), ('Henry', 'Male'), ('Irene', 'Female'),
+    ('Joseph', 'Male'), ('Kevin', 'Male'), ('Lydia', 'Female'),
+    ('Moses', 'Male'), ('Nakato', 'Female'), ('Owen', 'Male'),
+    ('Patience', 'Female'), ('Quinton', 'Male'), ('Rebecca', 'Female'),
+    ('Samuel', 'Male'), ('Teddy', 'Female'), ('Umar', 'Male'),
+    ('Violet', 'Female'), ('Wasswa', 'Male'), ('Yasin', 'Male'),
+  ];
   const lastNames = ['Nakamya','Okello','Ssemakula','Auma','Kiggundu','Nabirye','Mugisha',
     'Achieng','Wanyama','Namutebi','Byaruhanga','Kirabo'];
 
@@ -55,14 +65,33 @@ Future<void> main() async {
   }
 
   var admission = 1000;
+  var lin = 31200000;
   final students = <int>[];
   for (var i = 0; i < 42; i++) {
-    final name = '${firstNames[rng.nextInt(firstNames.length)]} '
-        '${lastNames[rng.nextInt(lastNames.length)]}';
+    final first = firstNames[rng.nextInt(firstNames.length)];
+    final name = '${first.$1} ${lastNames[rng.nextInt(lastNames.length)]}';
+    // Age follows the class, because it does: a P5 is about eleven and a P7
+    // about thirteen. Ages scattered at random across a register are the
+    // fastest way to make somebody distrust every other number on the screen.
+    final classIndex = rng.nextInt(classes.length);
+    final born = DateTime(
+      2026 - (11 + classIndex) - rng.nextInt(2),
+      1 + rng.nextInt(12),
+      1 + rng.nextInt(28),
+    );
     students.add(await db.addStudent(
       admissionNo: 'KMS-${admission++}',
       name: name,
-      classId: classes[rng.nextInt(classes.length)],
+      classId: classes[classIndex],
+      // One in seven has no Learner Identification Number yet, which is the
+      // normal state of a recent admission and the case the register has to
+      // show as blank rather than as a gap.
+      lin: i % 7 == 0 ? '' : 'U${lin++}',
+      dateOfBirth: '${born.year}-'
+          '${born.month.toString().padLeft(2, '0')}-'
+          '${born.day.toString().padLeft(2, '0')}',
+      gender: first.$2,
+      country: rng.nextInt(13) == 0 ? 'South Sudan' : 'Uganda',
       guardianName: '${lastNames[rng.nextInt(lastNames.length)]} family',
       guardianPhone: '07${rng.nextInt(90000000) + 10000000}',
     ));

@@ -938,6 +938,55 @@ class SecondaryDatabase {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Writes a screenful of marks in one transaction.
+  ///
+  /// The grid is typed across a whole class before anybody looks up, and the
+  /// save has to be all-or-nothing: thirty rows half-written because the
+  /// twenty-first was a typo is worse than nothing written at all. A null
+  /// value **clears** that mark rather than storing a zero, which is how a
+  /// mark entered against the wrong student is taken back.
+  Future<int> saveMarks({
+    required int termId,
+    required int componentId,
+    required int paper,
+    required Map<(int studentId, int subjectId), double?> marks,
+  }) async {
+    if (paper < 1) throw ArgumentError('Papers are numbered from 1');
+    for (final score in marks.values) {
+      if (score != null && (score < 0 || score > 100)) {
+        throw ArgumentError('A score must be between 0 and 100');
+      }
+    }
+
+    final d = await db;
+    var written = 0;
+    await d.transaction((txn) async {
+      for (final entry in marks.entries) {
+        final (studentId, subjectId) = entry.key;
+        if (entry.value == null) {
+          written += await txn.delete(
+            'marks',
+            where:
+                'student_id = ? AND subject_id = ? AND term_id = ? '
+                'AND component_id = ? AND paper = ?',
+            whereArgs: [studentId, subjectId, termId, componentId, paper],
+          );
+        } else {
+          await txn.insert('marks', {
+            'student_id': studentId,
+            'subject_id': subjectId,
+            'term_id': termId,
+            'component_id': componentId,
+            'paper': paper,
+            'score': entry.value,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          written++;
+        }
+      }
+    });
+    return written;
+  }
+
   Future<void> deleteMark({
     required int studentId,
     required int subjectId,

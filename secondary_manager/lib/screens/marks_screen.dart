@@ -4,20 +4,25 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/secondary_manager_database.dart';
 import 'widgets.dart';
 
-/// Marks entry: one class, one subject, one component, one paper at a time.
+/// The whole class as a spreadsheet: students down, subjects across, one Save.
 ///
-/// Selectors rather than a single grid, because that is how marks arrive. A
-/// subject teacher holds one class list for one paper of one component —
-/// nobody sits down with every mark for every subject at once, and a screen
-/// that pretends otherwise is a screen that gets marks entered in the wrong
-/// column.
+/// It used to be a dialog per mark — pick a subject, then click Enter on each
+/// of thirty rows, then pick the next subject. Eight subjects by thirty is two
+/// hundred and forty dialogs, and a teacher with a pile of scripts does not do
+/// that; they keep the marks in a book, which is the thing this was supposed
+/// to replace.
 ///
-/// The paper selector is the part that matters. A subject's paper count is a
-/// property of the subject and it has just moved for every A-level subject, so
-/// the papers offered here come from the subject rather than from a constant.
+/// **The component and the paper stay selectors, and the subjects become
+/// columns.** A mark belongs to a component and a paper, and mixing continuous
+/// assessment into an examination column would be a wrong mark rather than an
+/// untidy one. The paper selector is the part that matters: a subject's paper
+/// count is a property of the subject and it has just moved for every A-level
+/// subject, so the papers offered come from the subjects rather than from a
+/// constant.
 ///
-/// The class and the term come from [ExamsScreen] above it — chosen once for
-/// marks, results and ranking together.
+/// A student who does not take a subject gets a cell that says so. At A-level
+/// most of the grid is that — a PCM candidate has no History column to fill —
+/// and a blank cell there would look like a mark somebody forgot.
 class MarksSection extends StatefulWidget {
   const MarksSection({
     super.key,
@@ -40,13 +45,26 @@ class _MarksSectionState extends State<MarksSection> {
   List<Map<String, Object?>> _subjects = const [];
   List<AssessmentComponent> _components = const [];
   List<Map<String, Object?>> _students = const [];
-  Map<int, double> _scores = {};
+  Map<(int, int), double> _saved = const {};
+
+  /// What the grid is handed, built once per reload rather than once per
+  /// keystroke — and the token that tells it a reload has actually happened.
+  Map<(int, int), double> _gridValues = const {};
+  int _generation = 0;
+
+  /// Which subjects each student actually takes. The reason a cell is greyed.
+  Map<int, Set<int>> _taken = const {};
   GradeScale? _scale;
 
-  int? _subjectId;
+  /// Edits not yet written, keyed by (studentId, subjectId). A null value is a
+  /// cleared mark, which is not the same as a zero.
+  final _pending = <(int, int), double?>{};
+  final _invalid = <(int, int)>{};
+
   int? _componentId;
   int _paper = 1;
   bool _loading = true;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -54,37 +72,33 @@ class _MarksSectionState extends State<MarksSection> {
     _load();
   }
 
-  Map<String, Object?>? get _subject {
-    final match = _subjects.where((s) => s['id'] == _subjectId);
-    return match.isEmpty ? null : match.first;
-  }
+  /// The most papers any subject at this level is examined in — how many the
+  /// paper selector offers.
+  int get _maxPapers => _subjects.fold<int>(
+    1,
+    (most, s) => (s['papers'] as int) > most ? s['papers'] as int : most,
+  );
 
   Future<void> _load() async {
     final subjects = await _db.subjects(level: widget.level);
-    if (_subjectId == null || !subjects.any((s) => s['id'] == _subjectId)) {
-      _subjectId = subjects.isEmpty ? null : subjects.first['id'] as int;
-    }
-
     final components = await _db.componentsFor(widget.level);
     if (_componentId == null || !components.any((c) => c.id == _componentId)) {
       _componentId = components.isEmpty ? null : components.first.id;
     }
-
     final students = await _db.students(classId: widget.classId);
 
-    final scores = <int, double>{};
-    if (_subjectId != null && _componentId != null) {
-      for (final student in students) {
-        final marks = await _db.marksFor(
-          studentId: student['id'] as int,
-          termId: widget.termId,
-        );
-        for (final mark in marks) {
-          if (mark['subject_id'] == _subjectId &&
-              mark['component_id'] == _componentId &&
-              mark['paper'] == _paper) {
-            scores[student['id'] as int] = (mark['score'] as num).toDouble();
-          }
+    final saved = <(int, int), double>{};
+    final taken = <int, Set<int>>{};
+    for (final student in students) {
+      final id = student['id'] as int;
+      taken[id] = {
+        for (final subject in await _db.subjectsOf(id)) subject['id'] as int,
+      };
+      if (_componentId == null) continue;
+      for (final mark in await _db.marksFor(studentId: id, termId: widget.termId)) {
+        if (mark['component_id'] == _componentId && mark['paper'] == _paper) {
+          saved[(id, mark['subject_id'] as int)] =
+              (mark['score'] as num).toDouble();
         }
       }
     }
@@ -96,115 +110,53 @@ class _MarksSectionState extends State<MarksSection> {
       _subjects = subjects;
       _components = components;
       _students = students;
-      _scores = scores;
+      _saved = saved;
+      _gridValues = {
+        for (final entry in saved.entries)
+          (entry.key.$1, subjects.indexWhere((s) => s['id'] == entry.key.$2)):
+              entry.value,
+      };
+      _generation++;
+      _taken = taken;
       _scale = scale;
+      _pending.clear();
+      _invalid.clear();
       _loading = false;
     });
   }
 
-  Future<void> _enter(Map<String, Object?> student) async {
-    if (_subjectId == null || _componentId == null) return;
-    final existing = _scores[student['id'] as int];
-    final controller = TextEditingController(
-      text: existing == null ? '' : _trimZero(existing),
-    );
-    String? error;
+  Future<void> _save() async {
+    if (_pending.isEmpty || _invalid.isNotEmpty || _componentId == null) return;
+    setState(() => _saving = true);
 
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setInner) => GlassDialog(
-          title: (student['name'] ?? '') as String,
-          icon: Icons.edit_note,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${_subject?['name']}  ·  paper $_paper  ·  '
-                '${_components.firstWhere((c) => c.id == _componentId).name}',
-                style: GlassLiquidTheme.caption.copyWith(
-                  color: GlassLiquidTheme.textTertiary,
-                ),
-              ),
-              const SizedBox(height: GlassLiquidTheme.spacingMedium),
-              GlassInputField(
-                controller: controller,
-                labelText: 'Score out of 100',
-                keyboardType: TextInputType.number,
-                onSubmitted: (_) => Navigator.of(context).pop('save'),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                Text(
-                  error!,
-                  style: GlassLiquidTheme.caption.copyWith(
-                    color: GlassLiquidTheme.accentOrange,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            if (existing != null)
-              GlassDialogButton(
-                label: 'Clear',
-                onPressed: () => Navigator.of(context).pop('clear'),
-              ),
-            GlassDialogButton(
-              label: 'Cancel',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            GlassDialogButton(
-              label: 'Save',
-              primary: true,
-              onPressed: () {
-                final value = double.tryParse(controller.text.trim());
-                if (value == null || value < 0 || value > 100) {
-                  setInner(() => error = 'Enter a score between 0 and 100');
-                  return;
-                }
-                Navigator.of(context).pop('save');
-              },
-            ),
-          ],
+    try {
+      final written = await _db.saveMarks(
+        termId: widget.termId,
+        componentId: _componentId!,
+        paper: _paper,
+        marks: Map.of(_pending),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$written mark${written == 1 ? '' : 's'} saved'),
         ),
-      ),
-    );
-
-    final typed = controller.text.trim();
-    controller.dispose();
-    if (result == null) return;
-
-    if (result == 'clear') {
-      await _db.deleteMark(
-        studentId: student['id'] as int,
-        subjectId: _subjectId!,
-        termId: widget.termId,
-        componentId: _componentId!,
-        paper: _paper,
       );
-    } else {
-      await _db.saveMark(
-        studentId: student['id'] as int,
-        subjectId: _subjectId!,
-        termId: widget.termId,
-        componentId: _componentId!,
-        paper: _paper,
-        score: double.parse(typed),
-      );
+      await _load();
+    } on ArgumentError catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message.toString())));
     }
-    await _load();
   }
-
-  static String _trimZero(double v) =>
-      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
 
-    final papers = (_subject?['papers'] ?? 1) as int;
+    final dirty = _pending.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,118 +164,162 @@ class _MarksSectionState extends State<MarksSection> {
         FilterBar(
           children: [
             GlassSelect<int>(
-              label: 'Subject',
-              value: _subjectId ?? -1,
-              width: 260,
-              options: [
-                for (final s in _subjects)
-                  (s['id'] as int, (s['name'] ?? '') as String),
-              ],
-              onChanged: (id) {
-                setState(() {
-                  _subjectId = id;
-                  _paper = 1;
-                });
-                _load();
-              },
-            ),
-            GlassSelect<int>(
               label: 'Component',
               value: _componentId ?? -1,
-              // "Continuous Assessment  20%" is the longest label this ever
-              // holds, and it is the one that tells a teacher which of the two
-              // marks they are entering.
+              // "Continuous Assessment  20%" is the longest label this holds,
+              // and it is the one that tells a teacher which of the two marks
+              // they are entering.
               width: 252,
               options: [
                 for (final c in _components)
                   (c.id, '${c.name}  ${c.weight.round()}%'),
               ],
               onChanged: (id) {
-                setState(() => _componentId = id);
+                setState(() {
+                  _componentId = id;
+                  _loading = true;
+                });
                 _load();
               },
             ),
-            if (papers > 1)
+            if (_maxPapers > 1)
               GlassSelect<int>(
                 label: 'Paper',
                 value: _paper,
                 width: 130,
                 options: [
-                  for (var p = 1; p <= papers; p++) (p, 'Paper $p'),
+                  for (var p = 1; p <= _maxPapers; p++) (p, 'Paper $p'),
                 ],
                 onChanged: (p) {
-                  setState(() => _paper = p);
+                  setState(() {
+                    _paper = p;
+                    _loading = true;
+                  });
                   _load();
                 },
               ),
           ],
         ),
-        const SizedBox(height: GlassLiquidTheme.spacingSmall),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: GlassLiquidTheme.spacingSmall,
-          ),
-          child: Text(
-            _students.isEmpty
-                ? 'Nobody in this class'
-                : '${_scores.length} of ${_students.length} entered',
-            style: GlassLiquidTheme.caption.copyWith(
-              color: GlassLiquidTheme.textTertiary,
+        const SizedBox(height: GlassLiquidTheme.spacingMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _invalid.isNotEmpty
+                    ? '${_invalid.length} cell'
+                          '${_invalid.length == 1 ? '' : 's'} out of range — '
+                          'a score is 0 to 100'
+                    : dirty
+                    ? '${_pending.length} unsaved '
+                          'change${_pending.length == 1 ? '' : 's'}'
+                    : 'Scores out of 100. Totals add up as you type.',
+                style: GlassLiquidTheme.caption.copyWith(
+                  color: _invalid.isNotEmpty
+                      ? GlassLiquidTheme.accentRed
+                      : dirty
+                      ? GlassLiquidTheme.accentOrange
+                      : GlassLiquidTheme.textTertiary,
+                ),
+              ),
             ),
-          ),
+            GlassActionButton(
+              icon: _saving ? Icons.hourglass_top : Icons.save_outlined,
+              label: _saving
+                  ? 'Saving…'
+                  : dirty
+                  ? 'Save ${_pending.length}'
+                  : 'Save',
+              // Refusing rather than hiding: a Save that vanishes when a cell
+              // is wrong leaves somebody hunting for the button instead of for
+              // the typo the message is pointing at.
+              onPressed: (!dirty || _invalid.isNotEmpty || _saving)
+                  ? () {}
+                  : _save,
+            ),
+          ],
         ),
-        Expanded(child: _table()),
+        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+        Expanded(child: _grid()),
       ],
     );
   }
 
-  Widget _table() {
+  Widget _grid() {
+    if (_subjects.isEmpty) {
+      return const GlassEmptyState(
+        icon: Icons.menu_book_outlined,
+        title: 'No subjects at this level yet',
+        subtitle: 'Add them on Curriculum.',
+      );
+    }
     if (_students.isEmpty) {
       return const GlassEmptyState(
         icon: Icons.people_outline,
         title: 'Nobody in this class yet',
       );
     }
-    if (_subjectId == null || _componentId == null) {
+    if (_componentId == null) {
       return const GlassEmptyState(
         icon: Icons.tune,
-        title: 'Pick a subject and a component',
+        title: 'No assessment components at this level',
       );
     }
 
     return SingleChildScrollView(
-      child: GlassDataTable(
-        columns: const ['', 'Adm. no', 'Student', 'Score', 'Grade', ''],
-        rows: [for (final student in _students) _studentRow(student)],
+      child: GlassMarkGrid(
+        columns: [
+          for (final subject in _subjects)
+            (
+              title: (subject['code'] ?? '') as String,
+              subtitle: (subject['name'] ?? '') as String,
+            ),
+        ],
+        rows: [
+          for (final student in _students)
+            (
+              id: student['id'] as int,
+              title: (student['name'] ?? '') as String,
+              subtitle: (student['admission_no'] ?? '') as String,
+            ),
+        ],
+        values: _gridValues,
+        generation: _generation,
+        // The total across subjects is not a number this level reports — an
+        // O-level result is per subject and an A-level one is points — so the
+        // column would be arithmetic nobody asked for.
+        showTotal: false,
+        columnWidth: 88,
+        codeFor: _scale?.gradeFor,
+        enabledAt: (studentId, columnIndex) {
+          final subject = _subjects[columnIndex];
+          // A subject with fewer papers than the one selected has no Paper 2
+          // to mark, and a student who does not take it has nothing at all.
+          if ((subject['papers'] as int) < _paper) return false;
+          return _taken[studentId]?.contains(subject['id'] as int) ?? false;
+        },
+        onChanged: (edit) {
+          final key = (edit.rowId, _subjects[edit.columnIndex]['id'] as int);
+          setState(() {
+            if (!edit.valid) {
+              _invalid.add(key);
+              // Drop anything half-typed for this cell, or the count of
+              // unsaved changes keeps a value the teacher has since typed over
+              // with a typo.
+              _pending.remove(key);
+              return;
+            }
+            _invalid.remove(key);
+            // Typing a mark back to what it already was is not a change, and
+            // counting it as one would leave "3 unsaved changes" on screen
+            // after somebody undid all three.
+            if (_saved[key] == edit.value) {
+              _pending.remove(key);
+            } else {
+              _pending[key] = edit.value;
+            }
+          });
+        },
       ),
     );
-  }
-
-  List<Widget> _studentRow(Map<String, Object?> student) {
-    final score = _scores[student['id'] as int];
-    return [
-      PersonPhoto(
-        name: (student['name'] ?? '') as String,
-        photoPath: student['photo_path'] as String?,
-        size: 30,
-      ),
-      Text((student['admission_no'] ?? '') as String),
-      Text((student['name'] ?? '') as String),
-      // A dash, never a zero. "Not marked yet" and "scored nothing" are
-      // different facts, and only one of them belongs on a report.
-      Text(
-        score == null ? '—' : _trimZero(score),
-        style: TextStyle(color: score == null ? Colors.white38 : Colors.white),
-      ),
-      Text(
-        score == null ? '—' : (_scale?.gradeFor(score) ?? ''),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      GlassActionButton(
-        icon: Icons.edit,
-        label: 'Enter',
-        onPressed: () => _enter(student),
-      ),
-    ];
   }
 }

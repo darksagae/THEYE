@@ -164,6 +164,62 @@ class FilterBar extends StatelessWidget {
   }
 }
 
+/// The place-marker on a ranked list: gold, silver, bronze, then a plain
+/// number.
+///
+/// Only the top three are coloured, and only because that is the part of a
+/// ranked sheet anybody looks at first. Colouring all thirty would say nothing.
+class PositionBadge extends StatelessWidget {
+  const PositionBadge({super.key, required this.position});
+
+  /// Null for a student with no marks — a dash, because they are on the list
+  /// but not placed on it.
+  final int? position;
+
+  @override
+  Widget build(BuildContext context) {
+    final place = position;
+    final colour = switch (place) {
+      1 => const Color(0xFFD9A441),
+      2 => const Color(0xFF9AA3AE),
+      3 => const Color(0xFFB4643C),
+      _ => null,
+    };
+
+    if (place == null) {
+      return const SizedBox(
+        width: 28,
+        child: Text('—', style: TextStyle(color: Colors.white38)),
+      );
+    }
+    if (colour == null) {
+      return SizedBox(
+        width: 28,
+        child: Text(
+          '$place',
+          style: GlassLiquidTheme.bodyMedium.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+      child: Text(
+        '$place',
+        style: GlassLiquidTheme.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
 /// Someone's photograph, or their initials.
 ///
 /// Photos are **optional everywhere in this product**. A school that
