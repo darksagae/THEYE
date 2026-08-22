@@ -113,7 +113,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
           GlassActionButton(
             icon: Icons.done_all,
-            label: 'Rest present',
+            label: 'Mark rest present',
             onPressed: () {
               if (unmarked == 0) return;
               _markRestPresent();
