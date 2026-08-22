@@ -217,15 +217,40 @@ Future<void> main() async {
   ];
 
   var admission = 2600;
+  var lin = 41200000;
   final students = <({int id, String className, String level})>[];
   for (final entry in classes.entries) {
     final howMany = entry.value.level == SecondaryDatabase.levelA ? 7 : 9;
+    // S1 is around thirteen, S6 around eighteen. Ages that read wrong on a
+    // register are the fastest way to notice a date has been stored or parsed
+    // the wrong way round.
+    final year = int.parse(RegExp(r'\d').firstMatch(entry.key)!.group(0)!);
+    final typicalAge = 12 + year;
     for (var i = 0; i < howMany; i++) {
+      final born = DateTime(
+        2026 - typicalAge - rng.nextInt(2),
+        1 + rng.nextInt(12),
+        1 + rng.nextInt(28),
+      );
       final id = await db.addStudent(
         admissionNo: 'SAS-${admission++}',
         name: '${firstNames[rng.nextInt(firstNames.length)]} '
             '${lastNames[rng.nextInt(lastNames.length)]}',
         classId: entry.value.id,
+        // One in nine has no Learner Identification Number yet, which is the
+        // normal state of a recent admission and the case the panel has to
+        // show as blank rather than as a gap.
+        lin: i % 9 == 0 ? '' : 'U${lin++}',
+        dateOfBirth: '${born.year}-'
+            '${born.month.toString().padLeft(2, '0')}-'
+            '${born.day.toString().padLeft(2, '0')}',
+        gender: SecondaryDatabase.genders[rng.nextInt(2)],
+        // A boarding school near the Kenyan border has a few learners who are
+        // not Ugandan, and a register that assumes one nationality gets them
+        // wrong.
+        country: rng.nextInt(11) == 0
+            ? const ['Kenya', 'Rwanda', 'South Sudan'][rng.nextInt(3)]
+            : 'Uganda',
         guardianName: '${lastNames[rng.nextInt(lastNames.length)]} family',
         guardianPhone: '07${rng.nextInt(90000000) + 10000000}',
       );

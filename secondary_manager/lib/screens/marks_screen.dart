@@ -6,8 +6,8 @@ import 'widgets.dart';
 
 /// Marks entry: one class, one subject, one component, one paper at a time.
 ///
-/// Four selectors rather than a single grid, because that is how marks arrive.
-/// A subject teacher holds one class list for one paper of one component —
+/// Selectors rather than a single grid, because that is how marks arrive. A
+/// subject teacher holds one class list for one paper of one component —
 /// nobody sits down with every mark for every subject at once, and a screen
 /// that pretends otherwise is a screen that gets marks entered in the wrong
 /// column.
@@ -15,27 +15,35 @@ import 'widgets.dart';
 /// The paper selector is the part that matters. A subject's paper count is a
 /// property of the subject and it has just moved for every A-level subject, so
 /// the papers offered here come from the subject rather than from a constant.
-class MarksScreen extends StatefulWidget {
-  const MarksScreen({super.key});
+///
+/// The class and the term come from [ExamsScreen] above it — chosen once for
+/// marks, results and ranking together.
+class MarksSection extends StatefulWidget {
+  const MarksSection({
+    super.key,
+    required this.classId,
+    required this.termId,
+    required this.level,
+  });
+
+  final int classId;
+  final int termId;
+  final String level;
 
   @override
-  State<MarksScreen> createState() => _MarksScreenState();
+  State<MarksSection> createState() => _MarksSectionState();
 }
 
-class _MarksScreenState extends State<MarksScreen> {
+class _MarksSectionState extends State<MarksSection> {
   final _db = SecondaryDatabase.instance;
 
-  List<Map<String, Object?>> _classes = const [];
   List<Map<String, Object?>> _subjects = const [];
-  List<Map<String, Object?>> _terms = const [];
   List<AssessmentComponent> _components = const [];
   List<Map<String, Object?>> _students = const [];
   Map<int, double> _scores = {};
   GradeScale? _scale;
 
-  int? _classId;
   int? _subjectId;
-  int? _termId;
   int? _componentId;
   int _paper = 1;
   bool _loading = true;
@@ -52,38 +60,24 @@ class _MarksScreenState extends State<MarksScreen> {
   }
 
   Future<void> _load() async {
-    final classes = await _db.classes();
-    _classId ??= classes.isEmpty ? null : classes.first['id'] as int;
-    final terms = await _db.terms();
-    _termId ??= (await _db.currentTerm())?['id'] as int?;
-
-    final level = _classId == null
-        ? SecondaryDatabase.levelO
-        : (classes.firstWhere((c) => c['id'] == _classId)['level'] ?? 'o')
-              as String;
-
-    final subjects = await _db.subjects(level: level);
-    if (_subjectId == null ||
-        !subjects.any((s) => s['id'] == _subjectId)) {
+    final subjects = await _db.subjects(level: widget.level);
+    if (_subjectId == null || !subjects.any((s) => s['id'] == _subjectId)) {
       _subjectId = subjects.isEmpty ? null : subjects.first['id'] as int;
     }
 
-    final components = await _db.componentsFor(level);
-    if (_componentId == null ||
-        !components.any((c) => c.id == _componentId)) {
+    final components = await _db.componentsFor(widget.level);
+    if (_componentId == null || !components.any((c) => c.id == _componentId)) {
       _componentId = components.isEmpty ? null : components.first.id;
     }
 
-    final students = _classId == null
-        ? <Map<String, Object?>>[]
-        : await _db.students(classId: _classId);
+    final students = await _db.students(classId: widget.classId);
 
     final scores = <int, double>{};
-    if (_subjectId != null && _termId != null && _componentId != null) {
+    if (_subjectId != null && _componentId != null) {
       for (final student in students) {
         final marks = await _db.marksFor(
           studentId: student['id'] as int,
-          termId: _termId!,
+          termId: widget.termId,
         );
         for (final mark in marks) {
           if (mark['subject_id'] == _subjectId &&
@@ -95,13 +89,11 @@ class _MarksScreenState extends State<MarksScreen> {
       }
     }
 
-    final scale = await _db.activeScale(level);
+    final scale = await _db.activeScale(widget.level);
 
     if (!mounted) return;
     setState(() {
-      _classes = classes;
       _subjects = subjects;
-      _terms = terms;
       _components = components;
       _students = students;
       _scores = scores;
@@ -111,7 +103,7 @@ class _MarksScreenState extends State<MarksScreen> {
   }
 
   Future<void> _enter(Map<String, Object?> student) async {
-    if (_subjectId == null || _termId == null || _componentId == null) return;
+    if (_subjectId == null || _componentId == null) return;
     final existing = _scores[student['id'] as int];
     final controller = TextEditingController(
       text: existing == null ? '' : _trimZero(existing),
@@ -188,7 +180,7 @@ class _MarksScreenState extends State<MarksScreen> {
       await _db.deleteMark(
         studentId: student['id'] as int,
         subjectId: _subjectId!,
-        termId: _termId!,
+        termId: widget.termId,
         componentId: _componentId!,
         paper: _paper,
       );
@@ -196,7 +188,7 @@ class _MarksScreenState extends State<MarksScreen> {
       await _db.saveMark(
         studentId: student['id'] as int,
         subjectId: _subjectId!,
-        termId: _termId!,
+        termId: widget.termId,
         componentId: _componentId!,
         paper: _paper,
         score: double.parse(typed),
@@ -210,132 +202,78 @@ class _MarksScreenState extends State<MarksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+
     final papers = (_subject?['papers'] ?? 1) as int;
-    final marked = _scores.length;
 
-    return GlassScreen(
-      header: GlassHeader(
-        icon: Icons.edit_note,
-        title: 'Marks',
-        pill: _students.isEmpty
-            ? null
-            : '$marked of ${_students.length} entered',
-      ),
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _row('Class', [
-                  for (final c in _classes)
-                    SelectablePill(
-                      label: (c['name'] ?? '') as String,
-                      selected: c['id'] == _classId,
-                      accent: c['level'] == SecondaryDatabase.levelA
-                          ? GlassLiquidTheme.accentPurple
-                          : null,
-                      onTap: () {
-                        setState(() {
-                          _classId = c['id'] as int;
-                          _subjectId = null;
-                          _componentId = null;
-                          _paper = 1;
-                        });
-                        _load();
-                      },
-                    ),
-                ]),
-                _row('Term', [
-                  for (final t in _terms)
-                    SelectablePill(
-                      label: (t['name'] ?? '') as String,
-                      selected: t['id'] == _termId,
-                      onTap: () {
-                        setState(() => _termId = t['id'] as int);
-                        _load();
-                      },
-                    ),
-                ]),
-                _row('Subject', [
-                  for (final s in _subjects)
-                    SelectablePill(
-                      label: (s['name'] ?? '') as String,
-                      selected: s['id'] == _subjectId,
-                      onTap: () {
-                        setState(() {
-                          _subjectId = s['id'] as int;
-                          _paper = 1;
-                        });
-                        _load();
-                      },
-                    ),
-                ]),
-                _row('Component', [
-                  for (final c in _components)
-                    SelectablePill(
-                      label: '${c.name}  ${c.weight.round()}%',
-                      selected: c.id == _componentId,
-                      onTap: () {
-                        setState(() => _componentId = c.id);
-                        _load();
-                      },
-                    ),
-                ]),
-                if (papers > 1)
-                  _row('Paper', [
-                    for (var p = 1; p <= papers; p++)
-                      SelectablePill(
-                        label: 'Paper $p',
-                        selected: p == _paper,
-                        accent: GlassLiquidTheme.accentOrange,
-                        onTap: () {
-                          setState(() => _paper = p);
-                          _load();
-                        },
-                      ),
-                  ]),
-                const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                Expanded(child: _table()),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FilterBar(
+          children: [
+            GlassSelect<int>(
+              label: 'Subject',
+              value: _subjectId ?? -1,
+              width: 260,
+              options: [
+                for (final s in _subjects)
+                  (s['id'] as int, (s['name'] ?? '') as String),
               ],
+              onChanged: (id) {
+                setState(() {
+                  _subjectId = id;
+                  _paper = 1;
+                });
+                _load();
+              },
             ),
-    );
-  }
-
-  Widget _row(String label, List<Widget> children) {
-    if (children.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: GlassLiquidTheme.spacingSmall),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 84,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                label,
-                style: GlassLiquidTheme.caption.copyWith(
-                  color: GlassLiquidTheme.textTertiary,
-                ),
-              ),
+            GlassSelect<int>(
+              label: 'Component',
+              value: _componentId ?? -1,
+              // "Continuous Assessment  20%" is the longest label this ever
+              // holds, and it is the one that tells a teacher which of the two
+              // marks they are entering.
+              width: 252,
+              options: [
+                for (final c in _components)
+                  (c.id, '${c.name}  ${c.weight.round()}%'),
+              ],
+              onChanged: (id) {
+                setState(() => _componentId = id);
+                _load();
+              },
             ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final child in children)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: child,
-                    ),
+            if (papers > 1)
+              GlassSelect<int>(
+                label: 'Paper',
+                value: _paper,
+                width: 130,
+                options: [
+                  for (var p = 1; p <= papers; p++) (p, 'Paper $p'),
                 ],
+                onChanged: (p) {
+                  setState(() => _paper = p);
+                  _load();
+                },
               ),
+          ],
+        ),
+        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: GlassLiquidTheme.spacingSmall,
+          ),
+          child: Text(
+            _students.isEmpty
+                ? 'Nobody in this class'
+                : '${_scores.length} of ${_students.length} entered',
+            style: GlassLiquidTheme.caption.copyWith(
+              color: GlassLiquidTheme.textTertiary,
             ),
           ),
-        ],
-      ),
+        ),
+        Expanded(child: _table()),
+      ],
     );
   }
 
@@ -346,20 +284,17 @@ class _MarksScreenState extends State<MarksScreen> {
         title: 'Nobody in this class yet',
       );
     }
-    if (_subjectId == null || _componentId == null || _termId == null) {
+    if (_subjectId == null || _componentId == null) {
       return const GlassEmptyState(
         icon: Icons.tune,
-        title: 'Pick a subject, a term and a component',
+        title: 'Pick a subject and a component',
       );
     }
 
     return SingleChildScrollView(
       child: GlassDataTable(
         columns: const ['', 'Adm. no', 'Student', 'Score', 'Grade', ''],
-        rows: [
-          for (final student in _students)
-            _studentRow(student),
-        ],
+        rows: [for (final student in _students) _studentRow(student)],
       ),
     );
   }

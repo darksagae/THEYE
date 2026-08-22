@@ -23,7 +23,7 @@ Track the progress of proposed software and features through each stage of devel
 |----------|--------|---------|--------|-----|---------|------|--------|-------|
 | Movie Box | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 54 tests. TMDB metadata + Internet Archive catalogue. Not yet run on real TV hardware |
 | School Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 40 tests. **Primary only.** Fee desk, attendance, gradebook + report cards, timetable |
-| Secondary Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. O-level and A-level in one school. Marks per paper, Result 1/2, UACE points, timetable as a table, optional photos |
+| Secondary Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 51 tests. O-level and A-level in one school. Marks per paper, Result 1/2, UACE points, timetable as a table, optional photos. Dashboard, learner files with LIN, Exams tab holding marks/results/ranking, bulk report cards |
 | Campus Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 62 tests. Universities. Coursework/exam split, progression with reasons, retake caps, intakes and study modes, unclassified higher degrees, transcripts |
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |

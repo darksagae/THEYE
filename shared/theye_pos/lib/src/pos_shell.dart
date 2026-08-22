@@ -11,6 +11,15 @@ import 'session.dart';
 /// One destination in the sidebar.
 typedef PosTab = ({String label, IconData icon, Widget screen, bool managerOnly});
 
+/// A headed run of destinations — "Academic", "Finance", "Operations".
+///
+/// A till with six screens is a list. A school with a dozen is a filing
+/// problem: Fee Desk, Books and the ledger belong together and Curriculum
+/// does not, and a flat list says none of that. An empty [title] draws no
+/// heading, which is what the one or two screens above the first section
+/// want.
+typedef PosTabGroup = ({String title, List<PosTab> tabs});
+
 /// The frame every THEYE till sits in: a 280px frosted sidebar on the left,
 /// the selected screen filling the rest.
 ///
@@ -25,15 +34,30 @@ typedef PosTab = ({String label, IconData icon, Widget screen, bool managerOnly}
 class PosShell extends StatefulWidget {
   const PosShell({
     super.key,
-    required this.tabs,
+    this.tabs = const [],
+    this.groups = const [],
     required this.subtitle,
     this.onLogout,
-  });
+  }) : assert(
+         tabs.length + groups.length > 0,
+         'A shell with no destinations has nothing to show',
+       );
 
   /// Destinations, in sidebar order. Entries marked `managerOnly` are hidden
   /// from staff — filtered here rather than at each call site, so a product
   /// cannot forget.
+  ///
+  /// Products that want section headings pass [groups] instead. Both are
+  /// accepted so the products that are genuinely a flat list of six stay a
+  /// flat list of six.
   final List<PosTab> tabs;
+
+  /// Destinations arranged under headings. Rendered after [tabs].
+  ///
+  /// A group whose every entry is `managerOnly` disappears **heading and all**
+  /// when a staff member signs in, rather than leaving a title with nothing
+  /// under it.
+  final List<PosTabGroup> groups;
 
   /// Sits under the company name, e.g. 'School Management'.
   final String subtitle;
@@ -44,17 +68,46 @@ class PosShell extends StatefulWidget {
   State<PosShell> createState() => _PosShellState();
 }
 
+/// One line in the sidebar: a heading, or a destination.
+///
+/// Flattening groups to this here is what keeps [_Sidebar] a plain list and
+/// the selected index a plain int, whether or not a product uses headings.
+typedef _Entry = ({String? heading, PosTab? tab, int index});
+
 class _PosShellState extends State<PosShell> {
   int _index = 0;
 
-  List<PosTab> get _visible {
+  ({List<PosTab> tabs, List<_Entry> entries}) get _visible {
     final manager = Session.instance.isManager;
-    return widget.tabs.where((t) => manager || !t.managerOnly).toList();
+    bool shown(PosTab t) => manager || !t.managerOnly;
+
+    final tabs = <PosTab>[];
+    final entries = <_Entry>[];
+
+    void add(PosTab tab) {
+      entries.add((heading: null, tab: tab, index: tabs.length));
+      tabs.add(tab);
+    }
+
+    for (final tab in widget.tabs.where(shown)) {
+      add(tab);
+    }
+    for (final group in widget.groups) {
+      final mine = group.tabs.where(shown).toList();
+      // A heading over nothing is worse than no heading.
+      if (mine.isEmpty) continue;
+      if (group.title.isNotEmpty) {
+        entries.add((heading: group.title, tab: null, index: -1));
+      }
+      mine.forEach(add);
+    }
+    return (tabs: tabs, entries: entries);
   }
 
   @override
   Widget build(BuildContext context) {
-    final tabs = _visible;
+    final visible = _visible;
+    final tabs = visible.tabs;
     // A role change (or a shorter tab list than last build) must not leave the
     // index pointing past the end.
     final index = _index.clamp(0, tabs.isEmpty ? 0 : tabs.length - 1);
@@ -67,7 +120,7 @@ class _PosShellState extends State<PosShell> {
           child: Row(
             children: [
               _Sidebar(
-                tabs: tabs,
+                entries: visible.entries,
                 selectedIndex: index,
                 subtitle: widget.subtitle,
                 onSelected: (i) => setState(() => _index = i),
@@ -88,14 +141,14 @@ class _PosShellState extends State<PosShell> {
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
-    required this.tabs,
+    required this.entries,
     required this.selectedIndex,
     required this.subtitle,
     required this.onSelected,
     this.onLogout,
   });
 
-  final List<PosTab> tabs;
+  final List<_Entry> entries;
   final int selectedIndex;
   final String subtitle;
   final ValueChanged<int> onSelected;
@@ -132,13 +185,16 @@ class _Sidebar extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     children: [
-                      for (var i = 0; i < tabs.length; i++)
-                        _NavItem(
-                          label: tabs[i].label,
-                          icon: tabs[i].icon,
-                          selected: i == selectedIndex,
-                          onTap: () => onSelected(i),
-                        ),
+                      for (final entry in entries)
+                        if (entry.heading case final heading?)
+                          _SectionHeading(title: heading)
+                        else
+                          _NavItem(
+                            label: entry.tab!.label,
+                            icon: entry.tab!.icon,
+                            selected: entry.index == selectedIndex,
+                            onTap: () => onSelected(entry.index),
+                          ),
                     ],
                   ),
                 ),
@@ -221,6 +277,32 @@ class _Brand extends StatelessWidget {
   }
 }
 
+/// "ACADEMIC", "FINANCE", "OPERATIONS" — small, quiet, and never tappable.
+///
+/// A heading that looked clickable would be the first thing anybody clicked,
+/// and it goes nowhere.
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      child: Text(
+        title.toUpperCase(),
+        style: GoogleFonts.poppins(
+          fontSize: 10,
+          letterSpacing: 1.2,
+          fontWeight: FontWeight.w600,
+          color: GlassLiquidTheme.textTertiary,
+        ),
+      ),
+    );
+  }
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
@@ -236,15 +318,18 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tighter than it was, by six pixels a row. Three section headings cost
+    // about a hundred pixels, and a sidebar where Settings and Audit fall off
+    // the bottom of a laptop screen has traded one problem for a worse one.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: selected
                   ? Colors.white.withValues(alpha: 0.14)

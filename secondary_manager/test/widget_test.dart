@@ -685,6 +685,497 @@ void main() {
       );
     });
   });
+
+  // ------------------------------------------------------------------------
+  group('student particulars', () {
+    test('a date of birth typed the way a certificate reads is stored '
+        'sortably', () async {
+      final student = await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        dateOfBirth: '14/03/2009',
+      );
+      final profile = await db.studentProfile(student);
+      // Stored as an ISO date, or the column sorts by day of the month.
+      expect(profile!.dateOfBirth, '2009-03-14');
+    });
+
+    test('a date nobody can parse is kept exactly as it was written',
+        () async {
+      final student = await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        dateOfBirth: 'circa 2009',
+      );
+      // Kept, not dropped. A date nobody can parse is still a date somebody
+      // wrote down, and losing it silently is worse than showing it as typed.
+      expect((await db.studentProfile(student))!.dateOfBirth, 'circa 2009');
+      expect((await db.studentProfile(student))!.age, isNull);
+    });
+
+    test('age counts whole years and turns over on the birthday', () async {
+      expect(
+        SecondaryDatabase.ageFrom('2009-03-14', on: DateTime(2026, 3, 13)),
+        16,
+      );
+      expect(
+        SecondaryDatabase.ageFrom('2009-03-14', on: DateTime(2026, 3, 14)),
+        17,
+      );
+      // Blank is not zero. A newborn is not what an empty field means.
+      expect(SecondaryDatabase.ageFrom(''), isNull);
+      expect(SecondaryDatabase.ageFrom(null), isNull);
+    });
+
+    test('editing one field does not blank the others', () async {
+      final student = await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        lin: 'u41200001',
+        dateOfBirth: '2009-03-14',
+        gender: 'Female',
+        country: 'Uganda',
+        guardianPhone: '0770000000',
+      );
+
+      // A bursar correcting a phone number must not lose the date of birth
+      // somebody else spent an afternoon entering.
+      await db.updateStudent(student, guardianPhone: '0771111111');
+
+      final profile = (await db.studentProfile(student))!;
+      expect(profile.guardianPhone, '0771111111');
+      expect(profile.dateOfBirth, '2009-03-14');
+      expect(profile.gender, 'Female');
+      expect(profile.country, 'Uganda');
+      expect(profile.lin, 'U41200001');
+    });
+
+    test('a learner is findable by their identification number', () async {
+      await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        lin: 'U41200001',
+      );
+      await db.addStudent(admissionNo: 'S002', name: 'Okot Brian');
+
+      expect((await db.students(query: '41200001')).single['name'],
+          'Aine Doreen');
+      // A student without one is not lost, only not found by that search.
+      expect((await db.students()).length, 2);
+    });
+
+    test('an edit still refuses an empty name or admission number', () async {
+      final student = await db.addStudent(admissionNo: 'S001', name: 'Ada');
+      await expectLater(db.updateStudent(student, name: '  '),
+          throwsArgumentError);
+      await expectLater(
+          db.updateStudent(student, admissionNo: ''), throwsArgumentError);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('fee status', () {
+    Future<StudentProfile> statusOf({
+      required double billed,
+      required double paid,
+    }) async {
+      final klass = await db.addClass(
+        'S4 North',
+        level: SecondaryDatabase.levelO,
+      );
+      final term = await db.addTerm('Term 1 2026', current: true);
+      final student = await db.addStudent(
+        admissionNo: 'S001',
+        name: 'Aine Doreen',
+        classId: klass,
+      );
+      if (billed > 0) {
+        await db.addFeeItem(
+          classId: klass,
+          termId: term,
+          name: 'Tuition',
+          amount: billed,
+        );
+      }
+      if (paid > 0) {
+        await db.takeFeePayment(
+          studentId: student,
+          amount: paid,
+          method: 'cash',
+          operator: 'bursar',
+          termId: term,
+        );
+      }
+      return (await db.studentProfile(student, termId: term))!;
+    }
+
+    test('nothing billed is its own answer, not "unpaid"', () async {
+      // Pointing a bursar at the student when what is missing is the fee
+      // structure wastes the one conversation they get with a parent.
+      final profile = await statusOf(billed: 0, paid: 0);
+      expect(profile.feeStatus, 'Nothing billed');
+      expect(profile.owes, isFalse);
+    });
+
+    test('billed and nothing paid is unpaid', () async {
+      expect((await statusOf(billed: 850000, paid: 0)).feeStatus, 'Unpaid');
+    });
+
+    test('part of it is part paid, and the balance is what is left', () async {
+      final profile = await statusOf(billed: 850000, paid: 500000);
+      expect(profile.feeStatus, 'Part paid');
+      expect(profile.feesBalance, 350000);
+      expect(profile.owes, isTrue);
+    });
+
+    test('paid in full owes nothing', () async {
+      final profile = await statusOf(billed: 850000, paid: 850000);
+      expect(profile.feeStatus, 'Paid');
+      expect(profile.owes, isFalse);
+    });
+
+    test('more than the bill is overpaid, not paid', () async {
+      // A credit a parent is owed back. Calling it "Paid" hides it.
+      final profile = await statusOf(billed: 850000, paid: 900000);
+      expect(profile.feeStatus, 'Overpaid');
+      expect(profile.feesBalance, -50000);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('ranking', () {
+    test('an O-level class is ordered by average mark', () async {
+      final set = await _rankedClass(db, SecondaryDatabase.levelO, const {
+        'Third': 50.0,
+        'First': 80.0,
+        'Second': 65.0,
+      });
+
+      final rows = await db.classRanking(
+        classId: set.klass,
+        termId: set.term,
+      );
+      expect(rows.map((r) => r.name), ['First', 'Second', 'Third']);
+      expect(rows.map((r) => r.position), [1, 2, 3]);
+    });
+
+    test('equal results share a position and the next one skips', () async {
+      final set = await _rankedClass(db, SecondaryDatabase.levelO, const {
+        'Tied A': 70.0,
+        'Tied B': 70.0,
+        'Top': 90.0,
+        'Last': 40.0,
+      });
+
+      final rows = await db.classRanking(
+        classId: set.klass,
+        termId: set.term,
+      );
+      expect(rows.first.name, 'Top');
+      expect(rows.first.position, 1);
+      // Both on 70 are second. Breaking that tie would invent a difference
+      // between two identical results.
+      expect(rows.where((r) => r.position == 2).length, 2);
+      // And the next is fourth, not third.
+      expect(rows.last.name, 'Last');
+      expect(rows.last.position, 4);
+    });
+
+    test('a student with no marks is listed but not placed', () async {
+      final set = await _rankedClass(db, SecondaryDatabase.levelO, const {
+        'Marked': 70.0,
+      });
+      await db.addStudent(
+        admissionNo: 'R999',
+        name: 'Unmarked',
+        classId: set.klass,
+      );
+
+      final rows = await db.classRanking(
+        classId: set.klass,
+        termId: set.term,
+      );
+      // Present, so nobody is quietly left off the sheet the day report cards
+      // go out — but with no position, because there is nothing to place.
+      expect(rows.length, 2);
+      final unmarked = rows.firstWhere((r) => r.name == 'Unmarked');
+      expect(unmarked.position, isNull);
+      expect(unmarked.score, isNull);
+      expect(unmarked.slip, isNull);
+    });
+
+    test('an A-level class is ordered by points, not by average', () async {
+      final set = await _rankedClass(db, SecondaryDatabase.levelA, const {
+        'Lower': 62.0,
+        'Higher': 84.0,
+      });
+
+      final rows = await db.classRanking(
+        classId: set.klass,
+        termId: set.term,
+      );
+      expect(rows.first.name, 'Higher');
+      // The score being ranked on is the points total, which is the number an
+      // A-level result is read for — not the mark.
+      expect(rows.first.score, rows.first.slip!.uacePoints.toDouble());
+      expect(rows.first.score, lessThan(50));
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('dashboard', () {
+    test('it counts both levels separately and neither twice', () async {
+      final o = await db.addClass('S2 West', level: SecondaryDatabase.levelO);
+      final a = await db.addClass(
+        'S6 Sciences',
+        level: SecondaryDatabase.levelA,
+      );
+      await db.addTerm('Term 1 2026', current: true);
+      for (var i = 0; i < 3; i++) {
+        await db.addStudent(
+          admissionNo: 'O$i',
+          name: 'O student $i',
+          classId: o,
+        );
+      }
+      await db.addStudent(admissionNo: 'A1', name: 'A student', classId: a);
+      // Admitted but not yet placed in a class. Counted in the total, or the
+      // dashboard disagrees with the register.
+      await db.addStudent(admissionNo: 'U1', name: 'Unplaced');
+
+      final summary = await db.dashboardSummary();
+      expect(summary.oLevelStudents, 3);
+      expect(summary.aLevelStudents, 1);
+      expect(summary.students, 5);
+      expect(summary.classes, 2);
+    });
+
+    test('fees are billed per student, not per class', () async {
+      final klass = await db.addClass(
+        'S4 North',
+        level: SecondaryDatabase.levelO,
+      );
+      final term = await db.addTerm('Term 1 2026', current: true);
+      for (var i = 0; i < 4; i++) {
+        await db.addStudent(
+          admissionNo: 'S$i',
+          name: 'Student $i',
+          classId: klass,
+        );
+      }
+      await db.addFeeItem(
+        classId: klass,
+        termId: term,
+        name: 'Tuition',
+        amount: 500000,
+      );
+
+      // One fee item of 500,000 against a class of four is two million owed,
+      // not five hundred thousand.
+      final summary = await db.dashboardSummary(termId: term);
+      expect(summary.feesBilled, 2000000);
+      expect(summary.feesCollected, 0);
+    });
+
+    test('it counts the candidates whose Project Work is missing', () async {
+      final set = await _rankedClass(db, SecondaryDatabase.levelO, const {
+        'With project': 70.0,
+        'Without project': 70.0,
+      });
+      final roll = await db.students(classId: set.klass);
+      await db.saveProjectWork(
+        studentId: roll.firstWhere((s) => s['name'] == 'With project')['id']
+            as int,
+        termId: set.term,
+        score: 74,
+      );
+
+      // Every one of these is a Result 2 as things stand, and until now that
+      // was visible only to somebody who printed a slip and read the reasons.
+      final summary = await db.dashboardSummary(termId: set.term);
+      expect(summary.withoutProjectWork, 1);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('migration', () {
+    test('a school on the old schema keeps its register and gains the new '
+        'fields blank', () async {
+      final path = '${tmp.path}/v1.db';
+
+      // The v1 students table, written out as it was: no learner ID, no date
+      // of birth, no gender, no country.
+      final old = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) async {
+            await PosCoreSchema.create(
+              d,
+              productSalt: SecondaryDatabase.productSalt,
+            );
+            await d.execute('''
+              CREATE TABLE classes(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                level TEXT NOT NULL CHECK(level IN ('o','a')),
+                year_group INTEGER NOT NULL DEFAULT 1,
+                sort_order INTEGER NOT NULL DEFAULT 0)
+            ''');
+            await d.execute('''
+              CREATE TABLE students(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                admission_no TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                class_id INTEGER REFERENCES classes(id),
+                guardian_name TEXT NOT NULL DEFAULT '',
+                guardian_phone TEXT NOT NULL DEFAULT '',
+                photo_path TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL)
+            ''');
+            // Unchanged at v2, but the register reads them: a student's file
+            // shows their subjects and where they stand on fees.
+            await d.execute('''
+              CREATE TABLE terms(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                sort_key TEXT NOT NULL,
+                current INTEGER NOT NULL DEFAULT 0)
+            ''');
+            await d.execute('''
+              CREATE TABLE subjects(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL,
+                name TEXT NOT NULL,
+                level TEXT NOT NULL CHECK(level IN ('o','a')),
+                compulsory INTEGER NOT NULL DEFAULT 0,
+                papers INTEGER NOT NULL DEFAULT 1,
+                UNIQUE(code, level))
+            ''');
+            await d.execute('''
+              CREATE TABLE student_subjects(
+                student_id INTEGER NOT NULL
+                  REFERENCES students(id) ON DELETE CASCADE,
+                subject_id INTEGER NOT NULL
+                  REFERENCES subjects(id) ON DELETE CASCADE,
+                role TEXT NOT NULL DEFAULT 'core',
+                PRIMARY KEY(student_id, subject_id))
+            ''');
+            await d.execute('''
+              CREATE TABLE fee_items(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                class_id INTEGER REFERENCES classes(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                amount REAL NOT NULL,
+                term_id INTEGER REFERENCES terms(id) ON DELETE CASCADE)
+            ''');
+            await d.execute('''
+              CREATE TABLE fee_payments(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL REFERENCES students(id),
+                term_id INTEGER REFERENCES terms(id),
+                receipt_no TEXT NOT NULL,
+                amount REAL NOT NULL,
+                method TEXT NOT NULL CHECK(method IN ('cash','mobile','bank')),
+                operator TEXT NOT NULL,
+                at TEXT NOT NULL)
+            ''');
+          },
+        ),
+      );
+      await old.insert('classes', {'name': 'S4 North', 'level': 'o'});
+      await old.insert('terms', {
+        'name': 'Term 3 2026',
+        'sort_key': '2026-3',
+        'current': 1,
+      });
+      await old.insert('students', {
+        'admission_no': 'SAS-2601',
+        'name': 'Aine Doreen',
+        'class_id': 1,
+        'guardian_phone': '0770000000',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      await old.close();
+
+      SecondaryDatabase.debugDatabasePath = path;
+
+      final rows = await db.students();
+      expect(rows.single['name'], 'Aine Doreen');
+      expect(rows.single['guardian_phone'], '0770000000');
+      expect(rows.single['class_name'], 'S4 North');
+      // Added blank, never guessed. Inventing a nationality for an existing
+      // register would be worse than leaving the field empty.
+      expect(rows.single['lin'], '');
+      expect(rows.single['date_of_birth'], '');
+      expect(rows.single['gender'], '');
+      expect(rows.single['country'], '');
+
+      // And the new fields take a value from here on.
+      await db.updateStudent(
+        rows.single['id'] as int,
+        lin: 'u41200001',
+        country: 'Uganda',
+      );
+      final profile = (await db.studentProfile(rows.single['id'] as int))!;
+      expect(profile.lin, 'U41200001');
+      expect(profile.country, 'Uganda');
+      expect(profile.name, 'Aine Doreen');
+    });
+  });
+}
+
+typedef _Ranked = ({int klass, int term});
+
+/// A class where each named student sits one subject at the given mark.
+///
+/// Deliberately one subject each: this is a fixture for the *ordering*, and a
+/// full eight-subject candidate would put the arithmetic of the average in the
+/// way of the thing under test.
+Future<_Ranked> _rankedClass(
+  SecondaryDatabase db,
+  String level,
+  Map<String, double> marks,
+) async {
+  final klass = await db.addClass(
+    level == SecondaryDatabase.levelA ? 'S6 Sciences' : 'S4 North',
+    level: level,
+  );
+  final term = await db.addTerm('Term 3 2026', current: true);
+  final subject = await db.addSubject(
+    code: 'ENG',
+    name: 'English',
+    level: level,
+  );
+  final components = await db.componentsFor(level);
+
+  var n = 0;
+  for (final entry in marks.entries) {
+    final student = await db.addStudent(
+      admissionNo: 'R${n++}',
+      name: entry.key,
+      classId: klass,
+    );
+    await db.takeSubject(
+      studentId: student,
+      subjectId: subject,
+      role: level == SecondaryDatabase.levelA
+          ? SecondaryDatabase.rolePrincipal
+          : SecondaryDatabase.roleCore,
+    );
+    for (final component in components) {
+      await db.saveMark(
+        studentId: student,
+        subjectId: subject,
+        termId: term,
+        componentId: component.id,
+        score: entry.value,
+      );
+    }
+  }
+
+  return (klass: klass, term: term);
 }
 
 // ---------------------------------------------------------------- fixtures

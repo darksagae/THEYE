@@ -34,9 +34,12 @@ class SecondaryDatabase {
 
   static const productSalt = 'secondary_manager';
 
-  /// Bumped whenever a table changes. Every bump needs a step in `_upgrade`
+  /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create].
-  static const schemaVersion = 1;
+  ///
+  ///  * **2** — the learner's own particulars: date of birth, gender,
+  ///    nationality and the Learner Identification Number.
+  static const schemaVersion = 2;
 
   Database? _db;
 
@@ -59,6 +62,7 @@ class SecondaryDatabase {
       options: OpenDatabaseOptions(
         version: schemaVersion,
         onCreate: _create,
+        onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
@@ -111,12 +115,23 @@ class SecondaryDatabase {
         active INTEGER NOT NULL DEFAULT 1)
     ''');
 
+    // `lin` is the **Learner Identification Number** — the number the ministry's
+    // education management information system issues a learner, which follows
+    // them from primary through to university and is what a UNEB registration
+    // is matched against. It is stored as free text and never validated into a
+    // shape: the format is the ministry's to change, and a school holding a
+    // number the software refuses to accept is a school that cannot register
+    // its candidates.
     await d.execute('''
       CREATE TABLE students(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         admission_no TEXT NOT NULL UNIQUE,
         name TEXT NOT NULL,
         class_id INTEGER REFERENCES classes(id),
+        lin TEXT NOT NULL DEFAULT '',
+        date_of_birth TEXT NOT NULL DEFAULT '',
+        gender TEXT NOT NULL DEFAULT '',
+        country TEXT NOT NULL DEFAULT '',
         guardian_name TEXT NOT NULL DEFAULT '',
         guardian_phone TEXT NOT NULL DEFAULT '',
         photo_path TEXT,
@@ -309,6 +324,27 @@ class SecondaryDatabase {
     await _seed(d);
   }
 
+  /// Carries an existing school forward.
+  ///
+  /// Every step adds; none rewrites. A school that has been entering marks all
+  /// term must find every one of them still there after an update, and the way
+  /// to guarantee that is never to touch the rows.
+  static Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 2) {
+      // Four particulars a register has always been asked for and this one
+      // could not hold. Blank on an existing student rather than guessed:
+      // inventing a nationality is worse than leaving the field empty.
+      for (final column in const [
+        'lin TEXT NOT NULL DEFAULT \'\'',
+        'date_of_birth TEXT NOT NULL DEFAULT \'\'',
+        'gender TEXT NOT NULL DEFAULT \'\'',
+        'country TEXT NOT NULL DEFAULT \'\'',
+      ]) {
+        await d.execute('ALTER TABLE students ADD COLUMN $column');
+      }
+    }
+  }
+
   /// Seeds what the curriculum currently *is*, all of it editable afterwards.
   static Future<void> _seed(Database d) async {
     await d.insert('policy', {'id': 1});
@@ -488,10 +524,22 @@ class SecondaryDatabase {
 
   // --------------------------------------------------------------- students
 
+  /// Gender is stored as typed, not as a code.
+  ///
+  /// The register offers Female and Male because those are the two the ministry
+  /// returns ask for, but the column takes any text and blank is allowed — a
+  /// school entering a hundred admissions on paper should never be stopped by
+  /// this field, and a learner whose form is blank is recorded as blank.
+  static const genders = ['Female', 'Male'];
+
   Future<int> addStudent({
     required String admissionNo,
     required String name,
     int? classId,
+    String lin = '',
+    String dateOfBirth = '',
+    String gender = '',
+    String country = '',
     String guardianName = '',
     String guardianPhone = '',
   }) async {
@@ -503,6 +551,10 @@ class SecondaryDatabase {
       'admission_no': admissionNo.trim().toUpperCase(),
       'name': name.trim(),
       'class_id': classId,
+      'lin': lin.trim().toUpperCase(),
+      'date_of_birth': _asIsoDate(dateOfBirth),
+      'gender': gender.trim(),
+      'country': country.trim(),
       'guardian_name': guardianName.trim(),
       'guardian_phone': guardianPhone.trim(),
       'active': 1,
@@ -510,6 +562,92 @@ class SecondaryDatabase {
     });
   }
 
+  /// Edits a student in place.
+  ///
+  /// Every field is optional and only what is passed is written, so editing a
+  /// phone number cannot blank a date of birth — which is precisely what a
+  /// whole-row update does when the dialog that built it did not know about a
+  /// column.
+  Future<void> updateStudent(
+    int studentId, {
+    String? admissionNo,
+    String? name,
+    int? classId,
+    bool clearClass = false,
+    String? lin,
+    String? dateOfBirth,
+    String? gender,
+    String? country,
+    String? guardianName,
+    String? guardianPhone,
+  }) async {
+    if (admissionNo != null && admissionNo.trim().isEmpty) {
+      throw ArgumentError('A student needs an admission number');
+    }
+    if (name != null && name.trim().isEmpty) {
+      throw ArgumentError('A student needs a name');
+    }
+    final values = <String, Object?>{
+      if (admissionNo != null) 'admission_no': admissionNo.trim().toUpperCase(),
+      if (name != null) 'name': name.trim(),
+      if (clearClass) 'class_id': null else if (classId != null)
+        'class_id': classId,
+      if (lin != null) 'lin': lin.trim().toUpperCase(),
+      if (dateOfBirth != null) 'date_of_birth': _asIsoDate(dateOfBirth),
+      if (gender != null) 'gender': gender.trim(),
+      if (country != null) 'country': country.trim(),
+      if (guardianName != null) 'guardian_name': guardianName.trim(),
+      if (guardianPhone != null) 'guardian_phone': guardianPhone.trim(),
+    };
+    if (values.isEmpty) return;
+    await (await db).update(
+      'students',
+      values,
+      where: 'id = ?',
+      whereArgs: [studentId],
+    );
+  }
+
+  /// Dates go in as `YYYY-MM-DD` and come back sortable.
+  ///
+  /// A school will type `14/03/2009` because that is how a birth certificate
+  /// reads, and storing that verbatim gives a column that sorts by day of the
+  /// month. Anything that does not parse is kept exactly as typed rather than
+  /// dropped: a date nobody can parse is still a date somebody wrote down.
+  static String _asIsoDate(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return '';
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) return text;
+    final slashed = RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$')
+        .firstMatch(text);
+    if (slashed != null) {
+      final day = slashed.group(1)!.padLeft(2, '0');
+      final month = slashed.group(2)!.padLeft(2, '0');
+      return '${slashed.group(3)}-$month-$day';
+    }
+    return text;
+  }
+
+  /// Whole years, on today's date. Null when there is no usable date of birth —
+  /// never zero, which would read as a newborn.
+  static int? ageFrom(String? dateOfBirth, {DateTime? on}) {
+    if (dateOfBirth == null || dateOfBirth.isEmpty) return null;
+    final born = DateTime.tryParse(dateOfBirth);
+    if (born == null) return null;
+    final today = on ?? DateTime.now();
+    var years = today.year - born.year;
+    final hadBirthday =
+        today.month > born.month ||
+        (today.month == born.month && today.day >= born.day);
+    if (!hadBirthday) years--;
+    return years < 0 ? null : years;
+  }
+
+  /// The register, filtered.
+  ///
+  /// [classId] is the filter the register is actually used through: a school
+  /// of six hundred is not a list anybody scrolls, and "S4 North" is how a
+  /// class teacher thinks of the thirty they are looking for.
   Future<List<Map<String, Object?>>> students({
     String? query,
     String? level,
@@ -518,7 +656,7 @@ class SecondaryDatabase {
     '''SELECT s.*, c.name AS class_name, c.level
        FROM students s LEFT JOIN classes c ON c.id = s.class_id
        WHERE s.active = 1
-         AND (? = '' OR s.name LIKE ? OR s.admission_no LIKE ?)
+         AND (? = '' OR s.name LIKE ? OR s.admission_no LIKE ? OR s.lin LIKE ?)
          ${level == null ? '' : 'AND c.level = ?'}
          ${classId == null ? '' : 'AND s.class_id = ?'}
        ORDER BY s.name''',
@@ -526,10 +664,50 @@ class SecondaryDatabase {
       query ?? '',
       '%${query ?? ''}%',
       '%${query ?? ''}%',
+      '%${query ?? ''}%',
       if (level != null) level,
       if (classId != null) classId,
     ],
   );
+
+  /// One student, with their class and their fee position for a term.
+  ///
+  /// Everything the profile panel shows in a single call, because a panel that
+  /// fires five queries per selection is a panel that flickers through five
+  /// states on every click.
+  Future<StudentProfile?> studentProfile(int studentId, {int? termId}) async {
+    final rows = await (await db).rawQuery(
+      '''SELECT s.*, c.name AS class_name, c.level
+         FROM students s LEFT JOIN classes c ON c.id = s.class_id
+         WHERE s.id = ?''',
+      [studentId],
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+
+    final term = termId ?? (await currentTerm())?['id'] as int?;
+    final billed = await feesDueFor(studentId, termId: term);
+    final paid = await feesPaidBy(studentId, termId: term);
+
+    return StudentProfile(
+      id: studentId,
+      name: (row['name'] ?? '') as String,
+      admissionNo: (row['admission_no'] ?? '') as String,
+      lin: (row['lin'] ?? '') as String,
+      dateOfBirth: (row['date_of_birth'] ?? '') as String,
+      gender: (row['gender'] ?? '') as String,
+      country: (row['country'] ?? '') as String,
+      guardianName: (row['guardian_name'] ?? '') as String,
+      guardianPhone: (row['guardian_phone'] ?? '') as String,
+      photoPath: row['photo_path'] as String?,
+      classId: row['class_id'] as int?,
+      className: (row['class_name'] ?? '') as String,
+      level: (row['level'] ?? levelO) as String,
+      subjectsTaken: (await subjectsOf(studentId)).length,
+      feesBilled: billed,
+      feesPaid: paid,
+    );
+  }
 
   // --------------------------------------------------------------- subjects
 
@@ -1139,6 +1317,190 @@ class SecondaryDatabase {
     );
   }
 
+  /// A class placed in order, for one term.
+  ///
+  /// **What "in order" means differs by level, and the difference is not
+  /// cosmetic.** An O-level class is ordered by average mark, because the
+  /// competency curriculum removed the aggregate and there is nothing else to
+  /// order by. An A-level class is ordered by UACE points, which is the number
+  /// the whole level is read for. Ordering both by the same number would put a
+  /// meaningless figure at the top of one of them.
+  ///
+  /// Ties **share a position** — two students on 68.4 are both second, and the
+  /// next is fourth. Breaking a tie arbitrarily invents a difference between
+  /// two identical results, and the student who came out lower would be right
+  /// to ask why.
+  ///
+  /// Students with no marks are returned with a null position rather than
+  /// dropped. A class list that quietly loses the four candidates nobody has
+  /// marked yet is how those four stay unmarked.
+  Future<List<RankedResult>> classRanking({
+    required int classId,
+    required int termId,
+  }) async {
+    final roll = await students(classId: classId);
+
+    final rows = <({
+      int studentId,
+      String name,
+      String admissionNo,
+      String? photoPath,
+      ResultSlip? slip,
+    })>[];
+    for (final student in roll) {
+      final id = student['id'] as int;
+      rows.add((
+        studentId: id,
+        name: (student['name'] ?? '') as String,
+        admissionNo: (student['admission_no'] ?? '') as String,
+        photoPath: student['photo_path'] as String?,
+        slip: await resultSlipFor(studentId: id, termId: termId),
+      ));
+    }
+
+    double? scoreOf(ResultSlip? slip) => slip == null
+        ? null
+        : slip.isALevel
+        ? slip.uacePoints.toDouble()
+        : slip.average;
+
+    final ranked = rows.where((r) => r.slip != null).toList()
+      ..sort((a, b) => scoreOf(b.slip)!.compareTo(scoreOf(a.slip)!));
+    final unranked = rows.where((r) => r.slip == null).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+
+    final out = <RankedResult>[];
+    var position = 0;
+    double? previous;
+    for (final (index, row) in ranked.indexed) {
+      final score = scoreOf(row.slip)!;
+      // Competition ranking: equal scores share a place and the next one skips.
+      if (previous == null || score != previous) position = index + 1;
+      previous = score;
+      out.add((
+        studentId: row.studentId,
+        name: row.name,
+        admissionNo: row.admissionNo,
+        photoPath: row.photoPath,
+        slip: row.slip,
+        score: score,
+        position: position,
+      ));
+    }
+    for (final row in unranked) {
+      out.add((
+        studentId: row.studentId,
+        name: row.name,
+        admissionNo: row.admissionNo,
+        photoPath: row.photoPath,
+        slip: null,
+        score: null,
+        position: null,
+      ));
+    }
+    return out;
+  }
+
+  /// The one-glance figures, for a term.
+  ///
+  /// Deliberately a mix of the three things a head teacher is answerable for —
+  /// who is here, what has been marked, and what has been paid — rather than
+  /// six variations on enrolment. The awkward numbers are on it on purpose:
+  /// unmarked papers and missing project work are what turn into a Result 2
+  /// in November, and they are invisible until somebody prints a slip.
+  Future<SchoolSummary> dashboardSummary({int? termId}) async {
+    final d = await db;
+    final term = termId ?? (await currentTerm())?['id'] as int?;
+    final termRow = term == null
+        ? null
+        : (await d.query('terms', where: 'id = ?', whereArgs: [term], limit: 1))
+              .firstOrNull;
+
+    Future<int> count(String sql, [List<Object?> args = const []]) async =>
+        ((await d.rawQuery(sql, args)).first.values.first ?? 0) as int;
+    Future<double> sum(String sql, [List<Object?> args = const []]) async =>
+        (((await d.rawQuery(sql, args)).first.values.first ?? 0) as num)
+            .toDouble();
+
+    final byLevel = await d.rawQuery(
+      '''SELECT c.level AS level, COUNT(*) AS n
+         FROM students s JOIN classes c ON c.id = s.class_id
+         WHERE s.active = 1 GROUP BY c.level''',
+    );
+    var oLevel = 0, aLevel = 0;
+    for (final row in byLevel) {
+      if (row['level'] == levelA) {
+        aLevel = row['n'] as int;
+      } else {
+        oLevel = row['n'] as int;
+      }
+    }
+
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day).toIso8601String();
+    final attendance = await d.rawQuery(
+      'SELECT status, COUNT(*) AS n FROM attendance WHERE on_date = ? '
+      'GROUP BY status',
+      [day],
+    );
+    final roll = {
+      for (final row in attendance) row['status'] as String: row['n'] as int,
+    };
+
+    // Billed is per student, not per class: a fee item of 720,000 against S4
+    // North is 720,000 owed by each of the thirty in it.
+    final billed = term == null
+        ? 0.0
+        : await sum(
+            '''SELECT COALESCE(SUM(f.amount), 0)
+               FROM fee_items f
+               JOIN students s ON s.class_id = f.class_id AND s.active = 1
+               WHERE f.term_id = ?''',
+            [term],
+          );
+    final collected = term == null
+        ? 0.0
+        : await sum(
+            'SELECT COALESCE(SUM(amount), 0) FROM fee_payments WHERE term_id = ?',
+            [term],
+          );
+
+    return (
+      termName: (termRow?['name'] ?? '') as String,
+      termId: term,
+      students: oLevel + aLevel + await count(
+        'SELECT COUNT(*) FROM students WHERE active = 1 AND class_id IS NULL',
+      ),
+      oLevelStudents: oLevel,
+      aLevelStudents: aLevel,
+      classes: await count('SELECT COUNT(*) FROM classes'),
+      teachers: await count('SELECT COUNT(*) FROM teachers WHERE active = 1'),
+      subjects: await count('SELECT COUNT(*) FROM subjects'),
+      presentToday: roll['present'] ?? 0,
+      absentToday: roll['absent'] ?? 0,
+      lateToday: roll['late'] ?? 0,
+      marksEntered: term == null
+          ? 0
+          : await count('SELECT COUNT(*) FROM marks WHERE term_id = ?', [term]),
+      feesBilled: billed,
+      feesCollected: collected,
+      // O-level candidates who have been marked this term but have no Project
+      // Work score. Every one of them is a Result 2 waiting to happen, and the
+      // rule that does it is invisible on any screen except a printed slip.
+      withoutProjectWork: term == null
+          ? 0
+          : await count(
+              '''SELECT COUNT(DISTINCT s.id)
+                 FROM students s
+                 JOIN classes c ON c.id = s.class_id AND c.level = ?
+                 JOIN marks m ON m.student_id = s.id AND m.term_id = ?
+                 WHERE s.active = 1 AND s.id NOT IN (
+                   SELECT student_id FROM project_work WHERE term_id = ?)''',
+              [levelO, term, term],
+            ),
+    );
+  }
+
   Future<List<String>> _missingCompulsory(int studentId, String level) async {
     final rows = await (await db).rawQuery(
       '''SELECT sub.name FROM subjects sub
@@ -1407,6 +1769,107 @@ class SecondaryPolicy {
   final String ucePassGrade;
   final int principalsCounted;
 }
+
+/// One student's particulars, and where they stand on fees.
+class StudentProfile {
+  const StudentProfile({
+    required this.id,
+    required this.name,
+    required this.admissionNo,
+    required this.lin,
+    required this.dateOfBirth,
+    required this.gender,
+    required this.country,
+    required this.guardianName,
+    required this.guardianPhone,
+    required this.photoPath,
+    required this.classId,
+    required this.className,
+    required this.level,
+    required this.subjectsTaken,
+    required this.feesBilled,
+    required this.feesPaid,
+  });
+
+  final int id;
+  final String name;
+  final String admissionNo;
+
+  /// Learner Identification Number — the ministry's number for this learner,
+  /// as issued. Blank until a school has it, which is the normal state for a
+  /// new admission.
+  final String lin;
+
+  /// `YYYY-MM-DD` where it parsed, otherwise whatever was typed.
+  final String dateOfBirth;
+  final String gender;
+  final String country;
+  final String guardianName;
+  final String guardianPhone;
+  final String? photoPath;
+  final int? classId;
+  final String className;
+  final String level;
+  final int subjectsTaken;
+
+  final double feesBilled;
+  final double feesPaid;
+
+  int? get age => SecondaryDatabase.ageFrom(dateOfBirth);
+
+  double get feesBalance => feesBilled - feesPaid;
+
+  bool get isALevel => level == SecondaryDatabase.levelA;
+
+  /// "Paid", "Part paid", "Unpaid", "Overpaid", or "Nothing billed".
+  ///
+  /// **Nothing billed is its own answer.** A student in a class with no fee
+  /// items has not paid, but calling that "Unpaid" points a bursar at the
+  /// student when the thing that is missing is the fee structure.
+  String get feeStatus {
+    if (feesBilled <= 0) return feesPaid > 0 ? 'Overpaid' : 'Nothing billed';
+    if (feesPaid <= 0) return 'Unpaid';
+    if (feesPaid >= feesBilled) {
+      return feesPaid > feesBilled ? 'Overpaid' : 'Paid';
+    }
+    return 'Part paid';
+  }
+
+  bool get owes => feesBalance > 0;
+}
+
+/// A term's figures for the whole school.
+typedef SchoolSummary = ({
+  String termName,
+  int? termId,
+  int students,
+  int oLevelStudents,
+  int aLevelStudents,
+  int classes,
+  int teachers,
+  int subjects,
+  int presentToday,
+  int absentToday,
+  int lateToday,
+  int marksEntered,
+  double feesBilled,
+  double feesCollected,
+  int withoutProjectWork,
+});
+
+/// One line of a ranked class list.
+///
+/// [position] and [score] are null for a student with no marks this term —
+/// present on the list, not placed on it.
+typedef RankedResult = ({
+  int studentId,
+  String name,
+  String admissionNo,
+  String? photoPath,
+  ResultSlip? slip,
+  double? score,
+  int? position,
+});
 
 typedef ResultLine = ({
   String subject,

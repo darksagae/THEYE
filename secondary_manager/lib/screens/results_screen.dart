@@ -6,28 +6,35 @@ import '../db/secondary_manager_database.dart';
 import '../services/result_slip_pdf.dart';
 import 'widgets.dart';
 
-/// A student's results for a term, and the printable slip.
+/// One student's results for a term, and the single report card.
 ///
-/// Two levels, two documents, and the screen reads differently for each — an
+/// Two levels, two documents, and the section reads differently for each — an
 /// O-level slip is about competence and qualification, an A-level one is about
 /// points. Neither shows an aggregate or a division; both were removed.
-class ResultsScreen extends StatefulWidget {
-  const ResultsScreen({super.key});
+///
+/// The class and the term come from [ExamsScreen] above it. Bulk report cards
+/// are next door under Ranking, where a whole class is already on screen.
+class ResultsSection extends StatefulWidget {
+  const ResultsSection({
+    super.key,
+    required this.classId,
+    required this.termId,
+  });
+
+  final int classId;
+  final int termId;
 
   @override
-  State<ResultsScreen> createState() => _ResultsScreenState();
+  State<ResultsSection> createState() => _ResultsSectionState();
 }
 
-class _ResultsScreenState extends State<ResultsScreen> {
+class _ResultsSectionState extends State<ResultsSection> {
   final _db = SecondaryDatabase.instance;
   final _score = NumberFormat('#,##0.0');
 
   List<Map<String, Object?>> _students = const [];
-  List<Map<String, Object?>> _terms = const [];
   ResultSlip? _slip;
   int? _studentId;
-  int? _termId;
-  String _query = '';
   bool _loading = true;
 
   @override
@@ -37,16 +44,19 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   Future<void> _load() async {
-    final students = await _db.students(query: _query);
-    final terms = await _db.terms();
-    _termId ??= (await _db.currentTerm())?['id'] as int?;
-    final slip = (_studentId == null || _termId == null)
+    final students = await _db.students(classId: widget.classId);
+    if (_studentId != null && !students.any((s) => s['id'] == _studentId)) {
+      _studentId = null;
+    }
+    final slip = _studentId == null
         ? null
-        : await _db.resultSlipFor(studentId: _studentId!, termId: _termId!);
+        : await _db.resultSlipFor(
+            studentId: _studentId!,
+            termId: widget.termId,
+          );
     if (!mounted) return;
     setState(() {
       _students = students;
-      _terms = terms;
       _slip = slip;
       _loading = false;
     });
@@ -63,7 +73,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   Future<void> _recordProject() async {
-    if (_studentId == null || _termId == null) return;
+    if (_studentId == null) return;
     final title = TextEditingController(text: _slip?.projectWorkTitle ?? '');
     final score = TextEditingController(
       text: _slip?.projectWorkScore?.round().toString() ?? '',
@@ -140,7 +150,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
     await _db.saveProjectWork(
       studentId: _studentId!,
-      termId: _termId!,
+      termId: widget.termId,
       score: values.score!,
       title: values.title,
     );
@@ -149,73 +159,57 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
     final slip = _slip;
 
-    return GlassScreen(
-      header: GlassHeader(
-        icon: Icons.description,
-        title: 'Results',
-        pill: slip == null
-            ? null
-            : slip.isALevel
-            ? '${slip.uacePoints} points'
-            : slip.resultCode,
-        actions: [
-          if (slip != null && slip.isOLevel)
-            GlassActionButton(
-              icon: Icons.science_outlined,
-              label: 'Project Work',
-              onPressed: _recordProject,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (slip != null)
+          Padding(
+            padding: const EdgeInsets.only(
+              bottom: GlassLiquidTheme.spacingMedium,
             ),
-          if (slip != null)
-            GlassActionButton(
-              icon: Icons.picture_as_pdf,
-              label: 'Save PDF',
-              onPressed: _savePdf,
-            ),
-        ],
-      ),
-      search: GlassSearchBar(
-        hintText: 'Search students',
-        onChanged: (q) {
-          _query = q;
-          _load();
-        },
-      ),
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                if (_terms.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final t in _terms)
-                        SelectablePill(
-                          label: (t['name'] ?? '') as String,
-                          selected: t['id'] == _termId,
-                          onTap: () {
-                            setState(() => _termId = t['id'] as int);
-                            _load();
-                          },
-                        ),
-                    ],
+                GlassChip(
+                  label: slip.isALevel
+                      ? '${slip.uacePoints} points'
+                      : slip.resultCode,
+                  color: slip.isALevel
+                      ? GlassLiquidTheme.accentPurple
+                      : slip.failedRules.isEmpty
+                      ? GlassLiquidTheme.accentGreen
+                      : GlassLiquidTheme.accentOrange,
+                ),
+                const Spacer(),
+                if (slip.isOLevel) ...[
+                  GlassActionButton(
+                    icon: Icons.science_outlined,
+                    label: 'Project Work',
+                    onPressed: _recordProject,
                   ),
-                const SizedBox(height: GlassLiquidTheme.spacingMedium),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 2, child: _studentList()),
-                      const SizedBox(width: GlassLiquidTheme.spacingMedium),
-                      Expanded(flex: 4, child: _body(slip)),
-                    ],
-                  ),
+                  const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                ],
+                GlassActionButton(
+                  icon: Icons.picture_as_pdf,
+                  label: 'Report card',
+                  onPressed: _savePdf,
                 ),
               ],
             ),
+          ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: _studentList()),
+              const SizedBox(width: GlassLiquidTheme.spacingMedium),
+              Expanded(flex: 4, child: _body(slip)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -223,7 +217,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (_students.isEmpty) {
       return const GlassEmptyState(
         icon: Icons.people_outline,
-        title: 'No students',
+        title: 'Nobody in this class',
       );
     }
     return ListView.builder(
@@ -232,8 +226,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         final s = _students[i];
         return GlassListCard(
           title: (s['name'] ?? '') as String,
-          subtitle:
-              '${s['admission_no']}  ·  ${s['class_name'] ?? 'no class'}',
+          subtitle: (s['admission_no'] ?? '') as String,
           leading: PersonPhoto(
             name: (s['name'] ?? '') as String,
             photoPath: s['photo_path'] as String?,

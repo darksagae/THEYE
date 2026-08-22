@@ -61,6 +61,35 @@ proves it.
 - Photographs on students and teachers, **optional throughout**; the fallback
   is initials, never a bundled silhouette.
 
+## How it is arranged
+
+Twelve destinations is a filing problem, not a list, so the sidebar is in
+sections — **Academic**, **Finance**, **Operations** — with the Dashboard above
+the first heading. Students and Teachers are adjacent because they are asked
+about together, and the whole Operations section disappears for a class
+teacher rather than leaving a heading with nothing under it.
+
+- A **dashboard** of the three things a head teacher is answerable for: who is
+  here, what has been marked, what has been paid. The uncomfortable figures
+  are on it deliberately — candidates with no Project Work score are a Result 2
+  each, and until now that was visible only to somebody who printed a slip.
+- The **register filters by class first**, because six hundred students is not
+  a list anybody scrolls. Selecting a learner opens their whole file beside it:
+  admission number, **Learner Identification Number**, date of birth with age,
+  gender, nationality, guardian and phone, subjects taken, and where they stand
+  on fees — with the report card and the edit form under it.
+- **Marks and Results are one tab, Exams**, because they are one job. The class
+  and the term are chosen once and the three sections — marks entry, results,
+  ranking — inherit them, which is what stops a term's marks being read against
+  the wrong term.
+- **Ranking** places a class by average mark at O-level and by UACE points at
+  A-level, says at the top which it did, and **ties share a position**. Report
+  cards generate one at a time or for the whole class at once; students with no
+  marks are skipped and the count of them is reported, never silently dropped.
+
+Both filters are dropdowns rather than rows of pills: a school five years old
+has fifteen terms, and fifteen pills scroll off the side of the screen.
+
 ## What it deliberately does not do
 
 Automatic timetable *generation*. This drafts and prints a timetable a human

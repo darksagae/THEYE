@@ -53,6 +53,117 @@ class SelectablePill extends StatelessWidget {
   }
 }
 
+/// A labelled dropdown, glass-styled.
+///
+/// Pills are the right control for four terms and the wrong one for forty.
+/// A school that has been open five years has fifteen terms, seven classes and
+/// twenty subjects, and every one of those selectors was a row of pills that
+/// scrolled sideways off the screen — which is a filter nobody can see the end
+/// of. Anything that grows without bound gets one of these instead.
+class GlassSelect<T> extends StatelessWidget {
+  const GlassSelect({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.width = 208,
+  });
+
+  final String label;
+  final T value;
+
+  /// Value and the text shown for it, in the order they should appear.
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    // A value that is not in the list would throw inside DropdownButton, which
+    // is easy to hit for a beat while a screen reloads its options.
+    final known = options.any((o) => o.$1 == value);
+
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: GlassLiquidTheme.caption.copyWith(
+              color: GlassLiquidTheme.textTertiary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(
+                GlassLiquidTheme.radiusMedium,
+              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                value: known ? value : null,
+                isExpanded: true,
+                isDense: true,
+                borderRadius: BorderRadius.circular(
+                  GlassLiquidTheme.radiusMedium,
+                ),
+                dropdownColor: const Color(0xFF1C2233),
+                icon: const Icon(
+                  Icons.expand_more,
+                  size: 18,
+                  color: Colors.white54,
+                ),
+                style: GlassLiquidTheme.bodyMedium.copyWith(
+                  color: Colors.white,
+                ),
+                items: [
+                  for (final (optionValue, optionLabel) in options)
+                    DropdownMenuItem<T>(
+                      value: optionValue,
+                      child: Text(
+                        optionLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v != null) onChanged(v);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of [GlassSelect]s that wraps rather than overflowing.
+class FilterBar extends StatelessWidget {
+  const FilterBar({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: GlassLiquidTheme.spacingMedium,
+      runSpacing: GlassLiquidTheme.spacingSmall,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: children,
+    );
+  }
+}
+
 /// Someone's photograph, or their initials.
 ///
 /// Photos are **optional everywhere in this product**. A school that
