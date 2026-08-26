@@ -1,0 +1,23 @@
+name: theye_receipts
+description: "Twenty selectable receipt designs, shared by every THEYE till."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  # Deliberately NOT flutter, and deliberately not theye_pos.
+  #
+  # A receipt is bytes, not widgets, so this needs no Flutter. And the four
+  # original tills — agri, pharma, supermarket, produce — carry their own
+  # PosConfig, Ledger and storage; depending on theye_pos here would put a
+  # second PosConfig in front of them. Taking a plain ReceiptDoc instead means
+  # both the old tills and the new ones can use this without either changing
+  # what they already are.
+  pdf: ^3.11.1
+  intl: ^0.19.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0
