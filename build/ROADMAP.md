@@ -33,9 +33,9 @@ Master timeline and specifications for software and features in development.
 | Property Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Membership Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Restaurant Management | 🧪 Beta | Flutter | Windows, Linux | Built. Kitchen display included |
-| Social Manager (**not** a till — needs a server) | 📋 Concept | Flutter + Cloudflare Worker | Windows, Linux | Researched, not built. Facebook/Instagram/YouTube/TikTok. See RESEARCH/social-platforms.md — TikTok publishing is blocked on an audit, Instagram cannot be handed bytes |
+| Social Manager (**not** a till — needs a server) | 🔨 In Progress | Flutter + Cloudflare Worker | Windows, Linux | Phase 1 built: composer, calendar, media, queue, connections, 32 tests. **Nothing publishes yet** — the worker is phase 2. See RESEARCH/social-platforms.md: TikTok publishing is blocked on an audit, Instagram cannot be handed bytes |
 
-All seven are registered in `.github/workflows/build-windows.yml`,
+All eight are registered in `.github/workflows/build-windows.yml`,
 `scripts/build_linux_releases.sh` and the store listing. See
 `POS_SYSTEMS/TEMPLATE_REUSE.md` for how they share the template.
 
@@ -97,7 +97,7 @@ Planned:
 
 ---
 
-**Last Updated:** 2026-08-18
+**Last Updated:** 2026-08-26
 **Maintainer:** TBD
 
 ## Excel companions

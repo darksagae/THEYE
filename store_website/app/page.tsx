@@ -173,6 +173,19 @@ const products: Product[] = [
       "Owner-only or manager + staff mode",
     ],
   },
+  {
+    id: "social_manager",
+    icon: "\ud83d\udce3",
+    name: "Social Manager",
+    blurb:
+      "Plan and write for Facebook, Instagram, YouTube and TikTok in one place. It knows what each platform will refuse and says so while you are writing, not at six in the morning.",
+    features: [
+      "One post, four platforms, each with its own caption",
+      "Live counters against the real limits — 2,200 for Instagram, 63,206 for Facebook",
+      "Refuses a PNG for Instagram before it is ever scheduled",
+      "Warns which connection dies this weekend",
+    ],
+  },
 ];
 
 export default function Home() {

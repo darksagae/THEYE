@@ -21,6 +21,7 @@ system for their company — no rebuild by the developer needed.
 | 10 | Property Management | `property_manager/` | Units, leases, rent arrears, maintenance |
 | 11 | Membership Management | `membership_manager/` | Members, plans, renewals, check-in |
 | 12 | Restaurant Management | `restaurant_manager/` | Orders, kitchen display, bills |
+| 13 | Social Manager | `social_manager/` | Facebook, Instagram, YouTube and TikTok — one composer, per-platform captions, validation against what each will actually accept. Not a till: publishing needs a hosted worker, which is not built yet |
 
 Each product is an **independent, downloadable, customizable** project.
 

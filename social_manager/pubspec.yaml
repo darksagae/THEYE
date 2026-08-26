@@ -1,0 +1,44 @@
+name: social_manager
+description: "THEYE Social Manager — plan and publish to four platforms."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # The shared THEYE design system and till skeleton. Same theme, cards,
+  # sidebar, sign-in, audit trail and books as every other product.
+  theye_ui:
+    path: ../shared/theye_ui
+  theye_pos:
+    path: ../shared/theye_pos
+
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  path: ^1.9.0
+  intl: ^0.19.0
+  # Idempotency keys. Same version theye_pos already pulls for password hashes.
+  crypto: ^3.0.3
+  google_fonts: ^6.2.1
+  font_awesome_flutter: ^10.6.0
+
+  # Media the operator attaches to a post: imported into the company's own
+  # folder, never referenced where it was picked from.
+  file_picker: ^8.1.2
+
+  sqflite_common: ^2.5.4
+  sqflite_common_ffi: ^2.3.3
+  window_manager: ^0.3.9
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,7 +1,8 @@
 # Social Manager — Proposal
 
-**Status:** 📋 Concept — researched, not built
+**Status:** 🔨 Phase 1 built — composes and plans; nothing publishes yet
 **Created:** 2026-08-26
+**Updated:** 2026-08-26
 
 A desktop app plus a small hosted worker that plans, schedules and publishes to
 Facebook Pages, Instagram, YouTube and TikTok. Product #13.
@@ -83,16 +84,33 @@ later, designed so the switch is a configuration change rather than a rewrite.
 
 ## What it does
 
-- **Calendar** — the screen it gets opened for.
+Phase 1 is built and is the whole of what exists today. It composes, plans and
+validates. **It does not publish** — there is no worker yet, so a scheduled
+post is a plan, and the app says so on the queue screen in as many words rather
+than showing a status that implies a machine is waiting to act on it.
+
+- **Dashboard** — what goes out today, what failed, what needs attention.
+- **Calendar** — a month at a time, coloured by platform. The screen it gets
+  opened for.
 - **Composer** — write once, then per-platform variants. Live counters against
   the real limits, and it **refuses to schedule what the platform will refuse**:
   a PNG for Instagram, an over-length caption, a 9:16 cut aimed at the wrong
   place. Catching that at compose time rather than at 6am is the point.
-- **Media library** with a per-platform fitness column.
-- **Queue** — what will fire and when, honestly labelled `queued at the worker`
-  rather than `scheduled` as if the PC mattered.
+- **Media library** with a per-platform fitness column. Video is listed as
+  *not checked yet* rather than as passing, because the video rules — duration,
+  codec, resolution — are not written.
+- **Queue** — what is planned and when, under a banner saying plainly that
+  nothing here publishes on its own yet.
 - **Connections** — per-platform token state: `connected`, `expiring`, `dead`.
-- **Analytics** — per post and per account, pulled by the worker.
+  No table in the schema can hold a token; there is a test that asserts it.
+
+Still to come, in the order the phases run:
+
+- **Publishing**, once the Cloudflare Worker exists (phase 2). Until then the
+  hand-off is manual: open the platform's own composer with the caption ready.
+- **Analytics** — per post and per account. It needs the worker to fetch it and
+  its own permission scope on top of publishing, so it follows rather than
+  ships with the first cut.
 
 ## The rules worth testing
 

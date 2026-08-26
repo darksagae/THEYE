@@ -28,7 +28,7 @@ Track the progress of proposed software and features through each stage of devel
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |
 | Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 34 tests. Terminal, kitchen display, menu, split/merge bills, 86 |
-| Social Manager | 📋 | ✅ | ❌ | ❌ | ❌ | 🔄 | ❌ | Researched only. Facebook/Instagram/YouTube/TikTok. Not a till — needs a hosted worker because Instagram will not accept bytes and TikTok tokens last 24h. TikTok publishing blocked on audit |
+| Social Manager | 🔨 | ✅ | ✅ | 🔄 | ✅ | ✅ | ❌ | 32 tests. **Phase 1 of five.** Composer with per-platform captions and live counters, calendar, media library, queue, connections. Validates against what each platform will actually accept — Instagram's JPEG-only 4:5–1.91:1 rule, the caption limits, rolling daily caps. **Nothing publishes yet:** the hosted worker is phase 2, and TikTok publishing stays blocked on TikTok's audit regardless |
 
 **Shared foundation** (both packages analyse clean):
 
@@ -37,11 +37,11 @@ Track the progress of proposed software and features through each stage of devel
 | `shared/theye_ui` | 12 | Glass/liquid theme, 20 widgets, CompanyLogo |
 | `shared/theye_pos` | 20 | Profile, storage, sign-in, sidebar shell, audit, ledger |
 
-Every **built** product above analyses with **0 errors, 0 warnings and 0
-infos** and builds a Linux release, as do both shared packages. Social Manager
-is researched only — there is no code yet, and it is the one entry that is not
-a till: it needs a hosted worker, so it cannot meet the offline-first bar the
-others are held to. Feature coverage against the
+Every product above analyses with **0 errors, 0 warnings and 0 infos** and
+builds a Linux release, as do both shared packages. Social Manager is the one
+entry that is not a till: it needs a hosted worker, so it cannot meet the
+offline-first bar the others are held to, and phase 1 ships without that worker
+— it plans and validates, it does not publish. Feature coverage against the
 established software in each category is tracked in
 [RESEARCH/](RESEARCH/README.md) — the top two gaps per product have been built;
 the rest of each backlog is written down there rather than half-started.
