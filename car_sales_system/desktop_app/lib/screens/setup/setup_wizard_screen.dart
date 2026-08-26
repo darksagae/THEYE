@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 
 import '../../services/company/company_config.dart';
 import '../../services/company/developer_contact.dart';
+import '../../services/company/invoice_format_catalog.dart';
+import '../../services/company/window_branding.dart';
 import '../root_gate.dart';
 
 /// First-run questionnaire that brands and configures the system for the
 /// buying company. Until it is completed the rest of the app is locked.
 class SetupWizardScreen extends StatefulWidget {
-  const SetupWizardScreen({super.key});
+  /// When true, this is Settings → company setup (already configured).
+  final bool editingExisting;
+
+  const SetupWizardScreen({super.key, this.editingExisting = false});
 
   @override
   State<SetupWizardScreen> createState() => _SetupWizardScreenState();
@@ -74,6 +79,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       _pageController.animateToPage(_step,
           duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       await CompanyConfig.instance.save(); // survive interruption mid-setup
+      applyDesktopWindowTitle();
     }
   }
 
@@ -88,7 +94,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Future<void> _finish() async {
     _profile.setupComplete = true;
     await CompanyConfig.instance.save();
+    applyDesktopWindowTitle();
     if (!mounted) return;
+    if (widget.editingExisting) {
+      Navigator.of(context).pop();
+      return;
+    }
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const RootGate()));
   }
@@ -146,7 +157,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Widget _buildSidebar() {
     return Container(
       width: 230,
-      color: const Color(0xFF141922),
+      color: const Color(0xFF141414),
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +192,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     size: 18,
                     color: done
                         ? Colors.greenAccent
-                        : (active ? Colors.lightBlueAccent : Colors.white24),
+                        : (active ? Colors.white : Colors.white24),
                   ),
                   title: Text(_steps[i],
                       style: TextStyle(
@@ -382,39 +393,42 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   'when internet is available.',
               onChanged: (v) => setState(() => _profile.mode = v),
             ),
+            if (_profile.mode != OperationMode.offlineOnly) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                initialValue: _profile.cloudApiUrl,
+                decoration: const InputDecoration(
+                  labelText: 'Your company cloud URL',
+                  hintText: 'https://your-company.example.com',
+                  helperText:
+                      'Leave empty until 7VoidLabs provisions your private cloud. '
+                      'Never uses a shared 7Void host.',
+                ),
+                onChanged: (v) => _profile.cloudApiUrl = v.trim(),
+              ),
+            ],
           ],
         ),
       );
 
   Widget _invoiceFormatStep() {
-    final formats = [
-      (InvoiceFormatId.classic, 'Classic (default)',
-          'The proven original layout — full detail, bank footer, watermark.'),
-      (InvoiceFormatId.modern, 'Modern',
-          'Bold colored header band, clean tables, logo watermark.'),
-      (InvoiceFormatId.minimal, 'Minimal',
-          'Black & white, maximum whitespace, small footprint.'),
-      (InvoiceFormatId.elegant, 'Elegant',
-          'Serif accents, framed totals, centered watermark.'),
-    ];
     return _stepShell(
       title: 'Choose your invoice format',
       subtitle:
-          'Your logo and bank details are applied to whichever format you pick — '
-          'including the watermark.',
+          'Twenty dealer layouts. Pick one for this company. You can change it later in Settings.',
       child: Column(
         children: [
-          for (final f in formats)
+          for (final f in InvoiceFormatCatalog.all)
             _radioCard<InvoiceFormatId>(
-              value: f.$1,
+              value: f.id,
               group: _profile.invoiceFormat,
-              title: f.$2,
-              body: f.$3,
+              title: f.title,
+              body: '${f.inspiredBy} — ${f.description}',
               onChanged: (v) => setState(() => _profile.invoiceFormat = v),
             ),
           const SizedBox(height: 8),
           Card(
-            color: const Color(0xFF1B2230),
+            color: const Color(0xFF1C1C1C),
             child: ListTile(
               leading:
                   const Icon(Icons.design_services, color: Colors.amberAccent),
@@ -718,13 +732,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-            color: selected ? Colors.lightBlueAccent : Colors.white12),
+            color: selected ? Colors.white : Colors.white12),
       ),
       child: ListTile(
         onTap: () => onChanged(value),
         leading: Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? Colors.lightBlueAccent : Colors.white38),
+            color: selected ? Colors.white : Colors.white38),
         title: Text(title, style: const TextStyle(color: Colors.white)),
         subtitle: Text(body, style: const TextStyle(color: Colors.white60)),
       ),

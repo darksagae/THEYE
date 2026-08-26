@@ -9,8 +9,14 @@ import 'data_management_screen.dart';
 import 'performance_screen.dart';
 import 'performance/performance_metrics_screen.dart';
 import 'background/background_settings_screen.dart';
+import 'invoice_formats_screen.dart';
+import 'theme_screen.dart';
+import 'contact_forwarding_screen.dart';
+import 'setup/setup_wizard_screen.dart';
 import '../widgets/glass_liquid_theme.dart';
 import '../services/machine_relay_service.dart';
+import '../services/company/company_config.dart';
+import '../utils/access_gate.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -49,7 +55,97 @@ class SettingsScreen extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        _section('Company setup'),
+                        _buildSettingsCard(
+                          context,
+                          'Company profile',
+                          'Name, logo, bank, address, invoice format, online/offline',
+                          Icons.business,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const SetupWizardScreen(editingExisting: true),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSettingsCard(
+                          context,
+                          'Invoice formats',
+                          'Preview dealer layouts and pick the one this company uses',
+                          Icons.receipt_long,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const InvoiceFormatsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSettingsCard(
+                          context,
+                          'Theme',
+                          'App colors and appearance',
+                          Icons.palette,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ThemeScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSettingsCard(
+                          context,
+                          'WhatsApp',
+                          'Contact forwarding and WhatsApp sending',
+                          Icons.chat,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ContactForwardingScreen(
+                                  onClose: () => Navigator.pop(context),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSettingsCard(
+                          context,
+                          'Email Configuration',
+                          'Configure SMTP settings for email functionality',
+                          Icons.email,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const EmailConfigScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        _section('Access code'),
+                        _buildSettingsCard(
+                          context,
+                          'Access code',
+                          'Set the PIN for Payments, Demand Letters, Reminders, and Reports',
+                          Icons.lock,
+                          () => AccessGate.showChangeDialog(context),
+                        ),
+                        const SizedBox(height: 24),
+                        _section('System'),
                         _buildSettingsCard(
                           context,
                           'Database Status',
@@ -160,21 +256,6 @@ class SettingsScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         _buildSettingsCard(
                           context,
-                          'Email Configuration',
-                          'Configure SMTP settings for email functionality',
-                          Icons.email,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const EmailConfigScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSettingsCard(
-                          context,
                           'URA PDF Management',
                           'Manage URA database with PDF integration and Magic Lookup',
                           Icons.auto_awesome,
@@ -251,7 +332,9 @@ class SettingsScreen extends StatelessWidget {
                         _buildSettingsCard(
                           context,
                           'Machine Portal Settings',
-                          'Configure connection to portal.7void.uk',
+                          CompanyConfig.instance.profile.hasOwnCloud
+                              ? 'Connect this machine to your company cloud'
+                              : 'Offline mode — no cloud connection',
                           Icons.settings_remote,
                           () => _showMachinePortalSettings(context),
                         ),
@@ -272,6 +355,21 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _section(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        title,
+        style: GoogleFonts.poppins(
+          color: Colors.white70,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.6,
         ),
       ),
     );
@@ -309,9 +407,11 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Relay URL: https://portal.7void.uk',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
+            Text(
+              CompanyConfig.instance.profile.hasOwnCloud
+                  ? 'Relay URL: ${CompanyConfig.instance.profile.cloudApiUrl}'
+                  : 'Offline mode — cloud relay is disabled',
+              style: const TextStyle(color: Colors.white54, fontSize: 12),
             ),
           ],
         ),

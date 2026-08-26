@@ -5,7 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import '../../services/background/background_service.dart';
 import '../../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class BackgroundSettingsScreen extends StatefulWidget {
   const BackgroundSettingsScreen({super.key});

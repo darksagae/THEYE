@@ -9,50 +9,50 @@ class ThemeProvider extends ChangeNotifier {
   
   // Dynamic controls (Hue and Intensity)
   // Hue in degrees [0, 360], Intensity [0.0, 1.0]
-  double _hue = 220.0;
-  double _intensity = 0.6;
+  double _hue = 0.0;
+  double _intensity = 0.35;
   
-  // Predefined theme sets inspired by glass liquid UI images
+  // Charcoal-only presets — no navy, blue, or purple tints.
   static const Map<String, Map<String, Color>> _themes = {
     'smart_home': {
-      'primary': Color(0xFF1A1A2E),      // Deep navy from smart home UI
-      'secondary': Color(0xFF16213E),    // Slightly lighter navy
-      'accent': Color(0xFF4A5568),       // Neutral gray accent
+      'primary': Color(0xFF121212),
+      'secondary': Color(0xFF1C1C1C),
+      'accent': Color(0xFF2A2A2A),
     },
     'e_commerce': {
-      'primary': Color(0xFF2C2C54),      // Rich purple-gray from furniture UI
-      'secondary': Color(0xFF40407A),    // Medium purple
-      'accent': Color(0xFF706FD3),       // Light purple accent
+      'primary': Color(0xFF141414),
+      'secondary': Color(0xFF242424),
+      'accent': Color(0xFF333333),
     },
     'living_room': {
-      'primary': Color(0xFF1E1E2E),      // Warm dark gray from living room UI
-      'secondary': Color(0xFF2D2D44),    // Medium warm gray
-      'accent': Color(0xFF4A4A6A),       // Soft purple-gray
+      'primary': Color(0xFF161616),
+      'secondary': Color(0xFF222222),
+      'accent': Color(0xFF303030),
     },
     'ocean_view': {
-      'primary': Color(0xFF2D3748),      // Deep charcoal
-      'secondary': Color(0xFF4A5568),    // Medium charcoal
-      'accent': Color(0xFF718096),       // Light charcoal
+      'primary': Color(0xFF1A1A1A),
+      'secondary': Color(0xFF2A2A2A),
+      'accent': Color(0xFF3A3A3A),
     },
     'modern_glass': {
-      'primary': Color(0xFF1A1A1A),      // Pure dark with glass effect
-      'secondary': Color(0xFF2A2A2A),    // Slightly lighter
-      'accent': Color(0xFF3A3A3A),       // Medium gray
+      'primary': Color(0xFF1A1A1A),
+      'secondary': Color(0xFF2A2A2A),
+      'accent': Color(0xFF3A3A3A),
     },
     'frosted_blue': {
-      'primary': Color(0xFF2A2A2A),      // Deep frosted gray
-      'secondary': Color(0xFF3A3A3A),    // Medium frosted gray
-      'accent': Color(0xFF4A4A4A),       // Light frosted gray
+      'primary': Color(0xFF2A2A2A),
+      'secondary': Color(0xFF3A3A3A),
+      'accent': Color(0xFF4A4A4A),
     },
   };
   
   String _currentTheme = 'modern_glass';
-  static const String _prefsThemeKey = 'nsb_theme_key';
-  static const String _prefsHueKey = 'nsb_theme_hue';
-  static const String _prefsIntensityKey = 'nsb_theme_intensity';
-  static const String _prefsPrimaryArgbKey = 'nsb_theme_primary_argb';
-  static const String _prefsSecondaryArgbKey = 'nsb_theme_secondary_argb';
-  static const String _prefsAccentArgbKey = 'nsb_theme_accent_argb';
+  static const String _prefsThemeKey = 'theye_theme_key_v2';
+  static const String _prefsHueKey = 'theye_theme_hue_v2';
+  static const String _prefsIntensityKey = 'theye_theme_intensity_v2';
+  static const String _prefsPrimaryArgbKey = 'theye_theme_primary_argb_v2';
+  static const String _prefsSecondaryArgbKey = 'theye_theme_secondary_argb_v2';
+  static const String _prefsAccentArgbKey = 'theye_theme_accent_argb_v2';
 
   ThemeProvider() {
     // Initialize global theme colors to match default selection
@@ -194,7 +194,7 @@ class ThemeProvider extends ChangeNotifier {
   List<String> get availableThemes => _themes.keys.toList();
   
   void resetToDefault() {
-    setTheme('smart_home');
+    setTheme('modern_glass');
   }
 
   // ===== Hue/Intensity API =====
@@ -229,7 +229,7 @@ class ThemeProvider extends ChangeNotifier {
 
   List<Color> _generateColorsFromHueIntensity(double hue, double intensity) {
     // Saturation fixed for rich glass colors
-    const double saturation = 0.60;
+    const double saturation = 0.0;
     // Map intensity -> lightness bands. Higher intensity => brighter
     double l1 = (0.10 + 0.30 * intensity).clamp(0.0, 0.9);
     double l2 = (0.18 + 0.30 * intensity).clamp(0.0, 0.9);

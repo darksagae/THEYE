@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../models/product.dart';
 import '../../utils/uganda_formatters.dart';
 import '../../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;

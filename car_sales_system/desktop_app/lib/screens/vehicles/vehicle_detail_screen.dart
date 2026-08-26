@@ -9,6 +9,7 @@ import '../../utils/uganda_formatters.dart';
 import 'vehicle_form_screen.dart';
 import '../../providers/theme_provider.dart';
 import 'dart:io';
+import '../../widgets/glass_liquid_theme.dart';
 
 class VehicleDetailScreen extends StatefulWidget {
   final Vehicle vehicle;
@@ -93,7 +94,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                 value: 'edit',
                 child: Row(
                   children: [
-                    FaIcon(FontAwesomeIcons.pen, color: Colors.blue),
+                    FaIcon(FontAwesomeIcons.pen, color: GlassLiquidTheme.accentBlue),
                     SizedBox(width: 8),
                     Text('Edit Vehicle'),
                   ],
@@ -127,12 +128,12 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.2),
+                  color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const FaIcon(
                   FontAwesomeIcons.car,
-                  color: Colors.blue,
+                  color: GlassLiquidTheme.accentBlue,
                   size: 32,
                 ),
               ),
@@ -195,7 +196,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   'Mileage',
                   '${widget.vehicle.mileage} km',
                   FontAwesomeIcons.gauge,
-                  Colors.blue,
+                  GlassLiquidTheme.accentBlue,
                 ),
               ),
             ],
@@ -371,7 +372,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             icon: const FaIcon(FontAwesomeIcons.pen),
             label: const Text('Edit Vehicle'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: GlassLiquidTheme.accentBlue,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
@@ -500,7 +501,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       case VehicleStatus.outOfStock:
         return Colors.red;
       case VehicleStatus.sold:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
       case VehicleStatus.reserved:
         return Colors.orange;
     }

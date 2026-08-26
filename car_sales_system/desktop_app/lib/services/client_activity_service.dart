@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'remote_command_service.dart';
 import 'postgres_service.dart';
+import 'company/company_config.dart';
+import '../config/postgres_config.dart';
 
 /// Service for logging client activities to Neon PostgreSQL
 /// This allows the mobile app to see what users are doing on the desktop client
@@ -34,6 +36,10 @@ class ClientActivityService {
     String? username,
     Map<String, dynamic>? metadata,
   }) async {
+    if (!CompanyConfig.instance.profile.hasOwnCloud ||
+        !PostgresConfig.isConfigured) {
+      return false;
+    }
     try {
       if (!_isInitialized) {
         await initialize();

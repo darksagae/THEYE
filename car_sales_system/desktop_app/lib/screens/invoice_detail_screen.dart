@@ -17,9 +17,12 @@ import 'package:provider/provider.dart';
 import '../providers/invoice_provider.dart';
 import '../services/invoice_service.dart';
 import '../services/invoice_pdf_sync.dart';
+import '../services/company/company_config.dart';
+import '../services/company/invoice_format_catalog.dart';
 import 'invoice_form_screen.dart';
 import '../models/standard_items.dart';
-import '../services/company/company_config.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
 
 class InvoiceDetailScreen extends StatefulWidget {
   final Invoice invoice;
@@ -736,6 +739,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             ),
           ],
           const SizedBox(height: 20),
+          Text(
+            'PDF layout: ${InvoiceFormatCatalog.info(CompanyConfig.instance.profile.invoiceFormat).title}',
+            style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               if (!fin) ...[
@@ -763,7 +771,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: _buildActionButton(
                   'Send Email',
                   FontAwesomeIcons.envelope,
-                  Colors.blue,
+                  GlassLiquidTheme.accentBlue,
                   () => _sendEmailInvoice(context, _invoice),
                 ),
               ),
@@ -898,7 +906,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       case InvoiceStatus.draft:
         return Colors.grey;
       case InvoiceStatus.sent:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
       case InvoiceStatus.pending:
         return Colors.orange;
       case InvoiceStatus.paid:
@@ -1051,41 +1059,80 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Future<void> _generatePDF(BuildContext context, Invoice invoice) async {
     if (_isGeneratingPDF) return;
     setState(() => _isGeneratingPDF = true);
+    final usesCloud = CompanyConfig.instance.profile.hasOwnCloud;
+    final formatTitle =
+        InvoiceFormatCatalog.info(CompanyConfig.instance.profile.invoiceFormat).title;
     try {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Uploading PDF to cloud...'),
-            backgroundColor: Colors.blue,
+          SnackBar(
+            content: Text(usesCloud
+                ? 'Building $formatTitle PDF and uploading...'
+                : 'Building $formatTitle PDF...'),
+            backgroundColor: GlassLiquidTheme.glassAccent,
           ),
         );
       }
 
-      var filePath = await InvoicePdfSync.resolveCanonicalPath(invoice);
-      final usedExisting = filePath != null;
-      filePath ??= await InvoicePdfSync.saveAndRecord(invoice);
+      // Always rebuild so a newly selected company format is used.
+      final filePath = await InvoicePdfSync.saveAndRecord(invoice);
+      final bytes = await File(filePath).readAsBytes();
 
-      final uploadError = await InvoicePdfSync.uploadForInvoice(
-        invoice,
-        path: filePath,
-      );
+      final uploadError = usesCloud
+          ? await InvoicePdfSync.uploadForInvoice(invoice, path: filePath)
+          : null;
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               uploadError == null
-                  ? usedExisting
-                      ? 'Uploaded existing PDF from Downloads:\n$filePath'
-                      : 'PDF saved and uploaded to cloud:\n$filePath'
-                  : 'Cloud upload failed:\n$uploadError',
+                  ? (usesCloud
+                      ? '$formatTitle PDF saved and uploaded:\n$filePath'
+                      : '$formatTitle PDF saved:\n$filePath')
+                  : '$formatTitle PDF saved, cloud upload skipped:\n$uploadError',
             ),
-            backgroundColor: uploadError == null ? Colors.green : Colors.red,
-            duration: const Duration(seconds: 6),
+            backgroundColor: uploadError == null
+                ? GlassLiquidTheme.accentGreen
+                : GlassLiquidTheme.accentOrange,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => Dialog(
+            insetPadding: const EdgeInsets.all(24),
+            child: SizedBox(
+              width: 920,
+              height: MediaQuery.of(ctx).size.height * 0.88,
+              child: Column(
+                children: [
+                  ListTile(
+                    title: Text('${invoice.invoiceNumber}  ·  $formatTitle'),
+                    subtitle: Text(filePath),
+                    trailing: TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ),
+                  Expanded(
+                    child: PdfPreview(
+                      build: (_) async => bytes,
+                      pdfFileName: '${invoice.invoiceNumber}.pdf',
+                      canChangePageFormat: false,
+                      canChangeOrientation: false,
+                      allowPrinting: true,
+                      allowSharing: true,
+                      initialPageFormat: PdfPageFormat.a4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       }
-      if (uploadError == null) await _markInvoiceFinalizedIfNeeded();
+      await _markInvoiceFinalizedIfNeeded();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1108,7 +1155,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Opening print dialog...'),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
         ),
       );
       
@@ -1154,7 +1201,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Generating PDF and sending email...',
             style: GoogleFonts.poppins(),
           ),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
           duration: Duration(seconds: 2),
         ),
       );
@@ -1222,7 +1269,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             children: [
               const FaIcon(
                 FontAwesomeIcons.fileImage,
-                color: Colors.blue,
+                color: GlassLiquidTheme.accentBlue,
                 size: 20,
               ),
               const SizedBox(width: 12),

@@ -200,7 +200,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
       statusIcon = Icons.qr_code;
       statusText = 'Scan QR Code';
     } else {
-      statusColor = Colors.blue;
+      statusColor = GlassLiquidTheme.accentBlue;
       statusIcon = Icons.sync;
       statusText = 'Connecting...';
     }

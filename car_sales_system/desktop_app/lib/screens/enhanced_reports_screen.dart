@@ -842,7 +842,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Generating Excel report...'),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
           duration: Duration(seconds: 2),
         ),
       );

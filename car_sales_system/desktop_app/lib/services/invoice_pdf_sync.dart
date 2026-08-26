@@ -71,8 +71,12 @@ class InvoicePdfSync {
   }
 
   /// Upload exact bytes from the Downloads/stored PDF file.
-  /// Returns null on success, or an error message.
+  /// Returns null on success or when cloud is not used (offline).
+  /// Returns an error message only when a configured company cloud upload fails.
   static Future<String?> uploadForInvoice(Invoice invoice, {String? path}) async {
+    if (!CompanyConfig.instance.profile.hasOwnCloud) {
+      return null;
+    }
     final resolved = path ?? await resolveCanonicalPath(invoice);
     if (resolved == null) {
       return 'No PDF file found for ${invoice.invoiceNumber}';

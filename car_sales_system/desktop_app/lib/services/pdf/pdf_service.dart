@@ -13,6 +13,7 @@ import '../../models/customer.dart';
 import '../../models/demand_letter.dart';
 import '../../models/standard_items.dart';
 import '../company/company_config.dart';
+import 'invoice_format_pdfs.dart';
 
 class PDFService {
   static bool _isGenerating = false;
@@ -272,6 +273,11 @@ class PDFService {
           return await generateInvoiceDesignLabThird(invoice);
         case InvoiceFormatId.elegant:
           return await _generateInvoicePDFLegacy(invoice);
+        default:
+          return await InvoiceFormatPdfs.render(
+            CompanyConfig.instance.profile.invoiceFormat,
+            invoice,
+          );
       }
     } finally {
       _isGenerating = false;
@@ -2483,14 +2489,14 @@ class PDFService {
                       style: pw.TextStyle(
                         fontSize: 10,
                         fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blue600,
+                        color: PdfColors.grey700,
                       ),
                     ),
                   ),
           ),
           pw.SizedBox(width: 12),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text('ENICK SALES', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
+            pw.Text('ENICK SALES', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800)),
             pw.Text('Demand Letter', style: pw.TextStyle(fontSize: 12, color: PdfColors.grey800)),
           ]),
         ]),
@@ -2642,7 +2648,7 @@ class PDFService {
                   style: pw.TextStyle(
                     fontSize: 10,
                     fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.blue600,
+                    color: PdfColors.grey700,
                   ),
                   textAlign: pw.TextAlign.center,
                 ),
@@ -2707,7 +2713,7 @@ class PDFService {
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: pw.BoxDecoration(
-            color: PdfColors.blue600,
+            color: PdfColors.grey700,
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
@@ -3710,7 +3716,7 @@ class PDFService {
     // Use invoice number or other data to generate consistent colors
     final hash = invoice.invoiceNumber.hashCode;
     final colors = [
-      PdfColors.blue,
+      PdfColors.grey700,
       PdfColors.green,
       PdfColors.orange,
       PdfColors.purple,
@@ -4095,7 +4101,7 @@ class PDFService {
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
                   !_isPlaceholderOrEmptyEmail(customer?.email) ? _sanitizeDisplayEmail(customer!.email) : 'N/A',
-                  style: pw.TextStyle(fontSize: 12, color: PdfColors.blue),
+                  style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
                 ),
               ),
             ],

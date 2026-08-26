@@ -12,7 +12,7 @@ import '../../services/demand_letter/demand_letter_service.dart';
 import '../../utils/uganda_formatters.dart';
 import '../../widgets/glass_container.dart';
 import '../../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class DemandLetterFormScreen extends StatefulWidget {
   final DemandLetter? demandLetter;

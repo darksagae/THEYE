@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/payment_reminder.dart';
 import '../../providers/payment_reminder_provider.dart';
 import '../../widgets/glass_container.dart';
+import '../../widgets/glass_liquid_theme.dart';
 import '../payment_reminders/payment_reminder_detail_screen.dart';
 import '../payment_reminders/payment_reminder_form_screen.dart';
 
@@ -222,7 +223,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
                 'Total',
                 '${stats['total']}',
                 FontAwesomeIcons.list,
-                Colors.blue,
+                GlassLiquidTheme.accentBlue,
               ),
             ),
             const SizedBox(width: 16),
@@ -398,7 +399,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
                 _buildInfoChip(
                   _formatDate(reminder.scheduledDate),
                   FontAwesomeIcons.calendar,
-                  Colors.blue,
+                  GlassLiquidTheme.accentBlue,
                 ),
               ],
             ),
@@ -503,7 +504,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
   Color _getStatusColor(ReminderStatus status) {
     switch (status) {
       case ReminderStatus.scheduled:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
       case ReminderStatus.sent:
         return Colors.green;
       case ReminderStatus.delivered:
@@ -533,7 +534,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
   Color _getTypeColor(ReminderType type) {
     switch (type) {
       case ReminderType.email:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
       case ReminderType.sms:
         return Colors.green;
       case ReminderType.whatsapp:
@@ -778,7 +779,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
+                        backgroundColor: GlassLiquidTheme.accentBlue,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -806,7 +807,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
           'Processing due reminders...',
           style: GoogleFonts.poppins(),
         ),
-        backgroundColor: Colors.blue.withOpacity(0.8),
+        backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.8),
       ),
     );
   }

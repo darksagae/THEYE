@@ -7,7 +7,7 @@ import '../../services/cache/persistent_cache.dart' as persistent_cache;
 import '../../services/optimization/image_optimization_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class PerformanceMetricsScreen extends StatefulWidget {
   const PerformanceMetricsScreen({super.key});

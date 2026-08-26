@@ -14,6 +14,7 @@ import '../../widgets/glass_container.dart';
 import 'payment_form_screen.dart';
 import 'payment_detail_screen.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class PaymentsScreen extends StatefulWidget {
   const PaymentsScreen({super.key});
@@ -544,7 +545,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       case PaymentStatus.cancelled:
         return Colors.grey;
       case PaymentStatus.refunded:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
     }
   }
 

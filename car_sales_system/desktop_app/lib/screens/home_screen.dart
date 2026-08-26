@@ -21,10 +21,10 @@ import 'enhanced_reminders_screen.dart';
 // import 'ura_search_screen.dart'; // Removed - URA search now embedded in invoices
 // import 'pdf_import_screen.dart'; // Removed - no longer needed
 import 'enhanced_reports_screen.dart';
-import 'theme_screen.dart';
-import 'contact_forwarding_screen.dart';
+import 'settings_screen.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../models/standard_items.dart';
+import '../utils/access_gate.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -33,8 +33,6 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Access code required for Payments, Demand Letters, Reminders, and Reports tabs.
-const String _kAccessCode = '5216';
 const List<int> _kLockedNavIndices = [3, 4, 5, 6]; // Payments, Demand Letters, Reminders, Reports
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
@@ -115,68 +113,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
   
-  Future<bool> _showAccessCodeDialog(BuildContext context) async {
-    final controller = TextEditingController();
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Access Code',
-            style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          content: TextField(
-            controller: controller,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            style: GoogleFonts.poppins(color: Colors.white, fontSize: 18),
-            decoration: InputDecoration(
-              hintText: 'Enter access code',
-              hintStyle: GoogleFonts.poppins(color: Colors.white54),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white24),
-              ),
-            ),
-            onSubmitted: (value) {
-              if (value == _kAccessCode) {
-                Navigator.of(ctx).pop(true);
-              } else {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text('Incorrect access code', style: GoogleFonts.poppins()),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Colors.white70)),
-            ),
-            TextButton(
-              onPressed: () {
-                if (controller.text == _kAccessCode) {
-                  Navigator.of(ctx).pop(true);
-                } else {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Incorrect access code', style: GoogleFonts.poppins()),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              },
-              child: Text('OK', style: GoogleFonts.poppins(color: Colors.white)),
-            ),
-          ],
-        );
-      },
-    ).then((v) => v ?? false);
+  Future<void> _openTab(int index) async {
+    if (_kLockedNavIndices.contains(index)) {
+      final granted = await AccessGate.prompt(context);
+      if (granted != true || !mounted) return;
+    }
+    setState(() => _selectedIndex = index);
   }
 
   Future<void> _pickProfileImage() async {
@@ -239,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: const BoxDecoration(
-                          color: Colors.blue,
+                          color: GlassLiquidTheme.accentBlue,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
@@ -261,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Colors.blue),
+                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -281,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Colors.blue),
+                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -300,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Colors.blue),
+                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -328,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             },
             child: Text(
               'Save',
-              style: GoogleFonts.poppins(color: Colors.blue, fontWeight: FontWeight.bold),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -497,10 +439,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       {'icon': FontAwesomeIcons.fileLines, 'title': 'Demand Letters', 'index': 4},
       {'icon': FontAwesomeIcons.bell, 'title': 'Reminders', 'index': 5},
       {'icon': FontAwesomeIcons.chartBar, 'title': 'Reports', 'index': 6},
-      {'icon': FontAwesomeIcons.palette, 'title': 'Theme', 'index': 7},
-      {'icon': FontAwesomeIcons.whatsapp, 'title': 'WhatsApp', 'index': 8},
-      // Design Lab disabled — invoice PDF unchanged (still uses same layout)
-      // {'icon': FontAwesomeIcons.flask, 'title': 'Design Lab', 'index': 9},
+      {'icon': FontAwesomeIcons.gear, 'title': 'Settings', 'index': 7},
     ];
 
     return ConstrainedBox(
@@ -519,16 +458,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () async {
-                    final index = item['index'] as int;
-                    if (_kLockedNavIndices.contains(index)) {
-                      final granted = await _showAccessCodeDialog(context);
-                      if (granted != true || !mounted) return;
-                    }
-                    setState(() {
-                      _selectedIndex = index;
-                    });
-                  },
+                  onTap: () => _openTab(item['index'] as int),
                   borderRadius: BorderRadius.circular(12),
                   onHover: (isHovering) {
                     setState(() {
@@ -637,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: const BoxDecoration(
-                          color: Colors.blue,
+                          color: GlassLiquidTheme.accentBlue,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.edit, color: Colors.white, size: 12),
@@ -706,7 +636,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       builder: (context, salesProvider, child) {
         switch (_selectedIndex) {
           case 0:
-            return const GlassDashboardScreen();
+            return GlassDashboardScreen(onOpenTab: _openTab);
           case 1:
             return const CustomersScreen();
           case 2:
@@ -720,20 +650,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           case 6:
             return EnhancedReportsScreen();
           case 7:
-            return const ThemeScreen();
-          case 8:
-            return ContactForwardingScreen(
-              onClose: () {
-                setState(() {
-                  _selectedIndex = 0;
-                });
-              },
-            );
-          case 9:
-            // Design Lab disabled — fallback to dashboard
-            return const GlassDashboardScreen();
+            return const SettingsScreen();
           default:
-            return const GlassDashboardScreen();
+            return GlassDashboardScreen(onOpenTab: _openTab);
         }
       },
     );

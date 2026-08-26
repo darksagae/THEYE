@@ -49,7 +49,9 @@ class _ActivityItem {
 }
 
 class GlassDashboardScreen extends StatefulWidget {
-  const GlassDashboardScreen({super.key});
+  final Future<void> Function(int tabIndex)? onOpenTab;
+
+  const GlassDashboardScreen({super.key, this.onOpenTab});
 
   @override
   State<GlassDashboardScreen> createState() => _GlassDashboardScreenState();
@@ -283,9 +285,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.users,
                             color: GlassLiquidTheme.accentBlue,
                             animationDelay: 0,
-                            onTap: () {
-                              // Navigate to customers screen
-                            },
+                            onTap: () => widget.onOpenTab?.call(1),
                           ),
                         ),
                         const SizedBox(width: GlassLiquidTheme.spacingMedium),
@@ -310,6 +310,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.fileInvoice,
                             color: GlassLiquidTheme.accentOrange,
                             animationDelay: 200,
+                            onTap: () => widget.onOpenTab?.call(2),
                           ),
                         ),
                         const SizedBox(width: GlassLiquidTheme.spacingMedium),
@@ -320,6 +321,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.creditCard,
                             color: GlassLiquidTheme.accentPurple,
                             animationDelay: 300,
+                            onTap: () => widget.onOpenTab?.call(3),
                           ),
                         ),
                       ],

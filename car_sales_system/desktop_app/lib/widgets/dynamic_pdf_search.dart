@@ -270,7 +270,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+          colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
         ),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -709,7 +709,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
               fontSize: 11,
             ),
           ),
-          dropdownColor: const Color(0xFF2A2A3E),
+          dropdownColor: const Color(0xFF3A3A3A),
           style: GoogleFonts.poppins(
             color: Colors.white,
             fontSize: 11,
