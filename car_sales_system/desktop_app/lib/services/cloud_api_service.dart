@@ -8,6 +8,7 @@ import '../config/cloud_api_config.dart';
 import '../database/database_helper.dart';
 import '../models/customer.dart';
 import '../models/invoice.dart';
+import 'company/company_config.dart';
 import 'pairing_service.dart';
 import 'machine_lock_service.dart';
 import 'cloud_command_service.dart';
@@ -40,8 +41,12 @@ class CloudApiService {
 
   String get _base => CloudApiConfig.baseUrl.replaceAll(RegExp(r'/+$'), '');
 
-  /// True when the cloud API responds (any non-5xx status).
+  bool get isEnabled =>
+      CompanyConfig.instance.profile.usesCloud && _base.isNotEmpty;
+
+  /// True when the company's own cloud API responds (any non-5xx status).
   Future<bool> isServerReachable() async {
+    if (!isEnabled) return false;
     try {
       final res = await http
           .get(Uri.parse('$_base/api/auth/login'))
@@ -100,6 +105,7 @@ class CloudApiService {
     String role = 'user',
     String? displayName,
   }) async {
+    if (!isEnabled) return false;
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -136,6 +142,9 @@ class CloudApiService {
     required String password,
     bool activateDevice = false,
   }) async {
+    if (!isEnabled) {
+      return const CloudLoginResult.failure('Cloud is not configured for this company');
+    }
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -171,6 +180,7 @@ class CloudApiService {
   }
 
   Future<String?> requestPasswordReset({required String username}) async {
+    if (!isEnabled) return 'Cloud is not configured for this company';
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -198,6 +208,9 @@ class CloudApiService {
     required String username,
     required String password,
   }) async {
+    if (!isEnabled) {
+      return const CloudLoginResult.failure('Cloud is not configured for this company');
+    }
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -328,12 +341,15 @@ class CloudApiService {
   }
 
   Future<void> syncInvoiceToCloud(Invoice invoice) async {
+    if (!isEnabled) return;
     try {
-      final res = await http.post(
-        Uri.parse('$_base/api/sync/invoices'),
-        headers: await _headers(auth: true),
-        body: jsonEncode(_invoicePayload(invoice)),
-      );
+      final res = await http
+          .post(
+            Uri.parse('$_base/api/sync/invoices'),
+            headers: await _headers(auth: true),
+            body: jsonEncode(_invoicePayload(invoice)),
+          )
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) {
         print('Cloud invoice sync failed: ${res.statusCode} ${res.body}');
       }
@@ -349,6 +365,7 @@ class CloudApiService {
     required String localPdfPath,
     Invoice? invoice,
   }) async {
+    if (!isEnabled) return null;
     try {
       final file = File(localPdfPath);
       if (!await file.exists()) {
@@ -435,6 +452,7 @@ class CloudApiService {
   }
 
   Future<void> deleteInvoiceFromCloud(String invoiceNumber) async {
+    if (!isEnabled) return;
     try {
       final encoded = Uri.encodeComponent(invoiceNumber);
       final res = await http.delete(
@@ -476,6 +494,7 @@ class CloudApiService {
   }
 
   Future<void> logActivity(String action, {Map<String, dynamic>? metadata}) async {
+    if (!isEnabled) return;
     try {
       await http.post(
         Uri.parse('$_base/api/sync/activities'),
@@ -488,7 +507,7 @@ class CloudApiService {
   }
 
   Future<void> sendPresence({bool logActivity = false}) async {
-    if (!_presenceEnabled) return;
+    if (!isEnabled || !_presenceEnabled) return;
     try {
       final meta = await _deviceMeta();
       final res = await http.post(
@@ -514,6 +533,7 @@ class CloudApiService {
   }
 
   void startPresenceHeartbeat({Duration interval = const Duration(seconds: 30)}) {
+    if (!isEnabled) return;
     _presenceEnabled = true;
     stopPresenceHeartbeat();
     _presenceTimer = Timer.periodic(interval, (_) => sendPresence());
@@ -541,6 +561,7 @@ class CloudApiService {
   }
 
   Future<Map<String, dynamic>?> fetchPendingCommands() async {
+    if (!isEnabled) return null;
     try {
       final machineId = await PairingService().getOrCreateDeviceId();
       final uri = Uri.parse('$_base/api/sync/commands').replace(
@@ -574,6 +595,7 @@ class CloudApiService {
   }
 
   Future<Map<String, dynamic>?> fetchSystemSettings() async {
+    if (!isEnabled) return null;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/system-settings'),
@@ -622,6 +644,7 @@ class CloudApiService {
 
   /// Restart cloud heartbeat if we have a saved session (e.g. after navigation).
   Future<void> ensureCloudConnectionActive() async {
+    if (!isEnabled) return;
     final token = await getToken();
     if (token == null || token.isEmpty) return;
     if (!_presenceEnabled) {
@@ -632,6 +655,7 @@ class CloudApiService {
   }
 
   Future<int> syncInvoicesFromCloud() async {
+    if (!isEnabled) return 0;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/invoices'),

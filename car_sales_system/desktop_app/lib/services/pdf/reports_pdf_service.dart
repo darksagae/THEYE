@@ -38,7 +38,7 @@ class ReportsPDFService {
               pw.Container(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: pw.BoxDecoration(
-                  color: PdfColors.blue,
+                  color: PdfColors.grey700,
                   borderRadius: pw.BorderRadius.circular(6),
                 ),
                 child: pw.Text(
@@ -54,7 +54,7 @@ class ReportsPDFService {
       if (stats == null) return pw.SizedBox();
       final items = <_SummaryItem>[
         _SummaryItem('Total Revenue', _fmt(stats['totalRevenue']), PdfColors.green600),
-        _SummaryItem('Total Invoices', '${stats['totalInvoices']}', PdfColors.blue600),
+        _SummaryItem('Total Invoices', '${stats['totalInvoices']}', PdfColors.grey700),
         _SummaryItem('Total Customers', '${stats['totalCustomers']}', PdfColors.purple600),
         _SummaryItem('Outstanding', _fmt(stats['totalOutstanding']), PdfColors.orange600),
       ];

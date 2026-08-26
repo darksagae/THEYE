@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
+import '../services/company/company_config.dart';
 import '../services/session_timeout_service.dart';
 import '../database/database_helper.dart';
 import 'package:provider/provider.dart';
@@ -97,8 +98,9 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
     if (!mounted || _isLoading || _navigatedToHome) return;
     if (ok) {
       try {
-        final online = await CloudApiService().isServerReachable();
-        await _completeLoginSuccess(username, skipCloudLogin: !online);
+        final skipCloud = !CompanyConfig.instance.profile.hasOwnCloud ||
+            !await CloudApiService().isServerReachable();
+        await _completeLoginSuccess(username, skipCloudLogin: skipCloud);
       } catch (_) {
         _navigatedToHome = false;
       }
@@ -114,7 +116,9 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
 
     final cloud = CloudApiService();
     final password = _passwordController.text;
-    final online = !skipCloudLogin && await cloud.isServerReachable();
+    final online = !skipCloudLogin &&
+        CompanyConfig.instance.profile.hasOwnCloud &&
+        await cloud.isServerReachable();
 
     if (online) {
       final loginResult = await cloud.login(
@@ -544,7 +548,8 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
     final cloud = CloudApiService();
-    final online = await cloud.isServerReachable();
+    final online = CompanyConfig.instance.profile.hasOwnCloud &&
+        await cloud.isServerReachable();
 
     try {
       var authCheck = await AuthService().checkLogin(username: username, password: password);

@@ -2392,9 +2392,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.1),
+                    color: GlassLiquidTheme.accentBlue.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                    border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2402,7 +2402,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       Text('First Installment Total', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                       Text(
                         'UGX ${NumberFormat('#,##0.00').format(firstInstallment)}',
-                        style: GoogleFonts.poppins(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 16),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ],
                   ),
@@ -3003,8 +3003,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       fg = Colors.orange;
       bg = Colors.orange;
       if (st == InvoiceStatus.sent) {
-        fg = Colors.lightBlueAccent;
-        bg = Colors.blue;
+        fg = Colors.white;
+        bg = GlassLiquidTheme.accentBlue;
       } else if (st == InvoiceStatus.paid) {
         fg = Colors.lightGreenAccent;
         bg = Colors.green;

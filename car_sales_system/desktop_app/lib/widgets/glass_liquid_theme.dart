@@ -11,9 +11,9 @@ class GlassLiquidTheme {
   
   // Background Colors (Dynamic - updated by ThemeProvider)
   static Color _currentBackground = const Color(0xFF0A0A0A);
-  static Color _glassPrimary = const Color(0xFF1A1A2E);
-  static Color _glassSecondary = const Color(0xFF16213E);
-  static Color _glassAccent = const Color(0xFF2A2A3E);
+  static Color _glassPrimary = const Color(0xFF1C1C1C);
+  static Color _glassSecondary = const Color(0xFF2A2A2A);
+  static Color _glassAccent = const Color(0xFF3A3A3A);
 
   // Glass Effect Colors
   static const Color glassBorder = Color(0xFF4A5568);
@@ -25,7 +25,8 @@ class GlassLiquidTheme {
   static ImageFilter get backdropBlur => ImageFilter.blur(sigmaX: 16, sigmaY: 16);
 
   // Accent Colors
-  static const Color accentBlue = Color(0xFF3B82F6);
+  // Kept as `accentBlue` for call-site compatibility; the colour is silver, not blue.
+  static const Color accentBlue = Color(0xFFD4D4D8);
   static const Color accentGreen = Color(0xFF10B981);
   static const Color accentPurple = Color(0xFF8B5CF6);
   static const Color accentOrange = Color(0xFFF59E0B);
@@ -44,7 +45,7 @@ class GlassLiquidTheme {
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  static const Color info = Color(0xFFA3A3A3);
 
   // ========== SPACING ==========
   static const double spacingXSmall = 4.0;
@@ -190,9 +191,9 @@ class GlassLiquidTheme {
   /// Resets to default theme colors
   static void resetToDefault() {
     _currentBackground = const Color(0xFF0A0A0A);
-    _glassPrimary = const Color(0xFF1A1A2E);
-    _glassSecondary = const Color(0xFF16213E);
-    _glassAccent = const Color(0xFF2A2A3E);
+    _glassPrimary = const Color(0xFF1C1C1C);
+    _glassSecondary = const Color(0xFF2A2A2A);
+    _glassAccent = const Color(0xFF3A3A3A);
   }
 }
 
@@ -202,16 +203,16 @@ class PdfGlassLiquidTheme {
   PdfGlassLiquidTheme._();
 
   // PDF Color variants (darker for better print contrast)
-  static const Color accentBlue50 = Color(0xFFEFF6FF);
-  static const Color accentBlue100 = Color(0xFFDBEAFE);
-  static const Color accentBlue200 = Color(0xFFBFDBFE);
-  static const Color accentBlue300 = Color(0xFF93C5FD);
-  static const Color accentBlue400 = Color(0xFF60A5FA);
-  static const Color accentBlue500 = Color(0xFF3B82F6);
-  static const Color accentBlue600 = Color(0xFF2563EB);
-  static const Color accentBlue700 = Color(0xFF1D4ED8);
-  static const Color accentBlue800 = Color(0xFF1E40AF);
-  static const Color accentBlue900 = Color(0xFF1E3A8A);
+  static const Color accentBlue50 = Color(0xFFFAFAFA);
+  static const Color accentBlue100 = Color(0xFFF4F4F5);
+  static const Color accentBlue200 = Color(0xFFE4E4E7);
+  static const Color accentBlue300 = Color(0xFFD4D4D8);
+  static const Color accentBlue400 = Color(0xFFA1A1AA);
+  static const Color accentBlue500 = Color(0xFF71717A);
+  static const Color accentBlue600 = Color(0xFF52525B);
+  static const Color accentBlue700 = Color(0xFF3F3F46);
+  static const Color accentBlue800 = Color(0xFF27272A);
+  static const Color accentBlue900 = Color(0xFF18181B);
 
   // Text colors for PDF
   static const Color textPrimary = Color(0xFF1F2937);

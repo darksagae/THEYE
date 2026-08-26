@@ -6,6 +6,7 @@ import '../../utils/uganda_formatters.dart';
 import '../../widgets/glass_container.dart';
 import 'payment_reminder_form_screen.dart';
 import '../../providers/theme_provider.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class PaymentReminderDetailScreen extends StatelessWidget {
   final PaymentReminder paymentReminder;
@@ -284,7 +285,7 @@ class PaymentReminderDetailScreen extends StatelessWidget {
                   child: _buildActionButton(
                     'Edit',
                     FontAwesomeIcons.pen,
-                    Colors.blue,
+                    GlassLiquidTheme.accentBlue,
                     () => _editReminder(context),
                   ),
                 ),
@@ -349,7 +350,7 @@ class PaymentReminderDetailScreen extends StatelessWidget {
     Color statusColor;
     switch (status) {
       case ReminderStatus.scheduled:
-        statusColor = Colors.blue;
+        statusColor = GlassLiquidTheme.accentBlue;
         break;
       case ReminderStatus.sent:
         statusColor = Colors.orange;

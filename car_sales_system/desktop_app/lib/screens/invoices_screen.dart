@@ -14,6 +14,7 @@ import '../providers/theme_provider.dart';
 import '../widgets/glass_liquid_theme.dart';
 import '../services/cloud_sync_notifier.dart';
 import '../services/company/company_config.dart';
+import 'invoice_formats_screen.dart';
 
 class InvoicesScreen extends StatefulWidget {
   final Customer? customerFilter;
@@ -121,6 +122,19 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               ),
             ),
             const Spacer(),
+            IconButton(
+              tooltip: 'Invoice formats',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const InvoiceFormatsScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.receipt_long, color: Colors.white),
+            ),
+            const SizedBox(width: 8),
             Consumer<InvoiceProvider>(
               builder: (context, invoiceProvider, child) {
                 return Container(
@@ -527,7 +541,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 'Deleting invoice...',
                 style: GoogleFonts.poppins(),
               ),
-              backgroundColor: Colors.blue,
+              backgroundColor: GlassLiquidTheme.accentBlue,
               duration: const Duration(seconds: 1),
             ),
           );

@@ -1,11 +1,12 @@
 import '../database/database_helper.dart';
 import '../models/invoice.dart';
 import '../models/customer.dart';
-import 'client_activity_service.dart';
 import 'cloud_api_service.dart';
+import 'company/company_config.dart';
 import 'machine_relay_service.dart';
 import 'pdf/pdf_service.dart';
 import 'package:intl/intl.dart';
+import 'dart:async';
 
 class InvoiceService {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -65,26 +66,11 @@ class InvoiceService {
       });
       
       print('Invoice creation completed successfully with ID: $invoiceId');
-      
-      // Sync invoice data to cloud (PDF uploads separately when user generates/sends)
-      try {
-        final invoiceWithId = invoice.copyWith(id: invoiceId);
-        MachineRelayService().syncInvoice(invoiceWithId, operation: 'upsert');
-        await CloudApiService().syncInvoiceToCloud(invoiceWithId);
-      } catch (e) {
-        print('⚠️ Failed to sync invoice to cloud: $e');
-      }
 
-      // Log activity to relay portal
-      try {
-        MachineRelayService().reportActivity('create_invoice', details: {
-          'invoice_number': invoice.invoiceNumber,
-          'customer_name': invoice.customer?.name ?? '',
-          'amount': invoice.totalAmount,
-        });
-      } catch (e) {
-        print('⚠️ Failed to log invoice creation activity: $e');
-      }
+      _queueCloudSync(
+        invoice.copyWith(id: invoiceId),
+        activity: 'create_invoice',
+      );
 
       return invoiceId;
     } catch (e) {
@@ -307,23 +293,9 @@ class InvoiceService {
       }
     });
     
-    // Sync updated invoice data to cloud (PDF uploads when user generates/sends)
-    try {
-      MachineRelayService().syncInvoice(invoice, operation: 'upsert');
-      await CloudApiService().syncInvoiceToCloud(invoice);
-    } catch (e) {
-      print('⚠️ Failed to sync invoice update to cloud: $e');
-    }
+    _queueCloudSync(invoice, activity: 'update_invoice');
 
-    try {
-      MachineRelayService().reportActivity('update_invoice', details: {
-        'invoice_number': invoice.invoiceNumber,
-      });
-    } catch (e) {
-      print('⚠️ Failed to log invoice update activity: $e');
-    }
-
-    return invoice.id ?? 0;
+    return invoice.id!;
   }
 
   /// Marks invoice as finalized (no further edit/delete from UI after PDF/email/WhatsApp/print).
@@ -423,21 +395,9 @@ class InvoiceService {
       );
     });
     
-    // Sync deletion to portal relay
+    // Sync deletion only to this company's own cloud
     if (invoiceNumber != null) {
-      try {
-        MachineRelayService().deleteInvoiceSync(invoiceNumber);
-        await CloudApiService().deleteInvoiceFromCloud(invoiceNumber);
-      } catch (e) {
-        print('⚠️ Failed to sync invoice deletion to cloud: $e');
-      }
-      try {
-        MachineRelayService().reportActivity('delete_invoice', details: {
-          'invoice_number': invoiceNumber,
-        });
-      } catch (e) {
-        print('⚠️ Failed to log invoice deletion activity: $e');
-      }
+      _queueCloudDelete(invoiceNumber);
     }
 
     return id;
@@ -533,5 +493,34 @@ class InvoiceService {
     final db = await _dbHelper.database;
     final result = await db.rawQuery('SELECT COUNT(*) as count FROM invoices');
     return result.first['count'] as int;
+  }
+
+  void _queueCloudSync(Invoice invoice, {required String activity}) {
+    if (!CompanyConfig.instance.profile.hasOwnCloud) return;
+    unawaited(() async {
+      try {
+        MachineRelayService().syncInvoice(invoice, operation: 'upsert');
+        await CloudApiService().syncInvoiceToCloud(invoice);
+        MachineRelayService().reportActivity(activity, details: {
+          'invoice_number': invoice.invoiceNumber,
+          'customer_name': invoice.customer?.name ?? '',
+          'amount': invoice.totalAmount,
+        });
+      } catch (e) {
+        print('⚠️ Background cloud sync skipped: $e');
+      }
+    }());
+  }
+
+  void _queueCloudDelete(String invoiceNumber) {
+    if (!CompanyConfig.instance.profile.hasOwnCloud) return;
+    unawaited(() async {
+      try {
+        MachineRelayService().deleteInvoiceSync(invoiceNumber);
+        await CloudApiService().deleteInvoiceFromCloud(invoiceNumber);
+      } catch (e) {
+        print('⚠️ Background cloud delete skipped: $e');
+      }
+    }());
   }
 }

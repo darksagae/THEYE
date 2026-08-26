@@ -341,7 +341,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A2E),
+        color: const Color(0xFF1C1C1C),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -609,7 +609,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontSize: 14,
@@ -682,7 +682,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontSize: 14,
@@ -755,7 +755,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontSize: 14,

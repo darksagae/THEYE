@@ -215,24 +215,24 @@ class ThemeSelector extends StatelessWidget {
     
     switch (themeName) {
       case 'smart_home':
-        primaryColor = const Color(0xFF1A1A2E);
-        secondaryColor = const Color(0xFF16213E);
-        accentColor = const Color(0xFF0F3460);
+        primaryColor = const Color(0xFF121212);
+        secondaryColor = const Color(0xFF1C1C1C);
+        accentColor = const Color(0xFF2A2A2A);
         break;
       case 'e_commerce':
-        primaryColor = const Color(0xFF2C2C54);
-        secondaryColor = const Color(0xFF40407A);
-        accentColor = const Color(0xFF706FD3);
+        primaryColor = const Color(0xFF141414);
+        secondaryColor = const Color(0xFF242424);
+        accentColor = const Color(0xFF333333);
         break;
       case 'living_room':
-        primaryColor = const Color(0xFF1E1E2E);
-        secondaryColor = const Color(0xFF2D2D44);
-        accentColor = const Color(0xFF4A4A6A);
+        primaryColor = const Color(0xFF161616);
+        secondaryColor = const Color(0xFF222222);
+        accentColor = const Color(0xFF303030);
         break;
       case 'ocean_view':
-        primaryColor = const Color(0xFF0F172A);
-        secondaryColor = const Color(0xFF1E293B);
-        accentColor = const Color(0xFF334155);
+        primaryColor = const Color(0xFF1A1A1A);
+        secondaryColor = const Color(0xFF2A2A2A);
+        accentColor = const Color(0xFF3A3A3A);
         break;
       case 'modern_glass':
         primaryColor = const Color(0xFF1A1A1A);
@@ -240,14 +240,14 @@ class ThemeSelector extends StatelessWidget {
         accentColor = const Color(0xFF3A3A3A);
         break;
       case 'frosted_blue':
-        primaryColor = const Color(0xFF0A1929);
-        secondaryColor = const Color(0xFF1A2332);
-        accentColor = const Color(0xFF2A3441);
+        primaryColor = const Color(0xFF2A2A2A);
+        secondaryColor = const Color(0xFF3A3A3A);
+        accentColor = const Color(0xFF4A4A4A);
         break;
       default:
-        primaryColor = const Color(0xFF1A1A2E);
-        secondaryColor = const Color(0xFF16213E);
-        accentColor = const Color(0xFF0F3460);
+        primaryColor = const Color(0xFF1A1A1A);
+        secondaryColor = const Color(0xFF2A2A2A);
+        accentColor = const Color(0xFF3A3A3A);
     }
     
     return GlassButton(
@@ -388,24 +388,15 @@ class ThemeSelector extends StatelessWidget {
   void _showColorPicker(Color currentColor, Function(Color) onColorChanged) {
     // Cycle through glass liquid UI inspired colors
     final colors = [
-      const Color(0xFF1A1A2E),      // Smart Home Navy
-      const Color(0xFF16213E),      // Ocean Blue
-      const Color(0xFF0F3460),      // Deep Blue
-      const Color(0xFF2C2C54),      // E-commerce Purple
-      const Color(0xFF40407A),      // Medium Purple
-      const Color(0xFF706FD3),      // Light Purple
-      const Color(0xFF1E1E2E),      // Living Room Gray
-      const Color(0xFF2D2D44),      // Warm Gray
-      const Color(0xFF4A4A6A),      // Soft Purple-Gray
-      const Color(0xFF0F172A),      // Ocean View Blue
-      const Color(0xFF1E293B),      // Medium Ocean
-      const Color(0xFF334155),      // Light Ocean
-      const Color(0xFF1A1A1A),      // Modern Glass Dark
-      const Color(0xFF2A2A2A),      // Modern Glass Medium
-      const Color(0xFF3A3A3A),      // Modern Glass Light
-      const Color(0xFF0A1929),      // Frosted Blue Dark
-      const Color(0xFF1A2332),      // Frosted Blue Medium
-      const Color(0xFF2A3441),      // Frosted Blue Light
+      const Color(0xFF121212),
+      const Color(0xFF1A1A1A),
+      const Color(0xFF222222),
+      const Color(0xFF2A2A2A),
+      const Color(0xFF333333),
+      const Color(0xFF3A3A3A),
+      const Color(0xFF444444),
+      const Color(0xFF4A4A4A),
+      const Color(0xFF555555),
     ];
     
     final currentIndex = colors.indexOf(currentColor);

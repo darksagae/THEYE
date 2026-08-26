@@ -41,8 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
             end: Alignment.bottomRight,
             colors: [
               Color(0xFF0A0A0A),
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
+              Color(0xFF1C1C1C),
+              Color(0xFF2A2A2A),
             ],
           ),
         ),

@@ -12,6 +12,7 @@ import '../../services/reminders/payment_reminder_service.dart';
 import '../../utils/uganda_formatters.dart';
 import '../../widgets/glass_container.dart';
 import '../../providers/theme_provider.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class PaymentReminderFormScreen extends StatefulWidget {
   final PaymentReminder? paymentReminder;
@@ -504,7 +505,7 @@ class _PaymentReminderFormScreenState extends State<PaymentReminderFormScreen> {
                       _isRecurring = value ?? false;
                     });
                   },
-                  activeColor: Colors.blue,
+                  activeColor: GlassLiquidTheme.accentBlue,
                 ),
                 Text(
                   'Recurring Reminder',
@@ -601,7 +602,7 @@ class _PaymentReminderFormScreenState extends State<PaymentReminderFormScreen> {
                 ElevatedButton(
                   onPressed: _generateContent,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
+                    backgroundColor: GlassLiquidTheme.accentBlue,
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Generate Content'),

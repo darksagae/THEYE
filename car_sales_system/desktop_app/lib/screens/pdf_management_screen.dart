@@ -16,7 +16,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0F23),
+      backgroundColor: const Color(0xFF0A0A0A),
       appBar: AppBar(
         title: Text(
           'Dynamic PDF Search',
@@ -25,7 +25,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: const Color(0xFF1A1A2E),
+        backgroundColor: const Color(0xFF1C1C1C),
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -40,7 +40,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+                  colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),

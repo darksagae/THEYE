@@ -33,7 +33,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+          colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
         ),
         borderRadius: BorderRadius.circular(12),
       ),

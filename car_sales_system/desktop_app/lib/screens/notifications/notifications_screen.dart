@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../services/notifications/notification_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});

@@ -22,6 +22,7 @@ import 'services/session_timeout_service.dart';
 import 'services/machine_relay_service.dart';
 import 'widgets/machine_lock_overlay.dart';
 import 'services/company/company_config.dart';
+import 'services/company/window_branding.dart';
 import 'screens/setup/setup_wizard_screen.dart';
 
 void main() async {
@@ -38,7 +39,7 @@ void main() async {
 
   // Cloud/remote services only make sense once setup is done and the
   // company chose an online mode.
-  if (setupDone && profile.usesCloud) {
+  if (setupDone && profile.hasOwnCloud) {
     await MachineRelayService().initialize();
 
     // Initialize remote command system only if device is paired
@@ -75,7 +76,7 @@ void main() async {
       appWindow.minSize = const Size(1024, 640);
       appWindow.size = initialSize;
       appWindow.alignment = Alignment.center;
-      // Setting title here can cause native title bar to appear
+      applyDesktopWindowTitle();
       appWindow.show();
     });
   }
@@ -133,29 +134,27 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           ],
       child: MaterialApp(
         navigatorKey: SessionTimeoutService.navigatorKey,
-        title: CompanyConfig.instance.profile.companyName.isEmpty
-            ? 'THEYE Car Sales System'
-            : CompanyConfig.instance.profile.companyName,
+        title: desktopWindowTitle(),
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          primarySwatch: Colors.blue,
-          primaryColor: GlassLiquidTheme.accentBlue,
+          primarySwatch: Colors.grey,
+          primaryColor: GlassLiquidTheme.glassAccent,
           scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
           textTheme: GoogleFonts.poppinsTextTheme(
             ThemeData.dark().textTheme,
           ),
           visualDensity: VisualDensity.adaptivePlatformDensity,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: GlassLiquidTheme.accentBlue,
+            seedColor: const Color(0xFF3A3A3A),
             brightness: Brightness.dark,
-            primary: GlassLiquidTheme.accentBlue,
+            primary: GlassLiquidTheme.glassAccent,
             secondary: GlassLiquidTheme.accentGreen,
             surface: GlassLiquidTheme.glassPrimary,
             background: GlassLiquidTheme.currentBackground,
           ),
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
-              backgroundColor: GlassLiquidTheme.accentBlue,
+              backgroundColor: GlassLiquidTheme.glassAccent,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
@@ -176,7 +175,7 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-              borderSide: BorderSide(color: GlassLiquidTheme.accentBlue, width: 2),
+              borderSide: BorderSide(color: GlassLiquidTheme.glassBorder, width: 2),
             ),
           ),
         ),

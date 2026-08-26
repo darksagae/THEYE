@@ -211,7 +211,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A2E),
+        color: const Color(0xFF1C1C1C),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),

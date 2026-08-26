@@ -12,6 +12,7 @@ import '../widgets/glass_container.dart';
 import 'customer_form_screen.dart';
 import 'customer_detail_screen.dart';
 import '../services/auth_service.dart';
+import '../widgets/glass_liquid_theme.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -539,7 +540,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 'Deleting customer...',
                 style: GoogleFonts.poppins(),
               ),
-              backgroundColor: Colors.blue,
+              backgroundColor: GlassLiquidTheme.accentBlue,
               duration: const Duration(seconds: 1),
             ),
           );

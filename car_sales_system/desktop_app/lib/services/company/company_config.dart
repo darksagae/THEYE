@@ -8,8 +8,29 @@ import 'package:path_provider/path_provider.dart';
 /// How the company runs its data layer.
 enum OperationMode { offlineOnly, onlineOnly, both }
 
-/// The 4 built-in invoice layouts. `classic` is the frame's original design.
-enum InvoiceFormatId { classic, modern, minimal, elegant }
+/// Company-selectable invoice layouts. One is active at a time.
+enum InvoiceFormatId {
+  classic,
+  modern,
+  minimal,
+  elegant,
+  dealJacket,
+  franchiseShowroom,
+  commercialExport,
+  proforma,
+  luxuryNoir,
+  vatTaxInvoice,
+  compactSheet,
+  splitPayment,
+  ledgerGrid,
+  letterhead,
+  exportPacking,
+  workshopBay,
+  quoteProposal,
+  spineBand,
+  saleCertificate,
+  tellerStrip,
+}
 
 /// What replaces the ".... Business & Logistics Partner" tagline block
 /// at the bottom of the invoice.
@@ -131,7 +152,8 @@ class CompanyProfile {
   ControlCenterChoice controlCenter;
   bool websiteEnabled;
   String websiteDomain;
-  // Per-company cloud credentials (filled by 7VoidLabs on provisioning).
+  // Per-company cloud (provisioned for that buyer — never a shared 7Void URL).
+  String cloudApiUrl;
   String cloudProjectId;
   String cloudAnonKey;
   String neonDatabaseUrl;
@@ -155,6 +177,7 @@ class CompanyProfile {
     this.controlCenter = ControlCenterChoice.desktopApp,
     this.websiteEnabled = false,
     this.websiteDomain = '',
+    this.cloudApiUrl = '',
     this.cloudProjectId = '',
     this.cloudAnonKey = '',
     this.neonDatabaseUrl = '',
@@ -163,6 +186,8 @@ class CompanyProfile {
         socials = socials ?? Socials();
 
   bool get usesCloud => mode != OperationMode.offlineOnly;
+  bool get hasOwnCloud =>
+      usesCloud && cloudApiUrl.trim().isNotEmpty;
   bool get usesLocalDb => mode != OperationMode.onlineOnly;
   bool get usesPhoneApp => controlCenter != ControlCenterChoice.desktopApp;
   bool get usesDesktopApp => controlCenter != ControlCenterChoice.phoneApp;
@@ -185,6 +210,7 @@ class CompanyProfile {
         'controlCenter': controlCenter.name,
         'websiteEnabled': websiteEnabled,
         'websiteDomain': websiteDomain,
+        'cloudApiUrl': cloudApiUrl,
         'cloudProjectId': cloudProjectId,
         'cloudAnonKey': cloudAnonKey,
         'neonDatabaseUrl': neonDatabaseUrl,
@@ -217,6 +243,7 @@ class CompanyProfile {
             orElse: () => ControlCenterChoice.desktopApp),
         websiteEnabled: j['websiteEnabled'] ?? false,
         websiteDomain: j['websiteDomain'] ?? '',
+        cloudApiUrl: j['cloudApiUrl'] ?? '',
         cloudProjectId: j['cloudProjectId'] ?? '',
         cloudAnonKey: j['cloudAnonKey'] ?? '',
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
