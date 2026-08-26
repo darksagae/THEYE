@@ -38,6 +38,11 @@ class PosProfile {
   bool barcodeLabelPrinter;
   bool barcodeScanner;
   String receiptFooter;
+  /// Which of the twenty receipt designs this shop prints.
+  ///
+  /// Stored by name rather than by index so that adding a design, or removing
+  /// one, cannot silently change what an existing shop prints.
+  String receiptFormat;
   String currency;
   int defaultLowStockThreshold;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
@@ -70,6 +75,7 @@ class PosProfile {
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
+    this.receiptFormat = 'classicRoll',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
     this.neonDatabaseUrl = '',
@@ -101,6 +107,7 @@ class PosProfile {
         'barcodeLabelPrinter': barcodeLabelPrinter,
         'barcodeScanner': barcodeScanner,
         'receiptFooter': receiptFooter,
+        'receiptFormat': receiptFormat,
         'currency': currency,
         'defaultLowStockThreshold': defaultLowStockThreshold,
         'neonDatabaseUrl': neonDatabaseUrl,
@@ -134,6 +141,7 @@ class PosProfile {
         barcodeScanner: j['barcodeScanner'] ?? false,
         receiptFooter:
             j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
+        receiptFormat: (j['receiptFormat'] ?? 'classicRoll') as String,
         currency: j['currency'] ?? 'UGX',
         defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',

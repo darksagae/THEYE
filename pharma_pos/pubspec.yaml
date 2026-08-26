@@ -18,6 +18,10 @@ dependencies:
   shared_preferences: ^2.3.2
   intl: ^0.19.0
   pdf: ^3.11.1
+
+  # The twenty selectable receipt designs, shared with every other till.
+  theye_receipts:
+    path: ../shared/theye_receipts
   printing: ^5.13.2
   file_picker: ^8.1.2
   http: ^1.5.0

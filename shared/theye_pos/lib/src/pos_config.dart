@@ -33,6 +33,7 @@ class PosProfile {
     this.taxId = '',
     this.vatRate = 0,
     this.receiptFooter = '',
+    this.receiptFormat = 'classicRoll',
     this.financialYearStart,
     this.branchName = '',
     this.setupComplete = false,
@@ -63,6 +64,11 @@ class PosProfile {
   double vatRate;
 
   String receiptFooter;
+  /// Which of the twenty receipt designs this shop prints.
+  ///
+  /// Stored by name rather than by index so that adding a design, or removing
+  /// one, cannot silently change what an existing shop prints.
+  String receiptFormat;
   DateTime? financialYearStart;
   String branchName;
 
@@ -110,6 +116,7 @@ class PosProfile {
     'taxId': taxId,
     'vatRate': vatRate,
     'receiptFooter': receiptFooter,
+        'receiptFormat': receiptFormat,
     'financialYearStart': financialYearStart?.toIso8601String(),
     'branchName': branchName,
     'setupComplete': setupComplete,
@@ -134,6 +141,7 @@ class PosProfile {
     taxId: (j['taxId'] ?? '') as String,
     vatRate: ((j['vatRate'] ?? 0) as num).toDouble(),
     receiptFooter: (j['receiptFooter'] ?? '') as String,
+    receiptFormat: (j['receiptFormat'] ?? 'classicRoll') as String,
     financialYearStart: DateTime.tryParse(
       (j['financialYearStart'] ?? '') as String,
     ),

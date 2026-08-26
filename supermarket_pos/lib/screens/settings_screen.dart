@@ -3,6 +3,8 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:theye_receipts/theye_receipts.dart';
+
 import '../config/pos_config.dart';
 import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
@@ -195,6 +197,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 MaterialPageRoute(
                     builder: (_) => const StaffShiftsScreen())),
           ),
+        GlassPanel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _sectionTitle('Receipt design'),
+            Text(
+              'Twenty designs across four paper sizes. Pick the one that suits your '
+              'printer: the roll sizes are for a thermal till printer, A5 and A4 for '
+              'an office printer or an emailed copy.',
+              style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+            ),
+            const SizedBox(height: 12),
+            for (final paper in ReceiptPaper.values) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6, top: 4),
+                child: Text(
+                  ReceiptFormatCatalog.onPaper(paper).first.paperLabel.toUpperCase(),
+                  style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white54,
+                      letterSpacing: 1),
+                ),
+              ),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final f in ReceiptFormatCatalog.onPaper(paper))
+                  _ThemeChip(
+                    label: f.title,
+                    selected: PosConfig.instance.profile.receiptFormat == f.id.name,
+                    onTap: () async {
+                      PosConfig.instance.profile.receiptFormat = f.id.name;
+                      await PosConfig.instance.save();
+                      if (!mounted) return;
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Receipts now print as "${f.title}"')),
+                      );
+                    },
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 10),
+            Text(
+              ReceiptFormatCatalog.infoFor(ReceiptFormatCatalog
+                      .byName(PosConfig.instance.profile.receiptFormat))
+                  .description,
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: Colors.white60, fontStyle: FontStyle.italic),
+            ),
+          ]),
+        ),
         GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Theme'),

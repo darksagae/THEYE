@@ -5,8 +5,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'package:theye_receipts/theye_receipts.dart';
+
 import '../config/pos_config.dart';
 import '../models/models.dart';
+import 'receipt_doc_builder.dart';
 
 /// A real 80 mm thermal receipt, laid out the way tills actually print.
 ///
@@ -202,7 +205,46 @@ class ReceiptService {
 
   // ---- the receipt --------------------------------------------------------
 
+  /// The sale receipt, in whichever of the twenty designs the shop chose.
+  ///
+  /// The choice lives in `profile.receiptFormat` and is set under Settings.
+  /// The original single layout is kept below as `_legacyBuild` rather than
+  /// deleted, because a stored choice this release does not have must fall
+  /// back to something rather than stopping the till printing.
   static Future<Uint8List> build({
+    required String receiptNo,
+    required DateTime at,
+    required String operator,
+    required String channel,
+    required List<CartItem> items,
+    required double total,
+    required double cashReceived,
+    required double changeDue,
+    String? loanCustomer,
+    double loanBalance = 0,
+    bool reprint = false,
+  }) async {
+    final doc = await ReceiptDocBuilder.sale(
+      receiptNo: receiptNo,
+      at: at,
+      operator: operator,
+      channel: channel,
+      items: items,
+      total: total,
+      cashReceived: cashReceived,
+      changeDue: changeDue,
+      loanCustomer: loanCustomer,
+      loanBalance: loanBalance,
+      reprint: reprint,
+    );
+    return ReceiptPdfs.render(
+      ReceiptFormatCatalog.byName(PosConfig.instance.profile.receiptFormat),
+      doc,
+    );
+  }
+
+  // ignore: unused_element
+  static Future<Uint8List> _legacyBuild({
     required String receiptNo,
     required DateTime at,
     required String operator,
