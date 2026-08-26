@@ -1,10 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_pos/theye_pos.dart';
+import 'package:printing/printing.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/restaurant_manager_database.dart';
+import '../services/bill_builder.dart';
 
 /// Take an order, send it to the kitchen, settle the bill.
 class OrderTerminalScreen extends StatefulWidget {
@@ -107,6 +111,33 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     } on ArgumentError catch (e) {
       _toast(e.message.toString());
     }
+  }
+
+  /// Print what the table owes, in whichever of the twenty designs the house
+  /// chose under Settings.
+  ///
+  /// Deliberately available before settling as well as after. The document a
+  /// table is handed to check is the same document, and printing it only at
+  /// the end means a diner querying a dish has nothing to point at.
+  Future<void> _printBill() async {
+    final id = _orderId;
+    if (id == null) return;
+
+    final orders = await _db.openOrders();
+    final order = orders.where((o) => o['id'] == id).firstOrNull;
+    if (order == null) return;
+
+    final outstanding = await _db.amountOutstanding(id);
+    final doc = await BillBuilder.bill(
+      order: order,
+      lines: await _db.linesOf(id),
+      payments: await _db.paymentsOf(id),
+      total: _total,
+      outstanding: outstanding,
+      operator: Session.instance.username,
+    );
+    final bytes = await BillBuilder.render(doc);
+    await Printing.layoutPdf(onLayout: (_) async => Uint8List.fromList(bytes));
   }
 
   Future<void> _settle({double? amount}) async {
@@ -586,6 +617,13 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(
+                                height: GlassLiquidTheme.spacingSmall,
+                              ),
+                              GlassButton(
+                                onPressed: _printBill,
+                                child: const Text('Print bill'),
                               ),
                             ],
                           ),

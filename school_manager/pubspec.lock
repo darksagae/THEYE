@@ -652,6 +652,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  theye_receipts:
+    dependency: transitive
+    description:
+      path: "../shared/theye_receipts"
+      relative: true
+    source: path
+    version: "1.0.0"
   theye_ui:
     dependency: "direct main"
     description:

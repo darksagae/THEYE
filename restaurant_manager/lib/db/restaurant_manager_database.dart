@@ -322,6 +322,16 @@ class RestaurantDatabase {
     ''');
   }
 
+  /// Every payment taken against this ticket, so a printed bill can show how
+  /// a split was actually paid rather than one lump.
+  Future<List<Map<String, Object?>>> paymentsOf(int orderId) async =>
+      (await db).query(
+        'order_payments',
+        where: 'order_id = ?',
+        whereArgs: [orderId],
+        orderBy: 'id',
+      );
+
   /// Money already taken against this ticket.
   Future<double> amountPaid(int orderId) async {
     final rows = await (await db).rawQuery(

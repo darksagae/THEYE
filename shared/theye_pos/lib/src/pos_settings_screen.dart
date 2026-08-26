@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_receipts/theye_receipts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import 'pos_config.dart';
@@ -208,6 +209,71 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _section('Receipt design'),
+                Text(
+                  'Twenty designs across four paper sizes. The roll sizes are '
+                  'for a thermal till printer; A5 and A4 are for an office '
+                  'printer or an emailed copy.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                for (final paper in ReceiptPaper.values) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6, top: 4),
+                    child: Text(
+                      ReceiptFormatCatalog.onPaper(paper)
+                          .first
+                          .paperLabel
+                          .toUpperCase(),
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1,
+                        color: GlassLiquidTheme.textTertiary,
+                      ),
+                    ),
+                  ),
+                  Wrap(
+                    spacing: GlassLiquidTheme.spacingSmall,
+                    runSpacing: GlassLiquidTheme.spacingSmall,
+                    children: [
+                      for (final f in ReceiptFormatCatalog.onPaper(paper))
+                        _ChoiceChip(
+                          label: f.title,
+                          selected: PosConfig.instance.profile.receiptFormat ==
+                              f.id.name,
+                          onTap: () async {
+                            PosConfig.instance.profile.receiptFormat = f.id.name;
+                            await PosConfig.instance.save();
+                            if (!mounted) return;
+                            setState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Text(
+                  ReceiptFormatCatalog.infoFor(ReceiptFormatCatalog
+                          .byName(PosConfig.instance.profile.receiptFormat))
+                      .description,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 _section('Appearance'),
                 Text(
                   'This machine only. Colour is a preference here, not part of '
@@ -295,6 +361,56 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
       color: GlassLiquidTheme.textPrimary,
     ),
   );
+}
+
+/// A pill that is either chosen or not.
+///
+/// Local rather than in `theye_ui` because it is the only place so far that
+/// needs one; it moves there the second time somebody wants it.
+class _ChoiceChip extends StatelessWidget {
+  const _ChoiceChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.22)
+                : Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
+            border: Border.all(
+              color: selected
+                  ? GlassLiquidTheme.accentBlue
+                  : Colors.white.withValues(alpha: 0.12),
+            ),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (selected) ...[
+              const Icon(Icons.check, size: 14, color: Colors.white),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                color: Colors.white,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ]),
+        ),
+      );
 }
 
 class _ThemeSwatch extends StatelessWidget {

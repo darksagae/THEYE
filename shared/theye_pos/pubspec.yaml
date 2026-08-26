@@ -11,6 +11,10 @@ dependencies:
     sdk: flutter
   theye_ui:
     path: ../theye_ui
+
+  # The twenty selectable receipt designs.
+  theye_receipts:
+    path: ../theye_receipts
   # sqflite_common only — the API types, no factory. Each product brings its own
   # (sqflite on mobile, sqflite_common_ffi on desktop) and hands this package a
   # ready Database.

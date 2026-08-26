@@ -18,6 +18,14 @@ dependencies:
   theye_pos:
     path: ../shared/theye_pos
 
+  # Printing the bill.
+  printing: ^5.13.2
+
+  # The twenty receipt designs. It also arrives through theye_pos, but
+  # bill_builder.dart imports it directly, so it is declared directly.
+  theye_receipts:
+    path: ../shared/theye_receipts
+
   provider: ^6.1.2
   shared_preferences: ^2.3.2
   path: ^1.9.0
