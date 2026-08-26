@@ -5,6 +5,10 @@ import 'package:social_manager/db/social_manager_database.dart';
 import 'package:social_manager/models/platform.dart';
 import 'package:social_manager/models/post_status.dart';
 import 'package:social_manager/models/validation.dart';
+import 'package:social_manager/services/worker_client.dart';
+import 'package:social_manager/services/worker_config.dart';
+import 'package:social_manager/services/worker_sync.dart';
+import 'package:http/http.dart' as http;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
 
@@ -525,5 +529,369 @@ void main() {
       expect(columns, isNot(contains('refresh_token')));
       expect(columns, isNot(contains('client_secret')));
     });
+
+    test('the worker columns did not smuggle a credential in', () async {
+      // Phase two added `worker_job_id`, `worker_ref` and a sync cursor. None
+      // of them is a secret, and this is the check that keeps it that way as
+      // the schema grows — the worker's URL and install token live in
+      // worker.json precisely so this file stays safe to hand somebody.
+      final d = await db.db;
+      final columns = <String>[];
+      for (final t in ['channels', 'targets', 'worker_sync']) {
+        for (final c in await d.rawQuery('PRAGMA table_info($t)')) {
+          columns.add((c['name'] as String).toLowerCase());
+        }
+      }
+      expect(columns, contains('worker_ref'));
+      expect(columns, contains('worker_job_id'));
+      for (final forbidden in [
+        'access_token',
+        'refresh_token',
+        'client_secret',
+        'install_token',
+        'app_secret',
+      ]) {
+        expect(columns, isNot(contains(forbidden)));
+      }
+    });
   });
+
+  // ------------------------------------------------------------------------
+  group('the schema moves forward without losing anything', () {
+    test('a phase one database upgrades and keeps its posts', () async {
+      await db.close();
+      final path = '${tmp.path}/v1.db';
+
+      // The real v1 schema, as shipped. Written out rather than generated so
+      // that a later change to `_create` cannot quietly rewrite what "version
+      // one" means and make this test agree with whatever it became.
+      final old = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) async {
+            await PosCoreSchema.create(d, productSalt: SocialDatabase.productSalt);
+            await d.execute('''
+              CREATE TABLE channels(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                platform TEXT NOT NULL, handle TEXT NOT NULL,
+                display_name TEXT NOT NULL DEFAULT '',
+                account_type TEXT NOT NULL DEFAULT '',
+                external_id TEXT NOT NULL DEFAULT '',
+                connected_at TEXT, expires_at TEXT,
+                token_state TEXT NOT NULL DEFAULT 'dead',
+                audited INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT NOT NULL DEFAULT '',
+                active INTEGER NOT NULL DEFAULT 1,
+                UNIQUE(platform, handle))''');
+            await d.execute('''
+              CREATE TABLE posts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'draft', created_at TEXT NOT NULL,
+                created_by TEXT NOT NULL DEFAULT '', source_product TEXT,
+                source_table TEXT, source_row_id INTEGER)''');
+            await d.execute('''
+              CREATE TABLE targets(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+                channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+                caption TEXT NOT NULL DEFAULT '', scheduled_for TEXT,
+                status TEXT NOT NULL DEFAULT 'draft',
+                external_post_id TEXT NOT NULL DEFAULT '',
+                idempotency_key TEXT NOT NULL DEFAULT '',
+                attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT,
+                last_error TEXT NOT NULL DEFAULT '', sent_at TEXT,
+                UNIQUE(post_id, channel_id))''');
+            await d.execute('''
+              CREATE TABLE media(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL,
+                filename TEXT NOT NULL, sha256 TEXT NOT NULL DEFAULT '',
+                is_video INTEGER NOT NULL DEFAULT 0,
+                bytes INTEGER NOT NULL DEFAULT 0,
+                width INTEGER NOT NULL DEFAULT 0,
+                height INTEGER NOT NULL DEFAULT 0,
+                remote_url TEXT, added_at TEXT NOT NULL)''');
+            await d.execute('''
+              CREATE TABLE post_media(
+                post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+                media_id INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(post_id, media_id))''');
+            await d.execute('''
+              CREATE TABLE target_media(
+                target_id INTEGER NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+                media_id INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(target_id, media_id))''');
+            await d.execute('''
+              CREATE TABLE metrics(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_id INTEGER NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+                metric TEXT NOT NULL, value REAL NOT NULL,
+                captured_at TEXT NOT NULL,
+                UNIQUE(target_id, metric, captured_at))''');
+            await d.execute('''
+              CREATE TABLE policy(
+                platform TEXT PRIMARY KEY, caption_limit INTEGER NOT NULL,
+                daily_cap INTEGER NOT NULL,
+                cap_window_hours INTEGER NOT NULL DEFAULT 24,
+                image_formats TEXT NOT NULL, max_image_bytes INTEGER NOT NULL,
+                min_aspect REAL NOT NULL, max_aspect REAL NOT NULL,
+                needs_media INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT '')''');
+          },
+        ),
+      );
+      await old.insert('channels', {
+        'platform': 'instagram',
+        'handle': 'nakawacoffee',
+        'token_state': 'connected',
+      });
+      await old.insert('posts', {
+        'title': 'Fresh beans',
+        'body': 'in this morning',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      await old.insert('targets', {
+        'post_id': 1,
+        'channel_id': 1,
+        'caption': 'Fresh beans in this morning.',
+      });
+      await old.close();
+
+      SocialDatabase.debugDatabasePath = path;
+      final upgraded = await db.db;
+
+      expect(await upgraded.getVersion(), SocialDatabase.schemaVersion);
+      final posts = await upgraded.query('posts');
+      expect(posts.single['title'], 'Fresh beans');
+      final targets = await upgraded.query('targets');
+      expect(targets.single['caption'], 'Fresh beans in this morning.');
+      // The new columns exist and are empty rather than null, so nothing has
+      // to null-check them for the rest of the product's life.
+      expect(targets.single['worker_job_id'], '');
+      expect((await upgraded.query('channels')).single['worker_ref'], '');
+      expect(await db.outcomeCursor(), 0);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('the worker client keeps its promises', () {
+    WorkerClient clientThat(Future<http.Response> Function(http.Request) reply) =>
+        WorkerClient(
+          config: const WorkerConfig(
+            baseUrl: 'https://worker.invalid',
+            installToken: 'tok',
+          ),
+          httpClient: MockClient(reply),
+        );
+
+    test('an unconfigured client does nothing rather than throwing', () async {
+      final client = WorkerClient(
+        config: const WorkerConfig(),
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      expect(client.enabled, isFalse);
+      expect(await client.health(), isNull);
+      expect(await client.channels(), isEmpty);
+      expect(await client.outcomes(since: 0), isEmpty);
+    });
+
+    test('every failure degrades to null, never an exception', () async {
+      // A desktop that cannot reach its worker must still open, still show the
+      // queue, and still be usable by hand.
+      final failures = <Future<http.Response> Function(http.Request)>[
+        (_) async => http.Response('unauthorised', 401),
+        (_) async => http.Response('not json', 200),
+        (_) async => http.Response('[]', 200), // valid JSON, wrong shape
+        (_) async => throw const SocketException('no route to host'),
+      ];
+      for (final failure in failures) {
+        expect(await clientThat(failure).health(), isNull);
+      }
+    });
+
+    test('the install token goes on every call', () async {
+      String? seen;
+      final client = clientThat((request) async {
+        seen = request.headers['authorization'];
+        return http.Response('{"ok":true}', 200);
+      });
+      await client.health();
+      expect(seen, 'Bearer tok');
+    });
+
+    test('a worker that says nothing useful reports nothing', () async {
+      final client = clientThat(
+        (_) async => http.Response('{"outcomes":[{"bad":1}]}', 200),
+      );
+      // A malformed entry is dropped rather than becoming a half-built
+      // outcome that later gets applied to target 0.
+      expect(await client.outcomes(since: 0), isEmpty);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('outcomes from the worker', () {
+    Future<int> aTarget() async {
+      final channel = await db.addChannel(
+        platform: Platform.instagram,
+        handle: 'nakawacoffee',
+      );
+      final post = await db.createPost(title: 'Beans', body: 'x');
+      return db.addTarget(postId: post, channelId: channel, caption: 'Beans');
+    }
+
+    test('a sent outcome records the id and rolls the post up', () async {
+      final target = await aTarget();
+      final applied = await db.applyOutcome(
+        targetId: target,
+        state: 'sent',
+        externalPostId: 'ig-1006',
+        message: '',
+      );
+
+      expect(applied, isTrue);
+      final row = (await db.targetsOf(1)).single;
+      expect(row['status'], TargetStatus.sent.id);
+      expect(row['external_post_id'], 'ig-1006');
+      expect((await db.posts()).single['status'], PostStatus.sent.id);
+    });
+
+    test('replaying an outcome does not overwrite what is already recorded', () async {
+      // The outcome feed is append-only and a desktop closed for a week reads
+      // a week of it at once. Applying the same one twice has to be harmless.
+      final target = await aTarget();
+      await db.applyOutcome(
+        targetId: target,
+        state: 'sent',
+        externalPostId: 'ig-1006',
+        message: '',
+      );
+      final again = await db.applyOutcome(
+        targetId: target,
+        state: 'sent',
+        externalPostId: 'ig-9999',
+        message: '',
+      );
+
+      expect(again, isFalse);
+      expect((await db.targetsOf(1)).single['external_post_id'], 'ig-1006');
+    });
+
+    test('an unknown outcome shows the reason without inventing a status', () async {
+      final target = await aTarget();
+      await db.scheduleTarget(target, DateTime.now());
+      await db.applyOutcome(
+        targetId: target,
+        state: 'unknown',
+        externalPostId: '',
+        message: 'The platform did not answer. Checking the account.',
+      );
+
+      final row = (await db.targetsOf(1)).single;
+      // Still scheduled — 'unknown' is a thing the worker is doing, not a
+      // state the rest of the app has to understand.
+      expect(row['status'], TargetStatus.scheduled.id);
+      expect(row['last_error'], contains('did not answer'));
+    });
+
+    test('an outcome for a target that no longer exists is ignored', () async {
+      expect(
+        await db.applyOutcome(
+          targetId: 9999,
+          state: 'sent',
+          externalPostId: 'x',
+          message: '',
+        ),
+        isFalse,
+      );
+    });
+
+    test('handing off marks the target queued, not scheduled', () async {
+      final target = await aTarget();
+      await db.scheduleTarget(target, DateTime.now());
+      await db.markQueuedAtWorker(target, 'job-abc');
+
+      final row = (await db.targetsOf(1)).single;
+      expect(row['status'], TargetStatus.queued.id);
+      expect(row['worker_job_id'], 'job-abc');
+    });
+
+    test('only linked accounts are offered to the worker', () async {
+      // An account the worker has never heard of cannot be published to, and
+      // queuing for it would leave a target saying it is at the worker when
+      // no worker has it.
+      final channel = await db.addChannel(
+        platform: Platform.instagram,
+        handle: 'nakawacoffee',
+      );
+      final post = await db.createPost(title: 'Beans', body: 'x');
+      final target = await db.addTarget(postId: post, channelId: channel);
+      await db.scheduleTarget(target, DateTime.now());
+
+      expect(await db.targetsToHandOff(), isEmpty);
+
+      await db.linkChannelToWorker(channel, 'wchan-1');
+      expect((await db.targetsToHandOff()).single['id'], target);
+    });
+
+    test('the cursor only ever moves forward', () async {
+      expect(await db.outcomeCursor(), 0);
+      await db.setOutcomeCursor(42);
+      expect(await db.outcomeCursor(), 42);
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  group('worker settings stay out of the database', () {
+    test('a saved worker config round trips through its own file', () async {
+      WorkerConfig.debugPath = '${tmp.path}/worker.json';
+      addTearDown(() => WorkerConfig.debugPath = null);
+
+      expect((await WorkerConfig.load()).isConfigured, isFalse);
+      await const WorkerConfig(
+        baseUrl: 'https://w.example',
+        installToken: 'secret',
+      ).save();
+
+      final loaded = await WorkerConfig.load();
+      expect(loaded.baseUrl, 'https://w.example');
+      expect(loaded.installToken, 'secret');
+      expect(loaded.isConfigured, isTrue);
+    });
+
+    test('a corrupt file means not configured, never a crash at startup', () async {
+      WorkerConfig.debugPath = '${tmp.path}/broken.json';
+      addTearDown(() => WorkerConfig.debugPath = null);
+      File(WorkerConfig.debugPath!).writeAsStringSync('{not json');
+
+      expect((await WorkerConfig.load()).isConfigured, isFalse);
+    });
+
+    test('a media URL and its worker id travel together', () {
+      expect(WorkerSync.publicUrlFrom('abc|https://media.x/abc/a.jpg'),
+          'https://media.x/abc/a.jpg');
+      expect(WorkerSync.publicUrlFrom(''), isNull);
+      expect(WorkerSync.publicUrlFrom('no-separator'), isNull);
+    });
+  });
+}
+
+/// A tiny stand-in for `http.Client`, so none of the above touches a network.
+class MockClient extends http.BaseClient {
+  MockClient(this.reply);
+  final Future<http.Response> Function(http.Request) reply;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await reply(request as http.Request);
+    return http.StreamedResponse(
+      Stream.value(response.bodyBytes),
+      response.statusCode,
+      headers: response.headers,
+      request: request,
+    );
+  }
 }

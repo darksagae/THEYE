@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/social_manager_database.dart';
+import '../services/worker_sync.dart';
 import '../models/platform.dart';
 import '../models/validation.dart';
 import '../services/media_store.dart';
@@ -150,7 +151,7 @@ class _MediaScreenState extends State<MediaScreen> {
 
   Widget _table() => GlassDataTable(
     columnSpacing: 26,
-    columns: const ['File', 'Kind', 'Size', 'Accepted by'],
+    columns: const ['File', 'Kind', 'Size', 'Accepted by', 'Where Meta reads it'],
     rows: [
       for (final m in _media)
         [
@@ -164,9 +165,35 @@ class _MediaScreenState extends State<MediaScreen> {
             style: const TextStyle(color: Colors.white70),
           ),
           _fitness(m),
+          _hosted(m),
         ],
     ],
   );
+
+  /// Whether this file is somewhere Instagram could actually fetch it.
+  ///
+  /// Worth its own column because it is the requirement people find hardest to
+  /// believe: Instagram is not handed the picture, it is handed a URL and goes
+  /// and gets it. A file that only exists on this machine cannot be posted to
+  /// Instagram at all, however correct its format is — so the two facts sit
+  /// side by side rather than one implying the other.
+  Widget _hosted(Map<String, Object?> m) {
+    final url = WorkerSync.publicUrlFrom((m['remote_url'] ?? '') as String);
+    if (url == null) {
+      return Text(
+        'this machine only',
+        style: GlassLiquidTheme.caption.copyWith(
+          color: GlassLiquidTheme.textTertiary,
+        ),
+      );
+    }
+    return Text(
+      Uri.tryParse(url)?.host ?? url,
+      style: GlassLiquidTheme.caption.copyWith(
+        color: GlassLiquidTheme.accentGreen,
+      ),
+    );
+  }
 
   Widget _fitness(Map<String, Object?> m) {
     // Video rules — duration, codec, resolution, per-platform ceilings — are

@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../db/social_manager_database.dart';
 import '../models/platform.dart';
+import '../services/worker_client.dart';
+import '../services/worker_config.dart';
+import '../services/worker_sync.dart';
 import 'widgets.dart';
 
 /// The accounts this install posts to, and how healthy each connection is.
 ///
-/// In phase one an account is a **record, not a credential**: nothing here
-/// holds a token and nothing here can publish. It exists so the composer knows
-/// what a post can be aimed at, and so the product can be honest about the gap
-/// between "an account is listed" and "an account is connected".
+/// An account here is still a **record, not a credential** — nothing on this
+/// machine holds a token, and that stays true now that publishing works. What
+/// changed is that Facebook and Instagram can now be *connected*: the operator
+/// signs in at their own worker, and the worker keeps the token.
+///
+/// So there are two different things a row can mean, and the screen keeps them
+/// apart rather than blurring them into one word:
+///
+///  * **linked to the worker** — this can actually publish.
+///  * **listed only** — the composer can aim a post at it, and a person will
+///    have to post it themselves.
 ///
 /// The audited flag on TikTok is surfaced rather than hidden. An unaudited
 /// client posts privately, to at most five accounts a day, and the restriction
@@ -30,6 +42,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
 
   List<Map<String, Object?>> _accounts = const [];
   bool _loading = true;
+  bool _workerConfigured = false;
 
   @override
   void initState() {
@@ -38,13 +51,55 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   }
 
   Future<void> _load() async {
-    await _db.refreshTokenStates();
+    final config = await WorkerConfig.load();
+    // The worker is asked first when there is one. It holds the credentials,
+    // so it is the only side that can say whether an account still works;
+    // the local clock can only guess from a remembered expiry date.
+    if (config.isConfigured) {
+      final sync = WorkerSync(client: WorkerClient(config: config));
+      await sync.linkChannels();
+      sync.client.close();
+    } else {
+      await _db.refreshTokenStates();
+    }
     final accounts = await _db.channels();
     if (!mounted) return;
     setState(() {
       _accounts = accounts;
+      _workerConfigured = config.isConfigured;
       _loading = false;
     });
+  }
+
+  /// Sends the operator to their own worker to sign in with Meta.
+  ///
+  /// It has to be a browser: a Meta sign-in involves the operator's password
+  /// and possibly two-factor, and an app that put a login form in front of
+  /// that would be teaching people to type their Facebook password into
+  /// whatever asks. The worker handles the callback and keeps the token; this
+  /// window never sees one.
+  Future<void> _connect(Platform platform) async {
+    final config = await WorkerConfig.load();
+    if (!config.isConfigured) return;
+    final client = WorkerClient(config: config);
+    final url = client.connectUrl(platform.id);
+    client.close();
+
+    final launched = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          launched
+              ? 'Sign in to ${platform.label} in your browser, then come back '
+                    'and press Refresh.'
+              : 'Could not open a browser. Go to $url yourself.',
+        ),
+      ),
+    );
   }
 
   Future<void> _add() async {
@@ -179,6 +234,23 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         title: 'Connections',
         pill: _loading ? null : '${_accounts.length}',
         actions: [
+          if (_workerConfigured) ...[
+            GlassActionButton(
+              icon: FontAwesomeIcons.instagram,
+              label: 'Connect Instagram',
+              onPressed: () => _connect(Platform.instagram),
+            ),
+            GlassActionButton(
+              icon: FontAwesomeIcons.facebook,
+              label: 'Connect Facebook',
+              onPressed: () => _connect(Platform.facebook),
+            ),
+          ],
+          GlassActionButton(
+            icon: Icons.refresh,
+            label: 'Refresh',
+            onPressed: _load,
+          ),
           GlassActionButton(
             icon: Icons.add,
             label: 'Add account',
@@ -190,6 +262,19 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               children: [
+                if (!_workerConfigured) ...[
+                  const NoteCard(
+                    icon: Icons.cloud_off,
+                    accent: GlassLiquidTheme.accentOrange,
+                    title: 'No worker, so nothing here can publish',
+                    body:
+                        'Facebook and Instagram can post by themselves once a '
+                        'worker is set up on the Worker tab. Until then every '
+                        'account below is a name the composer can aim at, and '
+                        'the posting is done by a person.',
+                  ),
+                  const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                ],
                 _phaseNote(),
                 const SizedBox(height: GlassLiquidTheme.spacingMedium),
                 if (_accounts.isEmpty)
@@ -285,6 +370,22 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                right: GlassLiquidTheme.spacingSmall,
+              ),
+              child: GlassChip(
+                // The distinction the whole screen turns on. YouTube and TikTok
+                // are always hand-off in this release, and saying so on every
+                // row beats an operator assuming the worker covers all four.
+                label: ((a['worker_ref'] ?? '') as String).isEmpty
+                    ? 'hand-off'
+                    : 'publishes itself',
+                color: ((a['worker_ref'] ?? '') as String).isEmpty
+                    ? GlassLiquidTheme.textTertiary
+                    : GlassLiquidTheme.accentBlue,
               ),
             ),
             if (platform == Platform.tiktok && a['audited'] != 1)

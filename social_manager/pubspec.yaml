@@ -31,6 +31,12 @@ dependencies:
   # folder, never referenced where it was picked from.
   file_picker: ^8.1.2
 
+  # Talking to the scheduling worker. Same version the other products pull.
+  http: ^1.2.2
+  # Opening the worker's OAuth page in the operator's own browser, which is the
+  # only place a Meta sign-in can happen.
+  url_launcher: ^6.3.0
+
   sqflite_common: ^2.5.4
   sqflite_common_ffi: ^2.3.3
   window_manager: ^0.3.9

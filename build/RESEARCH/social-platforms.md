@@ -52,6 +52,30 @@ Instagram. The order that follows the APIs is exactly the reverse.
 | **Instagram** | Yes | App Review for Live mode; **Development mode needs none** | **100 posts/24h**, professional accounts only, **JPEG only, ≤8MB, 4:5–1.91:1**, container expires in 24h |
 | **Facebook** | **Pages only** | App Review + Business Verification, 2–6 weeks | Personal profiles are impossible and always will be |
 
+### Instagram no longer needs a Facebook Page
+
+Found while building phase 2, and it reorders the product for this market.
+
+Meta now offers **two** ways to reach Instagram, and almost every tutorial
+describes only the older one:
+
+| | Instagram Login | Facebook Login |
+|---|---|---|
+| Scopes | `instagram_business_basic`, `instagram_business_content_publish` | `pages_manage_posts`, `pages_read_engagement` |
+| A Facebook Page is | **not required** | required, and the Instagram account must be linked to it |
+| Host | `graph.instagram.com` | `graph.facebook.com` |
+| Reaches | Instagram | Instagram *and* Facebook Pages |
+
+Given the table above this one — Facebook blocked in Uganda from January 2021
+to June 2026 — **Instagram Login is the correct default here**, and routing
+Instagram through a Facebook Page is solving a problem this market does not
+have. A client with 1.4M-strong Instagram in reach should not be told to create
+and maintain a Page that has had no audience for five and a half years in order
+to use it.
+
+Facebook Login is still needed, for the thing it is actually for: publishing to
+a Page.
+
 ### Three things most write-ups still get wrong
 
 **YouTube's quota changed in December 2025.** The widely repeated figure is
@@ -75,6 +99,33 @@ The four are not symmetrical on this. TikTok accepts either `FILE_UPLOAD`
 (chunked bytes) or `PULL_FROM_URL` (which needs the domain verified first).
 YouTube takes a resumable byte upload. Facebook takes bytes. **Only Instagram
 makes public hosting mandatory.**
+
+### The cron interval and Meta's polling advice are the same number
+
+Publishing to Instagram is two calls with an indeterminate gap: create a media
+container, wait for `status_code` to reach `FINISHED`, then publish it. Meta's
+own guidance is to **poll a container "once per minute, for no more than 5
+minutes"**.
+
+Cloudflare's finest cron granularity is one minute. So the polling loop and the
+scheduler are the same loop, and a container needs no waiting, no sleeping and
+no background task of its own — it sits in a state and gets one look per tick,
+at most five. This is a small fact that removes a whole category of design
+problem, and it is only visible if you read the two documents together.
+
+### The Graph API version has to be configuration
+
+**v25.0 is current** (released 18 February 2026). **v23.0 reached end of life
+on 9 June 2026**, and **v26.0 is expected in September** — weeks from now. A
+version compiled into a release is a release that breaks on Meta's schedule
+rather than the operator's, so it is a variable, for the same reason the
+per-platform limits are rows in a table.
+
+Meta also **began retiring Post and Page reach, video impressions and story
+impressions in June 2026**, replacing them with Media Views and Media Viewers.
+That is the third metric rename in eighteen months, and the clearest possible
+argument for `metrics` being one row per `(target, metric, moment)` rather than
+a column per metric.
 
 ## Tokens, and why a server is not optional
 
@@ -172,7 +223,20 @@ schema should not foreclose it.
 
 ## Where we stand
 
-Nothing exists yet. Worth stating what the repo does and does not bring:
+Phases 1 and 2 are built. `social_manager/` composes, plans and validates;
+`social_worker/` publishes to Facebook Pages and Instagram on a one-minute
+cron, holds the tokens and keeps them alive. YouTube and TikTok are still
+clipboard hand-off.
+
+**Neither has met the real thing.** There is no Cloudflare account and no Meta
+app in the environment this was built in, so nothing has been deployed and no
+real post has been made. What has been proved is the whole path against a fake
+Graph API: media into R2, a job enqueued, a container created on one tick,
+polled on the next, published on the third, and the outcome read back into the
+desktop. Including the case that matters most — a publish call that published
+and then dropped the connection produced **one** post, not two.
+
+Worth stating what the repo did and did not bring to this:
 
 - `shared/theye_pos` and `shared/theye_ui` contain **zero** networking, OAuth,
   secret storage, scheduling or background-job code. Grepped for `http`, `dio`,
@@ -197,12 +261,13 @@ already there, so a public media host is a CNAME rather than a project.
 
 ## Backlog
 
-1. **Compose, plan, validate** — calendar, per-platform variants, media
-   library, queue, all the limit checks. Needs no approval from anyone and is
-   a usable product on its own.
-2. **The worker** — Cloudflare Worker on a one-minute cron, R2 for media, D1
-   for the queue and tokens.
-3. **Facebook + Instagram** — one integration, Development mode, no review.
+1. ~~**Compose, plan, validate**~~ — **built.** Calendar, per-platform
+   variants, media library, queue, all the limit checks. Needed no approval
+   from anyone and is a usable product on its own.
+2. ~~**The worker**~~ — **built.** Cloudflare Worker on a one-minute cron, R2
+   for media, D1 for the queue and tokens.
+3. ~~**Facebook + Instagram**~~ — **built.** Development mode, no review.
+   Instagram through Instagram Login, so no Facebook Page is required.
 4. **YouTube** — loopback OAuth, consent screen published unverified.
 5. **TikTok** — built, shipped disabled, audit state visible in the UI. Submit
    the audit in parallel.
@@ -243,5 +308,10 @@ Sources:
 · [Cloudflare R2 pricing — zero egress](https://developers.cloudflare.com/r2/pricing/)
 · [Vercel cron job usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 · [Buffer pricing, for the competitive floor](https://buffer.com/resources/social-media-scheduling-tools/)
+· [Instagram API with Instagram Login — no Facebook Page required](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login)
+· [Business Login for Instagram — the OAuth endpoints and 60-day tokens](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login)
+· [Refreshing an Instagram long-lived token — the 24-hour minimum age](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token/)
+· [Graph API changelog — v25.0 current, v23.0 end of life](https://developers.facebook.com/docs/graph-api/changelog)
+· [Facebook Pages API — /feed and /photos](https://developers.facebook.com/docs/pages-api/posts)
 
 **Last updated:** 2026-08-26

@@ -9,6 +9,7 @@ import 'connections_screen.dart';
 import 'dashboard_screen.dart';
 import 'media_screen.dart';
 import 'queue_screen.dart';
+import 'worker_screen.dart';
 
 /// Social Manager's destinations, in three sections.
 ///
@@ -94,6 +95,12 @@ class SocialHome extends StatelessWidget {
                 database: () => db.db,
                 productSalt: SocialDatabase.productSalt,
               ),
+              managerOnly: true,
+            ),
+            (
+              label: 'Worker',
+              icon: FontAwesomeIcons.cloudArrowUp,
+              screen: const WorkerScreen(),
               managerOnly: true,
             ),
             (

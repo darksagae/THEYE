@@ -42,7 +42,11 @@ class SocialDatabase {
 
   /// Bumped whenever a table changes. Every bump needs a step in `_upgrade`
   /// *and* the same DDL in [_create].
-  static const schemaVersion = 1;
+  ///
+  /// 2 — the worker landed. Targets carry the worker's job id, channels carry
+  /// its channel id, and `worker_sync` remembers how far the outcome feed has
+  /// been read.
+  static const schemaVersion = 2;
 
   Database? _db;
 
@@ -65,6 +69,7 @@ class SocialDatabase {
       options: OpenDatabaseOptions(
         version: schemaVersion,
         onCreate: _create,
+        onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
@@ -94,6 +99,7 @@ class SocialDatabase {
         connected_at TEXT,
         expires_at TEXT,
         token_state TEXT NOT NULL DEFAULT 'dead',
+        worker_ref TEXT NOT NULL DEFAULT '',
         audited INTEGER NOT NULL DEFAULT 0,
         last_error TEXT NOT NULL DEFAULT '',
         active INTEGER NOT NULL DEFAULT 1,
@@ -139,6 +145,7 @@ class SocialDatabase {
         next_attempt_at TEXT,
         last_error TEXT NOT NULL DEFAULT '',
         sent_at TEXT,
+        worker_job_id TEXT NOT NULL DEFAULT '',
         UNIQUE(post_id, channel_id))
     ''');
 
@@ -207,12 +214,48 @@ class SocialDatabase {
         note TEXT NOT NULL DEFAULT '')
     ''');
 
+    await _createWorkerSync(d);
+
     await d.execute('CREATE INDEX idx_targets_post ON targets(post_id)');
     await d.execute(
       'CREATE INDEX idx_targets_due ON targets(status, scheduled_for)',
     );
 
     await _seedPolicy(d);
+  }
+
+  /// Migrations. Each step is what a version bump added, and nothing else — a
+  /// step that "tidies up" while it is there is a step that cannot be reasoned
+  /// about when a database three versions old turns up.
+  Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 2) await _addWorkerColumns(d);
+  }
+
+  static Future<void> _addWorkerColumns(Database d) async {
+    await d.execute(
+      "ALTER TABLE targets ADD COLUMN worker_job_id TEXT NOT NULL DEFAULT ''",
+    );
+    await d.execute(
+      "ALTER TABLE channels ADD COLUMN worker_ref TEXT NOT NULL DEFAULT ''",
+    );
+    await _createWorkerSync(d);
+  }
+
+  /// How far the worker's outcome feed has been read.
+  ///
+  /// One row, and a cursor rather than a timestamp: the worker's outcomes are
+  /// append-only with a monotonic id, so "everything after id N" is exact where
+  /// "everything since 10:04" would double-apply anything written in the same
+  /// second, and clock skew between a Ugandan desktop and a Cloudflare edge is
+  /// not a thing worth betting a duplicate post on.
+  static Future<void> _createWorkerSync(Database d) async {
+    await d.execute('''
+      CREATE TABLE worker_sync(
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        outcome_cursor INTEGER NOT NULL DEFAULT 0,
+        last_polled_at TEXT)
+    ''');
+    await d.insert('worker_sync', {'id': 1, 'outcome_cursor': 0});
   }
 
   /// Seeds what the platforms currently allow, all of it editable afterwards.
@@ -342,6 +385,24 @@ class SocialDatabase {
       );
     }
   }
+
+  /// Sets an account's state from what the worker reports.
+  ///
+  /// The worker is the authority: it is the side that holds the credential and
+  /// therefore the only side that can know whether it still works.
+  Future<void> setChannelState(
+    int channelId,
+    String state, {
+    DateTime? expiresAt,
+  }) async => (await db).update(
+    'channels',
+    {
+      'token_state': state,
+      if (expiresAt != null) 'expires_at': expiresAt.toIso8601String(),
+    },
+    where: 'id = ?',
+    whereArgs: [channelId],
+  );
 
   Future<void> disconnectChannel(int channelId) async => (await db).update(
     'channels',
@@ -623,6 +684,18 @@ class SocialDatabase {
     'added_at': DateTime.now().toIso8601String(),
   });
 
+  /// Records where a piece of media now lives publicly.
+  ///
+  /// Stored as `<worker id>|<public url>` — see `WorkerSync` for why the pair
+  /// travels together.
+  Future<void> setMediaRemoteUrl(int mediaId, String remoteUrl) async =>
+      (await db).update(
+        'media',
+        {'remote_url': remoteUrl},
+        where: 'id = ?',
+        whereArgs: [mediaId],
+      );
+
   Future<List<Map<String, Object?>>> mediaLibrary() async =>
       (await db).query('media', orderBy: 'added_at DESC');
 
@@ -664,6 +737,121 @@ class SocialDatabase {
       [postId],
     );
   }
+
+  // ---------------------------------------------------------- worker sync
+
+  /// Marks a target as handed to the worker.
+  ///
+  /// A distinct state from `scheduled`, and the distinction is the honest one:
+  /// once a job is at the worker, cancelling is a request the worker may
+  /// already have acted on, and the queue screen says so rather than offering
+  /// a Cancel button that might be a lie.
+  Future<void> markQueuedAtWorker(int targetId, String workerJobId) async {
+    await (await db).update(
+      'targets',
+      {'status': TargetStatus.queued.id, 'worker_job_id': workerJobId},
+      where: 'id = ?',
+      whereArgs: [targetId],
+    );
+    await _rollupForTarget(targetId);
+  }
+
+  /// Everything scheduled that the worker has not been told about yet.
+  Future<List<Map<String, Object?>>> targetsToHandOff({DateTime? until}) async =>
+      (await db).rawQuery(
+        '''SELECT t.*, c.platform, c.handle, c.worker_ref, p.title
+             FROM targets t
+             JOIN channels c ON c.id = t.channel_id
+             JOIN posts p ON p.id = t.post_id
+            WHERE t.status = 'scheduled'
+              AND t.worker_job_id = ''
+              AND c.worker_ref != ''
+              AND t.scheduled_for IS NOT NULL
+              ${until == null ? '' : 'AND t.scheduled_for <= ?'}
+            ORDER BY t.scheduled_for''',
+        [if (until != null) until.toIso8601String()],
+      );
+
+  Future<int> outcomeCursor() async {
+    final rows = await (await db).query('worker_sync', limit: 1);
+    return rows.isEmpty ? 0 : (rows.first['outcome_cursor'] as int?) ?? 0;
+  }
+
+  Future<void> setOutcomeCursor(int cursor) async => (await db).update(
+    'worker_sync',
+    {'outcome_cursor': cursor, 'last_polled_at': DateTime.now().toIso8601String()},
+    where: 'id = 1',
+  );
+
+  /// Applies one outcome from the worker.
+  ///
+  /// Returns false when nothing changed, which is the normal case rather than
+  /// an error: the outcome feed is append-only and replaying it must be
+  /// harmless, because a desktop that was closed for a week will read a
+  /// week of outcomes at once and some of them will already have been applied.
+  ///
+  /// `sent` in particular defers to [markSent], which refuses to overwrite an
+  /// external id that is already there — so an outcome for a target that has
+  /// already been recorded is ignored rather than double-applied.
+  Future<bool> applyOutcome({
+    required int targetId,
+    required String state,
+    required String externalPostId,
+    required String message,
+  }) async {
+    final rows = await (await db).query(
+      'targets',
+      where: 'id = ?',
+      whereArgs: [targetId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return false;
+
+    switch (state) {
+      case 'sent':
+        return markSent(targetId, externalPostId);
+      case 'failed':
+        await markFailed(targetId, message);
+        return true;
+      case 'abandoned':
+        await (await db).update(
+          'targets',
+          {
+            'status': TargetStatus.abandoned.id,
+            'last_error': message,
+            'next_attempt_at': null,
+          },
+          where: 'id = ?',
+          whereArgs: [targetId],
+        );
+        await _rollupForTarget(targetId);
+        return true;
+      case 'unknown':
+      case 'waiting':
+        // Not a status of its own on the desktop. The target stays where it is
+        // and the reason is shown, because "we are checking whether this
+        // posted" is information the operator wants and not a new state the
+        // rest of the app should have to understand.
+        await (await db).update(
+          'targets',
+          {'last_error': message},
+          where: 'id = ?',
+          whereArgs: [targetId],
+        );
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /// Records which worker channel an account corresponds to.
+  Future<void> linkChannelToWorker(int channelId, String workerRef) async =>
+      (await db).update(
+        'channels',
+        {'worker_ref': workerRef},
+        where: 'id = ?',
+        whereArgs: [channelId],
+      );
 
   Future<void> close() async {
     await _db?.close();

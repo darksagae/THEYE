@@ -28,7 +28,7 @@ Track the progress of proposed software and features through each stage of devel
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |
 | Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 34 tests. Terminal, kitchen display, menu, split/merge bills, 86 |
-| Social Manager | 🔨 | ✅ | ✅ | 🔄 | ✅ | ✅ | ❌ | 32 tests. **Phase 1 of five.** Composer with per-platform captions and live counters, calendar, media library, queue, connections. Validates against what each platform will actually accept — Instagram's JPEG-only 4:5–1.91:1 rule, the caption limits, rolling daily caps. **Nothing publishes yet:** the hosted worker is phase 2, and TikTok publishing stays blocked on TikTok's audit regardless |
+| Social Manager | 🔨 | ✅ | ✅ | 🔄 | ✅ | ✅ | ❌ | 112 tests (48 desktop, 64 worker). **Phases 1–2 of five.** Composer, calendar, media, queue, connections, plus `social_worker/` — a Cloudflare Worker publishing to Facebook Pages and Instagram on a one-minute cron, holding the tokens the desktop must not. Instagram connects through Instagram Login, so no Facebook Page is needed. **Never run against real Cloudflare or real Meta**; proved end to end against a fake Graph API, including that a publish which dropped mid-call posts once, not twice. YouTube and TikTok remain hand-off |
 
 **Shared foundation** (both packages analyse clean):
 
@@ -40,8 +40,9 @@ Track the progress of proposed software and features through each stage of devel
 Every product above analyses with **0 errors, 0 warnings and 0 infos** and
 builds a Linux release, as do both shared packages. Social Manager is the one
 entry that is not a till: it needs a hosted worker, so it cannot meet the
-offline-first bar the others are held to, and phase 1 ships without that worker
-— it plans and validates, it does not publish. Feature coverage against the
+offline-first bar the others are held to. Its worker lives in `social_worker/`
+and is the repo's first server-side component — TypeScript, `tsc --noEmit`
+clean, 64 tests. Feature coverage against the
 established software in each category is tracked in
 [RESEARCH/](RESEARCH/README.md) — the top two gaps per product have been built;
 the rest of each backlog is written down there rather than half-started.

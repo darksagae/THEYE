@@ -1,6 +1,6 @@
 # Social Manager — Proposal
 
-**Status:** 🔨 Phase 1 built — composes and plans; nothing publishes yet
+**Status:** 🔨 Phases 1–2 built — Facebook and Instagram publish; YouTube and TikTok hand off
 **Created:** 2026-08-26
 **Updated:** 2026-08-26
 
@@ -84,10 +84,14 @@ later, designed so the switch is a configuration change rather than a rewrite.
 
 ## What it does
 
-Phase 1 is built and is the whole of what exists today. It composes, plans and
-validates. **It does not publish** — there is no worker yet, so a scheduled
-post is a plan, and the app says so on the queue screen in as many words rather
-than showing a status that implies a machine is waiting to act on it.
+Phases 1 and 2 are built. It composes, plans, validates — and, for Facebook
+Pages and Instagram, publishes on its own through a Cloudflare Worker the
+operator deploys into their own account.
+
+The queue screen says which of those two worlds an install is in, in as many
+words. With no worker it keeps phase 1's wording exactly: nothing here
+publishes itself. With one it says the worker has the job and the machine can
+be switched off.
 
 - **Dashboard** — what goes out today, what failed, what needs attention.
 - **Calendar** — a month at a time, coloured by platform. The screen it gets
@@ -104,13 +108,29 @@ than showing a status that implies a machine is waiting to act on it.
 - **Connections** — per-platform token state: `connected`, `expiring`, `dead`.
   No table in the schema can hold a token; there is a test that asserts it.
 
-Still to come, in the order the phases run:
+- **Worker** — the address and install token, and a live check of both. The
+  screen that explains why no credential on the operator's machine can post
+  anything.
 
-- **Publishing**, once the Cloudflare Worker exists (phase 2). Until then the
-  hand-off is manual: open the platform's own composer with the caption ready.
-- **Analytics** — per post and per account. It needs the worker to fetch it and
-  its own permission scope on top of publishing, so it follows rather than
-  ships with the first cut.
+`social_worker/` is the other half: a Cloudflare Worker on a one-minute cron
+with D1 for the queue and R2 for media. Its two load-bearing rules are worth
+repeating here because they are what a client would notice if they were wrong:
+
+- **The cron is the polling loop.** Instagram publishing is two calls with a
+  wait between them, and Meta asks that a container be polled once a minute for
+  at most five. That is the cron schedule, so nothing ever sleeps.
+- **A publish whose outcome is unknown is never retried.** A timeout or a 5xx
+  might mean it posted. The worker goes and reads the account instead, and only
+  retries once the platform has said the post is not there. Guessing is how the
+  same thing gets posted twice.
+
+Still to come:
+
+- **YouTube** (phase 3) and **TikTok** (phase 4), both still clipboard hand-off.
+- **Analytics** — per post and per account. It needs `instagram_manage_insights`
+  on top of publishing, so it is a separate scope request and a separate round.
+- **A real deployment.** Nothing has been run against real Cloudflare or real
+  Meta; see `social_worker/README.md`.
 
 ## The rules worth testing
 

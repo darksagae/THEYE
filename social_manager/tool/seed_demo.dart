@@ -14,10 +14,14 @@
 // A developer seed script, not shipped code: printing is how it reports.
 // ignore_for_file: avoid_print
 
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:path/path.dart' as p;
 import 'package:social_manager/db/social_manager_database.dart';
 import 'package:social_manager/models/platform.dart';
+import 'package:social_manager/services/media_store.dart';
 import 'package:theye_pos/theye_pos.dart';
 
 Future<void> main() async {
@@ -83,33 +87,48 @@ Future<void> main() async {
 
   // ---------------------------------------------------------------- media
   //
-  // No files are created: this seeds the rows, with the dimensions that make
-  // the fitness column interesting. The 9:16 phone photo is the one Instagram
-  // refuses, and it is the commonest file a small business owns.
+  // Real files, written into the install's own media folder.
+  //
+  // Phase one seeded rows alone, because nothing read the bytes. Phase two
+  // uploads them to R2 for Instagram to fetch, and a row pointing at a file
+  // that is not there produces a hand-off that silently does nothing — which
+  // is exactly the sort of demo that convinces somebody a feature is broken.
+  //
+  // The pictures are the smallest valid files of each format rather than
+  // photographs. The dimensions recorded in the database are the ones that
+  // make the fitness column interesting: the 9:16 phone photo is the one
+  // Instagram refuses, and it is the commonest file a small business owns.
+  final mediaDir = await MediaStore.directory();
+  Future<String> write(String name, List<int> bytes) async {
+    final file = File(p.join(mediaDir.path, name));
+    await file.writeAsBytes(bytes);
+    return file.path;
+  }
+
   final media = <String, int>{
     'square': await db.addMedia(
-      path: '/seed/latte-square.jpg',
+      path: await write('latte-square.jpg', _jpeg),
       filename: 'latte-square.jpg',
       bytes: 1200 * 1024,
       width: 1080,
       height: 1080,
     ),
     'phone': await db.addMedia(
-      path: '/seed/counter-phone.jpg',
+      path: await write('counter-phone.jpg', _jpeg),
       filename: 'counter-phone.jpg',
       bytes: 2400 * 1024,
       width: 1080,
       height: 1920,
     ),
     'poster': await db.addMedia(
-      path: '/seed/offer-poster.png',
+      path: await write('offer-poster.png', _png),
       filename: 'offer-poster.png',
       bytes: 780 * 1024,
       width: 1200,
       height: 1200,
     ),
     'clip': await db.addMedia(
-      path: '/seed/roastery.mp4',
+      path: await write('roastery.mp4', _mp4),
       filename: 'roastery.mp4',
       bytes: 18 * 1024 * 1024,
       width: 1080,
@@ -194,3 +213,26 @@ Future<void> main() async {
   );
   await db.close();
 }
+
+// The smallest valid file of each kind. Placeholders for bytes, not pictures:
+// what matters downstream is that a real file exists at the recorded path and
+// that its format is what the row claims, because that is what the upload and
+// the fitness rules actually key on.
+final _jpeg = base64Decode(
+  '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a'
+  'HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAA'
+  'AAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
+);
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmM'
+  'IQAAAABJRU5ErkJggg==',
+);
+
+// An `ftyp` box is enough to be recognisably an MP4. Nothing in this release
+// reads a video's contents — the media screen says so, in as many words.
+final _mp4 = <int>[
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70,
+  0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x02, 0x00,
+  0x69, 0x73, 0x6f, 0x6d, 0x69, 0x73, 0x6f, 0x32,
+];

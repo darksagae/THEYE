@@ -5,6 +5,8 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/social_manager_database.dart';
 import '../models/platform.dart';
 import '../models/post_status.dart';
+import '../services/worker_sync.dart';
+import 'widgets.dart';
 
 /// What will go out, when, and what went wrong with the ones that did not.
 ///
@@ -26,6 +28,16 @@ class _QueueScreenState extends State<QueueScreen> {
 
   List<Map<String, Object?>> _queue = const [];
   bool _loading = true;
+  bool _syncing = false;
+
+  /// Whether a worker is set up **on this install**.
+  ///
+  /// The banner below is written twice for this reason. Phase one's wording —
+  /// nothing publishes on its own — was true and stays true wherever no worker
+  /// exists, and softening it into something vaguer that covers both cases
+  /// would make the honest version worse to spare the connected one.
+  bool _workerConfigured = false;
+  String _syncNote = '';
 
   @override
   void initState() {
@@ -34,11 +46,40 @@ class _QueueScreenState extends State<QueueScreen> {
   }
 
   Future<void> _load() async {
+    final sync = await WorkerSync.load();
     final queue = await _db.queue();
     if (!mounted) return;
     setState(() {
       _queue = queue;
+      _workerConfigured = sync.client.enabled;
       _loading = false;
+    });
+    sync.client.close();
+  }
+
+  /// Hands what is due to the worker and reads back what it has done.
+  ///
+  /// Manual rather than on a timer. The worker is the thing that has to be
+  /// punctual; this screen only has to be honest when somebody is reading it.
+  Future<void> _sync() async {
+    setState(() {
+      _syncing = true;
+      _syncNote = '';
+    });
+    final sync = await WorkerSync.load();
+    final report = await sync.run();
+    sync.client.close();
+    final queue = await _db.queue();
+    if (!mounted) return;
+    setState(() {
+      _queue = queue;
+      _syncing = false;
+      _syncNote = report.problem.isNotEmpty
+          ? report.problem
+          : report.didSomething
+          ? 'Handed ${report.handedOff} to the worker and applied '
+                '${report.applied} update${report.applied == 1 ? '' : 's'}.'
+          : 'Nothing to do — the worker is up to date.';
     });
   }
 
@@ -142,6 +183,14 @@ class _QueueScreenState extends State<QueueScreen> {
         title: 'Queue',
         pill: _loading ? null : '${_queue.length} waiting',
         actions: [
+          if (_workerConfigured)
+            GlassActionButton(
+              icon: Icons.cloud_upload_outlined,
+              label: _syncing ? 'Syncing…' : 'Sync with worker',
+              onPressed: () {
+                if (!_syncing) _sync();
+              },
+            ),
           GlassActionButton(
             icon: Icons.refresh,
             label: 'Refresh',
@@ -155,6 +204,15 @@ class _QueueScreenState extends State<QueueScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _banner(failed),
+                if (_syncNote.isNotEmpty) ...[
+                  const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                  Text(
+                    _syncNote,
+                    style: GlassLiquidTheme.caption.copyWith(
+                      color: GlassLiquidTheme.textTertiary,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: GlassLiquidTheme.spacingMedium),
                 Expanded(
                   child: _queue.isEmpty
@@ -170,9 +228,39 @@ class _QueueScreenState extends State<QueueScreen> {
     );
   }
 
-  /// Says plainly that nothing self-publishes yet. Every social tool on the
-  /// market does, so the assumption has to be actively removed.
-  Widget _banner(int failed) => Container(
+  /// What this queue actually is, which depends on whether a worker exists.
+  ///
+  /// Without one, the phase one wording stands unchanged: nothing here
+  /// publishes itself, and every other social tool on the market does, so the
+  /// assumption has to be actively removed rather than left unmentioned.
+  ///
+  /// With one, the honest thing to say is different and no less specific: work
+  /// is handed over and the desktop can be closed.
+  Widget _banner(int failed) => _workerConfigured
+      ? _connectedBanner(failed)
+      : _handoffBanner(failed);
+
+  Widget _connectedBanner(int failed) {
+    final queued = _queue
+        .where((t) => t['status'] == TargetStatus.queued.id)
+        .length;
+    final verb = queued == 1 ? 'job is' : 'jobs are';
+    final retries = failed == 0
+        ? ''
+        : '  $failed need a retry; the worker will space those out on its own.';
+    return NoteCard(
+      icon: Icons.cloud_done_outlined,
+      accent: GlassLiquidTheme.accentGreen,
+      title: 'The worker has this',
+      body:
+          '$queued $verb queued at the worker and will go out at the times '
+          'below whether or not this machine is on. Anything still marked '
+          'scheduled has not been handed over yet — press Sync with worker.'
+          '$retries',
+    );
+  }
+
+  Widget _handoffBanner(int failed) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     decoration: BoxDecoration(
       color: GlassLiquidTheme.accentOrange.withValues(alpha: 0.12),

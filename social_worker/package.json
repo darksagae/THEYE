@@ -1,0 +1,22 @@
+{
+  "name": "social-worker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "THEYE Social Manager's scheduling worker — publishes to Facebook Pages and Instagram on a one-minute cron, holds the tokens the desktop app must not.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute social --local --file=src/schema.sql",
+    "db:remote": "wrangler d1 execute social --remote --file=src/schema.sql"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "@types/node": "^22.20.1",
+    "typescript": "^5.8.2",
+    "vitest": "^2.1.8",
+    "wrangler": "^3.99.0"
+  }
+}
