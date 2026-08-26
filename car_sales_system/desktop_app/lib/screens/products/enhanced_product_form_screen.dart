@@ -1,3 +1,14 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../models/product.dart';
+import '../../services/barcode/barcode_scanner_service.dart';
+import '../../services/image/image_picker_service.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/glass_liquid_theme.dart';
 
 class EnhancedProductFormScreen extends StatefulWidget {
   final Product? product;

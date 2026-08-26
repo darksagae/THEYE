@@ -1,3 +1,11 @@
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/product.dart';
+import '../../providers/product_provider.dart';
+import '../../widgets/glass_container.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});

@@ -161,6 +161,9 @@ class _EnhancedInvoiceFormScreenState extends State<EnhancedInvoiceFormScreen> {
           ],
         ),
       ),
+        ),
+      );
+      },
     );
   }
 
@@ -432,10 +435,6 @@ class _EnhancedInvoiceFormScreenState extends State<EnhancedInvoiceFormScreen> {
           ),
         ),
       ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
