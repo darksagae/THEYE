@@ -22,6 +22,22 @@ Planned third-party integrations, APIs, and external service connections.
 ### Communication
 - [None currently documented]
 
+### Social publishing
+
+| Integration | Status | Proposal |
+|---|---|---|
+| Meta Graph API (Facebook Pages + Instagram) | 📋 Researched | [social-manager](../PROPOSALS/social-manager/PROPOSAL.md) |
+| YouTube Data API v3 | 📋 Researched | as above |
+| TikTok Content Posting API | 📋 Researched — **gated on TikTok audit** | as above |
+
+Constraints are written up in
+[RESEARCH/social-platforms.md](../RESEARCH/social-platforms.md). Three of them
+break the offline-first architecture rule below, and are worth reading before
+anyone plans against it: Instagram will not accept uploaded bytes (media must
+sit at a publicly reachable URL), TikTok access tokens expire every 24 hours,
+and a scheduled post has to fire when the operator's machine is off. This is
+the first planned integration that genuinely cannot be optional-and-cached.
+
 ### AI & Automation
 - [None currently documented]
 

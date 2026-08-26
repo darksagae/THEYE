@@ -33,6 +33,7 @@ Master timeline and specifications for software and features in development.
 | Property Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Membership Management | 🧪 Beta | Flutter | Windows, Linux | Built |
 | Restaurant Management | 🧪 Beta | Flutter | Windows, Linux | Built. Kitchen display included |
+| Social Manager (**not** a till — needs a server) | 📋 Concept | Flutter + Cloudflare Worker | Windows, Linux | Researched, not built. Facebook/Instagram/YouTube/TikTok. See RESEARCH/social-platforms.md — TikTok publishing is blocked on an audit, Instagram cannot be handed bytes |
 
 All seven are registered in `.github/workflows/build-windows.yml`,
 `scripts/build_linux_releases.sh` and the store listing. See
@@ -55,6 +56,10 @@ Planned integrations:
 | Thermal Printers | 📋 | Hardware | Receipt printing | Q3 2026 | Restaurant, School, Property, Membership |
 | Barcode Scanners | 📋 | Hardware | Inventory, attendance scanning | Q4 2026 | School, Restaurant, Membership |
 | Cash Registers | 📋 | Hardware | Hardware integration for POS | Q3 2026 | All POS systems |
+| Meta Graph API | 📋 | OAuth | Facebook Pages + Instagram publishing and insights | Q4 2026 | Social Manager |
+| YouTube Data API | 📋 | OAuth | Video upload and analytics | Q4 2026 | Social Manager |
+| TikTok Content Posting API | 📋 | OAuth | Video publishing — **gated on TikTok audit** | Q4 2026 | Social Manager |
+| Cloudflare Workers + R2 + D1 | 📋 | Infra | Scheduling worker, public media host, job queue | Q4 2026 | Social Manager |
 
 ### Analytics & Reporting
 

@@ -28,6 +28,7 @@ Track the progress of proposed software and features through each stage of devel
 | Property Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 31 tests. Rent desk, properties, maintenance, late fees, rent roll + owner statements |
 | Membership Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 28 tests. Front desk, members, renewals, holds, at-risk retention |
 | Restaurant Management | 🧪 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 34 tests. Terminal, kitchen display, menu, split/merge bills, 86 |
+| Social Manager | 📋 | ✅ | ❌ | ❌ | ❌ | 🔄 | ❌ | Researched only. Facebook/Instagram/YouTube/TikTok. Not a till — needs a hosted worker because Instagram will not accept bytes and TikTok tokens last 24h. TikTok publishing blocked on audit |
 
 **Shared foundation** (both packages analyse clean):
 
@@ -36,8 +37,11 @@ Track the progress of proposed software and features through each stage of devel
 | `shared/theye_ui` | 12 | Glass/liquid theme, 20 widgets, CompanyLogo |
 | `shared/theye_pos` | 20 | Profile, storage, sign-in, sidebar shell, audit, ledger |
 
-Every product above analyses with **0 errors, 0 warnings and 0 infos** and
-builds a Linux release, as do both shared packages. Feature coverage against the
+Every **built** product above analyses with **0 errors, 0 warnings and 0
+infos** and builds a Linux release, as do both shared packages. Social Manager
+is researched only — there is no code yet, and it is the one entry that is not
+a till: it needs a hosted worker, so it cannot meet the offline-first bar the
+others are held to. Feature coverage against the
 established software in each category is tracked in
 [RESEARCH/](RESEARCH/README.md) — the top two gaps per product have been built;
 the rest of each backlog is written down there rather than half-started.
@@ -131,4 +135,4 @@ When you create a proposal in `PROPOSALS/[software-name]/PROPOSAL.md`:
 ---
 
 **Maintained by:** [TBD]  
-**Last Updated:** 2026-08-18
+**Last Updated:** 2026-08-26
