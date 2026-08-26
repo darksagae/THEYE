@@ -13,6 +13,7 @@ import '../../models/customer.dart';
 import '../../models/demand_letter.dart';
 import '../../models/standard_items.dart';
 import '../company/company_config.dart';
+import 'invoice_notes.dart';
 import 'invoice_format_pdfs.dart';
 
 class PDFService {
@@ -3495,124 +3496,15 @@ class PDFService {
     return _isDutyFree(invoice, parsed) ? 'Duty fees' : 'Taxes to URA';
   }
 
+  /// The notes parser now lives in `invoice_notes.dart`, because the twenty
+  /// selectable formats need it too and a second copy would drift.
+  _ParsedInvoiceNotes _parseInvoiceNotes(String notes) => InvoiceNotes.parse(notes);
+
   String _taxesPayableLabel(Invoice invoice, _ParsedInvoiceNotes parsed) {
     return _isDutyFree(invoice, parsed) ? 'Duty fees' : 'Taxes Payable to URA';
   }
 
-  _ParsedInvoiceNotes _parseInvoiceNotes(String notes) {
-    final parsed = _ParsedInvoiceNotes();
-    if (notes.isEmpty) return parsed;
-    final lines = notes.split('\n').map((e) => e.trim()).toList();
 
-    for (final line in lines) {
-      final normalizedLine = line.toLowerCase();
-      if (line.startsWith('Description:')) {
-        final sn = RegExp(r'S/N:\s*([^\]]+)').firstMatch(line)?.group(1);
-        if (sn != null) parsed.serialNumber = sn.trim();
-      } else if (line.startsWith('Make:')) {
-        parsed.make = line.substring(5).trim();
-      } else if (line.startsWith('Model:')) {
-        parsed.model = line.substring(6).trim();
-      } else if (line.startsWith('Year:')) {
-        parsed.year = int.tryParse(line.substring(5).trim());
-      } else if (line.startsWith('Engine:')) {
-        final cc = RegExp(r'(\d+)').firstMatch(line)?.group(1);
-        parsed.engineCc = int.tryParse(cc ?? '');
-      } else if (line.startsWith('Tonnage:')) {
-        parsed.tonnage = double.tryParse(line.substring(8).trim());
-      } else if (line.startsWith('TT Charges:')) {
-        parsed.ttUsd = double.tryParse(line.substring(11).trim());
-      } else if (line.startsWith('Phase 1 Total:')) {
-        parsed.phase1TotalUgx = _tryParseMoney(line.substring(14));
-      } else if (line.startsWith('C&F Mombasa:')) {
-        if (!line.contains('Not selected')) {
-          parsed.cfMombasaUsd = _tryParseMoney(line.substring(13));
-          parsed.phase1Mode = 'C&F Mombasa'; // Legacy support
-        }
-      } else if (line.startsWith('C&F Kampala:')) {
-        if (!line.contains('Not selected')) {
-          parsed.cfKampalaUsd = _tryParseMoney(line.substring(13));
-          parsed.phase1Mode = 'C&F Kampala'; // Legacy support
-        }
-      } else if (line.startsWith('Clearance Msa→Kla:')) {
-        if (!line.contains('Not selected')) {
-          parsed.clearanceUsd = _tryParseMoney(line.substring(19));
-          parsed.phase1Mode = 'Clearance'; // Legacy support
-        }
-      } else if (line.startsWith('Phase 1 Selected Options:')) {
-        // Parse the selected options string (e.g., "C&F Mombasa, Clearance")
-        final optionsStr = line.substring(26).trim();
-        if (optionsStr.isNotEmpty && optionsStr != 'None') {
-          // The individual values are already parsed from the individual lines above
-          // This is just for reference
-          parsed.phase1Mode = optionsStr; // Store all options
-        }
-      } else if (line.startsWith('Phase 1 Mode:')) {
-        parsed.phase1Mode = line.substring(14).trim();
-      } else if (line.startsWith('Phase 1 Rate:')) {
-        parsed.phase1Rate = _tryParseMoney(line.substring(13));
-      } else if (line.startsWith('Phase 2 Included:')) {
-        parsed.includePhase2 = line.substring(17).trim().toLowerCase() == 'yes';
-      } else if (line.startsWith('Duty Free:')) {
-        parsed.dutyFree = line.substring(10).trim().toLowerCase() == 'yes';
-      } else if (line.startsWith('URA Taxes:')) {
-        parsed.taxesUra = _tryParseMoney(line.substring(10));
-      } else if (line.startsWith('Number Plates:')) {
-        parsed.plates = _tryParseMoney(line.substring(14));
-      } else if (line.startsWith('3rd Party Insurance:')) {
-        parsed.insurance = _tryParseMoney(line.substring(20));
-      } else if (line.startsWith('Agency Fees:')) {
-        parsed.agent = _tryParseMoney(line.substring(12));
-      } else if (line.startsWith('Registration Process:')) {
-        parsed.registrationProcess = _tryParseMoney(line.substring(21));
-      } else if (normalizedLine.startsWith('customs value')) {
-        parsed.cv = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('import declaration')) {
-        parsed.idf = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('import duty')) {
-        parsed.importDuty = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('vat')) {
-        parsed.vat = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('withholding tax') || normalizedLine.startsWith('wht')) {
-        parsed.wht = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('environmental levy')) {
-        parsed.envLevy = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('infrastructure levy')) {
-        parsed.infra = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('registration fee')) {
-        parsed.regFee = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('stamp duty')) {
-        parsed.stamp = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('reg form')) {
-        parsed.regForm = _tryParseMoney(line.split(':').last);
-      } else if (normalizedLine.startsWith('sheet used:')) {
-        parsed.sheetUsed = line.substring(11).trim();
-      } else if (normalizedLine.startsWith('vehicle category:')) {
-        parsed.vehicleCategory = line.substring(17).trim();
-      }
-    }
-
-    if (parsed.secondInstallment == null && parsed.taxesUra != null) {
-      // Align with new definition: Registration Process = URA + Plates + Insurance + Agent
-      parsed.registrationProcess = (parsed.taxesUra ?? 0) + (parsed.plates ?? 0) + (parsed.insurance ?? 0) + (parsed.agent ?? 0);
-      parsed.secondInstallment = parsed.registrationProcess;
-    }
-
-    // Override sheetUsed based on actual environmental levy: if > 0, "with surcharge", else "without surcharge"
-    if (parsed.envLevy != null && parsed.envLevy! > 0) {
-      parsed.sheetUsed = 'with surcharge';
-    } else if (parsed.envLevy != null && parsed.envLevy! == 0) {
-      parsed.sheetUsed = 'without surcharge';
-    }
-    // If envLevy is null, keep the parsed sheetUsed value as-is
-
-    return parsed;
-  }
-
-  double? _tryParseMoney(String raw) {
-    final cleaned = raw.replaceAll(RegExp(r'[^0-9\.-]'), '');
-    return double.tryParse(cleaned);
-  }
 
   // Format date helper
   String _formatDate(DateTime date) {
@@ -4934,46 +4826,6 @@ class PDFService {
 }
 
 // Internal container for parsed values used as fallbacks in PDF rendering
-class _ParsedInvoiceNotes {
-  String? make;
-  String? model;
-  int? year;
-  int? engineCc;
-  String? fuelType;
-  String? color;
-  String? serialNumber;
-  double? tonnage;
 
-  // Phase 1
-  String? phase1Mode; // Legacy - kept for backward compatibility
-  double? cfMombasaUsd;
-  double? clearanceUsd;
-  double? cfKampalaUsd;
-  double? ttUsd;
-  double? phase1Rate;
-  double? phase1TotalUgx;
-
-  // Phase 2
-  bool? includePhase2;
-  bool? dutyFree;
-  double? taxesUra;
-  double? plates;
-  double? insurance;
-  double? agent;
-  double? registrationProcess;
-  double? secondInstallment;
-
-  // Tax breakdown
-  double? cv;
-  double? idf;
-  double? importDuty;
-  double? vat;
-  double? wht;
-  double? envLevy;
-  double? infra;
-  double? regFee;
-  double? stamp;
-  double? regForm;
-  String? sheetUsed;
-  String? vehicleCategory;
-}
+/// Kept so the existing call sites read unchanged.
+typedef _ParsedInvoiceNotes = InvoiceNotes;

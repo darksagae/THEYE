@@ -1,5 +1,8 @@
 // Renders every invoice format to a PDF so they can actually be looked at.
 //
+// All 20 of them: the four that go through pdf_service's own builders and the
+// sixteen added by the format catalog.
+//
 // This exists because the app itself does not compile — several screens were
 // truncated when it was copied out of the NSB repository — and because looking
 // at the document is the only honest way to judge whether it is professional.
@@ -26,6 +29,22 @@ void main() {
   test('render every invoice format', () async {
     final out = Directory('build/invoice_samples');
     if (!out.existsSync()) out.createSync(recursive: true);
+
+    // A company that has been through setup. Without this the bank block is
+    // empty and the header has no name, which is a different bug from the one
+    // being looked at here.
+    final p = CompanyConfig.instance.profile;
+    p.companyName = 'Kyambogo Motors Ltd';
+    p.addressLine = 'Plot 32, Jinja Road, Kampala';
+    p.phone1 = '+256 414 660 210';
+    p.email = 'sales@kyambogomotors.ug';
+    p.bank.payee = 'Kyambogo Motors Ltd';
+    p.bank.bankName = 'Stanbic Bank Uganda';
+    p.bank.bankAddress = 'Corporate Branch, Kampala';
+    p.bank.accountNumberUgx = '9030012345678';
+    p.bank.accountNumberUsd = '9030012345679';
+    p.bank.swiftCode = 'SBICUGKX';
+    p.bank.branchCode = '0201';
 
     final customer = Customer(
       id: 1,
@@ -68,6 +87,36 @@ void main() {
       secondInstallmentUGX: 20354300,
       totalAmount: 63493100,
       terms: 'Payment in two installments. Vehicle released on full payment.',
+      // The URA breakdown lives in the notes blob, written as `Key: value`
+      // lines — which is how the app itself writes it. An invoice without this
+      // is one the customer cannot check the tax arithmetic on.
+      notes: '''
+Make: Toyota
+Model: Harrier
+Year: 2018
+Engine: 2000
+Clearance Msa→Kla: 1450
+TT Charges: 40
+Phase 1 Rate: 3834.56
+Phase 1 Total: 43,138,800
+Phase 2 Included: Yes
+Duty Free: No
+URA Taxes: 18,420,000
+Number Plates: 714,300
+3rd Party Insurance: 320,000
+Agency Fees: 900,000
+Registration Process: 20,354,300
+Customs Value: 37,578,688
+Import Duty: 9,394,672
+VAT: 8,455,204
+Withholding Tax: 2,818,401
+Environmental Levy: 18,789,344
+Infrastructure Levy: 563,680
+Import Declaration Fee: 375,786
+Registration Fee: 1,500,000
+Stamp Duty: 18,000
+Reg Form: 35,000
+''',
     );
 
     for (final format in InvoiceFormatId.values) {
