@@ -1,5 +1,5 @@
-name: nsb_motors_ug
-description: "NSB Motors Uganda - Car Sales Management System"
+name: car_sales_system
+description: "THEYE Car Sales Management."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

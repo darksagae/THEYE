@@ -1,8 +1,7 @@
 # THEYE Client Website Template
 
-The customer-facing website for any THEYE product client — the equivalent of
-nsbmotors.com in the NSB system, built in its own web stack (Next.js), not
-Flutter.
+The customer-facing website for any THEYE product client — e.g. a car
+dealer's own public site, built in its own web stack (Next.js), not Flutter.
 
 ## When a client answers "website: yes"
 

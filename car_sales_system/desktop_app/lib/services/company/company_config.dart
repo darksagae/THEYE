@@ -252,7 +252,8 @@ class CompanyProfile {
 }
 
 /// Singleton that loads/saves the company profile and serves branding assets
-/// (logo, signature/stamp) everywhere the frame previously used NSB assets.
+/// (logo, signature/stamp) everywhere the app needs the dealer's own branding
+/// rather than a hardcoded one.
 class CompanyConfig {
   CompanyConfig._();
   static final CompanyConfig instance = CompanyConfig._();
@@ -389,8 +390,8 @@ class CompanyConfig {
     return null;
   }
 
-  /// Safe filename prefix derived from the company name
-  /// (replaces the old "NSBmotors_" prefix on generated PDFs).
+  /// Safe filename prefix derived from the company name, so a generated PDF
+  /// is named after the dealer that issued it rather than any fixed brand.
   String get fileSlug {
     final s = profile.companyName.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '');
     return s.isEmpty ? 'Company' : s;

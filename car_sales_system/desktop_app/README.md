@@ -1,16 +1,19 @@
-# nsb_motors_ug
+# Car Sales Management
 
-A new Flutter project.
+A THEYE desktop app for used-car dealerships — customer, vehicle and invoice
+records, with twenty selectable invoice formats
+(`lib/services/pdf/invoice_format_pdfs.dart`) covering the URA import-tax
+breakdown a Ugandan car sale carries.
 
-## Getting Started
+White-labeled per company through the setup wizard: company name, logo, bank
+details and invoice format are all set there, never hardcoded. There is no
+bundled branding — a fresh install shows the company's own name and initials
+until a logo is uploaded.
 
-This project is a starting point for a Flutter application.
+**Known state:** this app does not currently compile — `flutter analyze`
+reports errors in several screens that were truncated when the product was
+copied from its original single-dealer codebase (see `tool/render_invoices.dart`
+for the detail and a harness that renders every invoice format without needing
+the app itself to build).
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+See `car_sales_system/mobile_app/` for the paired control-center app.

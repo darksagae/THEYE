@@ -4,8 +4,9 @@
 // sixteen added by the format catalog.
 //
 // This exists because the app itself does not compile — several screens were
-// truncated when it was copied out of the NSB repository — and because looking
-// at the document is the only honest way to judge whether it is professional.
+// truncated when it was copied out of the original single-dealer codebase this
+// product was white-labeled from — and because looking at the document is the
+// only honest way to judge whether it is professional.
 //
 // `pdf_service.dart` and everything it imports are clean, and none of the
 // broken files are in its import graph, so this runs today:
@@ -17,11 +18,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nsb_motors_ug/models/customer.dart';
-import 'package:nsb_motors_ug/models/invoice.dart';
-import 'package:nsb_motors_ug/models/invoice_type.dart';
-import 'package:nsb_motors_ug/services/company/company_config.dart';
-import 'package:nsb_motors_ug/services/pdf/pdf_service.dart';
+import 'package:car_sales_system/models/customer.dart';
+import 'package:car_sales_system/models/invoice.dart';
+import 'package:car_sales_system/models/invoice_type.dart';
+import 'package:car_sales_system/services/company/company_config.dart';
+import 'package:car_sales_system/services/pdf/pdf_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

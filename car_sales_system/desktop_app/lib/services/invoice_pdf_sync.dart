@@ -11,7 +11,7 @@ import 'pdf/pdf_service.dart';
 import '../services/company/company_config.dart';
 
 /// Keeps cloud PDF byte-identical to the machine file in Downloads
-/// (NSBmotors_{invoiceNumber}_{timestamp}.pdf).
+/// (`<company>_{invoiceNumber}_{timestamp}.pdf`, company from [CompanyConfig]).
 class InvoicePdfSync {
   InvoicePdfSync._();
 
@@ -36,7 +36,7 @@ class InvoicePdfSync {
         if (!name.startsWith(prefix) || !name.toLowerCase().endsWith('.pdf')) {
           continue;
         }
-        // NSBmotors_INV-xxxx_<epochMs>.pdf — highest stamp wins
+        // <company>_INV-xxxx_<epochMs>.pdf — highest stamp wins
         final stampStr = name.substring(prefix.length, name.length - 4);
         final stamp = int.tryParse(stampStr) ?? 0;
         if (stamp > newestStamp) {

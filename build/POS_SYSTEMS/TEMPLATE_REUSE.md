@@ -65,9 +65,9 @@ The copies have diverged. When you take one, take the better of them:
   `produce_system` use `GlassLiquidTheme.accentBlue`. Prefer the accent version.
 - `agri_pos` rebuilt `GlassHeader` with a `LayoutBuilder` for responsive title wrapping;
   the others use a fixed `Padding` + `Row`. Prefer agri's.
-- Only `supermarket_pos` cleaned the `nsb_` prefix out of its `SharedPreferences` keys
-  (`'theme_key'` rather than `'nsb_theme_key'` — NSB Motors branding leaking into unrelated
-  products). Prefer supermarket's names.
+- All four now use the clean `SharedPreferences` key names (`'theme_key'`, not a
+  brand-prefixed one) — `supermarket_pos` had it right first; `pharma_pos`,
+  `produce_system` and the stranded `shared/themes/` copy were fixed to match.
 - `pharma_pos/lib/main.dart` and `supermarket_pos/lib/main.dart` **both still declare
   `class AgriPosApp`.** A copy-paste artefact. Do not propagate it — name your app class
   after your product.

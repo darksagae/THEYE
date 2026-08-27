@@ -20,7 +20,7 @@ jobs:
         include:
           - name: car_sales_system
             path: car_sales_system/desktop_app
-            exe: nsb_motors_ug
+            exe: car_sales_system
             display: "Car Sales System"
           - name: agri_pos
             path: agri_pos

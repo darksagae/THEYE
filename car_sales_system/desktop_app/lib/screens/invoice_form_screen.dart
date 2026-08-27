@@ -66,7 +66,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   final _cfMombasaController = TextEditingController(text: '0');
   final _clearanceMsaToKlaController = TextEditingController(text: '0');
   final _cfKampalaController = TextEditingController(text: '0');
-  // TT is computed: 40 × CIF(USD) as per NSB; still editable via override if needed
+  // TT is computed: 40 × CIF(USD), the dealership's own formula; still
+  // editable via override if needed
   final _ttOverrideController = TextEditingController(text: '');
   final _exchangeRatePhase1Controller = TextEditingController(text: '3834.56');
   final _taxReasonController = TextEditingController(text: '');

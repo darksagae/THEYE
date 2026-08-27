@@ -1505,8 +1505,8 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         // Use unique temp files to avoid conflicts when multiple extractions run concurrently
         final suffix = '${DateTime.now().millisecondsSinceEpoch}_${attempt}';
         final tempDir = Directory.systemTemp;
-        final tempFile = File('${tempDir.path}/nsb_pdf_$suffix.pdf');
-        final outputFile = File('${tempDir.path}/nsb_pdf_out_$suffix.txt');
+        final tempFile = File('${tempDir.path}/pdftext_$suffix.pdf');
+        final outputFile = File('${tempDir.path}/pdftext_out_$suffix.txt');
 
         try {
           await tempFile.writeAsBytes(pdfBytes);
