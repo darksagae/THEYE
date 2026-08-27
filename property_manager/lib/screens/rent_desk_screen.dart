@@ -5,6 +5,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/property_manager_database.dart';
+import '../services/receipt_service.dart';
 
 /// Live leases and what each owes, with the payment box beside it.
 class RentDeskScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _RentDeskScreenState extends State<RentDeskScreen> {
   String _query = '';
   bool _busy = false;
   String? _lastReceipt;
+  Map<String, dynamic>? _lastPayment;
 
   @override
   void initState() {
@@ -55,6 +57,7 @@ class _RentDeskScreenState extends State<RentDeskScreen> {
       _charged = charged;
       _paid = paid;
       _lastReceipt = null;
+      _lastPayment = null;
     });
   }
 
@@ -93,9 +96,44 @@ class _RentDeskScreenState extends State<RentDeskScreen> {
       );
       _amount.clear();
       await _select(lease);
-      if (mounted) setState(() => _lastReceipt = receipt);
+      if (mounted) {
+        setState(() {
+          _lastReceipt = receipt;
+          _lastPayment = {
+            'receiptNo': receipt,
+            'tenantName': lease['tenant'],
+            'amount': amount,
+            'method': _method,
+            'at': DateTime.now(),
+          };
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printReceipt() async {
+    final payment = _lastPayment;
+    if (payment == null) return;
+
+    try {
+      final bytes = await ReceiptService.build(
+        receiptNo: payment['receiptNo'] as String,
+        at: payment['at'] as DateTime,
+        operator: Session.instance.username,
+        name: payment['tenantName'] as String,
+        amount: payment['amount'] as double,
+        method: payment['method'] as String,
+        duTotal: _charged,
+        duPaid: _paid,
+      );
+      if (!mounted) return;
+      await ReceiptService.print(bytes);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to print receipt: $e')),
+      );
     }
   }
 
@@ -214,6 +252,11 @@ class _RentDeskScreenState extends State<RentDeskScreen> {
                               fontSize: 12,
                               color: GlassLiquidTheme.success,
                             ),
+                          ),
+                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                          GlassButton(
+                            onPressed: _printReceipt,
+                            child: const Text('Print receipt'),
                           ),
                         ],
                       ],

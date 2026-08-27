@@ -4,6 +4,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
+import '../services/receipt_service.dart';
 import 'widgets.dart';
 
 /// Tuition, billed per semester.
@@ -30,6 +31,8 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
   String _method = 'cash';
   String _query = '';
   bool _loading = true;
+  String? _lastReceipt;
+  Map<String, dynamic>? _lastPayment;
 
   final _amount = TextEditingController();
 
@@ -86,10 +89,50 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
         operator: Session.instance.username,
       );
       _amount.clear();
+
+      final student = _students.firstWhere(
+        (s) => s['id'] == studentId,
+        orElse: () => const {},
+      );
+
+      if (mounted) {
+        setState(() {
+          _lastReceipt = receipt;
+          _lastPayment = {
+            'receiptNo': receipt,
+            'studentName': student['name'],
+            'amount': amount,
+            'method': _method,
+            'at': DateTime.now(),
+          };
+        });
+      }
+
       await _load();
-      _say('Receipt $receipt');
     } on ArgumentError catch (e) {
       _say(e.message.toString());
+    }
+  }
+
+  Future<void> _printReceipt() async {
+    final payment = _lastPayment;
+    if (payment == null) return;
+
+    try {
+      final bytes = await ReceiptService.build(
+        receiptNo: payment['receiptNo'] as String,
+        at: payment['at'] as DateTime,
+        operator: Session.instance.username,
+        name: payment['studentName'] as String,
+        amount: payment['amount'] as double,
+        method: payment['method'] as String,
+        duTotal: _outstanding,
+        duPaid: _outstanding - (payment['amount'] as double),
+      );
+      if (!mounted) return;
+      await ReceiptService.print(bytes);
+    } catch (e) {
+      _say('Failed to print receipt: $e');
     }
   }
 
@@ -246,6 +289,22 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
           ),
           const SizedBox(height: GlassLiquidTheme.spacingMedium),
           GlassButton(onPressed: _take, child: const Text('Take payment')),
+          if (_lastReceipt != null) ...[
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            Text(
+              'Receipt $_lastReceipt',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: GlassLiquidTheme.success,
+              ),
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            GlassButton(
+              onPressed: _printReceipt,
+              child: const Text('Print receipt'),
+            ),
+          ],
         ],
       ),
     );

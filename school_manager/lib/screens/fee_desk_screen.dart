@@ -5,6 +5,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
+import '../services/receipt_service.dart';
 
 /// Where fees are actually taken. The one screen a bursar lives in.
 class FeeDeskScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
   String _query = '';
   bool _busy = false;
   String? _lastReceipt;
+  Map<String, dynamic>? _lastPayment;
 
   @override
   void initState() {
@@ -55,6 +57,7 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
       _due = due;
       _paid = paid;
       _lastReceipt = null;
+      _lastPayment = null;
     });
   }
 
@@ -77,11 +80,50 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
       );
       _amount.clear();
       await _select(student);
-      if (mounted) setState(() => _lastReceipt = receipt);
+      if (mounted) {
+        setState(() {
+          _lastReceipt = receipt;
+          _lastPayment = {
+            'receiptNo': receipt,
+            'studentId': student['id'],
+            'studentName': student['name'],
+            'studentAdmissionNo': student['admission_no'],
+            'amount': amount,
+            'method': _method,
+            'at': DateTime.now(),
+          };
+        });
+      }
     } on ArgumentError catch (e) {
       _toast(e.message.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printReceipt() async {
+    final payment = _lastPayment;
+    if (payment == null) return;
+
+    try {
+      final feeItems = await _db.feeItemsFor(payment['studentId'] as int);
+      final bytes = await ReceiptService.build(
+        receiptNo: payment['receiptNo'] as String,
+        at: payment['at'] as DateTime,
+        operator: Session.instance.username,
+        studentName: payment['studentName'] as String,
+        studentAdmissionNo: payment['studentAdmissionNo'] as String,
+        amount: payment['amount'] as double,
+        method: payment['method'] as String,
+        term: '',
+        feeDue: _due,
+        feePaid: _paid,
+        feeItems: feeItems,
+      );
+      if (!mounted) return;
+      await ReceiptService.print(bytes);
+    } catch (e) {
+      _toast('Failed to print receipt: $e');
     }
   }
 
@@ -197,6 +239,11 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
                               fontSize: 12,
                               color: GlassLiquidTheme.success,
                             ),
+                          ),
+                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                          GlassButton(
+                            onPressed: _printReceipt,
+                            child: const Text('Print receipt'),
                           ),
                         ],
                       ],

@@ -5,6 +5,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/membership_manager_database.dart';
+import '../services/receipt_service.dart';
 
 /// Check people in, and sell them a plan when they have lapsed.
 class FrontDeskScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
   String _query = '';
   String _method = 'cash';
   bool _loading = true;
+  Map<String, dynamic>? _lastPayment;
 
   @override
   void initState() {
@@ -127,6 +129,25 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
       method: _method,
       operator: Session.instance.username,
     );
+
+    final planName = _plans
+        .firstWhere((p) => p['id'] == planId, orElse: () => const {})['name'] as String? ?? 'Plan';
+    final planPrice = _plans
+        .firstWhere((p) => p['id'] == planId, orElse: () => const {})['price'] as num? ?? 0;
+
+    if (mounted) {
+      setState(() {
+        _lastPayment = {
+          'receiptNo': result.receiptNo,
+          'memberName': member['name'],
+          'planName': planName,
+          'amount': planPrice.toDouble(),
+          'method': _method,
+          'at': DateTime.now(),
+        };
+      });
+    }
+
     await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -135,8 +156,37 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
           '${result.receiptNo} — good until '
           '${DateFormat('d MMM yyyy').format(result.endsOn)}',
         ),
+        action: SnackBarAction(
+          label: 'Print',
+          onPressed: _lastPayment != null ? () => _printReceipt() : null,
+        ),
       ),
     );
+  }
+
+  Future<void> _printReceipt() async {
+    final payment = _lastPayment;
+    if (payment == null) return;
+
+    try {
+      final bytes = await ReceiptService.build(
+        receiptNo: payment['receiptNo'] as String,
+        at: payment['at'] as DateTime,
+        operator: Session.instance.username,
+        memberName: payment['memberName'] as String,
+        amount: payment['amount'] as double,
+        method: payment['method'] as String,
+        duTotal: payment['amount'] as double,
+        duPaid: 0,
+      );
+      if (!mounted) return;
+      await ReceiptService.print(bytes);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to print receipt: $e')),
+      );
+    }
   }
 
   @override

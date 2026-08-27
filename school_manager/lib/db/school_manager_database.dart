@@ -512,6 +512,24 @@ class SchoolDatabase {
   Future<double> balanceFor(int studentId) async =>
       await feesDueFor(studentId) - await feesPaidBy(studentId);
 
+  /// Fee items charged to a student's class.
+  Future<List<({String name, double amount})>> feeItemsFor(int studentId) async {
+    final student = await studentById(studentId);
+    if (student == null || student.classId == null) return [];
+
+    final rows = await (await db).query(
+      'fee_items',
+      where: 'class_id = ?',
+      whereArgs: [student.classId],
+      orderBy: 'sort_order, name',
+    );
+
+    return [
+      for (final row in rows)
+        (name: (row['name'] ?? '') as String, amount: ((row['amount'] ?? 0) as num).toDouble())
+    ];
+  }
+
   /// Takes a fee payment and posts it to the books in the same breath, so the
   /// two can never disagree.
   Future<String> takeFeePayment({

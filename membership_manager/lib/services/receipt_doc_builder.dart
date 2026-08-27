@@ -1,0 +1,75 @@
+import 'package:intl/intl.dart';
+import 'package:theye_pos/theye_pos.dart';
+import 'package:theye_receipts/theye_receipts.dart';
+
+/// Turns a membership payment into the shape the twenty shared designs read.
+///
+/// The whole of what makes a membership receipt a membership receipt lives here
+/// — the member details, the fee breakdown, the balance. The designs know none
+/// of it: they render whatever sections they are handed, which is why adding
+/// something here puts it on all twenty at once.
+class ReceiptDocBuilder {
+  ReceiptDocBuilder._();
+
+  static final _number = NumberFormat('#,##0');
+
+  static Future<ReceiptCompany> company() async {
+    final p = PosConfig.instance.profile;
+    final logo = await PosConfig.instance.logoBytes();
+    return ReceiptCompany(
+      name: p.companyName,
+      tagline: p.tagline,
+      addressLine: p.addressLine,
+      phone: [p.phone1, p.phone2].where((e) => e.trim().isNotEmpty).join(' / '),
+      email: p.email,
+      currency: p.currency,
+      tin: p.tin,
+      trn: p.trn,
+      taxEnabled: p.taxEnabled,
+      vatRate: p.vatRate,
+      logo: logo.isEmpty ? null : logo,
+      footerNote: p.receiptFooter,
+    );
+  }
+
+  static Future<ReceiptDoc> membershipPayment({
+    required String receiptNo,
+    required DateTime at,
+    required String operator,
+    required String memberName,
+    required double amount,
+    required String method,
+    required double duTotal,
+    required double duPaid,
+    bool reprint = false,
+  }) async {
+    final balance = duTotal - duPaid;
+
+    return ReceiptDoc(
+      company: await company(),
+      title: 'MEMBERSHIP RECEIPT',
+      number: receiptNo,
+      at: at,
+      operator: operator,
+      station: method,
+      customer: memberName,
+      lines: const [],
+      total: amount,
+      payments: [
+        (method: method, amount: amount),
+      ],
+      sections: [
+        ReceiptSection(
+          title: 'Balance',
+          emphasise: balance > 0,
+          rows: [
+            (label: 'Total due', value: '${PosConfig.instance.profile.currency} ${_number.format(duTotal)}'),
+            (label: 'Paid today', value: '${PosConfig.instance.profile.currency} ${_number.format(duPaid)}'),
+            (label: 'Outstanding', value: '${PosConfig.instance.profile.currency} ${_number.format(balance)}'),
+          ],
+        ),
+      ],
+      reprint: reprint,
+    );
+  }
+}
