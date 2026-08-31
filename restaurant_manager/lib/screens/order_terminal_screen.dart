@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -36,10 +37,29 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   /// bill they are no longer looking at.
   final Set<int> _selected = {};
 
+  /// How often the terminal re-reads the open tickets.
+  ///
+  /// The waiter's half of the kitchen display: without it, a ticket the
+  /// kitchen finished still reads "With kitchen" here until the waiter
+  /// navigates away and back, so the food sits at the pass going cold while
+  /// the person meant to collect it has no way of knowing. Slower than the
+  /// kitchen's own refresh because collecting a plate is less urgent than
+  /// cooking it, and this screen asks more of the database per pass.
+  static const _refreshEvery = Duration(seconds: 5);
+
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(_refreshEvery, (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -397,10 +417,15 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                   '${money.format(((o['total'] ?? 0) as num).toDouble())}',
                               chips: [
                                 GlassChip(
-                                  label: (o['status'] ?? '') as String,
+                                  label: RestaurantDatabase.statusLabel(
+                                    (o['status'] ?? '') as String,
+                                  ),
                                   color: switch (o['status']) {
+                                    // The one the waiter is being asked to act
+                                    // on, so it is the one that shouts.
                                     'ready' => GlassLiquidTheme.success,
                                     'sent' => GlassLiquidTheme.accentBlue,
+                                    'served' => GlassLiquidTheme.accentPurple,
                                     _ => GlassLiquidTheme.textTertiary,
                                   },
                                 ),

@@ -167,6 +167,100 @@ void main() {
     });
   });
 
+  group('handing the food over', () {
+    late int orderId;
+    late int pilau;
+
+    setUp(() async {
+      pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(operator: 'waiter');
+      orderId = opened.orderId;
+      await db.addLine(orderId: orderId, menuItemId: pilau);
+    });
+
+    test('a ready ticket leaves the kitchen board once it is collected',
+        () async {
+      // The step this product was missing. Without it a finished ticket sits
+      // at the pass until the customer eventually pays, so by mid-service the
+      // screen the kitchen reads is mostly food that already went out.
+      await db.sendToKitchen(orderId);
+      final lines = await db.linesOf(orderId);
+      await db.setLineState(lines.first['id'] as int, 'done');
+      expect((await db.kitchenQueue()).first['status'], 'ready');
+
+      await db.markServed(orderId);
+
+      expect(await db.kitchenQueue(), isEmpty);
+      // Still owed for, though — leaving the kitchen is not paying.
+      expect(
+        (await db.openOrders()).map((o) => o['id']),
+        contains(orderId),
+      );
+    });
+
+    test('food cannot be handed over before it is cooked', () async {
+      // Recording a delivery that did not happen is worse than refusing: the
+      // ticket would vanish off the kitchen board with the food still in the
+      // pan.
+      await db.sendToKitchen(orderId);
+      await expectLater(db.markServed(orderId), throwsArgumentError);
+
+      // and a ticket that never even reached the kitchen
+      final fresh = await db.openOrder(operator: 'waiter');
+      await expectLater(db.markServed(fresh.orderId), throwsArgumentError);
+    });
+
+    test('a served ticket still settles and still reaches the books', () async {
+      await db.sendToKitchen(orderId);
+      final lines = await db.linesOf(orderId);
+      await db.setLineState(lines.first['id'] as int, 'done');
+      await db.markServed(orderId);
+
+      final total = await db.settle(
+        orderId: orderId,
+        method: 'cash',
+        operator: 'cashier',
+      );
+      expect(total, 15000.0);
+      expect(_netsToZero(await Ledger.trialBalance()), isTrue);
+    });
+
+    test('the same ticket cannot be handed over twice', () async {
+      await db.sendToKitchen(orderId);
+      final lines = await db.linesOf(orderId);
+      await db.setLineState(lines.first['id'] as int, 'done');
+      await db.markServed(orderId);
+      await expectLater(db.markServed(orderId), throwsArgumentError);
+    });
+  });
+
+  group('what the screens call things', () {
+    test('every stored status has words a waiter can read', () async {
+      // The order terminal was printing the raw column value into a chip, so
+      // the person being asked to act on a ticket read 'sent' rather than
+      // being told the food was waiting at the pass.
+      for (final status in const [
+        'open',
+        'sent',
+        'ready',
+        'served',
+        'paid',
+        'void',
+      ]) {
+        final label = RestaurantDatabase.statusLabel(status);
+        expect(label, isNot(status), reason: '$status leaked to the screen');
+        expect(label, isNot(contains('_')));
+      }
+    });
+
+    test('an unknown status falls back to itself rather than blanking',
+        () async {
+      // A status this build has not heard of is a bug, but a chip with no
+      // words in it tells nobody anything.
+      expect(RestaurantDatabase.statusLabel('teleported'), 'teleported');
+    });
+  });
+
   group('settling the bill', () {
     late int orderId;
     late int pilau;

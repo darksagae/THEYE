@@ -98,6 +98,21 @@ class RestaurantDatabase {
     _ => kind,
   };
 
+  /// How an order's status should read on screen.
+  ///
+  /// Same reason as [kindLabel]: the order terminal was printing the raw
+  /// column value into a chip, so a waiter glancing at the list saw 'sent'
+  /// rather than being told the food is waiting at the pass.
+  static String statusLabel(String status) => switch (status) {
+    'open' => 'Building',
+    'sent' => 'With kitchen',
+    'ready' => 'Ready to collect',
+    'served' => 'At the table',
+    'paid' => 'Paid',
+    'void' => 'Voided',
+    _ => status,
+  };
+
   Future<String> _nextTicketNo() async {
     final d = await db;
     final t = DateTime.now();
@@ -285,6 +300,29 @@ class RestaurantDatabase {
         where: 'id = ? AND status = ?',
         whereArgs: [orderId, 'sent'],
       );
+    }
+  }
+
+  /// The waiter has collected the plate and taken it to the table.
+  ///
+  /// This is the step that clears a finished ticket off the kitchen display.
+  /// Without it a ready ticket sits at the pass until the customer eventually
+  /// pays, so by mid-service the screen the kitchen reads is mostly food that
+  /// already went out.
+  ///
+  /// Only a ticket the kitchen has actually finished can be served: marking
+  /// food delivered before it is cooked is a mistake worth refusing rather
+  /// than recording.
+  Future<void> markServed(int orderId) async {
+    final d = await db;
+    final changed = await d.update(
+      'orders',
+      {'status': 'served'},
+      where: 'id = ? AND status = ?',
+      whereArgs: [orderId, 'ready'],
+    );
+    if (changed == 0) {
+      throw ArgumentError('That ticket is not ready to go out yet');
     }
   }
 

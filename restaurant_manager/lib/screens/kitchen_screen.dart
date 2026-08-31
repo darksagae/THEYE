@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -26,14 +28,32 @@ class KitchenScreen extends StatefulWidget {
 class _KitchenScreenState extends State<KitchenScreen> {
   final _db = RestaurantDatabase.instance;
 
+  /// How often the pass re-reads the queue.
+  ///
+  /// A kitchen display that only refreshes when somebody presses a button is
+  /// not a kitchen display: the waiter sends a ticket at the terminal and the
+  /// kitchen learns about it whenever a cook next happens to touch the screen,
+  /// which during a rush is never. Short enough that a ticket appears while
+  /// the waiter is still walking away from the table; a local SQLite read, so
+  /// the cost of asking is nil.
+  static const _refreshEvery = Duration(seconds: 3);
+
   List<Map<String, Object?>> _queue = const [];
   final Map<int, List<Map<String, Object?>>> _lines = {};
   bool _loading = true;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(_refreshEvery, (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -47,6 +67,20 @@ class _KitchenScreenState extends State<KitchenScreen> {
       _queue = queue;
       _loading = false;
     });
+  }
+
+  /// Hand a finished ticket to the waiter, which takes it off this screen.
+  Future<void> _serve(int orderId) async {
+    try {
+      await _db.markServed(orderId);
+    } on ArgumentError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message.toString())));
+      return;
+    }
+    await _load();
   }
 
   Future<void> _advance(Map<String, Object?> line) async {
@@ -196,7 +230,7 @@ class _KitchenScreenState extends State<KitchenScreen> {
                           ],
                         ),
                       ),
-                      if (ready)
+                      if (ready) ...[
                         Text(
                           'READY',
                           textAlign: TextAlign.center,
@@ -207,6 +241,14 @@ class _KitchenScreenState extends State<KitchenScreen> {
                             color: GlassLiquidTheme.success,
                           ),
                         ),
+                        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                        // Clears the ticket off this screen. Without it the
+                        // pass fills up with food that already went out.
+                        GlassButton(
+                          onPressed: () => _serve(o['id'] as int),
+                          child: const Text('Handed to waiter'),
+                        ),
+                      ],
                     ],
                   ),
                 );
