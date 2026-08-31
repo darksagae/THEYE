@@ -226,9 +226,12 @@ class GlassLiquidTheme {
   /// Re-pointing these at the same-named fields shifts both gradient stops and
   /// changes how every screen looks.
   ///
-  /// [_glassAccent] is intentionally not assigned: nothing in any product reads
-  /// [glassAccent]. It is unused API surface kept only so this file stays
-  /// byte-comparable with the five copies still living in the product trees.
+  /// [_glassAccent] is intentionally not assigned, and that is load-bearing
+  /// rather than an oversight. car_sales_system reads [glassAccent] five times
+  /// — for `primaryColor`, `ColorScheme.primary` and the default button
+  /// background — so leaving it pinned to the palette's value is what keeps
+  /// that product charcoal whichever preset is selected. Assigning it here
+  /// would make its buttons follow the hue slider.
   static void updateBackgroundColors({
     Color? primary,
     Color? secondary,
@@ -237,6 +240,26 @@ class GlassLiquidTheme {
     if (primary != null) _currentBackground = primary;
     if (secondary != null) _glassPrimary = secondary;
     if (accent != null) _glassSecondary = accent;
+  }
+
+  /// The `ThemeData` a product hands to `MaterialApp`.
+  ///
+  /// Thirteen `main.dart` files each wrote out the same object with
+  /// `brightness: Brightness.dark` hardcoded twice, which is thirteen places
+  /// to miss when light mode arrives. A product that needs more than this —
+  /// car sales adds button and input themes — can still build its own; this
+  /// is the common case, not a mandate.
+  static ThemeData materialTheme(Brightness brightness) {
+    final palette = brightness == Brightness.dark ? _dark : _light;
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      scaffoldBackgroundColor: palette.background,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palette.accentBlue,
+        brightness: brightness,
+      ),
+    );
   }
 
   /// Resets to default theme colors.

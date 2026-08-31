@@ -49,15 +49,12 @@ class MembershipApp extends StatelessWidget {
               ? 'THEYE Membership Management'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: GlassLiquidTheme.accentBlue,
-              brightness: Brightness.dark,
-            ),
-          ),
+          theme: GlassLiquidTheme.materialTheme(Brightness.light),
+          darkTheme: GlassLiquidTheme.materialTheme(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
           home: setupComplete
               ? PosLoginScreen(
                   database: () => MembershipDatabase.instance.db,

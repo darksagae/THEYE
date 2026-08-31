@@ -35,7 +35,13 @@ void main() {
       expect(GlassLiquidTheme.glassSecondary, const Color(0xFF778899));
     });
 
-    test('leaves glassAccent alone — nothing reads it', () {
+    test('leaves glassAccent alone, which car sales depends on', () {
+      // The old name for this test said nothing reads glassAccent. That was
+      // true of this package and false of the suite: car_sales_system reads it
+      // five times, and because it is never assigned here, its buttons and
+      // ColorScheme.primary stay charcoal whatever preset is chosen. The
+      // pinning is load-bearing, not an oversight.
+
       const before = Color(0xFF2A2A3E);
       GlassLiquidTheme.updateBackgroundColors(
         primary: const Color(0xFF000001),

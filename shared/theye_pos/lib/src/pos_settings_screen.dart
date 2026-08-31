@@ -315,6 +315,31 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                GlassSegmented<ThemeMode>(
+                  selected: theme.mode,
+                  options: const [
+                    (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+                    (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                    (ThemeMode.system, 'System', Icons.contrast),
+                  ],
+                  onChanged: theme.setThemeMode,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: GlassLiquidTheme.spacingSmall,
+                  ),
+                  child: Text(
+                    theme.mode == ThemeMode.system
+                        ? 'Following this machine — currently '
+                              '${theme.isDark ? 'dark' : 'light'}.'
+                        : 'Fixed, whatever the machine is set to.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: GlassLiquidTheme.textDisabled,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
                 Wrap(
                   spacing: GlassLiquidTheme.spacingSmall,
                   runSpacing: GlassLiquidTheme.spacingSmall,
