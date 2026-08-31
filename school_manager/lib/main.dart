@@ -64,6 +64,7 @@ class SchoolApp extends StatelessWidget {
                   database: () => SchoolDatabase.instance.db,
                   productSalt: 'school_manager',
                   subtitle: 'School Management',
+                  fallbackIcon: Icons.school_rounded,
                   onSignedIn: (_) => const SchoolHome(),
                 )
               : PosSetupWizard(
@@ -73,6 +74,7 @@ class SchoolApp extends StatelessWidget {
                     database: () => SchoolDatabase.instance.db,
                     productSalt: 'school_manager',
                     subtitle: 'School Management',
+                    fallbackIcon: Icons.school_rounded,
                     onSignedIn: (_) => const SchoolHome(),
                   ),
                 ),

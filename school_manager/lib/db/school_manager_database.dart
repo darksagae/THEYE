@@ -514,14 +514,14 @@ class SchoolDatabase {
 
   /// Fee items charged to a student's class.
   Future<List<({String name, double amount})>> feeItemsFor(int studentId) async {
-    final student = await studentById(studentId);
+    final student = await studentProfile(studentId);
     if (student == null || student.classId == null) return [];
 
     final rows = await (await db).query(
       'fee_items',
       where: 'class_id = ?',
       whereArgs: [student.classId],
-      orderBy: 'sort_order, name',
+      orderBy: 'name',
     );
 
     return [

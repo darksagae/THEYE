@@ -63,6 +63,7 @@ class SecondaryApp extends StatelessWidget {
                   database: () => SecondaryDatabase.instance.db,
                   productSalt: 'secondary_manager',
                   subtitle: 'Secondary Management',
+                  fallbackIcon: Icons.menu_book_rounded,
                   onSignedIn: (_) => const SecondaryHome(),
                 )
               : PosSetupWizard(
@@ -71,6 +72,7 @@ class SecondaryApp extends StatelessWidget {
                     database: () => SecondaryDatabase.instance.db,
                     productSalt: 'secondary_manager',
                     subtitle: 'Secondary Management',
+                    fallbackIcon: Icons.menu_book_rounded,
                     onSignedIn: (_) => const SecondaryHome(),
                   ),
                 ),

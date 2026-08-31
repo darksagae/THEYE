@@ -33,6 +33,7 @@ class LogoPicker extends StatefulWidget {
     this.fallbackIcon,
     this.specText,
     this.onChanged,
+    this.label = 'logo',
   });
 
   /// Copies the chosen file into the product's own folder. Each product hands
@@ -51,9 +52,17 @@ class LogoPicker extends StatefulWidget {
   /// Called after a successful import, so a wizard step can re-validate.
   final VoidCallback? onChanged;
 
+  /// What this picker is choosing, lower case — e.g. 'logo' or 'login image'.
+  /// Only changes the wording; everything else about the widget is identical
+  /// whichever image it is picking.
+  final String label;
+
   @override
   State<LogoPicker> createState() => _LogoPickerState();
 }
+
+String _titleCase(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 class _LogoPickerState extends State<LogoPicker> {
   final _path = TextEditingController();
@@ -164,7 +173,7 @@ class _LogoPickerState extends State<LogoPicker> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    hasLogo ? 'Logo set' : 'No logo yet',
+                    hasLogo ? '${_titleCase(widget.label)} set' : 'No ${widget.label} yet',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -184,7 +193,7 @@ class _LogoPickerState extends State<LogoPicker> {
                   const SizedBox(height: GlassLiquidTheme.spacingSmall),
                   GlassButton(
                     onPressed: _busy ? null : _browse,
-                    child: Text(hasLogo ? 'Replace logo' : 'Choose logo'),
+                    child: Text(hasLogo ? 'Replace ${widget.label}' : 'Choose ${widget.label}'),
                   ),
                 ],
               ),

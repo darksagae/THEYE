@@ -19,15 +19,16 @@ class ReceiptDocBuilder {
     return ReceiptCompany(
       name: p.companyName,
       tagline: p.tagline,
-      addressLine: p.addressLine,
-      phone: [p.phone1, p.phone2].where((e) => e.trim().isNotEmpty).join(' / '),
+      addressLine: p.address,
+      phone: [p.phonePrimary, p.phoneSecondary]
+          .where((e) => e.trim().isNotEmpty)
+          .join(' / '),
       email: p.email,
       currency: p.currency,
-      tin: p.tin,
-      trn: p.trn,
-      taxEnabled: p.taxEnabled,
+      tin: p.taxId,
+      taxEnabled: p.vatRate > 0,
       vatRate: p.vatRate,
-      logo: logo.isEmpty ? null : logo,
+      logo: (logo == null || logo.isEmpty) ? null : logo,
       footerNote: p.receiptFooter,
     );
   }

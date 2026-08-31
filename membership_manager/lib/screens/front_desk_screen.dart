@@ -158,7 +158,7 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
         ),
         action: SnackBarAction(
           label: 'Print',
-          onPressed: _lastPayment != null ? () => _printReceipt() : null,
+          onPressed: _printReceipt,
         ),
       ),
     );

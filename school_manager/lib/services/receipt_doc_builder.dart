@@ -2,8 +2,6 @@ import 'package:intl/intl.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_receipts/theye_receipts.dart';
 
-import '../db/school_manager_database.dart';
-
 /// Turns a fee payment into the shape the twenty shared designs read.
 ///
 /// The whole of what makes a school receipt a school receipt lives here —
@@ -14,7 +12,6 @@ class ReceiptDocBuilder {
   ReceiptDocBuilder._();
 
   static final _number = NumberFormat('#,##0');
-  static final _date = DateFormat('dd/MM/yyyy');
 
   static Future<ReceiptCompany> company() async {
     final p = PosConfig.instance.profile;
@@ -22,15 +19,16 @@ class ReceiptDocBuilder {
     return ReceiptCompany(
       name: p.companyName,
       tagline: p.tagline,
-      addressLine: p.addressLine,
-      phone: [p.phone1, p.phone2].where((e) => e.trim().isNotEmpty).join(' / '),
+      addressLine: p.address,
+      phone: [p.phonePrimary, p.phoneSecondary]
+          .where((e) => e.trim().isNotEmpty)
+          .join(' / '),
       email: p.email,
       currency: p.currency,
-      tin: p.tin,
-      trn: p.trn,
-      taxEnabled: p.taxEnabled,
+      tin: p.taxId,
+      taxEnabled: p.vatRate > 0,
       vatRate: p.vatRate,
-      logo: logo.isEmpty ? null : logo,
+      logo: (logo == null || logo.isEmpty) ? null : logo,
       footerNote: p.receiptFooter,
     );
   }

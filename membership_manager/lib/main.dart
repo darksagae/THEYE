@@ -63,6 +63,7 @@ class MembershipApp extends StatelessWidget {
                   database: () => MembershipDatabase.instance.db,
                   productSalt: 'membership_manager',
                   subtitle: 'Membership Management',
+                  fallbackIcon: Icons.badge_rounded,
                   onSignedIn: (_) => const MembershipHome(),
                 )
               : PosSetupWizard(
@@ -71,6 +72,7 @@ class MembershipApp extends StatelessWidget {
                     database: () => MembershipDatabase.instance.db,
                     productSalt: 'membership_manager',
                     subtitle: 'Membership Management',
+                    fallbackIcon: Icons.badge_rounded,
                     onSignedIn: (_) => const MembershipHome(),
                   ),
                 ),

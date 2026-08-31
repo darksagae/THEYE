@@ -104,6 +104,9 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
             'amount': amount,
             'method': _method,
             'at': DateTime.now(),
+            // Captured now, before _load() below refreshes _outstanding to
+            // its post-payment value.
+            'outstandingBefore': _outstanding,
           };
         });
       }
@@ -126,8 +129,8 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
         name: payment['studentName'] as String,
         amount: payment['amount'] as double,
         method: payment['method'] as String,
-        duTotal: _outstanding,
-        duPaid: _outstanding - (payment['amount'] as double),
+        feeDue: payment['outstandingBefore'] as double,
+        feePaid: payment['amount'] as double,
       );
       if (!mounted) return;
       await ReceiptService.print(bytes);

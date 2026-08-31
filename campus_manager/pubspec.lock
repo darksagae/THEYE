@@ -653,7 +653,7 @@ packages:
     source: path
     version: "1.0.0"
   theye_receipts:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../shared/theye_receipts"
       relative: true

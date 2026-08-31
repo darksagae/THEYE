@@ -64,6 +64,7 @@ class SocialApp extends StatelessWidget {
                   database: () => SocialDatabase.instance.db,
                   productSalt: SocialDatabase.productSalt,
                   subtitle: 'Social Manager',
+                  fallbackIcon: Icons.groups_rounded,
                   onSignedIn: (_) => const SocialHome(),
                 )
               : PosSetupWizard(
@@ -72,6 +73,7 @@ class SocialApp extends StatelessWidget {
                     database: () => SocialDatabase.instance.db,
                     productSalt: SocialDatabase.productSalt,
                     subtitle: 'Social Manager',
+                    fallbackIcon: Icons.groups_rounded,
                     onSignedIn: (_) => const SocialHome(),
                   ),
                 ),

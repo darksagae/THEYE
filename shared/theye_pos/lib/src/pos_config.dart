@@ -157,6 +157,7 @@ class PosConfig {
 
   PosProfile profile = PosProfile();
   Uint8List? _logoCache;
+  Uint8List? _loginImageCache;
 
   /// Bumped whenever the logo changes.
   ///
@@ -183,6 +184,7 @@ class PosConfig {
         profile = PosProfile();
       }
       await _reanchorLogo();
+      await _reanchorLoginImage();
     }
     return profile;
   }
@@ -222,6 +224,33 @@ class PosConfig {
     return _logoCache = await file.readAsBytes();
   }
 
+  /// The picture shown behind the sign-in form. Optional — the login screen
+  /// falls back to a themed gradient and an icon when none is set, never to
+  /// another company's artwork.
+  Future<void> importLoginImage(String sourcePath) async {
+    final src = File(sourcePath);
+    if (!await src.exists()) return;
+    final dest = p.join(
+      (await TheyeStorage.companyDir()).path,
+      'login_image${p.extension(sourcePath)}',
+    );
+    await src.copy(dest);
+    profile.loginImagePath = dest;
+    _loginImageCache = null;
+    await save();
+  }
+
+  /// Bytes for the login screen's background. Null when none has been set.
+  Future<Uint8List?> loginImageBytes() async {
+    final cached = _loginImageCache;
+    if (cached != null) return cached;
+    final path = profile.loginImagePath;
+    if (path == null || path.isEmpty) return null;
+    final file = File(path);
+    if (!await file.exists()) return null;
+    return _loginImageCache = await file.readAsBytes();
+  }
+
   /// A profile restored onto another machine carries a stale absolute path, but
   /// the file itself sits in our own folder. Re-point at it there.
   Future<void> _reanchorLogo() async {
@@ -234,5 +263,18 @@ class PosConfig {
     );
     profile.logoPath = await File(rehomed).exists() ? rehomed : null;
     _logoCache = null;
+  }
+
+  /// See [_reanchorLogo] — the same fix, for the login image.
+  Future<void> _reanchorLoginImage() async {
+    final path = profile.loginImagePath;
+    if (path == null || path.isEmpty) return;
+    if (await File(path).exists()) return;
+    final rehomed = p.join(
+      (await TheyeStorage.companyDir()).path,
+      p.basename(path),
+    );
+    profile.loginImagePath = await File(rehomed).exists() ? rehomed : null;
+    _loginImageCache = null;
   }
 }

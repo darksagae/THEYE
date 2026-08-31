@@ -63,6 +63,7 @@ class PropertyApp extends StatelessWidget {
                   database: () => PropertyDatabase.instance.db,
                   productSalt: 'property_manager',
                   subtitle: 'Property Management',
+                  fallbackIcon: Icons.home_work_rounded,
                   onSignedIn: (_) => const PropertyHome(),
                 )
               : PosSetupWizard(
@@ -71,6 +72,7 @@ class PropertyApp extends StatelessWidget {
                     database: () => PropertyDatabase.instance.db,
                     productSalt: 'property_manager',
                     subtitle: 'Property Management',
+                    fallbackIcon: Icons.home_work_rounded,
                     onSignedIn: (_) => const PropertyHome(),
                   ),
                 ),

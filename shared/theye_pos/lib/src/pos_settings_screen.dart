@@ -155,6 +155,32 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _section('Login image'),
+                Text(
+                  'Shown beside the sign-in form. Optional — without one, '
+                  'sign-in shows a plain themed background.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                LogoPicker(
+                  label: 'login image',
+                  onImport: PosConfig.instance.importLoginImage,
+                  loadBytes: PosConfig.instance.loginImageBytes,
+                  fallbackIcon: Icons.image_outlined,
+                  specText: 'Any photo or artwork; shown behind the sign-in form.',
+                  onChanged: () => setState(() {}),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 _section('Company'),
                 const SizedBox(height: GlassLiquidTheme.spacingSmall),
                 GlassInputField(controller: _name, labelText: 'Company name'),

@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_receipts/theye_receipts.dart';

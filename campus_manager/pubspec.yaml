@@ -17,6 +17,8 @@ dependencies:
     path: ../shared/theye_ui
   theye_pos:
     path: ../shared/theye_pos
+  theye_receipts:
+    path: ../shared/theye_receipts
 
   provider: ^6.1.2
   shared_preferences: ^2.3.2

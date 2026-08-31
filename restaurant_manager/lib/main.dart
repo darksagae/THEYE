@@ -63,6 +63,7 @@ class RestaurantApp extends StatelessWidget {
                   database: () => RestaurantDatabase.instance.db,
                   productSalt: 'restaurant_manager',
                   subtitle: 'Restaurant Management',
+                  fallbackIcon: Icons.restaurant_rounded,
                   onSignedIn: (_) => const RestaurantHome(),
                 )
               : PosSetupWizard(
@@ -71,6 +72,7 @@ class RestaurantApp extends StatelessWidget {
                     database: () => RestaurantDatabase.instance.db,
                     productSalt: 'restaurant_manager',
                     subtitle: 'Restaurant Management',
+                    fallbackIcon: Icons.restaurant_rounded,
                     onSignedIn: (_) => const RestaurantHome(),
                   ),
                 ),

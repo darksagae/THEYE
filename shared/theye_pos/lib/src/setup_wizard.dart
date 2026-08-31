@@ -255,6 +255,20 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
             specText: PosProfile.logoSpec,
             onChanged: () => setState(() {}),
           ),
+          const SizedBox(height: GlassLiquidTheme.spacingLarge),
+          _para(
+            'A login image, shown beside the sign-in form. Also optional — '
+            'without one, sign-in shows a plain themed background.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          LogoPicker(
+            label: 'login image',
+            onImport: PosConfig.instance.importLoginImage,
+            loadBytes: PosConfig.instance.loginImageBytes,
+            fallbackIcon: Icons.image_outlined,
+            specText: 'Any photo or artwork; shown behind the sign-in form.',
+            onChanged: () => setState(() {}),
+          ),
         ];
 
       case _stepContact:

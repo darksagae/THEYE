@@ -63,6 +63,7 @@ class CampusApp extends StatelessWidget {
                   database: () => CampusDatabase.instance.db,
                   productSalt: 'campus_manager',
                   subtitle: 'Campus Management',
+                  fallbackIcon: Icons.account_balance_rounded,
                   onSignedIn: (_) => const CampusHome(),
                 )
               : PosSetupWizard(
@@ -71,6 +72,7 @@ class CampusApp extends StatelessWidget {
                     database: () => CampusDatabase.instance.db,
                     productSalt: 'campus_manager',
                     subtitle: 'Campus Management',
+                    fallbackIcon: Icons.account_balance_rounded,
                     onSignedIn: (_) => const CampusHome(),
                   ),
                 ),

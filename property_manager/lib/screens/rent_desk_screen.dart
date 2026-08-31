@@ -125,12 +125,13 @@ class _RentDeskScreenState extends State<RentDeskScreen> {
         name: payment['tenantName'] as String,
         amount: payment['amount'] as double,
         method: payment['method'] as String,
-        duTotal: _charged,
-        duPaid: _paid,
+        feeDue: _charged,
+        feePaid: _paid,
       );
       if (!mounted) return;
       await ReceiptService.print(bytes);
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to print receipt: $e')),
       );

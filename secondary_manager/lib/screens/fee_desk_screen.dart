@@ -130,8 +130,8 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
         name: payment['studentName'] as String,
         amount: payment['amount'] as double,
         method: payment['method'] as String,
-        duTotal: _due,
-        duPaid: _paid,
+        feeDue: _due,
+        feePaid: _paid,
       );
       if (!mounted) return;
       await ReceiptService.print(bytes);
