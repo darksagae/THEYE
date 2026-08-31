@@ -26,4 +26,5 @@ export 'src/pos_core_schema.dart';
 export 'src/pos_shell.dart';
 export 'src/session.dart';
 export 'src/setup_wizard.dart';
+export 'src/support.dart';
 export 'src/theye_storage.dart';

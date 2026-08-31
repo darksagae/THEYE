@@ -196,3 +196,18 @@ class ProduceConfig {
     return null;
   }
 }
+
+/// How to reach 7VoidLabs when the software itself is the problem.
+///
+/// A deliberate copy of `TheyeSupport` in `shared/theye_pos`. This product
+/// predates that package and does not depend on it; pulling the whole shared
+/// till skeleton into a trading system to import one string would be a far
+/// bigger change than the string is worth. If this product is ever migrated,
+/// delete this and import the shared one.
+class TheyeSupport {
+  TheyeSupport._();
+
+  static const String email = 'support@7void.uk';
+  static const String whatsApp = '+256704440740';
+  static const String storeUrl = 'https://software.7void.uk';
+}

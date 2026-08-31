@@ -298,6 +298,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+        GlassPanel(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _sectionTitle('Help'),
+            Text(
+              'For a problem with the software itself \u2014 something not '
+              'working, or a question this screen cannot answer.',
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: GlassLiquidTheme.textTertiary),
+            ),
+            const SizedBox(height: 8),
+            // Selectable because the likely next step is typing it into a
+            // phone, and an address you cannot copy is barely an address.
+            SelectableText(
+              TheyeSupport.email,
+              style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: GlassLiquidTheme.accentBlue),
+            ),
+          ]),
+        ),
           if (Session.instance.isManager)
             GlassListCard(
               icon: FontAwesomeIcons.codeBranch,

@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import 'pos_config.dart';
 import 'pos_core_schema.dart';
 import 'session.dart';
+import 'support.dart';
 
 /// Company details, the logo, and the look of this machine.
 ///
@@ -354,6 +355,35 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                   child: TextButton(
                     onPressed: theme.resetToDefault,
                     child: const Text('Reset appearance'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _section('Help'),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Text(
+                  'For a problem with the software itself — something not '
+                  'working, or a question this screen cannot answer.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                // Selectable because the likely next step is typing it into a
+                // phone, and an address you cannot copy is barely an address.
+                SelectableText(
+                  TheyeSupport.email,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: GlassLiquidTheme.accentBlue,
                   ),
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import 'pos_config.dart';
 import 'pos_core_schema.dart';
 import 'session.dart';
+import 'support.dart';
 
 /// Sign-in for a THEYE till.
 ///
@@ -147,7 +148,8 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Ask a manager to reset it from Staff, or contact support.',
+          'Ask a manager to reset it from Staff, or email '
+          '${TheyeSupport.email}.',
           style: GoogleFonts.poppins(),
         ),
         behavior: SnackBarBehavior.floating,

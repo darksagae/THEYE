@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../database/database_helper.dart';
+import '../services/company/developer_contact.dart';
 import '../widgets/glass_container.dart';
 import 'email_config_screen.dart';
 import 'pdf_management_screen.dart';
@@ -346,6 +348,33 @@ class SettingsScreen extends StatelessWidget {
                           Icons.info,
                           () {
                             // Show system info dialog
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        _section('Help'),
+                        _buildSettingsCard(
+                          context,
+                          'Contact support',
+                          DeveloperContact.developerEmail,
+                          Icons.support_agent,
+                          () async {
+                            // Copied rather than launched: a dealership PC
+                            // often has no mail client configured, and a
+                            // mailto: that silently does nothing is worse
+                            // than an address on the clipboard.
+                            await Clipboard.setData(
+                              const ClipboardData(
+                                text: DeveloperContact.developerEmail,
+                              ),
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'support@7void.uk copied to the clipboard',
+                                ),
+                              ),
+                            );
                           },
                         ),
                       ],
