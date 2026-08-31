@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
@@ -38,6 +39,7 @@ class PosShell extends StatefulWidget {
     this.groups = const [],
     required this.subtitle,
     this.onLogout,
+    this.database,
   }) : assert(
          tabs.length + groups.length > 0,
          'A shell with no destinations has nothing to show',
@@ -62,7 +64,22 @@ class PosShell extends StatefulWidget {
   /// Sits under the company name, e.g. 'School Management'.
   final String subtitle;
 
+  /// What the product does after a successful sign-out — in practice, showing
+  /// its login screen again.
+  ///
+  /// Closing the shift is not this callback's job and never was: see
+  /// [database].
   final VoidCallback? onLogout;
+
+  /// The product's database, so signing out can close the shift.
+  ///
+  /// Every product that shows a Log out item should pass this. Without it the
+  /// shell can only clear the session, which leaves the shift row open for
+  /// ever and quietly corrupts the drawer reconciliation and every
+  /// per-operator figure. It is optional only so that adding it did not break
+  /// the call sites in one commit; a shell with [onLogout] and no [database]
+  /// is a bug worth fixing at the call site rather than here.
+  final Future<Database> Function()? database;
 
   @override
   State<PosShell> createState() => _PosShellState();
@@ -76,6 +93,24 @@ typedef _Entry = ({String? heading, PosTab? tab, int index});
 
 class _PosShellState extends State<PosShell> {
   int _index = 0;
+
+  /// Close the shift and record the sign-out, then hand back to the product.
+  ///
+  /// Lives here rather than in each product's `onLogout` because seven
+  /// products each wrote that callback and all seven forgot the shift, which
+  /// is exactly the kind of thing one definition is for.
+  Future<void> _signOut() async {
+    final database = widget.database;
+    if (database != null) {
+      await Session.instance.signOut(await database());
+    } else {
+      // No database was passed, so the shift cannot be closed. Still clear the
+      // session: leaving the operator signed in would be worse than an
+      // unclosed shift.
+      Session.instance.clear();
+    }
+    widget.onLogout?.call();
+  }
 
   ({List<PosTab> tabs, List<_Entry> entries}) get _visible {
     final manager = Session.instance.isManager;
@@ -124,7 +159,7 @@ class _PosShellState extends State<PosShell> {
                 selectedIndex: index,
                 subtitle: widget.subtitle,
                 onSelected: (i) => setState(() => _index = i),
-                onLogout: widget.onLogout,
+                onLogout: widget.onLogout == null ? null : _signOut,
               ),
               Expanded(
                 child: tabs.isEmpty

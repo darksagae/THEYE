@@ -16,6 +16,8 @@ class RestaurantHome extends StatelessWidget {
 
     return PosShell(
       subtitle: 'Restaurant Management',
+      // So signing out can close the shift, not just forget who it was.
+      database: () => db.db,
       tabs: [
         (
           label: 'Order Terminal',
@@ -64,7 +66,7 @@ class RestaurantHome extends StatelessWidget {
         ),
       ],
       onLogout: () {
-        Session.instance.clear();
+        // The shell has already closed the shift and cleared the session.
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
             builder: (_) => PosLoginScreen(

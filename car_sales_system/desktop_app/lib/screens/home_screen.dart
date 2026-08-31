@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../providers/sales_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/cloud_api_service.dart';
+import '../services/session_timeout_service.dart';
 import '../widgets/glass_liquid_theme.dart';
 import 'glass_dashboard_screen.dart';
 import 'customers_screen.dart';
@@ -34,6 +35,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 const List<int> _kLockedNavIndices = [3, 4, 5, 6]; // Payments, Demand Letters, Reminders, Reports
+
+/// Not a tab. Sits in the same list so Log out reads as one more sidebar
+/// entry, and is intercepted in [_HomeScreenState._openTab] before anything
+/// tries to select it.
+const int _kLogoutNavIndex = -1;
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _animationController;
@@ -113,7 +119,54 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
   
+  /// Ask before signing out.
+  ///
+  /// This app is used for long invoice entry; an accidental click on a sidebar
+  /// item that throws away an unsaved form is worse than one extra tap. The
+  /// two POS siblings that have a confirm here do the same.
+  Future<void> _confirmLogout() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: GlassLiquidTheme.glassPrimary,
+        title: Text(
+          'Log out?',
+          style: GoogleFonts.poppins(
+            color: GlassLiquidTheme.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          'You will need to sign in again to get back in.',
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Stay',
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              'Log out',
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.accentRed),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (leave == true) await SessionTimeoutService.instance.signOut();
+  }
+
   Future<void> _openTab(int index) async {
+    if (index == _kLogoutNavIndex) {
+      await _confirmLogout();
+      return;
+    }
     if (_kLockedNavIndices.contains(index)) {
       final granted = await AccessGate.prompt(context);
       if (granted != true || !mounted) return;
@@ -440,6 +493,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       {'icon': FontAwesomeIcons.bell, 'title': 'Reminders', 'index': 5},
       {'icon': FontAwesomeIcons.chartBar, 'title': 'Reports', 'index': 6},
       {'icon': FontAwesomeIcons.gear, 'title': 'Settings', 'index': 7},
+      {
+        'icon': FontAwesomeIcons.rightFromBracket,
+        'title': 'Log out',
+        'index': _kLogoutNavIndex,
+      },
     ];
 
     return ConstrainedBox(

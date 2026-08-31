@@ -89,6 +89,85 @@ void main() {
     });
   });
 
+  group('signing out', () {
+    late Database db;
+    late Directory tmp;
+
+    setUp(() async {
+      tmp = Directory.systemTemp.createTempSync('tp_out_');
+      db = await databaseFactoryFfi.openDatabase(
+        '${tmp.path}/test.db',
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) =>
+              PosCoreSchema.create(d, productSalt: 'test_product'),
+          onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
+        ),
+      );
+      Session.instance
+        ..staffId = 1
+        ..username = 'amina'
+        ..role = 'manager'
+        ..shiftId = await db.insert('shifts', {
+          'staff_id': 1,
+          'username': 'amina',
+          'login_at': DateTime.now().toIso8601String(),
+        });
+    });
+
+    tearDown(() async {
+      Session.instance.clear();
+      await db.close();
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+
+    test('closes the shift it opened', () async {
+      // The bug this exists to stop coming back: seven products signed out by
+      // clearing the session and navigating away, so every shift stayed open
+      // for ever and the drawer reconciliation was grouped by a shift that
+      // never ended.
+      await Session.instance.signOut(db);
+
+      final rows = await db.query('shifts');
+      expect(rows, hasLength(1));
+      expect(rows.first['logout_at'], isNotNull);
+    });
+
+    test('records who left', () async {
+      await Session.instance.signOut(db);
+      final rows = await db.query(
+        'audit_log',
+        where: 'action = ?',
+        whereArgs: ['sign-out'],
+      );
+      expect(rows, hasLength(1));
+      expect(rows.first['operator'], 'amina');
+    });
+
+    test('forgets the operator', () async {
+      await Session.instance.signOut(db);
+      expect(Session.instance.isLoggedIn, isFalse);
+      expect(Session.instance.username, isEmpty);
+    });
+
+    test('does not reopen and re-close an already closed shift', () async {
+      await Session.instance.signOut(db);
+      final first = (await db.query('shifts')).first['logout_at'];
+
+      // Signing out twice is a double-tap, not a second shift.
+      await Session.instance.signOut(db);
+      expect((await db.query('shifts')).first['logout_at'], first);
+    });
+
+    test('still signs out when there was no shift to close', () async {
+      // A product that never opens a shift, or a session restored without
+      // one, must still be able to leave the till.
+      Session.instance.shiftId = null;
+      await Session.instance.signOut(db);
+      expect(Session.instance.isLoggedIn, isFalse);
+    });
+  });
+
   group('core schema and ledger', () {
     late Database db;
     late Directory tmp;
