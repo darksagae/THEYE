@@ -252,7 +252,7 @@ class _LateFeesScreenState extends State<LateFeesScreen> {
                           Text('${fee.daysLate}'),
                           Text(
                             money.format(fee.amount),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: GlassLiquidTheme.accentOrange,
                               fontWeight: FontWeight.w600,
                             ),

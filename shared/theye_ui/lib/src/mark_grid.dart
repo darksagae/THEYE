@@ -221,8 +221,7 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
           children: [
             _header(),
             const SizedBox(height: 6),
-            for (final (index, row) in widget.rows.indexed)
-              _row(index, row),
+            for (final (index, row) in widget.rows.indexed) _row(index, row),
           ],
         ),
       ),
@@ -233,7 +232,7 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
     final heading = GoogleFonts.poppins(
       fontSize: 12,
       fontWeight: FontWeight.w600,
-      color: Colors.white,
+      color: GlassLiquidTheme.textPrimary,
     );
     final sub = GoogleFonts.poppins(
       fontSize: 10,
@@ -244,7 +243,7 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
       padding: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+          bottom: BorderSide(color: GlassLiquidTheme.borderSubtle),
         ),
       ),
       child: Row(
@@ -304,7 +303,7 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
       decoration: BoxDecoration(
         // Banded, because reading along a row of eight identical boxes to the
         // right student is exactly where a mark goes in the wrong line.
-        color: index.isOdd ? Colors.white.withValues(alpha: 0.03) : null,
+        color: index.isOdd ? GlassLiquidTheme.surfaceWash : null,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -324,7 +323,7 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   if (row.subtitle.isNotEmpty)
@@ -351,7 +350,9 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: total == null ? Colors.white38 : Colors.white,
+                  color: total == null
+                      ? GlassLiquidTheme.textDisabled
+                      : GlassLiquidTheme.textPrimary,
                 ),
               ),
             ),
@@ -364,12 +365,15 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
     final key = (rowId, columnIndex);
     final enabled = widget.enabledAt?.call(rowId, columnIndex) ?? true;
     if (!enabled) {
-      return const Padding(
-        padding: EdgeInsets.only(right: 10),
+      return Padding(
+        padding: const EdgeInsets.only(right: 10),
         child: SizedBox(
           height: 38,
           child: Center(
-            child: Text('n/a', style: TextStyle(color: Colors.white24)),
+            child: Text(
+              'n/a',
+              style: TextStyle(color: GlassLiquidTheme.textDisabled),
+            ),
           ),
         ),
       );
@@ -400,7 +404,9 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 13,
-                color: bad ? GlassLiquidTheme.accentRed : Colors.white,
+                color: bad
+                    ? GlassLiquidTheme.accentRed
+                    : GlassLiquidTheme.textPrimary,
               ),
               decoration: InputDecoration(
                 isDense: true,
@@ -409,13 +415,13 @@ class _GlassMarkGridState extends State<GlassMarkGrid> {
                   vertical: 8,
                 ),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.05),
+                fillColor: GlassLiquidTheme.surfaceSunken,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(9),
                   borderSide: BorderSide(
                     color: bad
                         ? GlassLiquidTheme.accentRed
-                        : Colors.white.withValues(alpha: 0.2),
+                        : GlassLiquidTheme.borderSubtle,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(

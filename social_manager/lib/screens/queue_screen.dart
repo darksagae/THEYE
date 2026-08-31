@@ -271,7 +271,7 @@ class _QueueScreenState extends State<QueueScreen> {
     ),
     child: Row(
       children: [
-        const Icon(
+        Icon(
           Icons.info_outline,
           size: 18,
           color: GlassLiquidTheme.accentOrange,
@@ -365,7 +365,7 @@ class _QueueScreenState extends State<QueueScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+        Text(
           'failed',
           style: TextStyle(
             color: GlassLiquidTheme.accentOrange,

@@ -263,7 +263,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           : ListView(
               children: [
                 if (!_workerConfigured) ...[
-                  const NoteCard(
+                  NoteCard(
                     icon: Icons.cloud_off,
                     accent: GlassLiquidTheme.accentOrange,
                     title: 'No worker, so nothing here can publish',
@@ -296,7 +296,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.info_outline,
               size: 18,
               color: GlassLiquidTheme.accentBlue,

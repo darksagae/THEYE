@@ -257,7 +257,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return GlassPanel(
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline,
             size: 20,
             color: GlassLiquidTheme.accentOrange,

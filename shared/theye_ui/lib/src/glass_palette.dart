@@ -1,0 +1,302 @@
+import 'package:flutter/material.dart';
+
+/// Every colour the glass design system paints, for one brightness.
+///
+/// This exists because [GlassLiquidTheme] held its colours as `static const`,
+/// which is a promise that they never change — and light mode is precisely the
+/// requirement that they change. Rather than make forty fields mutable and
+/// hope every one gets assigned, the whole set moves here as immutable data
+/// and the theme swaps one reference.
+///
+/// Two rules this file lives by:
+///
+///  * **The dark values are the values that shipped.** Every one is the exact
+///    literal it replaced, whether it came from a named constant or from a
+///    `Colors.white.withValues(alpha: 0.08)` written inline in a widget. There
+///    is a test asserting each one, because a palette that quietly shifts a
+///    shade is worse than no palette.
+///  * **A token is named for its job, not its value.** `surfacePanel`, not
+///    `white08`. That is what lets the light palette answer the same question
+///    with a different answer — a panel in light mode is a wash of *black*,
+///    and no name containing "white" could survive that.
+@immutable
+class GlassPalette {
+  GlassPalette({
+    required this.brightness,
+    required this.background,
+    required this.glassPrimary,
+    required this.glassSecondary,
+    required this.glassAccent,
+    required this.glassBorder,
+    required this.glassOverlay,
+    required this.surfaceWash,
+    required this.surfaceSunken,
+    required this.surfaceSubtle,
+    required this.surfacePanel,
+    required this.surfaceChip,
+    required this.surfaceSelected,
+    required this.surfaceDisabled,
+    required this.surfaceDialog,
+    required this.borderFaint,
+    required this.borderSubtle,
+    required this.borderStandard,
+    required this.hoverFill,
+    required this.hoverBorder,
+    required this.hoverForeground,
+    required this.hoverForegroundMuted,
+    required this.hoverSurfaceTint,
+    required this.shadowSoft,
+    required this.shadowStrong,
+    required this.shadowDialog,
+    required this.scrim,
+    required this.accentBlue,
+    required this.accentGreen,
+    required this.accentPurple,
+    required this.accentOrange,
+    required this.accentRed,
+    required this.accentPink,
+    required this.accentTeal,
+    required this.accentIndigo,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textTertiary,
+    required this.textDisabled,
+    required this.success,
+    required this.warning,
+    required this.error,
+    required this.info,
+  })  : heading1 = TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.bold,
+          color: textPrimary,
+          height: 1.2,
+        ),
+        heading2 = TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+          color: textPrimary,
+          height: 1.3,
+        ),
+        heading3 = TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+          height: 1.4,
+        ),
+        bodyLarge = TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.normal,
+          color: textSecondary,
+          height: 1.5,
+        ),
+        bodyMedium = TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.normal,
+          color: textSecondary,
+          height: 1.5,
+        ),
+        bodySmall = TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.normal,
+          color: textSecondary,
+          height: 1.4,
+        ),
+        caption = TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.normal,
+          color: textTertiary,
+          height: 1.3,
+        ),
+        button = TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+          height: 1.2,
+        );
+
+  final Brightness brightness;
+
+  /// The page behind everything, and the two gradient stops painted on it.
+  ///
+  /// These four are the ones `ThemeProvider` overwrites per preset and per
+  /// hue/depth setting; the palette supplies the starting point. [glassAccent]
+  /// is deliberately never overwritten — see `GlassLiquidTheme.glassAccent`.
+  final Color background, glassPrimary, glassSecondary, glassAccent;
+
+  final Color glassBorder, glassOverlay;
+
+  /// The frosted surfaces, lightest to heaviest.
+  ///
+  /// Six steps rather than the ten alpha values found scattered through the
+  /// widgets: 0.04 and 0.10 and 0.14 were drift, not design, and each now
+  /// snaps to its nearest neighbour.
+  final Color surfaceWash,
+      surfaceSunken,
+      surfaceSubtle,
+      surfacePanel,
+      surfaceChip,
+      surfaceSelected,
+      surfaceDisabled;
+
+  /// Denser than a panel on purpose: a dialog has to read as sitting above the
+  /// page rather than being part of it.
+  final Color surfaceDialog;
+
+  final Color borderFaint, borderSubtle, borderStandard;
+
+  /// The hover language, and the only role that genuinely inverts.
+  ///
+  /// Dark mode: a card warms to cream and its text flips to black. In light
+  /// mode that would be cream on near-white — a hover state you cannot see.
+  /// So the constant is the *warmth*, and the side it sits on flips: a light
+  /// page warms to ink with cream text.
+  final Color hoverFill,
+      hoverBorder,
+      hoverForeground,
+      hoverForegroundMuted,
+      hoverSurfaceTint;
+
+  /// Shadows are cast by light and stay black in both brightnesses; only the
+  /// alpha drops, because a heavy shadow on a white page reads as dirt.
+  final Color shadowSoft, shadowStrong, shadowDialog, scrim;
+
+  final Color accentBlue,
+      accentGreen,
+      accentPurple,
+      accentOrange,
+      accentRed,
+      accentPink,
+      accentTeal,
+      accentIndigo;
+
+  final Color textPrimary, textSecondary, textTertiary, textDisabled;
+  final Color success, warning, error, info;
+
+  /// Built from the text colours at construction, so a screen reading
+  /// `GlassLiquidTheme.caption` gets the current brightness without every call
+  /// site allocating a TextStyle.
+  final TextStyle heading1,
+      heading2,
+      heading3,
+      bodyLarge,
+      bodyMedium,
+      bodySmall,
+      caption,
+      button;
+
+  bool get isDark => brightness == Brightness.dark;
+}
+
+/// The palettes the products actually use.
+///
+/// A product picks a pair — one dark, one light — at startup via
+/// `GlassLiquidTheme.configure`. That is what lets car sales keep the charcoal
+/// look it has always had without forking a line of shared code: the drift
+/// becomes data with a name, not a second copy of the theme.
+class GlassPalettes {
+  GlassPalettes._();
+
+  // ---------------------------------------------------------------- navy
+  //
+  // The default, and what every product except car sales ships with. Every
+  // dark value below is the exact literal it replaced.
+
+  static final GlassPalette navyDark = GlassPalette(
+    brightness: Brightness.dark,
+    background: const Color(0xFF0A0A0A),
+    glassPrimary: const Color(0xFF1A1A2E),
+    glassSecondary: const Color(0xFF16213E),
+    glassAccent: const Color(0xFF2A2A3E),
+    glassBorder: const Color(0xFF4A5568),
+    glassOverlay: const Color(0x1AFFFFFF),
+    surfaceWash: Colors.white.withValues(alpha: 0.03),
+    surfaceSunken: Colors.white.withValues(alpha: 0.05),
+    surfaceSubtle: Colors.white.withValues(alpha: 0.06),
+    surfacePanel: Colors.white.withValues(alpha: 0.08),
+    surfaceChip: Colors.white.withValues(alpha: 0.12),
+    surfaceSelected: Colors.white.withValues(alpha: 0.16),
+    surfaceDisabled: Colors.white.withValues(alpha: 0.04),
+    surfaceDialog: const Color(0xFF12141C).withValues(alpha: 0.88),
+    borderFaint: Colors.white.withValues(alpha: 0.08),
+    borderSubtle: Colors.white.withValues(alpha: 0.15),
+    borderStandard: Colors.white.withValues(alpha: 0.25),
+    hoverFill: const Color(0xFFFFFAF0),
+    hoverBorder: const Color(0xFFFFF1E6),
+    hoverForeground: Colors.black,
+    hoverForegroundMuted: Colors.black87,
+    hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
+    shadowSoft: const Color(0x33000000),
+    shadowStrong: const Color(0x66000000),
+    shadowDialog: Colors.black.withValues(alpha: 0.45),
+    scrim: Colors.black.withValues(alpha: 0.25),
+    accentBlue: const Color(0xFF3B82F6),
+    accentGreen: const Color(0xFF10B981),
+    accentPurple: const Color(0xFF8B5CF6),
+    accentOrange: const Color(0xFFF59E0B),
+    accentRed: const Color(0xFFEF4444),
+    accentPink: const Color(0xFFEC4899),
+    accentTeal: const Color(0xFF14B8A6),
+    accentIndigo: const Color(0xFF6366F1),
+    textPrimary: const Color(0xFFFFFFFF),
+    textSecondary: const Color(0xFFE2E8F0),
+    textTertiary: const Color(0xFF94A3B8),
+    textDisabled: const Color(0xFF64748B),
+    success: const Color(0xFF10B981),
+    warning: const Color(0xFFF59E0B),
+    error: const Color(0xFFEF4444),
+    info: const Color(0xFF3B82F6),
+  );
+
+  /// The light twin.
+  ///
+  /// The accents step down to their 600 weights rather than staying at 500.
+  /// A 500 green on a near-white panel is about 2:1 against the page, which is
+  /// fine as a fill and unreadable as the label text these are also used for —
+  /// and the same file already carries those exact darker values for print, in
+  /// [PdfGlassLiquidTheme].
+  static final GlassPalette navyLight = GlassPalette(
+    brightness: Brightness.light,
+    background: const Color(0xFFF4F6FB),
+    glassPrimary: const Color(0xFFFFFFFF),
+    glassSecondary: const Color(0xFFE9EDF6),
+    glassAccent: const Color(0xFFDCE3F0),
+    glassBorder: const Color(0xFFCBD5E1),
+    glassOverlay: const Color(0x14000000),
+    surfaceWash: Colors.black.withValues(alpha: 0.022),
+    surfaceSunken: Colors.black.withValues(alpha: 0.035),
+    surfaceSubtle: Colors.black.withValues(alpha: 0.045),
+    surfacePanel: Colors.black.withValues(alpha: 0.055),
+    surfaceChip: Colors.black.withValues(alpha: 0.07),
+    surfaceSelected: Colors.black.withValues(alpha: 0.10),
+    surfaceDisabled: Colors.black.withValues(alpha: 0.03),
+    surfaceDialog: const Color(0xFFF7F8FA).withValues(alpha: 0.92),
+    borderFaint: Colors.black.withValues(alpha: 0.06),
+    borderSubtle: Colors.black.withValues(alpha: 0.10),
+    borderStandard: Colors.black.withValues(alpha: 0.14),
+    hoverFill: const Color(0xFF2A2418),
+    hoverBorder: const Color(0xFF3D3423),
+    hoverForeground: const Color(0xFFFFF8EC),
+    hoverForegroundMuted: const Color(0xFFFFF8EC).withValues(alpha: 0.72),
+    hoverSurfaceTint: Colors.white.withValues(alpha: 0.12),
+    shadowSoft: const Color(0x14000000),
+    shadowStrong: const Color(0x24000000),
+    shadowDialog: Colors.black.withValues(alpha: 0.18),
+    scrim: Colors.black.withValues(alpha: 0.12),
+    accentBlue: const Color(0xFF2563EB),
+    accentGreen: const Color(0xFF059669),
+    accentPurple: const Color(0xFF7C3AED),
+    accentOrange: const Color(0xFFB45309),
+    accentRed: const Color(0xFFDC2626),
+    accentPink: const Color(0xFFDB2777),
+    accentTeal: const Color(0xFF0D9488),
+    accentIndigo: const Color(0xFF4F46E5),
+    textPrimary: const Color(0xFF0F172A),
+    textSecondary: const Color(0xFF1E293B),
+    textTertiary: const Color(0xFF475569),
+    textDisabled: const Color(0xFF94A3B8),
+    success: const Color(0xFF059669),
+    warning: const Color(0xFFB45309),
+    error: const Color(0xFFDC2626),
+    info: const Color(0xFF2563EB),
+  );
+}

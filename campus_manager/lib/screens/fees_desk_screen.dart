@@ -297,7 +297,7 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
             Text(
               'Receipt $_lastReceipt',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: GlassLiquidTheme.success,
               ),

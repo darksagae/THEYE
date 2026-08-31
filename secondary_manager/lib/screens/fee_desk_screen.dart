@@ -221,7 +221,7 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
                                   '${s['class_name'] ?? 'no class'}',
                               chips: [
                                 if (s['level'] == SecondaryDatabase.levelA)
-                                  const GlassChip(
+                                  GlassChip(
                                     label: 'A-level',
                                     color: GlassLiquidTheme.accentPurple,
                                   ),

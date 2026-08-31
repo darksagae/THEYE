@@ -218,7 +218,7 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
           child: Center(
             child: Icon(
               widget.fallbackIcon,
-              color: Colors.white.withValues(alpha: 0.85),
+              color: GlassLiquidTheme.textSecondary,
               size: 140,
             ),
           ),

@@ -562,7 +562,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
     }
     return Text(
       '$_currency ${_money.format(profile.feesBalance)}'.trim(),
-      style: const TextStyle(
+      style: TextStyle(
         fontWeight: FontWeight.w700,
         color: GlassLiquidTheme.accentRed,
       ),

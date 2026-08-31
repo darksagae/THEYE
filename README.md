@@ -27,8 +27,7 @@ Each product is an **independent, downloadable, customizable** project.
 
 They share the glass/liquid **theme**, but note *how*. The five original
 products each carry their own copy under `lib/theme/` and `lib/widgets/`, and
-those copies have drifted. `shared/themes/` is a stranded 2026-07-19 snapshot:
-nothing imports it and it does not compile where it sits.
+those copies have drifted.
 
 New products use **`shared/theye_ui/`**, a real package they depend on by path.
 See `build/POS_SYSTEMS/TEMPLATE_REUSE.md` before scaffolding anything.

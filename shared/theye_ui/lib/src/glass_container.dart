@@ -47,10 +47,10 @@ class GlassContainer extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: backgroundColor ?? Colors.white.withValues(alpha: 0.08),
+        color: backgroundColor ?? GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? Colors.white.withValues(alpha: 0.25),
+          color: borderColor ?? GlassLiquidTheme.borderStandard,
           width: borderWidth,
         ),
         boxShadow: boxShadow ?? [
@@ -64,8 +64,8 @@ class GlassContainer extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.12),
-            Colors.white.withValues(alpha: 0.06),
+            GlassLiquidTheme.surfaceChip,
+            GlassLiquidTheme.surfaceSubtle,
           ],
         ),
       ),

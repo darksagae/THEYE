@@ -10,16 +10,23 @@ import 'glass_liquid_theme.dart';
 /// white-at-8% over the themed gradient with a white-at-25% hairline border,
 /// and every interactive card warms to cream on hover with its text flipping
 /// to black. Keeping the values here means a screen never restates them.
-const Color kGlassFill = Color(0x14FFFFFF); // white @ 8%
-const Color kGlassHoverFill = Color(0xFFFFFAF0);
-const Color kGlassHoverBorder = Color(0xFFFFF1E6);
+/// The glass surface, the hover fill, and the hover border.
+///
+/// Kept as names because they are exported and other code reads them, but they
+/// are no longer constants: a colour that cannot change cannot have a light
+/// mode. Each forwards to the palette now. Prefer
+/// `GlassLiquidTheme.surfacePanel` / `.hoverFill` / `.hoverBorder` directly in
+/// new code.
+Color get kGlassFill => GlassLiquidTheme.surfacePanel;
+Color get kGlassHoverFill => GlassLiquidTheme.hoverFill;
+Color get kGlassHoverBorder => GlassLiquidTheme.hoverBorder;
 
 BoxDecoration _glassBox({bool hovered = false, double radius = 16}) =>
     BoxDecoration(
-      color: hovered ? kGlassHoverFill : Colors.white.withValues(alpha: 0.08),
+      color: hovered ? kGlassHoverFill : GlassLiquidTheme.surfacePanel,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: hovered ? kGlassHoverBorder : Colors.white.withValues(alpha: 0.25),
+        color: hovered ? kGlassHoverBorder : GlassLiquidTheme.borderStandard,
       ),
     );
 
@@ -92,7 +99,7 @@ class GlassHeader extends StatelessWidget {
           final titleRow = Row(
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 4)],
-              Icon(icon, size: 28, color: Colors.white),
+              Icon(icon, size: 28, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -100,7 +107,7 @@ class GlassHeader extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -159,14 +166,16 @@ class GlassPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: (color ?? Colors.white).withValues(alpha: 0.12),
+        color: (color ?? GlassLiquidTheme.textPrimary).withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: (color ?? Colors.white).withValues(alpha: 0.2)),
+        border: Border.all(
+          color: (color ?? GlassLiquidTheme.textPrimary).withValues(alpha: 0.2),
+        ),
       ),
       child: Text(
         text,
         style: GoogleFonts.poppins(
-          color: color ?? Colors.white,
+          color: color ?? GlassLiquidTheme.textPrimary,
           fontWeight: FontWeight.w500,
           fontSize: 12,
         ),
@@ -198,7 +207,9 @@ class _GlassActionButtonState extends State<GlassActionButton> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = _hover ? Colors.black : Colors.white;
+    final fg = _hover
+        ? GlassLiquidTheme.hoverForeground
+        : GlassLiquidTheme.textPrimary;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -216,7 +227,10 @@ class _GlassActionButtonState extends State<GlassActionButton> {
               Text(
                 widget.label,
                 style: GoogleFonts.poppins(
-                    color: fg, fontSize: 13, fontWeight: FontWeight.w500),
+                  color: fg,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -266,15 +280,16 @@ class GlassSearchBar extends StatelessWidget {
                 autofocus: autofocus,
                 onChanged: onChanged,
                 onSubmitted: onSubmitted,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: hintText,
-                  hintStyle:
-                      GoogleFonts.poppins(color: Colors.white.withValues(alpha: 0.6)),
+                  hintStyle: GoogleFonts.poppins(
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
                   border: InputBorder.none,
                   prefixIcon: FaIcon(
                     FontAwesomeIcons.magnifyingGlass,
-                    color: Colors.white.withValues(alpha: 0.6),
+                    color: GlassLiquidTheme.textTertiary,
                     size: 16,
                   ),
                 ),
@@ -348,14 +363,16 @@ class _GlassListCardState extends State<GlassListCard> {
                     height: 50,
                     decoration: BoxDecoration(
                       color: _hover
-                          ? Colors.black.withValues(alpha: 0.08)
-                          : Colors.white.withValues(alpha: 0.1),
+                          ? GlassLiquidTheme.hoverSurfaceTint
+                          : GlassLiquidTheme.surfaceChip,
                       borderRadius: BorderRadius.circular(25),
                     ),
                     child: Center(
                       child: FaIcon(
                         widget.icon,
-                        color: _hover ? Colors.black : accent,
+                        color: _hover
+                            ? GlassLiquidTheme.hoverForeground
+                            : accent,
                         size: 20,
                       ),
                     ),
@@ -374,7 +391,9 @@ class _GlassListCardState extends State<GlassListCard> {
                               style: GoogleFonts.poppins(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: _hover ? Colors.black : Colors.white,
+                                color: _hover
+                                    ? GlassLiquidTheme.hoverForeground
+                                    : GlassLiquidTheme.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -391,7 +410,9 @@ class _GlassListCardState extends State<GlassListCard> {
                           widget.subtitle!,
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            color: _hover ? Colors.black87 : Colors.white70,
+                            color: _hover
+                                ? GlassLiquidTheme.hoverForegroundMuted
+                                : GlassLiquidTheme.textSecondary,
                           ),
                         ),
                       ],
@@ -404,11 +425,17 @@ class _GlassListCardState extends State<GlassListCard> {
                   // the card, otherwise white-on-cream goes invisible on hover.
                   IconTheme(
                     data: IconThemeData(
-                        color: _hover ? Colors.black87 : Colors.white70,
-                        size: 20),
+                      color: _hover
+                          ? GlassLiquidTheme.hoverForegroundMuted
+                          : GlassLiquidTheme.textSecondary,
+                      size: 20,
+                    ),
                     child: DefaultTextStyle.merge(
                       style: TextStyle(
-                          color: _hover ? Colors.black : Colors.white),
+                        color: _hover
+                            ? GlassLiquidTheme.hoverForeground
+                            : GlassLiquidTheme.textPrimary,
+                      ),
                       child: widget.trailing!,
                     ),
                   ),
@@ -441,7 +468,10 @@ class GlassChip extends StatelessWidget {
       child: Text(
         label,
         style: GoogleFonts.poppins(
-            fontSize: 10, fontWeight: FontWeight.w600, color: color),
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }
@@ -491,19 +521,28 @@ class _GlassStatCardState extends State<GlassStatCard> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(GlassLiquidTheme.spacingSmall),
+                    padding: const EdgeInsets.all(
+                      GlassLiquidTheme.spacingSmall,
+                    ),
                     decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: _hover ? 0.15 : 0.2),
-                      borderRadius:
-                          BorderRadius.circular(GlassLiquidTheme.radiusSmall),
+                      color: widget.color.withValues(
+                        alpha: _hover ? 0.15 : 0.2,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        GlassLiquidTheme.radiusSmall,
+                      ),
                       border: Border.all(
-                        color: widget.color.withValues(alpha: _hover ? 0.4 : 0.3),
+                        color: widget.color.withValues(
+                          alpha: _hover ? 0.4 : 0.3,
+                        ),
                         width: 1,
                       ),
                     ),
                     child: FaIcon(
                       widget.icon,
-                      color: _hover ? Colors.black : widget.color,
+                      color: _hover
+                          ? GlassLiquidTheme.hoverForeground
+                          : widget.color,
                       size: 20,
                     ),
                   ),
@@ -511,18 +550,24 @@ class _GlassStatCardState extends State<GlassStatCard> {
                   if (widget.badge != null)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: GlassLiquidTheme.spacingSmall,
-                          vertical: 4),
+                        horizontal: GlassLiquidTheme.spacingSmall,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: widget.color.withValues(alpha: _hover ? 0.14 : 0.1),
-                        borderRadius:
-                            BorderRadius.circular(GlassLiquidTheme.radiusSmall),
+                        color: widget.color.withValues(
+                          alpha: _hover ? 0.14 : 0.1,
+                        ),
+                        borderRadius: BorderRadius.circular(
+                          GlassLiquidTheme.radiusSmall,
+                        ),
                       ),
                       child: Text(
                         widget.badge!,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: _hover ? Colors.black : widget.color,
+                          color: _hover
+                              ? GlassLiquidTheme.hoverForeground
+                              : widget.color,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -538,7 +583,9 @@ class _GlassStatCardState extends State<GlassStatCard> {
                   style: GoogleFonts.poppins(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: _hover ? Colors.black : Colors.white,
+                    color: _hover
+                        ? GlassLiquidTheme.hoverForeground
+                        : GlassLiquidTheme.textPrimary,
                   ),
                 ),
               ),
@@ -548,7 +595,7 @@ class _GlassStatCardState extends State<GlassStatCard> {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   color: _hover
-                      ? Colors.black.withValues(alpha: 0.7)
+                      ? GlassLiquidTheme.hoverForegroundMuted
                       : GlassLiquidTheme.textSecondary,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -611,12 +658,14 @@ class GlassDataTable extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: DataTable(
           headingTextStyle: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
-          dataTextStyle:
-              GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+          dataTextStyle: GoogleFonts.poppins(
+            color: GlassLiquidTheme.textSecondary,
+            fontSize: 13,
+          ),
           dividerThickness: 0.5,
           columnSpacing: columnSpacing,
           columns: [for (final c in columns) DataColumn(label: Text(c))],
@@ -639,44 +688,56 @@ InputDecoration glassInputDecoration(
   String? errorText,
   String? counterText,
   Widget? suffix,
-}) =>
-    InputDecoration(
-      labelText: label,
-      labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
-      floatingLabelStyle:
-          GoogleFonts.poppins(color: GlassLiquidTheme.accentBlue, fontSize: 13),
-      hintText: hint,
-      hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 13),
-      helperText: helper,
-      helperStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 11),
-      errorText: errorText,
-      errorStyle: GoogleFonts.poppins(
-          color: GlassLiquidTheme.accentRed, fontSize: 11),
-      counterText: counterText,
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.05),
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: GlassLiquidTheme.accentRed),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: GlassLiquidTheme.accentRed),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      disabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
+}) => InputDecoration(
+  labelText: label,
+  labelStyle: GoogleFonts.poppins(
+    color: GlassLiquidTheme.textSecondary,
+    fontSize: 13,
+  ),
+  floatingLabelStyle: GoogleFonts.poppins(
+    color: GlassLiquidTheme.accentBlue,
+    fontSize: 13,
+  ),
+  hintText: hint,
+  hintStyle: GoogleFonts.poppins(
+    color: GlassLiquidTheme.textDisabled,
+    fontSize: 13,
+  ),
+  helperText: helper,
+  helperStyle: GoogleFonts.poppins(
+    color: GlassLiquidTheme.textDisabled,
+    fontSize: 11,
+  ),
+  errorText: errorText,
+  errorStyle: GoogleFonts.poppins(
+    color: GlassLiquidTheme.accentRed,
+    fontSize: 11,
+  ),
+  counterText: counterText,
+  suffixIcon: suffix,
+  filled: true,
+  fillColor: GlassLiquidTheme.surfaceSunken,
+  enabledBorder: OutlineInputBorder(
+    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  errorBorder: OutlineInputBorder(
+    borderSide: BorderSide(color: GlassLiquidTheme.accentRed),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  focusedErrorBorder: OutlineInputBorder(
+    borderSide: BorderSide(color: GlassLiquidTheme.accentRed),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  disabledBorder: OutlineInputBorder(
+    borderSide: BorderSide(color: GlassLiquidTheme.borderSubtle),
+    borderRadius: BorderRadius.circular(12),
+  ),
+);
 
 /// Text input on a glass surface. Thin wrapper so screens stop restating the
 /// same decoration on every field.
@@ -726,7 +787,10 @@ class GlassField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textCapitalization: textCapitalization,
-        style: GoogleFonts.poppins(color: Colors.white, fontSize: 14),
+        style: GoogleFonts.poppins(
+          color: GlassLiquidTheme.textPrimary,
+          fontSize: 14,
+        ),
         decoration: glassInputDecoration(
           label,
           hint: hint,
@@ -774,11 +838,13 @@ class GlassDialog extends StatelessWidget {
               // needs to stay readable against whatever is behind it.
               color: const Color(0xFF12141C).withValues(alpha: 0.88),
               borderRadius: BorderRadius.circular(20),
-              border:
-                  Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
+              border: Border.all(
+                color: GlassLiquidTheme.borderStandard,
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
+                  color: GlassLiquidTheme.shadowDialog,
                   blurRadius: 40,
                   offset: const Offset(0, 16),
                 ),
@@ -795,14 +861,21 @@ class GlassDialog extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: GlassLiquidTheme.accentBlue.withValues(alpha: 0.2),
+                          color: GlassLiquidTheme.accentBlue.withValues(
+                            alpha: 0.2,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                              color: GlassLiquidTheme.accentBlue
-                                  .withValues(alpha: 0.3)),
+                            color: GlassLiquidTheme.accentBlue.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
                         ),
-                        child: FaIcon(icon,
-                            color: GlassLiquidTheme.accentBlue, size: 16),
+                        child: FaIcon(
+                          icon,
+                          color: GlassLiquidTheme.accentBlue,
+                          size: 16,
+                        ),
                       ),
                       const SizedBox(width: 14),
                     ],
@@ -812,7 +885,7 @@ class GlassDialog extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                     ),
@@ -871,9 +944,9 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
     final Color border;
     final Color fg;
     if (disabled) {
-      fill = Colors.white.withValues(alpha: 0.04);
-      border = Colors.white.withValues(alpha: 0.12);
-      fg = Colors.white38;
+      fill = GlassLiquidTheme.surfaceDisabled;
+      border = GlassLiquidTheme.borderSubtle;
+      fg = GlassLiquidTheme.textDisabled;
     } else if (widget.primary) {
       fill = _hover
           ? kGlassHoverFill
@@ -881,16 +954,19 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
       border = _hover
           ? kGlassHoverBorder
           : GlassLiquidTheme.accentBlue.withValues(alpha: 0.6);
-      fg = _hover ? Colors.black : Colors.white;
+      fg = _hover
+          ? GlassLiquidTheme.hoverForeground
+          : GlassLiquidTheme.textPrimary;
     } else {
-      fill = _hover ? kGlassHoverFill : Colors.white.withValues(alpha: 0.08);
-      border = _hover ? kGlassHoverBorder : Colors.white.withValues(alpha: 0.25);
-      fg = _hover ? Colors.black : Colors.white70;
+      fill = _hover ? kGlassHoverFill : GlassLiquidTheme.surfacePanel;
+      border = _hover ? kGlassHoverBorder : GlassLiquidTheme.borderStandard;
+      fg = _hover
+          ? GlassLiquidTheme.hoverForeground
+          : GlassLiquidTheme.textSecondary;
     }
 
     return MouseRegion(
-      cursor:
-          disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = !disabled),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
@@ -915,8 +991,9 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
                 style: GoogleFonts.poppins(
                   color: fg,
                   fontSize: 13,
-                  fontWeight:
-                      widget.primary ? FontWeight.w600 : FontWeight.w500,
+                  fontWeight: widget.primary
+                      ? FontWeight.w600
+                      : FontWeight.w500,
                 ),
               ),
             ],
@@ -945,9 +1022,9 @@ class GlassSegmented<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: GlassLiquidTheme.surfaceSubtle,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(color: GlassLiquidTheme.borderSubtle),
       ),
       child: Row(
         children: [
@@ -973,11 +1050,13 @@ class GlassSegmented<T> extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (o.$3 != null) ...[
-                        FaIcon(o.$3,
-                            size: 13,
-                            color: o.$1 == selected
-                                ? Colors.white
-                                : Colors.white60),
+                        FaIcon(
+                          o.$3,
+                          size: 13,
+                          color: o.$1 == selected
+                              ? GlassLiquidTheme.textPrimary
+                              : GlassLiquidTheme.textTertiary,
+                        ),
                         const SizedBox(width: 8),
                       ],
                       Text(
@@ -988,8 +1067,8 @@ class GlassSegmented<T> extends StatelessWidget {
                               ? FontWeight.w600
                               : FontWeight.normal,
                           color: o.$1 == selected
-                              ? Colors.white
-                              : Colors.white60,
+                              ? GlassLiquidTheme.textPrimary
+                              : GlassLiquidTheme.textTertiary,
                         ),
                       ),
                     ],
@@ -1022,14 +1101,14 @@ class GlassEmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          FaIcon(icon, size: 64, color: Colors.white.withValues(alpha: 0.5)),
+          FaIcon(icon, size: 64, color: GlassLiquidTheme.textTertiary),
           const SizedBox(height: 16),
           Text(
             title,
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: Colors.white.withValues(alpha: 0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           if (subtitle != null) ...[
@@ -1038,7 +1117,7 @@ class GlassEmptyState extends StatelessWidget {
               subtitle!,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.6),
+                color: GlassLiquidTheme.textTertiary,
               ),
             ),
           ],

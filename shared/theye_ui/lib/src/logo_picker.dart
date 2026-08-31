@@ -152,11 +152,11 @@ class _LogoPickerState extends State<LogoPicker> {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
+                color: GlassLiquidTheme.surfaceSubtle,
                 borderRadius: BorderRadius.circular(
                   GlassLiquidTheme.radiusMedium,
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                border: Border.all(color: GlassLiquidTheme.borderSubtle),
               ),
               padding: const EdgeInsets.all(8),
               child: CompanyLogo(

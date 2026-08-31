@@ -349,7 +349,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
                           // earns no credit unit and counts toward neither
                           // the load nor the GPA.
                           (c['category'] ?? '') as String,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: GlassLiquidTheme.textTertiary,
                           ),
@@ -358,7 +358,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
                     c['category'] == 'audited'
                         ? 'audited'
                         : '${c['credit_units']} CU',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: GlassLiquidTheme.textTertiary,
                     ),

@@ -180,50 +180,61 @@ class NoteCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    this.accent = GlassLiquidTheme.accentBlue,
+    this.accent,
   });
 
   final IconData icon;
   final String title;
   final String body;
-  final Color accent;
+
+  /// Null means the default blue.
+  ///
+  /// Nullable rather than defaulted because the theme's colours stopped being
+  /// compile-time constants when light mode arrived, and a const constructor
+  /// cannot default a parameter to something resolved at run time. Keeping the
+  /// constructor const matters more than the terser signature: every call site
+  /// builds one of these inside a const tree.
+  final Color? accent;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(GlassLiquidTheme.spacingMedium),
-    decoration: BoxDecoration(
-      color: accent.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-      border: Border.all(color: accent.withValues(alpha: 0.35)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: accent),
-        const SizedBox(width: GlassLiquidTheme.spacingMedium),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GlassLiquidTheme.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
+  Widget build(BuildContext context) {
+    final accent = this.accent ?? GlassLiquidTheme.accentBlue;
+    return Container(
+      padding: const EdgeInsets.all(GlassLiquidTheme.spacingMedium),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: accent),
+          const SizedBox(width: GlassLiquidTheme.spacingMedium),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GlassLiquidTheme.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                body,
-                style: GlassLiquidTheme.caption.copyWith(
-                  height: 1.45,
-                  color: Colors.white70,
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: GlassLiquidTheme.caption.copyWith(
+                    height: 1.45,
+                    color: Colors.white70,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

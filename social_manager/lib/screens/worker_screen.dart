@@ -183,7 +183,7 @@ class _WorkerScreenState extends State<WorkerScreen> {
                   ),
                   if (!_health!.mediaLooksConfigured) ...[
                     const SizedBox(height: GlassLiquidTheme.spacingMedium),
-                    const NoteCard(
+                    NoteCard(
                       icon: Icons.warning_amber,
                       title: 'Instagram will have nowhere to fetch pictures from',
                       body:

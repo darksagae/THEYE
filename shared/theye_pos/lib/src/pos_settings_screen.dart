@@ -141,13 +141,13 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                 const SizedBox(height: GlassLiquidTheme.spacingSmall),
                 // setState so the preview and the sidebar pick it up at once.
                 LogoPicker(
-            onImport: PosConfig.instance.importLogo,
-            loadBytes: PosConfig.instance.logoBytes,
-            initials: PosConfig.instance.profile.initials,
-            fallbackIcon: Icons.storefront_rounded,
-            specText: PosProfile.logoSpec,
-            onChanged: () => setState(() {}),
-          ),
+                  onImport: PosConfig.instance.importLogo,
+                  loadBytes: PosConfig.instance.logoBytes,
+                  initials: PosConfig.instance.profile.initials,
+                  fallbackIcon: Icons.storefront_rounded,
+                  specText: PosProfile.logoSpec,
+                  onChanged: () => setState(() {}),
+                ),
               ],
             ),
           ),
@@ -171,7 +171,8 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                   onImport: PosConfig.instance.importLoginImage,
                   loadBytes: PosConfig.instance.loginImageBytes,
                   fallbackIcon: Icons.image_outlined,
-                  specText: 'Any photo or artwork; shown behind the sign-in form.',
+                  specText:
+                      'Any photo or artwork; shown behind the sign-in form.',
                   onChanged: () => setState(() {}),
                 ),
               ],
@@ -251,10 +252,9 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6, top: 4),
                     child: Text(
-                      ReceiptFormatCatalog.onPaper(paper)
-                          .first
-                          .paperLabel
-                          .toUpperCase(),
+                      ReceiptFormatCatalog.onPaper(
+                        paper,
+                      ).first.paperLabel.toUpperCase(),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -270,10 +270,12 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                       for (final f in ReceiptFormatCatalog.onPaper(paper))
                         _ChoiceChip(
                           label: f.title,
-                          selected: PosConfig.instance.profile.receiptFormat ==
+                          selected:
+                              PosConfig.instance.profile.receiptFormat ==
                               f.id.name,
                           onTap: () async {
-                            PosConfig.instance.profile.receiptFormat = f.id.name;
+                            PosConfig.instance.profile.receiptFormat =
+                                f.id.name;
                             await PosConfig.instance.save();
                             if (!mounted) return;
                             setState(() {});
@@ -284,9 +286,11 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                 ],
                 const SizedBox(height: GlassLiquidTheme.spacingSmall),
                 Text(
-                  ReceiptFormatCatalog.infoFor(ReceiptFormatCatalog
-                          .byName(PosConfig.instance.profile.receiptFormat))
-                      .description,
+                  ReceiptFormatCatalog.infoFor(
+                    ReceiptFormatCatalog.byName(
+                      PosConfig.instance.profile.receiptFormat,
+                    ),
+                  ).description,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
@@ -436,37 +440,40 @@ class _ChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected
+            ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.22)
+            : GlassLiquidTheme.surfaceSunken,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
-            border: Border.all(
-              color: selected
-                  ? GlassLiquidTheme.accentBlue
-                  : Colors.white.withValues(alpha: 0.12),
+        border: Border.all(
+          color: selected
+              ? GlassLiquidTheme.accentBlue
+              : GlassLiquidTheme.borderSubtle,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (selected) ...[
+            Icon(Icons.check, size: 14, color: GlassLiquidTheme.textPrimary),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12.5,
+              color: GlassLiquidTheme.textPrimary,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (selected) ...[
-              const Icon(Icons.check, size: 14, color: Colors.white),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                color: Colors.white,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ]),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 class _ThemeSwatch extends StatelessWidget {
@@ -488,12 +495,14 @@ class _ThemeSwatch extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: selected ? 0.16 : 0.06),
+          color: selected
+              ? GlassLiquidTheme.surfaceSelected
+              : GlassLiquidTheme.surfaceSubtle,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
           border: Border.all(
             color: selected
                 ? GlassLiquidTheme.accentBlue
-                : Colors.white.withValues(alpha: 0.12),
+                : GlassLiquidTheme.borderSubtle,
             width: selected ? 2 : 1,
           ),
         ),

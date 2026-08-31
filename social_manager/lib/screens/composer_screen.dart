@@ -437,7 +437,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                       ? null
                       : Text(
                           'connection ${a['token_state']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: GlassLiquidTheme.accentOrange,
                             fontSize: 11,
                           ),

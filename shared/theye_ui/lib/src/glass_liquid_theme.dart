@@ -1,50 +1,129 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
 
+import 'glass_palette.dart';
+
 /// Global theme class for Glass Liquid UI design system
 /// Provides consistent colors, spacing, and styling across the app
 class GlassLiquidTheme {
   // Private constructor to prevent instantiation
   GlassLiquidTheme._();
 
-  // ========== CORE COLORS ==========
-  
+  // ========== THE PALETTE ==========
+  //
+  // Every colour below reads from one swappable [GlassPalette]. They were
+  // `static const` until light mode needed them not to be; the names and the
+  // dark values are unchanged, so the roughly one thousand call sites reading
+  // `GlassLiquidTheme.accentBlue` never noticed.
+
+  static GlassPalette _palette = GlassPalettes.navyDark;
+  static GlassPalette _dark = GlassPalettes.navyDark;
+  static GlassPalette _light = GlassPalettes.navyLight;
+
+  /// Which pair of palettes this product uses. Call once, before `runApp`.
+  ///
+  /// This is how a product keeps a look of its own without forking the theme:
+  /// car sales hands over its charcoal pair and gets exactly the appearance it
+  /// has always had, from the same shared code everything else runs.
+  static void configure({
+    required GlassPalette dark,
+    required GlassPalette light,
+  }) {
+    _dark = dark;
+    _light = light;
+    _palette = _palette.isDark ? dark : light;
+    _resetBackgroundsFromPalette();
+  }
+
+  /// Swap to the other brightness. Called by `ThemeProvider`, which owns the
+  /// decision of *which* brightness that is.
+  static void applyBrightness(Brightness brightness) {
+    final next = brightness == Brightness.dark ? _dark : _light;
+    if (identical(next, _palette)) return;
+    _palette = next;
+    _resetBackgroundsFromPalette();
+  }
+
+  static Brightness get brightness => _palette.brightness;
+  static bool get isDark => _palette.isDark;
+
+  /// The four the provider overwrites, reset to whatever the new palette says.
+  ///
+  /// Without this, flipping to light leaves the page painted the dark
+  /// background until the provider happens to push its own colours — which
+  /// looks exactly like the switch not working.
+  static void _resetBackgroundsFromPalette() {
+    _currentBackground = _palette.background;
+    _glassPrimary = _palette.glassPrimary;
+    _glassSecondary = _palette.glassSecondary;
+    _glassAccent = _palette.glassAccent;
+  }
+
   // Background Colors (Dynamic - updated by ThemeProvider)
-  static Color _currentBackground = const Color(0xFF0A0A0A);
-  static Color _glassPrimary = const Color(0xFF1A1A2E);
-  static Color _glassSecondary = const Color(0xFF16213E);
-  static Color _glassAccent = const Color(0xFF2A2A3E);
+  static Color _currentBackground = GlassPalettes.navyDark.background;
+  static Color _glassPrimary = GlassPalettes.navyDark.glassPrimary;
+  static Color _glassSecondary = GlassPalettes.navyDark.glassSecondary;
+  static Color _glassAccent = GlassPalettes.navyDark.glassAccent;
 
   // Glass Effect Colors
-  static const Color glassBorder = Color(0xFF4A5568);
-  static const Color glassOverlay = Color(0x1AFFFFFF);
-  static const Color glassShadow = Color(0x33000000);
-  static const Color glassShadowLarge = Color(0x66000000);
+  static Color get glassBorder => _palette.glassBorder;
+  static Color get glassOverlay => _palette.glassOverlay;
+  static Color get glassShadow => _palette.shadowSoft;
+  static Color get glassShadowLarge => _palette.shadowStrong;
 
   // Backdrop Filter
   static ImageFilter get backdropBlur => ImageFilter.blur(sigmaX: 16, sigmaY: 16);
 
+  // ========== SURFACES ==========
+  //
+  // What the widgets used to write inline as `Colors.white.withValues(...)`,
+  // which is a sentence that cannot be said in light mode.
+
+  static Color get surfaceWash => _palette.surfaceWash;
+  static Color get surfaceSunken => _palette.surfaceSunken;
+  static Color get surfaceSubtle => _palette.surfaceSubtle;
+  static Color get surfacePanel => _palette.surfacePanel;
+  static Color get surfaceChip => _palette.surfaceChip;
+  static Color get surfaceSelected => _palette.surfaceSelected;
+  static Color get surfaceDisabled => _palette.surfaceDisabled;
+  static Color get surfaceDialog => _palette.surfaceDialog;
+
+  static Color get borderFaint => _palette.borderFaint;
+  static Color get borderSubtle => _palette.borderSubtle;
+  static Color get borderStandard => _palette.borderStandard;
+
+  /// The hover language. See [GlassPalette.hoverFill] for why this is the one
+  /// role that genuinely inverts between brightnesses.
+  static Color get hoverFill => _palette.hoverFill;
+  static Color get hoverBorder => _palette.hoverBorder;
+  static Color get hoverForeground => _palette.hoverForeground;
+  static Color get hoverForegroundMuted => _palette.hoverForegroundMuted;
+  static Color get hoverSurfaceTint => _palette.hoverSurfaceTint;
+
+  static Color get shadowDialog => _palette.shadowDialog;
+  static Color get scrim => _palette.scrim;
+
   // Accent Colors
-  static const Color accentBlue = Color(0xFF3B82F6);
-  static const Color accentGreen = Color(0xFF10B981);
-  static const Color accentPurple = Color(0xFF8B5CF6);
-  static const Color accentOrange = Color(0xFFF59E0B);
-  static const Color accentRed = Color(0xFFEF4444);
-  static const Color accentPink = Color(0xFFEC4899);
-  static const Color accentTeal = Color(0xFF14B8A6);
-  static const Color accentIndigo = Color(0xFF6366F1);
+  static Color get accentBlue => _palette.accentBlue;
+  static Color get accentGreen => _palette.accentGreen;
+  static Color get accentPurple => _palette.accentPurple;
+  static Color get accentOrange => _palette.accentOrange;
+  static Color get accentRed => _palette.accentRed;
+  static Color get accentPink => _palette.accentPink;
+  static Color get accentTeal => _palette.accentTeal;
+  static Color get accentIndigo => _palette.accentIndigo;
 
   // Text Colors
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFE2E8F0);
-  static const Color textTertiary = Color(0xFF94A3B8);
-  static const Color textDisabled = Color(0xFF64748B);
+  static Color get textPrimary => _palette.textPrimary;
+  static Color get textSecondary => _palette.textSecondary;
+  static Color get textTertiary => _palette.textTertiary;
+  static Color get textDisabled => _palette.textDisabled;
 
   // Status Colors
-  static const Color success = Color(0xFF10B981);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  static Color get success => _palette.success;
+  static Color get warning => _palette.warning;
+  static Color get error => _palette.error;
+  static Color get info => _palette.info;
 
   // ========== SPACING ==========
   static const double spacingXSmall = 4.0;
@@ -62,61 +141,19 @@ class GlassLiquidTheme {
   static const double radiusXXLarge = 36.0;
 
   // ========== TEXT STYLES ==========
-  static const TextStyle heading1 = TextStyle(
-    fontSize: 32,
-    fontWeight: FontWeight.bold,
-    color: textPrimary,
-    height: 1.2,
-  );
+  //
+  // Built once per palette rather than per read, so a screen reading
+  // `GlassLiquidTheme.caption` three hundred times does three hundred field
+  // reads and no allocations.
 
-  static const TextStyle heading2 = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-    color: textPrimary,
-    height: 1.3,
-  );
-
-  static const TextStyle heading3 = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-    color: textPrimary,
-    height: 1.4,
-  );
-
-  static const TextStyle bodyLarge = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.normal,
-    color: textSecondary,
-    height: 1.5,
-  );
-
-  static const TextStyle bodyMedium = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.normal,
-    color: textSecondary,
-    height: 1.5,
-  );
-
-  static const TextStyle bodySmall = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.normal,
-    color: textSecondary,
-    height: 1.4,
-  );
-
-  static const TextStyle caption = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.normal,
-    color: textTertiary,
-    height: 1.3,
-  );
-
-  static const TextStyle button = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: textPrimary,
-    height: 1.2,
-  );
+  static TextStyle get heading1 => _palette.heading1;
+  static TextStyle get heading2 => _palette.heading2;
+  static TextStyle get heading3 => _palette.heading3;
+  static TextStyle get bodyLarge => _palette.bodyLarge;
+  static TextStyle get bodyMedium => _palette.bodyMedium;
+  static TextStyle get bodySmall => _palette.bodySmall;
+  static TextStyle get caption => _palette.caption;
+  static TextStyle get button => _palette.button;
 
   // ========== GLASS EFFECTS ==========
   static BoxDecoration get glassDecoration => BoxDecoration(
@@ -202,12 +239,16 @@ class GlassLiquidTheme {
     if (accent != null) _glassSecondary = accent;
   }
 
-  /// Resets to default theme colors
+  /// Resets to default theme colors.
+  ///
+  /// Also restores the default palette pair and returns to dark. Tests call
+  /// this in `tearDown`; without the palette reset, a test that flipped to
+  /// light would leak that brightness into every test after it.
   static void resetToDefault() {
-    _currentBackground = const Color(0xFF0A0A0A);
-    _glassPrimary = const Color(0xFF1A1A2E);
-    _glassSecondary = const Color(0xFF16213E);
-    _glassAccent = const Color(0xFF2A2A3E);
+    _dark = GlassPalettes.navyDark;
+    _light = GlassPalettes.navyLight;
+    _palette = _dark;
+    _resetBackgroundsFromPalette();
   }
 }
 

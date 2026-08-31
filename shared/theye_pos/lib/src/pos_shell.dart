@@ -200,14 +200,14 @@ class _Sidebar extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: GlassLiquidTheme.scrim,
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -367,7 +367,7 @@ class _NavItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: selected
-                  ? Colors.white.withValues(alpha: 0.14)
+                  ? GlassLiquidTheme.surfaceSelected
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
@@ -412,7 +412,7 @@ class _UserInfo extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          top: BorderSide(color: GlassLiquidTheme.borderFaint),
         ),
       ),
       child: Row(

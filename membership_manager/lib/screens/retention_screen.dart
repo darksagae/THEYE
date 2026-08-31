@@ -114,7 +114,7 @@ class _RetentionScreenState extends State<RetentionScreen> {
                           Text(fmt.format(member.lastSeen)),
                           Text(
                             '${member.quietForDays} days',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: GlassLiquidTheme.accentOrange,
                               fontWeight: FontWeight.w600,
                             ),
