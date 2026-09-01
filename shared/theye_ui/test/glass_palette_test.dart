@@ -177,52 +177,15 @@ void main() {
 
   group('a product can bring its own palette', () {
     test('configure swaps both sides without forking the theme', () {
-      // This is how car sales keeps its charcoal look: data with a name, not a
-      // second copy of the file.
-      final charcoal = GlassPalette(
-        brightness: Brightness.dark,
-        background: const Color(0xFF0A0A0A),
+      // This is how car sales keeps its charcoal look: four colours changed on
+      // the shared palette, not a second copy of the file.
+      final charcoal = GlassPalettes.navyDark.copyWith(
         glassPrimary: const Color(0xFF1C1C1C),
         glassSecondary: const Color(0xFF2A2A2A),
         glassAccent: const Color(0xFF3A3A3A),
-        glassBorder: const Color(0xFF4A5568),
-        glassOverlay: const Color(0x1AFFFFFF),
-        surfaceWash: Colors.white.withValues(alpha: 0.03),
-        surfaceSunken: Colors.white.withValues(alpha: 0.05),
-        surfaceSubtle: Colors.white.withValues(alpha: 0.06),
-        surfacePanel: Colors.white.withValues(alpha: 0.08),
-        surfaceChip: Colors.white.withValues(alpha: 0.12),
-        surfaceSelected: Colors.white.withValues(alpha: 0.16),
-        surfaceDisabled: Colors.white.withValues(alpha: 0.04),
-        surfaceDialog: const Color(0xFF12141C).withValues(alpha: 0.88),
-        borderFaint: Colors.white.withValues(alpha: 0.08),
-        borderSubtle: Colors.white.withValues(alpha: 0.15),
-        borderStandard: Colors.white.withValues(alpha: 0.25),
-        hoverFill: const Color(0xFFFFFAF0),
-        hoverBorder: const Color(0xFFFFF1E6),
-        hoverForeground: Colors.black,
-        hoverForegroundMuted: Colors.black87,
-        hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
-        shadowSoft: const Color(0x33000000),
-        shadowStrong: const Color(0x66000000),
-        shadowDialog: Colors.black.withValues(alpha: 0.45),
-        scrim: Colors.black.withValues(alpha: 0.25),
-        // The silver that lives under a token called blue.
+        // The silver that lives under a token called blue. 385 call sites
+        // depend on the name, so the name stays.
         accentBlue: const Color(0xFFD4D4D8),
-        accentGreen: const Color(0xFF10B981),
-        accentPurple: const Color(0xFF8B5CF6),
-        accentOrange: const Color(0xFFF59E0B),
-        accentRed: const Color(0xFFEF4444),
-        accentPink: const Color(0xFFEC4899),
-        accentTeal: const Color(0xFF14B8A6),
-        accentIndigo: const Color(0xFF6366F1),
-        textPrimary: const Color(0xFFFFFFFF),
-        textSecondary: const Color(0xFFE2E8F0),
-        textTertiary: const Color(0xFF94A3B8),
-        textDisabled: const Color(0xFF64748B),
-        success: const Color(0xFF10B981),
-        warning: const Color(0xFFF59E0B),
-        error: const Color(0xFFEF4444),
         info: const Color(0xFFA3A3A3),
       );
 
@@ -231,6 +194,30 @@ void main() {
 
       expect(GlassLiquidTheme.accentBlue, const Color(0xFFD4D4D8));
       expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
+      // Untouched fields come through unchanged.
+      expect(GlassLiquidTheme.textPrimary, const Color(0xFFFFFFFF));
+    });
+
+    test('a neutral primary action, which agri and pharma chose on purpose',
+        () {
+      // Their own comment: "neutral, matching the home cards (no blue)".
+      final neutral = GlassPalettes.navyDark.withNeutralPrimaryAction();
+      GlassLiquidTheme.configure(dark: neutral, light: GlassPalettes.navyLight);
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+
+      expect(
+        GlassLiquidTheme.primaryActionFill,
+        Colors.white.withValues(alpha: 0.16),
+      );
+      expect(GlassLiquidTheme.primaryActionFill.b, 1.0, reason: 'not blue');
+    });
+
+    test('the default primary action is the accent', () {
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+      expect(
+        GlassLiquidTheme.primaryActionFill,
+        const Color(0xFF3B82F6).withValues(alpha: 0.25),
+      );
     });
   });
 }

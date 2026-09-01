@@ -895,14 +895,20 @@ class GlassDialog extends StatelessWidget {
                 Flexible(child: SingleChildScrollView(child: content)),
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        actions[i],
-                      ],
-                    ],
+                  // Wrap, not Row: three buttons on a narrow window overflowed
+                  // and painted the yellow-and-black stripes over the dialog.
+                  // agri_pos found this and fixed it in its own copy, with a
+                  // test; the fix never made it back here, so every other
+                  // product still had the bug. Taken from
+                  // agri_pos/lib/widgets/glass_ui.dart.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.end,
+                      children: actions,
+                    ),
                   ),
                 ],
               ],
@@ -948,12 +954,10 @@ class _GlassDialogButtonState extends State<GlassDialogButton> {
       border = GlassLiquidTheme.borderSubtle;
       fg = GlassLiquidTheme.textDisabled;
     } else if (widget.primary) {
-      fill = _hover
-          ? kGlassHoverFill
-          : GlassLiquidTheme.accentBlue.withValues(alpha: 0.25);
-      border = _hover
-          ? kGlassHoverBorder
-          : GlassLiquidTheme.accentBlue.withValues(alpha: 0.6);
+      // The accent by default; agri and pharma configure a neutral palette
+      // instead, which is why this is a token rather than accentBlue inline.
+      fill = _hover ? kGlassHoverFill : GlassLiquidTheme.primaryActionFill;
+      border = _hover ? kGlassHoverBorder : GlassLiquidTheme.primaryActionBorder;
       fg = _hover
           ? GlassLiquidTheme.hoverForeground
           : GlassLiquidTheme.textPrimary;

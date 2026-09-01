@@ -100,6 +100,10 @@ class GlassLiquidTheme {
   static Color get hoverForegroundMuted => _palette.hoverForegroundMuted;
   static Color get hoverSurfaceTint => _palette.hoverSurfaceTint;
 
+  /// The primary dialog action. See [GlassPalette.primaryActionFill].
+  static Color get primaryActionFill => _palette.primaryActionFill;
+  static Color get primaryActionBorder => _palette.primaryActionBorder;
+
   static Color get shadowDialog => _palette.shadowDialog;
   static Color get scrim => _palette.scrim;
 

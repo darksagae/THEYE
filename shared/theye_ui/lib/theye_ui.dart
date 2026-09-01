@@ -11,11 +11,12 @@
 /// see `build/POS_SYSTEMS/TEMPLATE_REUSE.md` for which and why.
 library;
 
+// The theme half, also available on its own as `package:theye_ui/theme.dart`
+// for products that keep their own widgets. Re-exported rather than duplicated.
+export 'theme.dart';
+
 export 'src/company_logo.dart';
 export 'src/glass_container.dart';
-export 'src/glass_liquid_theme.dart';
-export 'src/glass_palette.dart';
 export 'src/glass_ui.dart';
 export 'src/logo_picker.dart';
 export 'src/mark_grid.dart';
-export 'src/theme_provider.dart';

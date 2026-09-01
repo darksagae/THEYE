@@ -45,6 +45,8 @@ class GlassPalette {
     required this.hoverForeground,
     required this.hoverForegroundMuted,
     required this.hoverSurfaceTint,
+    required this.primaryActionFill,
+    required this.primaryActionBorder,
     required this.shadowSoft,
     required this.shadowStrong,
     required this.shadowDialog,
@@ -156,6 +158,16 @@ class GlassPalette {
       hoverForegroundMuted,
       hoverSurfaceTint;
 
+  /// The primary action in a dialog.
+  ///
+  /// A token rather than a hardcoded accent because two products disagree on
+  /// purpose. agri and pharma make it neutral white, with the same comment in
+  /// both — *"neutral, matching the home cards (no blue)"* — while the others
+  /// use the accent. Both are defensible, so the theme carries the answer
+  /// instead of the widget assuming one, and car sales' charcoal gets a
+  /// sensible value for free rather than a blue that does not belong in it.
+  final Color primaryActionFill, primaryActionBorder;
+
   /// Shadows are cast by light and stay black in both brightnesses; only the
   /// alpha drops, because a heavy shadow on a white page reads as dirt.
   final Color shadowSoft, shadowStrong, shadowDialog, scrim;
@@ -183,6 +195,108 @@ class GlassPalette {
       bodySmall,
       caption,
       button;
+
+
+  /// A palette that differs from this one in a few places.
+  ///
+  /// How a product keeps a look of its own without a second copy of the file:
+  /// car sales' charcoal is `navyDark.copyWith(...)` with four colours changed,
+  /// and agri and pharma keep their neutral primary action the same way.
+  GlassPalette copyWith({
+    Brightness? brightness,
+    Color? background,
+    Color? glassPrimary,
+    Color? glassSecondary,
+    Color? glassAccent,
+    Color? glassBorder,
+    Color? glassOverlay,
+    Color? surfaceWash,
+    Color? surfaceSunken,
+    Color? surfaceSubtle,
+    Color? surfacePanel,
+    Color? surfaceChip,
+    Color? surfaceSelected,
+    Color? surfaceDisabled,
+    Color? surfaceDialog,
+    Color? borderFaint,
+    Color? borderSubtle,
+    Color? borderStandard,
+    Color? hoverFill,
+    Color? hoverBorder,
+    Color? hoverForeground,
+    Color? hoverForegroundMuted,
+    Color? hoverSurfaceTint,
+    Color? primaryActionFill,
+    Color? primaryActionBorder,
+    Color? shadowSoft,
+    Color? shadowStrong,
+    Color? shadowDialog,
+    Color? scrim,
+    Color? accentBlue,
+    Color? accentGreen,
+    Color? accentPurple,
+    Color? accentOrange,
+    Color? accentRed,
+    Color? accentPink,
+    Color? accentTeal,
+    Color? accentIndigo,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textTertiary,
+    Color? textDisabled,
+    Color? success,
+    Color? warning,
+    Color? error,
+    Color? info,
+  }) {
+    return GlassPalette(
+        brightness: brightness ?? this.brightness,
+        background: background ?? this.background,
+        glassPrimary: glassPrimary ?? this.glassPrimary,
+        glassSecondary: glassSecondary ?? this.glassSecondary,
+        glassAccent: glassAccent ?? this.glassAccent,
+        glassBorder: glassBorder ?? this.glassBorder,
+        glassOverlay: glassOverlay ?? this.glassOverlay,
+        surfaceWash: surfaceWash ?? this.surfaceWash,
+        surfaceSunken: surfaceSunken ?? this.surfaceSunken,
+        surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+        surfacePanel: surfacePanel ?? this.surfacePanel,
+        surfaceChip: surfaceChip ?? this.surfaceChip,
+        surfaceSelected: surfaceSelected ?? this.surfaceSelected,
+        surfaceDisabled: surfaceDisabled ?? this.surfaceDisabled,
+        surfaceDialog: surfaceDialog ?? this.surfaceDialog,
+        borderFaint: borderFaint ?? this.borderFaint,
+        borderSubtle: borderSubtle ?? this.borderSubtle,
+        borderStandard: borderStandard ?? this.borderStandard,
+        hoverFill: hoverFill ?? this.hoverFill,
+        hoverBorder: hoverBorder ?? this.hoverBorder,
+        hoverForeground: hoverForeground ?? this.hoverForeground,
+        hoverForegroundMuted: hoverForegroundMuted ?? this.hoverForegroundMuted,
+        hoverSurfaceTint: hoverSurfaceTint ?? this.hoverSurfaceTint,
+        primaryActionFill: primaryActionFill ?? this.primaryActionFill,
+        primaryActionBorder: primaryActionBorder ?? this.primaryActionBorder,
+        shadowSoft: shadowSoft ?? this.shadowSoft,
+        shadowStrong: shadowStrong ?? this.shadowStrong,
+        shadowDialog: shadowDialog ?? this.shadowDialog,
+        scrim: scrim ?? this.scrim,
+        accentBlue: accentBlue ?? this.accentBlue,
+        accentGreen: accentGreen ?? this.accentGreen,
+        accentPurple: accentPurple ?? this.accentPurple,
+        accentOrange: accentOrange ?? this.accentOrange,
+        accentRed: accentRed ?? this.accentRed,
+        accentPink: accentPink ?? this.accentPink,
+        accentTeal: accentTeal ?? this.accentTeal,
+        accentIndigo: accentIndigo ?? this.accentIndigo,
+        textPrimary: textPrimary ?? this.textPrimary,
+        textSecondary: textSecondary ?? this.textSecondary,
+        textTertiary: textTertiary ?? this.textTertiary,
+        textDisabled: textDisabled ?? this.textDisabled,
+        success: success ?? this.success,
+        warning: warning ?? this.warning,
+        error: error ?? this.error,
+        info: info ?? this.info,
+    );
+  }
 
   bool get isDark => brightness == Brightness.dark;
 }
@@ -225,6 +339,8 @@ class GlassPalettes {
     hoverForeground: Colors.black,
     hoverForegroundMuted: Colors.black87,
     hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
+    primaryActionFill: const Color(0xFF3B82F6).withValues(alpha: 0.25),
+    primaryActionBorder: const Color(0xFF3B82F6).withValues(alpha: 0.6),
     shadowSoft: const Color(0x33000000),
     shadowStrong: const Color(0x66000000),
     shadowDialog: Colors.black.withValues(alpha: 0.45),
@@ -278,6 +394,8 @@ class GlassPalettes {
     hoverForeground: const Color(0xFFFFF8EC),
     hoverForegroundMuted: const Color(0xFFFFF8EC).withValues(alpha: 0.72),
     hoverSurfaceTint: Colors.white.withValues(alpha: 0.12),
+    primaryActionFill: const Color(0xFF2563EB).withValues(alpha: 0.18),
+    primaryActionBorder: const Color(0xFF2563EB).withValues(alpha: 0.55),
     shadowSoft: const Color(0x14000000),
     shadowStrong: const Color(0x24000000),
     shadowDialog: Colors.black.withValues(alpha: 0.18),
@@ -299,4 +417,22 @@ class GlassPalettes {
     error: const Color(0xFFDC2626),
     info: const Color(0xFF2563EB),
   );
+}
+
+/// Palette adjustments a product can apply without forking the file.
+extension GlassPaletteVariants on GlassPalette {
+  /// The primary dialog action drawn in plain glass rather than the accent.
+  ///
+  /// agri_pos and pharma_pos both chose this deliberately, with the same
+  /// comment in each: *"Brighter white glass than a secondary button, so the
+  /// primary action still stands out — neutral, matching the home cards (no
+  /// blue)."* Keeping that choice is why `primaryActionFill` is a token at all.
+  GlassPalette withNeutralPrimaryAction() => copyWith(
+        primaryActionFill: isDark
+            ? Colors.white.withValues(alpha: 0.16)
+            : Colors.black.withValues(alpha: 0.10),
+        primaryActionBorder: isDark
+            ? Colors.white.withValues(alpha: 0.42)
+            : Colors.black.withValues(alpha: 0.28),
+      );
 }
