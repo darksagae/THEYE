@@ -322,14 +322,22 @@ class MembershipDatabase {
   }
 
   /// Members lapsing within [days]. What the renewal chase list is built from.
+  /// The chase list: who lapses within `days`, or who has already lapsed when
+  /// `days` is 0.
+  ///
+  /// The window has a floor as well as a ceiling. Without one every call
+  /// returned the whole history of lapses as well — the screen's three tabs
+  /// were nested supersets rather than a partition, and "Next 7 days" listed
+  /// members who had gone six months earlier. A chase list is only useful if
+  /// it is the people to ring today.
   Future<List<Map<String, Object?>>> expiringSoon({int days = 7}) async {
     final now = DateTime.now();
-    final cutoff = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).add(Duration(days: days));
+    final today = DateTime(now.year, now.month, now.day);
+    final cutoff = today.add(Duration(days: days));
     final d = await db;
+    // days == 0 is the backward-looking tab, so it keeps everything up to
+    // today and takes no floor.
+    final floor = days > 0 ? 'AND MAX(s.ends_on) >= ?' : '';
     return d.rawQuery(
       // A member on hold is left off the chase list. They told the gym they
       // were going; ringing them about a renewal is how a pause turns into a
@@ -344,9 +352,14 @@ class MembershipDatabase {
              WHERE h.member_id = m.id AND h.lifted_on IS NULL
                AND h.started_on <= ? AND h.ends_on >= ?)
          GROUP BY m.id
-         HAVING MAX(s.ends_on) <= ?
+         HAVING MAX(s.ends_on) <= ? $floor
          ORDER BY expires_on''',
-      [_day(now), _day(now), _day(cutoff)],
+      [
+        _day(now),
+        _day(now),
+        _day(cutoff),
+        if (days > 0) _day(today),
+      ],
     );
   }
 

@@ -198,6 +198,47 @@ void main() {
       expect(chase.first['name'], 'Lapsing Soon');
     });
 
+    test('the forward windows do not drag in old lapses', () async {
+      // The three tabs on the Renewals screen have to partition the members,
+      // not nest inside one another. Without a floor on the window, every
+      // forward-looking tab also returned the whole history of lapses, so
+      // "Next 7 days" listed people who had gone six months earlier — the one
+      // thing a chase list must not do is bury today's calls under last
+      // year's.
+      final ancient = await db.addMember(memberNo: 'M1', name: 'Long Gone');
+      final soon = await db.addMember(memberNo: 'M2', name: 'Lapsing Soon');
+      final plan = await db.addPlan('Monthly', 100, 30);
+
+      await db.sellPlan(
+        memberId: ancient,
+        planId: plan,
+        method: 'cash',
+        operator: 'manager',
+        on: DateTime.now().subtract(const Duration(days: 200)),
+      );
+      await db.sellPlan(
+        memberId: soon,
+        planId: plan,
+        method: 'cash',
+        operator: 'manager',
+        on: DateTime.now().subtract(const Duration(days: 27)),
+      );
+
+      expect(
+        (await db.expiringSoon(days: 7)).map((r) => r['name']),
+        ['Lapsing Soon'],
+      );
+      expect(
+        (await db.expiringSoon(days: 30)).map((r) => r['name']),
+        ['Lapsing Soon'],
+      );
+      // And the backward-looking tab keeps the one the others now exclude.
+      expect(
+        (await db.expiringSoon(days: 0)).map((r) => r['name']),
+        ['Long Gone'],
+      );
+    });
+
     test('a member who never subscribed is not on the chase list', () async {
       // They have nothing to renew; they belong on a sales list instead.
       await db.addMember(memberNo: 'M1', name: 'Never Paid');
