@@ -4,6 +4,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'db/cloud_tables.dart';
 import 'db/membership_manager_database.dart';
 import 'screens/home.dart';
 
@@ -21,6 +22,17 @@ Future<void> main() async {
     vatRate: () => PosConfig.instance.profile.vatRate,
   );
 
+  // The online replica. The allowlist lives in db/cloud_tables.dart,
+  // next to the schema it describes and where a test can read it.
+  CloudSync.configure(
+    database: () => MembershipDatabase.instance.db,
+    tables: cloudTables,
+    connectionUrl: () => PosConfig.instance.profile.cloudDatabaseUrl,
+    enabled: () => PosConfig.instance.profile.usesCloud,
+    siteId: () => PosConfig.instance.profile.siteId,
+    siteName: () => PosConfig.instance.profile.branchName,
+  );
+
   await windowManager.ensureInitialized();
   await windowManager.waitUntilReadyToShow(
     const WindowOptions(size: Size(1280, 820), minimumSize: Size(1024, 680)),
@@ -31,6 +43,10 @@ Future<void> main() async {
   );
 
   final profile = await PosConfig.instance.load();
+
+  // A push on a timer as well as after a sale. Four of these products
+  // take no money at all, so a sale is not a heartbeat.
+  CloudSync.instance.startPeriodic();
   runApp(MembershipApp(setupComplete: profile.setupComplete));
 }
 
