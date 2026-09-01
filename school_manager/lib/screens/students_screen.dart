@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/school_manager_database.dart';
 import '../services/report_card_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The register, as a register: one line per pupil, everything a school office
 /// is asked for on that line.
@@ -304,7 +305,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
               _field(_school?.classNoun ?? 'Class', profile.className),
               _field('Guardian', profile.guardianName),
               _field('Guardian phone', profile.guardianPhone),
-              const Divider(height: 24, color: Colors.white24),
+              Divider(height: 24, color: GlassLiquidTheme.borderSubtle),
               _field('Fees billed', _money.format(profile.feesBilled)),
               _field('Fees paid', _money.format(profile.feesPaid)),
               _field(
@@ -363,7 +364,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
           'years from now has to be able to produce them.',
           style: GlassLiquidTheme.bodyMedium.copyWith(
             height: 1.5,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         actions: [
@@ -484,8 +485,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
             children: [
               Text(
                 profile.name,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -506,7 +507,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
       Text(
         profile.lin.isEmpty ? '—' : profile.lin,
         style: TextStyle(
-          color: profile.lin.isEmpty ? Colors.white38 : Colors.white70,
+          color: profile.lin.isEmpty ? GlassLiquidTheme.textTertiary : GlassLiquidTheme.textSecondary,
         ),
       ),
       Text(profile.className.isEmpty ? '—' : profile.className),
@@ -544,7 +545,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 : Icons.check_circle_outline,
             size: 15,
             color: profile.feesBilled <= 0
-                ? Colors.white38
+                ? GlassLiquidTheme.textTertiary
                 : GlassLiquidTheme.accentGreen,
           ),
           const SizedBox(width: 6),
@@ -553,7 +554,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
             style: TextStyle(
               fontWeight: FontWeight.w600,
               color: profile.feesBilled <= 0
-                  ? Colors.white38
+                  ? GlassLiquidTheme.textTertiary
                   : GlassLiquidTheme.accentGreen,
             ),
           ),
@@ -579,7 +580,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
       message: tooltip,
       child: IconButton(
         icon: Icon(icon, size: 17),
-        color: danger ? GlassLiquidTheme.accentRed : Colors.white70,
+        color: danger ? GlassLiquidTheme.accentRed : GlassLiquidTheme.textSecondary,
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
       ),
@@ -606,10 +607,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
               value.trim().isEmpty ? '—' : value,
               style: GlassLiquidTheme.bodyMedium.copyWith(
                 color: value.trim().isEmpty
-                    ? Colors.white38
+                    ? GlassLiquidTheme.textTertiary
                     : warn
                     ? GlassLiquidTheme.accentOrange
-                    : Colors.white,
+                    : GlassLiquidTheme.textPrimary,
               ),
             ),
           ),
@@ -690,7 +691,7 @@ class _Pill extends StatelessWidget {
         child: Text(
           label,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

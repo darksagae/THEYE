@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A selectable pill. `GlassChip` in theye_ui is a static badge — it takes a
 /// colour and no tap handler — and this product needs a selectable one on
@@ -44,7 +45,7 @@ class SelectablePill extends StatelessWidget {
         child: Text(
           label,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
@@ -116,13 +117,13 @@ class GlassSelect<T> extends StatelessWidget {
                   GlassLiquidTheme.radiusMedium,
                 ),
                 dropdownColor: const Color(0xFF1C2233),
-                icon: const Icon(
+                icon: Icon(
                   Icons.expand_more,
                   size: 18,
-                  color: Colors.white54,
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
                 items: [
                   for (final (optionValue, optionLabel) in options)
@@ -187,9 +188,9 @@ class PositionBadge extends StatelessWidget {
     };
 
     if (place == null) {
-      return const SizedBox(
+      return SizedBox(
         width: 28,
-        child: Text('—', style: TextStyle(color: Colors.white38)),
+        child: Text('—', style: TextStyle(color: GlassLiquidTheme.textTertiary)),
       );
     }
     if (colour == null) {
@@ -198,7 +199,7 @@ class PositionBadge extends StatelessWidget {
         child: Text(
           '$place',
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -213,7 +214,7 @@ class PositionBadge extends StatelessWidget {
         '$place',
         style: GlassLiquidTheme.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
         ),
       ),
     );

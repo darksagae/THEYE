@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A labelled dropdown, glass-styled.
 ///
@@ -63,13 +64,13 @@ class GlassSelect<T> extends StatelessWidget {
                   GlassLiquidTheme.radiusMedium,
                 ),
                 dropdownColor: const Color(0xFF1C2233),
-                icon: const Icon(
+                icon: Icon(
                   Icons.expand_more,
                   size: 18,
-                  color: Colors.white54,
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
                 items: [
                   for (final (optionValue, optionLabel) in options)
@@ -165,7 +166,7 @@ class InitialsAvatar extends StatelessWidget {
         style: GlassLiquidTheme.caption.copyWith(
           fontSize: size * 0.34,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
         ),
       ),
     );
@@ -195,9 +196,9 @@ class PositionBadge extends StatelessWidget {
     };
 
     if (place == null) {
-      return const SizedBox(
+      return SizedBox(
         width: 28,
-        child: Text('—', style: TextStyle(color: Colors.white38)),
+        child: Text('—', style: TextStyle(color: GlassLiquidTheme.textTertiary)),
       );
     }
     if (colour == null) {
@@ -206,7 +207,7 @@ class PositionBadge extends StatelessWidget {
         child: Text(
           '$place',
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -221,7 +222,7 @@ class PositionBadge extends StatelessWidget {
         '$place',
         style: GlassLiquidTheme.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
         ),
       ),
     );

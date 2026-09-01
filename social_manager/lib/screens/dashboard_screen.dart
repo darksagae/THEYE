@@ -6,6 +6,7 @@ import '../db/social_manager_database.dart';
 import '../models/platform.dart';
 import '../models/post_status.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The one screen somebody opens first: what goes out today, what broke, and
 /// which connections are about to die.
@@ -225,7 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   headline,
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -276,7 +277,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               a['expires_at'] == null
                   ? 'no expiry of its own'
                   : _time.format(DateTime.parse(a['expires_at'] as String)),
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary),
             ),
           ],
       ],
@@ -327,7 +328,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 color: t['status'] == TargetStatus.failed.id
                     ? GlassLiquidTheme.accentOrange
-                    : Colors.white70,
+                    : GlassLiquidTheme.textSecondary,
               ),
             ),
           ],

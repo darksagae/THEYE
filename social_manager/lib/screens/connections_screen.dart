@@ -10,6 +10,7 @@ import '../services/worker_client.dart';
 import '../services/worker_config.dart';
 import '../services/worker_sync.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The accounts this install posts to, and how healthy each connection is.
 ///
@@ -155,9 +156,9 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: audited,
-                    title: const Text(
+                    title: Text(
                       'This TikTok API client has passed the audit',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
+                      style: TextStyle(color: GlassLiquidTheme.textPrimary, fontSize: 13),
                     ),
                     subtitle: Text(
                       'Leave unticked until TikTok approves it. Until then '
@@ -305,7 +306,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
             Text(
               'What each platform will let you do',
               style: GlassLiquidTheme.bodyLarge.copyWith(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -324,8 +325,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 children: [
                   TextSpan(
                     text: '${p.label}: ',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -357,7 +358,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   Text(
                     (a['handle'] ?? '') as String,
                     style: GlassLiquidTheme.bodyLarge.copyWith(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

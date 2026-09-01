@@ -14,6 +14,7 @@ import '../services/ledger.dart';
 import '../services/receipt_service.dart';
 import '../services/shortcuts.dart';
 import '../widgets/receipt_preview.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Active checkout: search or scan products, take cash / mobile / loan.
 /// Change due is auto-calculated so workers never give back wrong change.
@@ -434,15 +435,15 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                                    color: GlassLiquidTheme.textPrimary,
                                   ),
                                 ),
                                 const Spacer(),
                                 Text(
                                   '${_cart.length} ${_cart.length == 1 ? 'line' : 'lines'}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white38,
+                                    color: GlassLiquidTheme.textTertiary,
                                   ),
                                 ),
                               ],
@@ -455,12 +456,12 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                             // scrollable now, and one long card is easier to work
                             // than a list that scrolls inside a list.
                             if (_cart.isEmpty)
-                              const SizedBox(
+                              SizedBox(
                                 height: 120,
                                 child: Center(
                                   child: Text(
                                     'Tap products to add them',
-                                    style: TextStyle(color: Colors.white38),
+                                    style: TextStyle(color: GlassLiquidTheme.textTertiary),
                                   ),
                                 ),
                               )
@@ -657,18 +658,18 @@ class _CartHeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
+    final style = TextStyle(
       fontSize: 10,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.8,
-      color: Colors.white54,
+      color: GlassLiquidTheme.textTertiary,
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: 6),
       child: Column(
         children: [
           Row(
-            children: const [
+            children: [
               Expanded(child: Text('ITEM', style: style)),
               SizedBox(width: _kColGap),
               SizedBox(
@@ -688,7 +689,7 @@ class _CartHeaderRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          const Divider(height: 1, color: Colors.white24),
+          Divider(height: 1, color: GlassLiquidTheme.borderSubtle),
         ],
       ),
     );
@@ -732,7 +733,7 @@ class _CartRow extends StatelessWidget {
             child: Text(
               price,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 13, color: Colors.white70),
+              style: TextStyle(fontSize: 13, color: GlassLiquidTheme.textSecondary),
             ),
           ),
           const SizedBox(width: _kColGap),
@@ -777,7 +778,7 @@ class _SummaryRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: emphasise ? 14 : 13,
                 fontWeight: emphasise ? FontWeight.bold : FontWeight.normal,
-                color: emphasise ? Colors.white : Colors.white70,
+                color: emphasise ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -787,7 +788,7 @@ class _SummaryRow extends StatelessWidget {
             style: TextStyle(
               fontSize: emphasise ? 17 : 13,
               fontWeight: emphasise ? FontWeight.bold : FontWeight.w500,
-              color: valueColor ?? (emphasise ? Colors.white : Colors.white70),
+              color: valueColor ?? (emphasise ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
             ),
           ),
         ],
@@ -977,7 +978,7 @@ class _ProductTileState extends State<_ProductTile> {
         ? GlassLiquidTheme.accentRed
         : (p.lowStock
               ? GlassLiquidTheme.accentOrange
-              : (_hover ? Colors.black54 : Colors.white54));
+              : (_hover ? Colors.black54 : GlassLiquidTheme.textTertiary));
     // Hover reveals the full CSV record; tap still adds to the cart.
     return Tooltip(
       message: _details(),
@@ -992,7 +993,7 @@ class _ProductTileState extends State<_ProductTile> {
         border: Border.all(color: Colors.white.withOpacity(0.25)),
       ),
       textStyle: GoogleFonts.poppins(
-        color: Colors.white,
+        color: GlassLiquidTheme.textPrimary,
         fontSize: 12,
         height: 1.5,
       ),
@@ -1024,7 +1025,7 @@ class _ProductTileState extends State<_ProductTile> {
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: _hover ? Colors.black : Colors.white,
+                    color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 const Spacer(),
@@ -1032,7 +1033,7 @@ class _ProductTileState extends State<_ProductTile> {
                   '${widget.currency} ${widget.money.format(p.retailPrice)}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: _hover ? Colors.black87 : Colors.white70,
+                    color: _hover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 Text(

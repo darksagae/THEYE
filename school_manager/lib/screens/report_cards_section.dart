@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/school_manager_database.dart';
 import '../services/report_card_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Report cards: one, a class, or the whole school — and a look at the paper
 /// before any of it is printed.
@@ -109,7 +110,7 @@ class _ReportCardsSectionState extends State<ReportCardsSection> {
               'One PDF per pupil for '
               '${wholeSchool ? 'the whole school' : widget.className}, '
               '${widget.term}, saved to the reports folder.',
-              style: GlassLiquidTheme.bodyMedium.copyWith(color: Colors.white),
+              style: GlassLiquidTheme.bodyMedium.copyWith(color: GlassLiquidTheme.textPrimary),
             ),
             if (skipped > 0) ...[
               const SizedBox(height: GlassLiquidTheme.spacingSmall),
@@ -299,12 +300,12 @@ class _Generator extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 20, color: highlighted ? accent : Colors.white70),
+              Icon(icon, size: 20, color: highlighted ? accent : GlassLiquidTheme.textSecondary),
               const SizedBox(height: GlassLiquidTheme.spacingSmall),
               Text(
                 title,
                 style: GlassLiquidTheme.bodyLarge.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -399,8 +400,8 @@ class _Paper extends StatelessWidget {
                 child: Center(
                   child: Text(
                     'REPORT CARD  ·  ${card.term.toUpperCase()}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
@@ -544,7 +545,7 @@ class _Cell extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          color: header ? Colors.white : const Color(0xFF1A1A1A),
+          color: header ? GlassLiquidTheme.textPrimary : const Color(0xFF1A1A1A),
           fontSize: 11.5,
           fontWeight: header ? FontWeight.w700 : FontWeight.w400,
         ),

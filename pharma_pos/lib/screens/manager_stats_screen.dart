@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The manager's one-glance view: today, this week, stock alerts, loans.
 class ManagerStatsScreen extends StatefulWidget {
@@ -139,12 +140,12 @@ class _ManagerStatsScreenState extends State<ManagerStatsScreen> {
               style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white)),
+                  color: GlassLiquidTheme.textPrimary)),
           const SizedBox(height: 12),
           if (_topProducts.isEmpty)
-            const GlassPanel(
+            GlassPanel(
               child: Text('No sales yet this week',
-                  style: TextStyle(color: Colors.white38)),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary)),
             )
           else
             for (final t in _topProducts)

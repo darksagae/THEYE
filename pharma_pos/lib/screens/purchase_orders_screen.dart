@@ -10,6 +10,7 @@ import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The reorder workflow: turn low stock into purchase orders, print/send them
 /// to suppliers, then receive the goods (which restocks and funds the books).
@@ -89,7 +90,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
                     const SizedBox(height: 10),
                     Text('Low-stock items',
                         style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.w600,
                             fontSize: 13)),
                     const SizedBox(height: 4),
@@ -111,14 +112,14 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(p.name,
-                                          style: const TextStyle(
-                                              color: Colors.white,
+                                          style: TextStyle(
+                                              color: GlassLiquidTheme.textPrimary,
                                               fontWeight: FontWeight.w500)),
                                       Text(
                                           'stock ${_money.format(p.stockCount)} · '
                                           '${p.supplier.isEmpty ? 'no supplier' : p.supplier}',
-                                          style: const TextStyle(
-                                              color: Colors.white54,
+                                          style: TextStyle(
+                                              color: GlassLiquidTheme.textTertiary,
                                               fontSize: 11)),
                                     ]),
                               ),
@@ -145,13 +146,13 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Order cost',
+                        Text('Order cost',
                             style: TextStyle(
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textPrimary,
                                 fontWeight: FontWeight.w600)),
                         Text('$cur ${_money.format(total)}',
-                            style: const TextStyle(
-                                color: Colors.white,
+                            style: TextStyle(
+                                color: GlassLiquidTheme.textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold)),
                       ],
@@ -267,10 +268,10 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
       builder: (ctx) => GlassDialog(
         icon: FontAwesomeIcons.boxOpen,
         title: 'Receive ${po['po_no']}?',
-        content: const Text(
+        content: Text(
             'This adds every ordered quantity back into stock and posts the '
             'cost to the books. Do this when the delivery arrives.',
-            style: TextStyle(color: Colors.white70)),
+            style: TextStyle(color: GlassLiquidTheme.textSecondary)),
         actions: [
           GlassDialogButton(
               label: 'Cancel', onPressed: () => Navigator.pop(ctx, false)),

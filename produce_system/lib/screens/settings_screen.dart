@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Theme, my credentials, pay-rule editing, and (in manager+staff mode)
 /// account management for the manager.
@@ -134,13 +135,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Text(
           text,
           style: GoogleFonts.poppins(
-              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+              fontSize: 16, fontWeight: FontWeight.w600, color: GlassLiquidTheme.textPrimary),
         ),
       );
 
   InputDecoration _fieldDecoration(String label) => InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: Colors.white.withOpacity(0.25)),
           borderRadius: BorderRadius.circular(12),
@@ -233,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: TextFormField(
                     initialValue: p.bagThresholdKg.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     decoration: _fieldDecoration('Threshold (kg)'),
                     onChanged: (v) =>
                         p.bagThresholdKg = double.tryParse(v) ?? 150,
@@ -244,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: TextFormField(
                     initialValue: p.payBelowThreshold.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     decoration: _fieldDecoration('Below rate'),
                     onChanged: (v) =>
                         p.payBelowThreshold = double.tryParse(v) ?? 1000,
@@ -255,7 +256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: TextFormField(
                     initialValue: p.payAtOrAboveThreshold.toStringAsFixed(0),
                     keyboardType: TextInputType.number,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     decoration: _fieldDecoration('At/above rate'),
                     onChanged: (v) =>
                         p.payAtOrAboveThreshold = double.tryParse(v) ?? 1500,
@@ -287,7 +288,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white)),
+                      color: GlassLiquidTheme.textPrimary)),
               const Spacer(),
               GlassActionButton(
                 icon: FontAwesomeIcons.userPlus,
@@ -376,7 +377,7 @@ class _ThemeChipState extends State<_ThemeChip> {
             children: [
               if (active) ...[
                 Icon(Icons.check,
-                    size: 14, color: _hover ? Colors.black : Colors.white),
+                    size: 14, color: _hover ? Colors.black : GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -384,7 +385,7 @@ class _ThemeChipState extends State<_ThemeChip> {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                  color: _hover ? Colors.black : Colors.white,
+                  color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],

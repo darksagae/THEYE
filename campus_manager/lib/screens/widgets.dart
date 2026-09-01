@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A selectable pill.
 ///
@@ -41,7 +42,7 @@ class SelectablePill extends StatelessWidget {
         child: Text(
           label,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

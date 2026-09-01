@@ -3,6 +3,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/secondary_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Subjects, papers, assessment weights and grading scales — per level.
 ///
@@ -695,7 +696,7 @@ class _CurriculumScreenState extends State<CurriculumScreen> {
                           ),
                           Text(
                             band.descriptor.isEmpty ? '—' : band.descriptor,
-                            style: const TextStyle(color: Colors.white70),
+                            style: TextStyle(color: GlassLiquidTheme.textSecondary),
                           ),
                           GlassActionButton(
                             icon: Icons.edit,
@@ -712,7 +713,7 @@ class _CurriculumScreenState extends State<CurriculumScreen> {
 
   Widget _label(String text) => Text(
     text,
-    style: GlassLiquidTheme.bodyMedium.copyWith(color: Colors.white),
+    style: GlassLiquidTheme.bodyMedium.copyWith(color: GlassLiquidTheme.textPrimary),
   );
 
   Widget _hint(String text) => Text(

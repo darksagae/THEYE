@@ -5,6 +5,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The academic structure: faculty → department → programme → course.
 ///
@@ -539,7 +540,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
                               style: TextStyle(
                                 color: c['category'] == 'audited'
                                     ? GlassLiquidTheme.accentOrange
-                                    : Colors.white70,
+                                    : GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],

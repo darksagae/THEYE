@@ -4,6 +4,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/secondary_manager_database.dart';
 import '../services/timetable_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The timetable: drafted, customisable, and printed as a table.
 ///
@@ -569,7 +570,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
           ),
         ),
         child: slot == null
-            ? const Text('—', style: TextStyle(color: Colors.white24))
+            ? Text('—', style: TextStyle(color: GlassLiquidTheme.borderSubtle))
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -577,7 +578,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   Text(
                     (slot['subject_name'] ?? '') as String,
                     style: GlassLiquidTheme.bodyMedium.copyWith(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   Text(
@@ -612,7 +613,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
         child: Text(
           text,
           style: GlassLiquidTheme.caption.copyWith(
-            color: bold ? Colors.white : GlassLiquidTheme.textTertiary,
+            color: bold ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
             height: 1.3,
           ),
@@ -621,6 +622,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   Widget _label(String text) => Text(
     text,
-    style: GlassLiquidTheme.bodyMedium.copyWith(color: Colors.white),
+    style: GlassLiquidTheme.bodyMedium.copyWith(color: GlassLiquidTheme.textPrimary),
   );
 }

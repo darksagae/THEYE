@@ -10,6 +10,7 @@ import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 import 'home_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Sign-in screen — the same glass layout the Car Sales System uses:
 /// the company's login image fills the left half, the glass form the right.
@@ -211,9 +212,9 @@ class _LoginScreenState extends State<LoginScreen>
               ],
             ),
           ),
-          child: const Center(
+          child: Center(
             child: FaIcon(FontAwesomeIcons.truck,
-                color: Colors.white, size: 150),
+                color: GlassLiquidTheme.textPrimary, size: 150),
           ),
         );
       },
@@ -389,14 +390,14 @@ class _LoginScreenState extends State<LoginScreen>
                 FaIcon(icon,
                     size: 14,
                     color: selected
-                        ? Colors.white
+                        ? GlassLiquidTheme.textPrimary
                         : GlassLiquidTheme.textTertiary),
                 const SizedBox(width: GlassLiquidTheme.spacingSmall),
                 Text(
                   label,
                   style: GlassLiquidTheme.bodyMedium.copyWith(
                     color: selected
-                        ? Colors.white
+                        ? GlassLiquidTheme.textPrimary
                         : GlassLiquidTheme.textTertiary,
                     fontWeight:
                         selected ? FontWeight.w600 : FontWeight.w400,
@@ -501,12 +502,12 @@ class _LoginScreenState extends State<LoginScreen>
         backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.2),
         borderColor: GlassLiquidTheme.accentBlue.withOpacity(0.5),
         child: _isLoading
-            ? const SizedBox(
+            ? SizedBox(
                 height: 20,
                 width: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
                 ),
               )
             : Row(
@@ -516,13 +517,13 @@ class _LoginScreenState extends State<LoginScreen>
                     'Sign In',
                     style: GlassLiquidTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(width: GlassLiquidTheme.spacingSmall),
-                  const FaIcon(
+                  FaIcon(
                     FontAwesomeIcons.arrowRight,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     size: 16,
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The class in order, subject by subject — the sheet a head teacher pins up.
 ///
@@ -198,8 +199,8 @@ class _RankingSectionState extends State<RankingSection> {
             children: [
               Text(
                 row.name,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -219,14 +220,14 @@ class _RankingSectionState extends State<RankingSection> {
         row.total == null ? '—' : _score.format(row.total),
         style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: row.total == null ? Colors.white38 : Colors.white,
+          color: row.total == null ? GlassLiquidTheme.textTertiary : GlassLiquidTheme.textPrimary,
         ),
       ),
       Text(
         row.average == null ? '—' : '${row.average!.round()}%',
         style: TextStyle(
           color: row.average == null
-              ? Colors.white38
+              ? GlassLiquidTheme.textTertiary
               : GlassLiquidTheme.accentGreen,
           fontWeight: FontWeight.w600,
         ),
@@ -238,7 +239,7 @@ class _RankingSectionState extends State<RankingSection> {
   /// marked yet" and "scored nothing" are different facts about a child.
   Widget _mark(SchoolRanking ranking, double? score) {
     if (score == null) {
-      return const Text('—', style: TextStyle(color: Colors.white38));
+      return Text('—', style: TextStyle(color: GlassLiquidTheme.textTertiary));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -246,8 +247,8 @@ class _RankingSectionState extends State<RankingSection> {
       children: [
         Text(
           _score.format(score),
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),

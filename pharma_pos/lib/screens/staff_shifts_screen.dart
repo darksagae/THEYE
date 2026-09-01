@@ -8,6 +8,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Manager view: register staff, see usernames AND passwords, open a staff
 /// member's activity, change credentials, and review login shifts.
@@ -300,7 +301,7 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                     style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white)),
+                        color: GlassLiquidTheme.textPrimary)),
                 const SizedBox(height: 12),
                 Expanded(
                   child: _shifts.isEmpty

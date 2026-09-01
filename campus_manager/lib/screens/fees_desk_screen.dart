@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/campus_manager_database.dart';
 import '../services/receipt_service.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Tuition, billed per semester.
 ///
@@ -257,7 +258,7 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
               Text(
                 cleared ? 'Cleared' : 'Outstanding',
                 style: GlassLiquidTheme.bodyLarge.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

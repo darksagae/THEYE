@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:theye_ui/theme.dart';
 
 import 'focus_ring.dart';
 
@@ -64,9 +65,13 @@ class BackChip extends StatelessWidget {
         onPressed: () => Navigator.of(context).maybePop(),
         semanticLabel: 'Back',
         borderRadius: 999,
-        child: const Padding(
-          padding: EdgeInsets.all(6),
-          child: Icon(Icons.arrow_back_rounded, size: 20, color: Colors.white),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(
+            Icons.arrow_back_rounded,
+            size: 20,
+            color: GlassLiquidTheme.textPrimary,
+          ),
         ),
       ),
     );

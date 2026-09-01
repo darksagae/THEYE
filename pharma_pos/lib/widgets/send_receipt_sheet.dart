@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../services/receipt_delivery.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Open the "send this receipt" sheet: e-mail it, SMS it, or share the PDF.
 /// [buildPdf] is called lazily so the PDF is only rendered when actually sent.
@@ -134,9 +135,9 @@ class _SendReceiptSheetState extends State<_SendReceiptSheet> {
                   : TextInputType.phone,
             )
           else
-            const Text(
+            Text(
               'Save the PDF or share it to WhatsApp, e-mail or any app.',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 13),
             ),
           const SizedBox(height: 6),
           _hint(),

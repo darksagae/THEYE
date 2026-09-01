@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../services/shortcuts.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Tally's button bar: the strip down the right edge listing every key that is
 /// live on this screen. It is the whole reason Tally users know the shortcuts —
@@ -412,7 +413,7 @@ class _GoToPaletteState extends State<_GoToPalette> {
               controller: _controller,
               focusNode: _focus,
               autofocus: true,
-              style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 15),
               onChanged: (_) => setState(() => _highlighted = 0),
               onSubmitted: (_) => _accept(),
               decoration: InputDecoration(
@@ -421,7 +422,7 @@ class _GoToPaletteState extends State<_GoToPalette> {
                   color: Colors.white.withOpacity(0.35),
                   fontSize: 14,
                 ),
-                prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textTertiary),
                 filled: true,
                 fillColor: Colors.white.withOpacity(0.06),
                 border: OutlineInputBorder(
@@ -545,7 +546,7 @@ class _GoToRow extends StatelessWidget {
                 FaIcon(
                   section.icon,
                   size: 14,
-                  color: highlighted ? Colors.black : Colors.white70,
+                  color: highlighted ? Colors.black : GlassLiquidTheme.textSecondary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -556,7 +557,7 @@ class _GoToRow extends StatelessWidget {
                       fontWeight: highlighted
                           ? FontWeight.w600
                           : FontWeight.normal,
-                      color: highlighted ? Colors.black : Colors.white,
+                      color: highlighted ? Colors.black : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                 ),

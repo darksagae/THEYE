@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Count the till against expected cash. Expected = opening float + cash taken
 /// today (including the cash legs of split sales) − cash refunded today. Any
@@ -106,9 +107,9 @@ class _CashDrawerScreenState extends State<CashDrawerScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Variance',
+                      Text('Variance',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               fontWeight: FontWeight.w600)),
                       Text(
                           '${variance >= 0 ? '+' : ''}$cur ${_money.format(variance)}',
@@ -164,7 +165,7 @@ class _CashDrawerScreenState extends State<CashDrawerScreen> {
 
   Widget _row(String label, double amount, String cur, {bool strong = false}) {
     final style = TextStyle(
-      color: Colors.white,
+      color: GlassLiquidTheme.textPrimary,
       fontSize: strong ? 15 : 13,
       fontWeight: strong ? FontWeight.bold : FontWeight.w500,
     );
@@ -228,7 +229,7 @@ class _CashDrawerScreenState extends State<CashDrawerScreen> {
         const SizedBox(height: 16),
         Text('Past counts',
             style: GoogleFonts.poppins(
-                fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+                fontSize: 16, fontWeight: FontWeight.w600, color: GlassLiquidTheme.textPrimary)),
         const SizedBox(height: 12),
         if (_recs.isEmpty)
           const GlassEmptyState(

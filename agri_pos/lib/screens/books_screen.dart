@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import '../services/accounting_export.dart';
 import '../services/ledger.dart';
+import 'package:theye_ui/theme.dart';
 
 enum _Period { month, year, all }
 
@@ -124,7 +125,7 @@ class _BooksScreenState extends State<BooksScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -174,7 +175,7 @@ class _BooksScreenState extends State<BooksScreen> {
                                 'Review legacy/opening stock before relying on the balance.',
                       style: GoogleFonts.poppins(
                         color: reconciliation.balanced
-                            ? Colors.white70
+                            ? GlassLiquidTheme.textSecondary
                             : GlassLiquidTheme.accentRed,
                         fontSize: 13,
                       ),
@@ -189,7 +190,7 @@ class _BooksScreenState extends State<BooksScreen> {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
@@ -208,7 +209,7 @@ class _BooksScreenState extends State<BooksScreen> {
                       fontWeight: FontWeight.w600,
                       color: a.balance < 0
                           ? GlassLiquidTheme.accentRed
-                          : Colors.white,
+                          : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                 ],
@@ -231,7 +232,7 @@ class _BooksScreenState extends State<BooksScreen> {
           ? (amount >= 0
                 ? GlassLiquidTheme.accentGreen
                 : GlassLiquidTheme.accentRed)
-          : Colors.white,
+          : GlassLiquidTheme.textPrimary,
       fontSize: strong ? 16 : 14,
       fontWeight: strong ? FontWeight.bold : FontWeight.w500,
     );

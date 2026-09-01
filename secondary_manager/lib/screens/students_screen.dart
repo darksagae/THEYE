@@ -7,6 +7,7 @@ import '../db/secondary_manager_database.dart';
 import '../services/photo_store.dart';
 import '../services/result_slip_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The student register: filter to a class, pick a learner, see their file.
 ///
@@ -556,10 +557,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
             size: 36,
           ),
           trailing: id == _selectedId
-              ? const Icon(
+              ? Icon(
                   Icons.chevron_right,
                   size: 18,
-                  color: Colors.white70,
+                  color: GlassLiquidTheme.textSecondary,
                 )
               : null,
           onTap: () {
@@ -694,7 +695,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 child: Text(
                   'Fees${_termName.isEmpty ? '' : ' · $_termName'}',
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -744,10 +745,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
               value.trim().isEmpty ? '—' : value,
               style: GlassLiquidTheme.bodyMedium.copyWith(
                 color: value.trim().isEmpty
-                    ? Colors.white38
+                    ? GlassLiquidTheme.textTertiary
                     : warn
                     ? GlassLiquidTheme.accentOrange
-                    : Colors.white,
+                    : GlassLiquidTheme.textPrimary,
               ),
             ),
           ),
@@ -823,7 +824,7 @@ class _SubjectRow extends StatelessWidget {
               style: GlassLiquidTheme.bodyMedium.copyWith(
                 color: role == null
                     ? GlassLiquidTheme.textTertiary
-                    : Colors.white,
+                    : GlassLiquidTheme.textPrimary,
               ),
             ),
           ),

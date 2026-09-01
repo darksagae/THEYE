@@ -7,6 +7,7 @@ import '../models/platform.dart';
 import '../models/post_status.dart';
 import '../services/worker_sync.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// What will go out, when, and what went wrong with the ones that did not.
 ///
@@ -94,7 +95,7 @@ class _QueueScreenState extends State<QueueScreen> {
           'only this platform’s copy is called off.',
           style: GlassLiquidTheme.bodyMedium.copyWith(
             height: 1.5,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         actions: [
@@ -285,7 +286,7 @@ class _QueueScreenState extends State<QueueScreen> {
             '${failed == 0 ? '' : '  $failed need a retry.'}',
             style: GlassLiquidTheme.caption.copyWith(
               height: 1.45,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ),
@@ -326,7 +327,7 @@ class _QueueScreenState extends State<QueueScreen> {
             style: TextStyle(
               color: (t['attempts'] as int) > 0
                   ? GlassLiquidTheme.accentOrange
-                  : Colors.white54,
+                  : GlassLiquidTheme.textTertiary,
             ),
           ),
           Row(
@@ -359,7 +360,7 @@ class _QueueScreenState extends State<QueueScreen> {
     final status = (t['status'] ?? '') as String;
     final error = (t['last_error'] ?? '') as String;
     if (status != TargetStatus.failed.id) {
-      return Text(status, style: const TextStyle(color: Colors.white70));
+      return Text(status, style: TextStyle(color: GlassLiquidTheme.textSecondary));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,7 +380,7 @@ class _QueueScreenState extends State<QueueScreen> {
               error,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10.5, color: Colors.white54),
+              style: TextStyle(fontSize: 10.5, color: GlassLiquidTheme.textTertiary),
             ),
           ),
       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The class timetable: days across, periods down.
 ///
@@ -261,8 +262,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
             [
               Text(
                 '$period',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -283,20 +284,20 @@ class _TimetableScreenState extends State<TimetableScreen> {
         constraints: const BoxConstraints(minWidth: 110),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: slot == null
-            ? const Text('—', style: TextStyle(color: Colors.white24))
+            ? Text('—', style: TextStyle(color: GlassLiquidTheme.borderSubtle))
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     slot['subject_name'] as String,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: GlassLiquidTheme.textPrimary),
                   ),
                   if ((slot['teacher'] as String).isNotEmpty)
                     Text(
                       slot['teacher'] as String,
-                      style: const TextStyle(
-                        color: Colors.white38,
+                      style: TextStyle(
+                        color: GlassLiquidTheme.textTertiary,
                         fontSize: 11,
                       ),
                     ),
@@ -340,7 +341,7 @@ class _Selectable extends StatelessWidget {
         child: Text(
           label,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

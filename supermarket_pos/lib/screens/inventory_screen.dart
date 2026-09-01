@@ -12,6 +12,7 @@ import '../models/models.dart';
 import '../services/item_master_import.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Commodity catalog + replenishment ledger (manager only).
 class InventoryScreen extends StatefulWidget {
@@ -82,7 +83,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 'receive stock through Restock, which is what posts it to the '
                 'books.',
                 style:
-                    GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+                    GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               Text(
@@ -162,7 +163,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                     style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white)),
+                        color: GlassLiquidTheme.textPrimary)),
                 const SizedBox(height: 6),
                 // Capped: a badly-mangled file should not produce a dialog
                 // taller than the screen.
@@ -185,7 +186,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                           if (plan.problems.length > 50)
                             Text('…and ${plan.problems.length - 50} more',
                                 style: GoogleFonts.poppins(
-                                    fontSize: 12, color: Colors.white54)),
+                                    fontSize: 12, color: GlassLiquidTheme.textTertiary)),
                         ]),
                   ),
                 ),
@@ -230,12 +231,12 @@ class _InventoryScreenState extends State<InventoryScreen>
           const SizedBox(width: 8),
           Text('$label: ',
               style:
-                  GoogleFonts.poppins(fontSize: 13, color: Colors.white70)),
+                  GoogleFonts.poppins(fontSize: 13, color: GlassLiquidTheme.textSecondary)),
           Text('$count',
               style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white)),
+                  color: GlassLiquidTheme.textPrimary)),
         ]),
       );
 
@@ -529,8 +530,8 @@ class _InventoryScreenState extends State<InventoryScreen>
             labelStyle:
                 GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
             unselectedLabelStyle: GoogleFonts.poppins(fontSize: 14),
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
+            labelColor: GlassLiquidTheme.textPrimary,
+            unselectedLabelColor: GlassLiquidTheme.textSecondary,
             tabs: const [
               Tab(text: 'Product Catalog'),
               Tab(text: 'Replenishment Ledger'),

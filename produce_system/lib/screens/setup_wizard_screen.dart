@@ -8,6 +8,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import 'login_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 class SetupWizardScreen extends StatefulWidget {
   const SetupWizardScreen({super.key});
@@ -94,18 +95,18 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           color: const Color(0xFF141922),
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text('THEYE Setup',
                   style: TextStyle(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.bold)),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: Text('Produce System',
-                  style: TextStyle(color: Colors.white54, fontSize: 12)),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12)),
             ),
             Expanded(
               child: ListView(
@@ -124,14 +125,14 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                             ? Colors.greenAccent
                             : (i == _step
                                 ? Colors.lightBlueAccent
-                                : Colors.white24),
+                                : GlassLiquidTheme.borderSubtle),
                       ),
                       title: Text(_steps[i],
                           style: TextStyle(
                               fontSize: 13,
                               color: i == _step
-                                  ? Colors.white
-                                  : Colors.white54)),
+                                  ? GlassLiquidTheme.textPrimary
+                                  : GlassLiquidTheme.textTertiary)),
                     ),
                 ],
               ),
@@ -170,8 +171,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: const TextStyle(
-                    color: Colors.white,
+                style: TextStyle(
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
@@ -189,14 +190,14 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         return _shell(
             'Welcome to your Produce System',
             'Powered by 7VoidLabs · software.7void.uk',
-            const Text(
+            Text(
               'Answer a few questions so the system carries your company name, '
               'logo, staffing and worker pay rules. Simple, fast, straight to '
               'the point — '
               'you can change everything later in Settings.\n\n'
               'The default manager login is  manager / manager  — change it '
               'immediately under Staff Shifts after first login.',
-              style: TextStyle(color: Colors.white70, height: 1.5),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary, height: 1.5),
             ));
       case 1:
         return _shell(
@@ -250,15 +251,15 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white10,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: GlassLiquidTheme.borderSubtle),
                 ),
                 child: _p.logoPath.isNotEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(10),
                         child: Image.file(File(_p.logoPath),
                             fit: BoxFit.contain))
-                    : const Icon(Icons.image_outlined,
-                        color: Colors.white38, size: 44),
+                    : Icon(Icons.image_outlined,
+                        color: GlassLiquidTheme.textTertiary, size: 44),
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
@@ -287,15 +288,15 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white10,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: GlassLiquidTheme.borderSubtle),
                 ),
                 child: _p.loginImagePath.isNotEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(10),
                         child: Image.file(File(_p.loginImagePath),
                             fit: BoxFit.cover))
-                    : const Icon(Icons.image_outlined,
-                        color: Colors.white38, size: 44),
+                    : Icon(Icons.image_outlined,
+                        color: GlassLiquidTheme.textTertiary, size: 44),
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
@@ -411,8 +412,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             Column(children: [
               SwitchListTile(
                 value: _p.websiteEnabled,
-                title: const Text('I want a website',
-                    style: TextStyle(color: Colors.white)),
+                title: Text('I want a website',
+                    style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                 onChanged: (v) => setState(() => _p.websiteEnabled = v),
               ),
               if (_p.websiteEnabled)
@@ -447,10 +448,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         child: Row(children: [
           SizedBox(
               width: 150,
-              child: Text(k, style: const TextStyle(color: Colors.white54))),
+              child: Text(k, style: TextStyle(color: GlassLiquidTheme.textTertiary))),
           Expanded(
               child: Text(v.isEmpty ? '—' : v,
-                  style: const TextStyle(color: Colors.white))),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary))),
         ]),
       );
 
@@ -476,10 +477,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: Icon(
             sel ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: sel ? GlassLiquidTheme.accentBlue : Colors.white38),
+            color: sel ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.textTertiary),
         title: Text(title,
             style: GoogleFonts.poppins(
-                color: Colors.white, fontWeight: FontWeight.w500)),
+                color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w500)),
         subtitle: Text(body,
             style: GoogleFonts.poppins(
                 fontSize: 13, color: Colors.white.withOpacity(0.6))),

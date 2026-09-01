@@ -11,6 +11,7 @@ import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import 'staff_shifts_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Settings = theme (the one thing shared with the Car Sales frame) +
 /// change my credentials + company profile basics.
@@ -163,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       style: GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
+        color: GlassLiquidTheme.textPrimary,
       ),
     ),
   );
@@ -188,7 +189,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -234,7 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Twenty designs across four paper sizes. Pick the one that suits your '
                 'printer: the roll sizes are for a thermal till printer, A5 and A4 for '
                 'an office printer or an emailed copy.',
-                style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
               ),
               const SizedBox(height: 12),
               for (final paper in ReceiptPaper.values) ...[
@@ -245,7 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white54,
+                        color: GlassLiquidTheme.textTertiary,
                         letterSpacing: 1),
                   ),
                 ),
@@ -438,7 +439,7 @@ class _ThemeChipState extends State<_ThemeChip> {
                 Icon(
                   Icons.check,
                   size: 14,
-                  color: _hover ? Colors.black : Colors.white,
+                  color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                 ),
                 const SizedBox(width: 6),
               ],
@@ -447,7 +448,7 @@ class _ThemeChipState extends State<_ThemeChip> {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                  color: _hover ? Colors.black : Colors.white,
+                  color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],

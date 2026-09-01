@@ -4,6 +4,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
 import '../services/transcript_pdf.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A student's whole academic record, on screen and as a PDF.
 ///
@@ -182,7 +183,7 @@ class _TranscriptsScreenState extends State<TranscriptsScreen> {
               Text(
                 'GPA ${_gpa.format(transcript.gpaFor(semester))}',
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -206,7 +207,7 @@ class _TranscriptsScreenState extends State<TranscriptsScreen> {
                     style: TextStyle(
                       color: line.attempt > 1
                           ? GlassLiquidTheme.accentOrange
-                          : Colors.white,
+                          : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   Text('${line.creditUnits}'),

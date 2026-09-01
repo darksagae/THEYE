@@ -158,7 +158,9 @@ class _MenuScreenState extends State<MenuScreen> {
         (m['name'] ?? '') as String,
         style: TextStyle(
           decoration: struck,
-          color: on ? Colors.white : Colors.white54,
+          color: on
+              ? GlassLiquidTheme.textPrimary
+              : GlassLiquidTheme.textTertiary,
         ),
       ),
       Text((m['category'] ?? '') as String),

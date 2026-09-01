@@ -3,6 +3,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Marks entry, one course register at a time.
 ///
@@ -171,7 +172,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       total == null ? '—' : _trimZero(total),
                       style: GlassLiquidTheme.bodyMedium.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                   ],
@@ -363,7 +364,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 style: TextStyle(
                   color: (row['attempt'] as int) > 1
                       ? GlassLiquidTheme.accentOrange
-                      : Colors.white70,
+                      : GlassLiquidTheme.textSecondary,
                 ),
               ),
               for (final component in _components)
@@ -377,8 +378,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     color:
                         _componentScores[row['enrolment_id']]?[component.id] ==
                             null
-                        ? Colors.white38
-                        : Colors.white70,
+                        ? GlassLiquidTheme.textTertiary
+                        : GlassLiquidTheme.textSecondary,
                   ),
                 ),
               // A dash, never a zero. "Not marked yet" and "scored nothing"
@@ -388,7 +389,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     ? '—'
                     : _trimZero((row['score'] as num).toDouble()),
                 style: TextStyle(
-                  color: row['score'] == null ? Colors.white38 : Colors.white,
+                  color: row['score'] == null ? GlassLiquidTheme.textTertiary : GlassLiquidTheme.textPrimary,
                 ),
               ),
               Text(

@@ -5,6 +5,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/social_manager_database.dart';
 import '../models/platform.dart';
 import '../models/post_status.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A month, with what goes out on each day.
 ///
@@ -49,7 +50,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     'instagram' => GlassLiquidTheme.accentPurple,
     'youtube' => GlassLiquidTheme.accentRed,
     'tiktok' => GlassLiquidTheme.accentGreen,
-    _ => Colors.white54,
+    _ => GlassLiquidTheme.textTertiary,
   };
 
   List<Map<String, Object?>> _on(DateTime day) => [
@@ -205,7 +206,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             '${day.day}',
             style: GlassLiquidTheme.caption.copyWith(
               fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-              color: isToday ? Colors.white : GlassLiquidTheme.textTertiary,
+              color: isToday ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
             ),
           ),
           const SizedBox(height: 2),
@@ -238,7 +239,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               fontSize: 9.5,
                               color: t['status'] == TargetStatus.failed.id
                                   ? GlassLiquidTheme.accentOrange
-                                  : Colors.white70,
+                                  : GlassLiquidTheme.textSecondary,
                             ),
                           ),
                         ),
@@ -248,7 +249,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 if (entries.length > 3)
                   Text(
                     '+${entries.length - 3} more',
-                    style: const TextStyle(fontSize: 9, color: Colors.white38),
+                    style: TextStyle(fontSize: 9, color: GlassLiquidTheme.textTertiary),
                   ),
               ],
             ),

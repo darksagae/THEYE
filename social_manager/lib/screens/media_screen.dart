@@ -9,6 +9,7 @@ import '../services/worker_sync.dart';
 import '../models/platform.dart';
 import '../models/validation.dart';
 import '../services/media_store.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The media library, with a column that answers the question the composer
 /// will otherwise ask too late: **which platforms will take this?**
@@ -158,11 +159,11 @@ class _MediaScreenState extends State<MediaScreen> {
           Text((m['filename'] ?? '') as String),
           Text(
             m['is_video'] == 1 ? 'video' : 'image',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: GlassLiquidTheme.textSecondary),
           ),
           Text(
             '${(((m['bytes'] ?? 0) as int) / (1024 * 1024)).toStringAsFixed(1)}MB',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: GlassLiquidTheme.textSecondary),
           ),
           _fitness(m),
           _hosted(m),

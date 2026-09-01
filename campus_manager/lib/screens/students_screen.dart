@@ -3,6 +3,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The student register.
 ///
@@ -270,24 +271,24 @@ class _StudentsScreenState extends State<StudentsScreen> {
                     Text((s['name'] ?? '') as String),
                     Text(
                       (s['programme_code'] ?? '—') as String,
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: GlassLiquidTheme.textSecondary),
                     ),
                     Text(
                       CampusDatabase.awardLabel(
                         (s['award_level'] ?? 'bachelors') as String,
                       ),
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: GlassLiquidTheme.textSecondary),
                     ),
                     Text('Year ${s['year_of_study']}'),
                     Text(
                       (s['intake'] ?? '—') as String,
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: GlassLiquidTheme.textSecondary),
                     ),
                     Text(
                       (s['study_mode'] ?? '') as String,
                       style: TextStyle(
                         color: s['study_mode'] == CampusDatabase.modeDay
-                            ? Colors.white70
+                            ? GlassLiquidTheme.textSecondary
                             : GlassLiquidTheme.accentPurple,
                       ),
                     ),
@@ -334,7 +335,7 @@ class _Pill extends StatelessWidget {
         child: Text(
           label,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

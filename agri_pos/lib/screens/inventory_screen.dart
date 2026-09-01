@@ -16,6 +16,7 @@ import '../services/item_master_import.dart';
 import '../services/inventory_transactions.dart';
 import '../services/receipt_service.dart';
 import '../services/shortcuts.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Commodity catalog + replenishment ledger (manager only). The imported
 /// agro/vet product list is a live filter inside the add-commodity dialog —
@@ -135,7 +136,7 @@ class _InventoryScreenState extends State<InventoryScreen>
         content: Text(
           'This removes all $_catalogSize imported reference products '
           '(crop + veterinary). Your stocked commodities are not affected.',
-          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
         ),
         actions: [
           GlassDialogButton(
@@ -186,7 +187,7 @@ class _InventoryScreenState extends State<InventoryScreen>
               'posted to inventory and the books.\n\n'
               'CSV cannot lock cells, so protected rows carry a validation '
               'hash and edited references are rejected.',
-              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
             Text(
@@ -290,7 +291,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -318,7 +319,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                           '…and ${plan.problems.length - 50} more',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: GlassLiquidTheme.textTertiary,
                           ),
                         ),
                     ],
@@ -374,14 +375,14 @@ class _InventoryScreenState extends State<InventoryScreen>
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white70),
+          style: GoogleFonts.poppins(fontSize: 13, color: GlassLiquidTheme.textSecondary),
         ),
         Text(
           '$count',
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
       ],
@@ -859,8 +860,8 @@ class _InventoryScreenState extends State<InventoryScreen>
                 fontWeight: FontWeight.w600,
               ),
               unselectedLabelStyle: GoogleFonts.poppins(fontSize: 14),
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
+              labelColor: GlassLiquidTheme.textPrimary,
+              unselectedLabelColor: GlassLiquidTheme.textSecondary,
               tabs: const [
                 Tab(text: 'Commodity Catalog'),
                 Tab(text: 'Replenishment Ledger'),
@@ -1117,7 +1118,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
           child: Text(
             label,
             style: GoogleFonts.poppins(
-              color: on ? Colors.white : Colors.white54,
+              color: on ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -1158,16 +1159,16 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
         children: [
           Row(
             children: [
-              const FaIcon(
+              FaIcon(
                 FontAwesomeIcons.seedling,
                 size: 13,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
               const SizedBox(width: 8),
               Text(
                 'Product catalogue',
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -1175,14 +1176,14 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
               const Spacer(),
               Text(
                 '${widget.catalogSize}',
-                style: GoogleFonts.poppins(color: Colors.white38, fontSize: 11),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary, fontSize: 11),
               ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
             'Filter — tap a product to fill the form',
-            style: GoogleFonts.poppins(color: Colors.white38, fontSize: 10),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary, fontSize: 10),
           ),
           const SizedBox(height: 10),
           Row(
@@ -1223,7 +1224,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
         title: e.label,
         content: Text(
           _entryDetails(e),
-          style: GoogleFonts.poppins(color: Colors.white70, height: 1.6),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, height: 1.6),
         ),
         actions: [
           GlassDialogButton(
@@ -1280,7 +1281,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
             border: Border.all(color: Colors.white.withOpacity(0.25)),
           ),
           textStyle: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 12,
             height: 1.5,
           ),
@@ -1291,7 +1292,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
               e.label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12.5),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12.5),
             ),
             subtitle: sub.isEmpty
                 ? null
@@ -1300,16 +1301,16 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      color: Colors.white38,
+                      color: GlassLiquidTheme.textTertiary,
                       fontSize: 10.5,
                     ),
                   ),
             trailing: IconButton(
               tooltip: 'Show product details',
-              icon: const Icon(
+              icon: Icon(
                 Icons.info_outline,
                 size: 18,
-                color: Colors.white54,
+                color: GlassLiquidTheme.textTertiary,
               ),
               onPressed: () => _showDetails(e),
             ),
@@ -1327,7 +1328,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
       child: Text(
         t,
         textAlign: TextAlign.center,
-        style: GoogleFonts.poppins(color: Colors.white24, fontSize: 12),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.borderSubtle, fontSize: 12),
       ),
     ),
   );

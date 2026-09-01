@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A labelled dropdown, glass-styled.
 ///
@@ -63,13 +64,13 @@ class GlassSelect<T> extends StatelessWidget {
                   GlassLiquidTheme.radiusMedium,
                 ),
                 dropdownColor: const Color(0xFF1C2233),
-                icon: const Icon(
+                icon: Icon(
                   Icons.expand_more,
                   size: 18,
-                  color: Colors.white54,
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
                 items: [
                   for (final (optionValue, optionLabel) in options)
@@ -162,7 +163,7 @@ class InitialsAvatar extends StatelessWidget {
         style: GlassLiquidTheme.caption.copyWith(
           fontSize: size * 0.34,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
         ),
       ),
     );
@@ -219,7 +220,7 @@ class NoteCard extends StatelessWidget {
                   title,
                   style: GlassLiquidTheme.bodyMedium.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -227,7 +228,7 @@ class NoteCard extends StatelessWidget {
                   body,
                   style: GlassLiquidTheme.caption.copyWith(
                     height: 1.45,
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],

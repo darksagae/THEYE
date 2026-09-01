@@ -13,6 +13,7 @@ import 'package:theye_pos/cloud.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
 import '../widgets/send_receipt_sheet.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Active checkout: search or scan products, take cash / mobile / loan.
 /// Change due is auto-calculated so workers never give back wrong change.
@@ -381,7 +382,7 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
     final style = TextStyle(
       fontSize: bold ? 18 : 14,
       fontWeight: bold ? FontWeight.bold : FontWeight.w500,
-      color: color ?? Colors.white,
+      color: color ?? GlassLiquidTheme.textPrimary,
     );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -396,11 +397,11 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
   Widget _splitToggle() => Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Row(children: [
-          const Icon(Icons.call_split, size: 16, color: Colors.white70),
+          Icon(Icons.call_split, size: 16, color: GlassLiquidTheme.textSecondary),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text('Split across methods',
-                style: TextStyle(color: Colors.white70, fontSize: 13)),
+                style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 13)),
           ),
           Switch(
             value: _split,
@@ -509,13 +510,13 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                         style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white)),
+                            color: GlassLiquidTheme.textPrimary)),
                     const SizedBox(height: 8),
                     Expanded(
                       child: _cart.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text('Tap products to add them',
-                                  style: TextStyle(color: Colors.white38)))
+                                  style: TextStyle(color: GlassLiquidTheme.textTertiary)))
                           : ListView.builder(
                               itemCount: _cart.length,
                               itemBuilder: (_, i) {
@@ -623,8 +624,8 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                           _channel == 'card'
                               ? 'How was the card taken?'
                               : 'How was the mobile money taken?',
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 13),
+                          style: TextStyle(
+                              color: GlassLiquidTheme.textSecondary, fontSize: 13),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -910,7 +911,7 @@ class _ProductTileState extends State<_ProductTile> {
         ? GlassLiquidTheme.accentRed
         : (p.lowStock
             ? GlassLiquidTheme.accentOrange
-            : (_hover ? Colors.black54 : Colors.white54));
+            : (_hover ? Colors.black54 : GlassLiquidTheme.textTertiary));
     // Hover reveals the full CSV record; tap still adds to the cart.
     return Tooltip(
       message: _details(),
@@ -925,7 +926,7 @@ class _ProductTileState extends State<_ProductTile> {
         border: Border.all(color: Colors.white.withOpacity(0.25)),
       ),
       textStyle:
-          GoogleFonts.poppins(color: Colors.white, fontSize: 12, height: 1.5),
+          GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12, height: 1.5),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -955,7 +956,7 @@ class _ProductTileState extends State<_ProductTile> {
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: _hover ? Colors.black : Colors.white,
+                    color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 const Spacer(),
@@ -963,7 +964,7 @@ class _ProductTileState extends State<_ProductTile> {
                   '${widget.currency} ${widget.money.format(p.retailPrice)}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: _hover ? Colors.black87 : Colors.white70,
+                    color: _hover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 Text(

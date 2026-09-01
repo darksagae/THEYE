@@ -3,6 +3,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Registering a student for the semester's courses.
 ///
@@ -214,7 +215,7 @@ class _EnrolmentScreenState extends State<EnrolmentScreen> {
               Text(
                 progression.label,
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),

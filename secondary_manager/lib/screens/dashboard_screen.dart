@@ -4,6 +4,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/secondary_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The one screen a head teacher opens first.
 ///
@@ -272,7 +273,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ? '1 O-level candidate has no Project Work score'
                       : '$n O-level candidates have no Project Work score',
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -313,7 +314,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 color: row.level == SecondaryDatabase.levelA
                     ? GlassLiquidTheme.accentPurple
-                    : Colors.white70,
+                    : GlassLiquidTheme.textSecondary,
               ),
             ),
             Text('${row.roll}'),
@@ -322,7 +323,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 color: row.roll > 0 && row.marked < row.roll
                     ? GlassLiquidTheme.accentOrange
-                    : Colors.white,
+                    : GlassLiquidTheme.textPrimary,
               ),
             ),
           ],

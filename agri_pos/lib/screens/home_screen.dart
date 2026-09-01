@@ -26,6 +26,7 @@ import 'manager_stats_screen.dart';
 import 'pos_terminal_screen.dart';
 import 'sales_ledger_screen.dart';
 import 'settings_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -134,9 +135,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? FileImage(File(_profileImagePath!))
                         : null,
                     child: _profileImagePath == null
-                        ? const FaIcon(
+                        ? FaIcon(
                             FontAwesomeIcons.user,
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             size: 40,
                           )
                         : null,
@@ -150,9 +151,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.blue,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.camera_alt,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         size: 20,
                       ),
                     ),
@@ -545,7 +546,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
@@ -653,7 +654,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
@@ -765,7 +766,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: isHovered
                       ? Colors.black
                       : (isSelected
-                            ? Colors.white
+                            ? GlassLiquidTheme.textPrimary
                             : Colors.white.withOpacity(0.7)),
                   size: 20,
                 ),
@@ -777,7 +778,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: isHovered
                           ? Colors.black
                           : (isSelected
-                                ? Colors.white
+                                ? GlassLiquidTheme.textPrimary
                                 : Colors.white.withOpacity(0.7)),
                       fontWeight: (isSelected || isHovered)
                           ? FontWeight.w600
@@ -829,9 +830,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? FileImage(File(_profileImagePath!))
                           : null,
                       child: _profileImagePath == null
-                          ? const FaIcon(
+                          ? FaIcon(
                               FontAwesomeIcons.user,
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               size: 20,
                             )
                           : null,
@@ -845,9 +846,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.blue,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.edit,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           size: 12,
                         ),
                       ),
@@ -862,7 +863,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userName,
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -899,9 +900,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const FaIcon(
+                FaIcon(
                   FontAwesomeIcons.pencil,
-                  color: Colors.white70,
+                  color: GlassLiquidTheme.textSecondary,
                   size: 14,
                 ),
               ],

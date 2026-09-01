@@ -5,6 +5,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/secondary_manager_database.dart';
 import '../services/result_slip_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// A class placed in order, and every report card in it at once.
 ///
@@ -131,7 +132,7 @@ class _RankingSectionState extends State<RankingSection> {
               'One PDF per student for '
               '${wholeSchool ? 'the whole school' : widget.className}, '
               'saved to the reports folder.',
-              style: GlassLiquidTheme.bodyMedium.copyWith(color: Colors.white),
+              style: GlassLiquidTheme.bodyMedium.copyWith(color: GlassLiquidTheme.textPrimary),
             ),
             if (skipped > 0) ...[
               const SizedBox(height: GlassLiquidTheme.spacingSmall),
@@ -335,7 +336,7 @@ class _RankingSectionState extends State<RankingSection> {
       PositionBadge(position: row.position),
       PersonPhoto(name: row.name, photoPath: row.photoPath, size: 30),
       Text(row.name),
-      Text(row.admissionNo, style: const TextStyle(color: Colors.white70)),
+      Text(row.admissionNo, style: TextStyle(color: GlassLiquidTheme.textSecondary)),
       // "Not marked" is a dash, never a zero — a zero here is a student who
       // sat the papers and scored nothing, which is a different conversation.
       Text(
@@ -345,14 +346,14 @@ class _RankingSectionState extends State<RankingSection> {
             ? '${slip.uacePoints}'
             : _score.format(slip.average),
         style: TextStyle(
-          color: slip == null ? Colors.white38 : Colors.white,
+          color: slip == null ? GlassLiquidTheme.textTertiary : GlassLiquidTheme.textPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
       if (isA)
         Text(
           slip == null ? '—' : '${slip.principalPasses}',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: GlassLiquidTheme.textSecondary),
         )
       else
         Text(
@@ -360,7 +361,7 @@ class _RankingSectionState extends State<RankingSection> {
           style: TextStyle(
             fontWeight: FontWeight.w600,
             color: slip == null
-                ? Colors.white38
+                ? GlassLiquidTheme.textTertiary
                 : slip.failedRules.isEmpty
                 ? GlassLiquidTheme.accentGreen
                 : GlassLiquidTheme.accentOrange,
@@ -368,7 +369,7 @@ class _RankingSectionState extends State<RankingSection> {
         ),
       Text(
         slip == null ? '—' : '${slip.lines.length}',
-        style: const TextStyle(color: Colors.white70),
+        style: TextStyle(color: GlassLiquidTheme.textSecondary),
       ),
     ];
   }

@@ -8,6 +8,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import 'login_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 /// First-run questionnaire — same shell as the Car Sales System wizard, but a
 /// POS prints receipts (not invoices), so instead of invoice formats it asks
@@ -114,22 +115,22 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
                     'THEYE Setup',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: Text(
                     'Agri POS',
-                    style: TextStyle(color: Colors.white54, fontSize: 12),
+                    style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12),
                   ),
                 ),
                 Expanded(
@@ -149,13 +150,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                                 ? Colors.greenAccent
                                 : (i == _step
                                       ? Colors.lightBlueAccent
-                                      : Colors.white24),
+                                      : GlassLiquidTheme.borderSubtle),
                           ),
                           title: Text(
                             _steps[i],
                             style: TextStyle(
                               fontSize: 13,
-                              color: i == _step ? Colors.white : Colors.white54,
+                              color: i == _step ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
                             ),
                           ),
                         ),
@@ -205,8 +206,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -229,13 +230,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         return _shell(
           'Welcome to your Agri POS',
           'Powered by 7VoidLabs · software.7void.uk',
-          const Text(
+          Text(
             'Answer a few questions so the POS carries your company name, '
             'logo and receipt details. Simple, fast, straight to the point — '
             'you can change everything later in Settings.\n\n'
             'The default manager login is  manager / manager  — change it '
             'immediately under Staff Shifts after first login.',
-            style: TextStyle(color: Colors.white70, height: 1.5),
+            style: TextStyle(color: GlassLiquidTheme.textSecondary, height: 1.5),
           ),
         );
       case 1:
@@ -301,7 +302,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white10,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: GlassLiquidTheme.borderSubtle),
                 ),
                 child: _p.logoPath.isNotEmpty
                     ? Padding(
@@ -311,9 +312,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                           fit: BoxFit.contain,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.image_outlined,
-                        color: Colors.white38,
+                        color: GlassLiquidTheme.textTertiary,
                         size: 44,
                       ),
               ),
@@ -350,7 +351,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white10,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: GlassLiquidTheme.borderSubtle),
                 ),
                 child: _p.loginImagePath.isNotEmpty
                     ? Padding(
@@ -360,9 +361,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                           fit: BoxFit.cover,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.image_outlined,
-                        color: Colors.white38,
+                        color: GlassLiquidTheme.textTertiary,
                         size: 44,
                       ),
               ),
@@ -424,26 +425,26 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             children: [
               SwitchListTile(
                 value: _p.barcodeLabelPrinter,
-                title: const Text(
+                title: Text(
                   'I have a barcode label printer',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Enables "Print label" on every product in Inventory.',
-                  style: TextStyle(color: Colors.white54),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary),
                 ),
                 onChanged: (v) => setState(() => _p.barcodeLabelPrinter = v),
               ),
               SwitchListTile(
                 value: _p.barcodeScanner,
-                title: const Text(
+                title: Text(
                   'I have a barcode scanner',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Scan items straight into the checkout; otherwise staff '
                   'search products manually.',
-                  style: TextStyle(color: Colors.white54),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary),
                 ),
                 onChanged: (v) => setState(() => _p.barcodeScanner = v),
               ),
@@ -481,13 +482,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             children: [
               SwitchListTile(
                 value: _p.taxEnabled,
-                title: const Text(
+                title: Text(
                   'I charge VAT',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Receipts will show the VAT included in the total.',
-                  style: TextStyle(color: Colors.white54),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary),
                 ),
                 onChanged: (v) => setState(() => _p.taxEnabled = v),
               ),
@@ -559,9 +560,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             children: [
               SwitchListTile(
                 value: _p.websiteEnabled,
-                title: const Text(
+                title: Text(
                   'I want a website',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary),
                 ),
                 onChanged: (v) => setState(() => _p.websiteEnabled = v),
               ),
@@ -611,12 +612,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       children: [
         SizedBox(
           width: 150,
-          child: Text(k, style: const TextStyle(color: Colors.white54)),
+          child: Text(k, style: TextStyle(color: GlassLiquidTheme.textTertiary)),
         ),
         Expanded(
           child: Text(
             v.isEmpty ? '—' : v,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: GlassLiquidTheme.textPrimary),
           ),
         ),
       ],
@@ -649,12 +650,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: Icon(
           sel ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: sel ? GlassLiquidTheme.accentBlue : Colors.white38,
+          color: sel ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.textTertiary,
         ),
         title: Text(
           title,
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),

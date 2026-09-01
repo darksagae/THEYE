@@ -5,6 +5,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../db/secondary_manager_database.dart';
 import '../services/result_slip_pdf.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// One student's results for a term, and the single report card.
 ///
@@ -313,7 +314,7 @@ class _ResultsSectionState extends State<ResultsSection> {
                     style: TextStyle(
                       color: line.role == SecondaryDatabase.roleSubsidiary
                           ? GlassLiquidTheme.accentOrange
-                          : Colors.white70,
+                          : GlassLiquidTheme.textSecondary,
                     ),
                   ),
                   Text(
@@ -321,7 +322,7 @@ class _ResultsSectionState extends State<ResultsSection> {
                     style: TextStyle(
                       color: line.papersMarked < line.papersExpected
                           ? GlassLiquidTheme.accentOrange
-                          : Colors.white70,
+                          : GlassLiquidTheme.textSecondary,
                     ),
                   ),
                   Text(_score.format(line.mark)),
@@ -341,7 +342,7 @@ class _ResultsSectionState extends State<ResultsSection> {
                   ),
                   Text(
                     _descriptor(line.grade),
-                    style: const TextStyle(color: Colors.white70),
+                    style: TextStyle(color: GlassLiquidTheme.textSecondary),
                   ),
                 ],
           ],
@@ -410,7 +411,7 @@ class _ResultsSectionState extends State<ResultsSection> {
               Text(
                 '${slip.resultCode}  ·  ${slip.resultMeaning}',
                 style: GlassLiquidTheme.bodyLarge.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -459,7 +460,7 @@ class _ResultsSectionState extends State<ResultsSection> {
     bool strong = false,
   }) {
     final style = GlassLiquidTheme.bodyMedium.copyWith(
-      color: warn ? GlassLiquidTheme.accentOrange : Colors.white,
+      color: warn ? GlassLiquidTheme.accentOrange : GlassLiquidTheme.textPrimary,
       fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
       fontSize: strong ? 15 : 13,
     );

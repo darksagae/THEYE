@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/campus_manager_database.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The university's own regulations, as rows.
 ///
@@ -283,7 +284,7 @@ class _RegulationsScreenState extends State<RegulationsScreen> {
                   '${_trim(component.weight)}%',
                   note: component.isCoursework ? 'coursework' : 'examination',
                 ),
-              const Divider(color: Colors.white24, height: 20),
+              Divider(color: GlassLiquidTheme.borderSubtle, height: 20),
               _row(
                 'Coursework total',
                 '${_trim(coursework)}%',
@@ -425,7 +426,7 @@ class _RegulationsScreenState extends State<RegulationsScreen> {
                         child: Text(
                           band.name,
                           style: GlassLiquidTheme.bodyMedium.copyWith(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -478,7 +479,7 @@ class _RegulationsScreenState extends State<RegulationsScreen> {
               Text(
                 title,
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -532,7 +533,7 @@ class _RegulationsScreenState extends State<RegulationsScreen> {
         Text(
           value,
           style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: emphasis ? GlassLiquidTheme.accentOrange : Colors.white,
+            color: emphasis ? GlassLiquidTheme.accentOrange : GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),

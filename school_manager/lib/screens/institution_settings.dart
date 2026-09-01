@@ -3,6 +3,7 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The panel School adds to the shared Settings screen.
 ///
@@ -221,7 +222,7 @@ class _BandChip extends StatelessWidget {
             Text(
               band.name,
               style: GlassLiquidTheme.bodyMedium.copyWith(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

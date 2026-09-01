@@ -11,6 +11,7 @@ import '../models/post_status.dart';
 import '../models/validation.dart';
 import '../services/handoff.dart';
 import '../services/media_store.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Write once, aim at several platforms, and be told what will be refused
 /// **before** anything is scheduled.
@@ -278,7 +279,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                 Handoff.instructionFor(platform),
                 style: GlassLiquidTheme.bodyMedium.copyWith(
                   height: 1.5,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               const SizedBox(height: GlassLiquidTheme.spacingMedium),
@@ -330,7 +331,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
         Expanded(
           child: SelectableText(
             value,
-            style: GlassLiquidTheme.caption.copyWith(color: Colors.white),
+            style: GlassLiquidTheme.caption.copyWith(color: GlassLiquidTheme.textPrimary),
           ),
         ),
       ],
@@ -418,7 +419,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
               Text(
                 'Post to',
                 style: GlassLiquidTheme.bodyLarge.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -431,7 +432,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                   title: Text(
                     '${Platform.byId(a['platform'] as String)?.label ?? ''}'
                     '  ·  ${a['handle']}',
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: TextStyle(color: GlassLiquidTheme.textPrimary, fontSize: 13),
                   ),
                   subtitle: a['token_state'] == TokenState.connected.id
                       ? null
@@ -464,7 +465,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                 Text(
                   'Attached',
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -479,7 +480,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                               ? Icons.movie_outlined
                               : Icons.image_outlined,
                           size: 15,
-                          color: Colors.white54,
+                          color: GlassLiquidTheme.textTertiary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -487,8 +488,8 @@ class _ComposerScreenState extends State<ComposerScreen> {
                             facts.filename,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: GlassLiquidTheme.textPrimary,
                               fontSize: 12,
                             ),
                           ),
@@ -560,7 +561,7 @@ class _ComposerScreenState extends State<ComposerScreen> {
                 child: Text(
                   '${platform.label}  ·  ${account['handle']}',
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

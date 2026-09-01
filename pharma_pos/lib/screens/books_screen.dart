@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import '../services/accounting_export.dart';
 import '../services/ledger.dart';
+import 'package:theye_ui/theme.dart';
 
 enum _Period { month, year, all }
 
@@ -117,7 +118,7 @@ class _BooksScreenState extends State<BooksScreen> {
                       style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white)),
+                          color: GlassLiquidTheme.textPrimary)),
                   const SizedBox(height: 12),
                   _plRow('Revenue (excl. VAT)', pl.revenue, cur),
                   _plRow('Less: Cost of goods sold', -pl.costOfSales, cur),
@@ -133,7 +134,7 @@ class _BooksScreenState extends State<BooksScreen> {
         const SizedBox(height: 16),
         Text('Trial balance',
             style: GoogleFonts.poppins(
-                fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+                fontSize: 16, fontWeight: FontWeight.w600, color: GlassLiquidTheme.textPrimary)),
         const SizedBox(height: 12),
         GlassDataTable(
           columns: const ['Code', 'Account', 'Debit', 'Credit', 'Balance'],
@@ -149,7 +150,7 @@ class _BooksScreenState extends State<BooksScreen> {
                         fontWeight: FontWeight.w600,
                         color: a.balance < 0
                             ? GlassLiquidTheme.accentRed
-                            : Colors.white)),
+                            : GlassLiquidTheme.textPrimary)),
               ],
           ],
         ),
@@ -164,7 +165,7 @@ class _BooksScreenState extends State<BooksScreen> {
           ? (amount >= 0
               ? GlassLiquidTheme.accentGreen
               : GlassLiquidTheme.accentRed)
-          : Colors.white,
+          : GlassLiquidTheme.textPrimary,
       fontSize: strong ? 16 : 14,
       fontWeight: strong ? FontWeight.bold : FontWeight.w500,
     );

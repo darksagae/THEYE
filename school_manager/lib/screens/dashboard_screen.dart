@@ -4,6 +4,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
 import 'widgets.dart';
+import 'package:theye_ui/theme.dart';
 
 /// The one screen a head teacher opens first.
 ///
@@ -262,7 +263,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ? '1 class has no marks for ${summary.term}'
                       : '$n classes have no marks for ${summary.term}',
                   style: GlassLiquidTheme.bodyLarge.copyWith(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -303,7 +304,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 color: row.roll > 0 && row.marked < row.roll
                     ? GlassLiquidTheme.accentOrange
-                    : Colors.white,
+                    : GlassLiquidTheme.textPrimary,
               ),
             ),
           ],

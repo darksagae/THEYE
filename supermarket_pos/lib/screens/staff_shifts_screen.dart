@@ -7,6 +7,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../db/pos_database.dart';
 import '../models/models.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Manager view: register staff, see usernames AND passwords, open a staff
 /// member's activity, change credentials, and review login shifts.
@@ -68,12 +69,12 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
             // grant themselves manager rights. Editing keeps the existing
             // role, so this dialog can never promote or demote.
             if (existing == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 10),
                 child: Text(
                   'Registers a staff till account. Manager accounts are '
                   'created in the control center.',
-                  style: TextStyle(fontSize: 11, color: Colors.white54),
+                  style: TextStyle(fontSize: 11, color: GlassLiquidTheme.textTertiary),
                 ),
               ),
           ]),
@@ -272,7 +273,7 @@ class _StaffShiftsScreenState extends State<StaffShiftsScreen> {
                     style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white)),
+                        color: GlassLiquidTheme.textPrimary)),
                 const SizedBox(height: 12),
                 Expanded(
                   child: _shifts.isEmpty

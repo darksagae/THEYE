@@ -203,7 +203,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       Text(
         tenant.isEmpty ? 'Vacant' : tenant,
         style: TextStyle(
-          color: tenant.isEmpty ? Colors.white38 : Colors.white,
+          color: tenant.isEmpty
+              ? GlassLiquidTheme.textTertiary
+              : GlassLiquidTheme.textPrimary,
           fontStyle: tenant.isEmpty ? FontStyle.italic : null,
         ),
       ),
@@ -217,7 +219,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       Text(
         money.format(owed),
         style: TextStyle(
-          color: owed > 0 ? GlassLiquidTheme.accentOrange : Colors.white70,
+          color: owed > 0
+              ? GlassLiquidTheme.accentOrange
+              : GlassLiquidTheme.textSecondary,
           fontWeight: owed > 0 ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
@@ -320,7 +324,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     bool strong = false,
   }) {
     final style = GlassLiquidTheme.bodyMedium.copyWith(
-      color: muted ? GlassLiquidTheme.textTertiary : Colors.white,
+      color: muted
+          ? GlassLiquidTheme.textTertiary
+          : GlassLiquidTheme.textPrimary,
       fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
       fontSize: strong ? 15 : 13,
     );

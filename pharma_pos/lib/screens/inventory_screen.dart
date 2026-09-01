@@ -12,6 +12,7 @@ import '../models/models.dart';
 import '../services/drug_catalog.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Inventory vouchers: the medicine catalogue and the replenishment ledger
 /// (manager only). Every voucher carries a batch number and an expiry date —
@@ -352,7 +353,7 @@ class _InventoryScreenState extends State<InventoryScreen>
         Row(children: [
           Text('Sales ledger',
               style: GoogleFonts.poppins(
-                  color: Colors.white, fontWeight: FontWeight.w600)),
+                  color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -372,10 +373,10 @@ class _InventoryScreenState extends State<InventoryScreen>
                 selected: allowed.contains(s['id'] as int),
                 label: Text('${s['username']}'
                     '${s['role'] == 'manager' ? ' (manager)' : ''}'),
-                labelStyle: const TextStyle(color: Colors.white),
+                labelStyle: TextStyle(color: GlassLiquidTheme.textPrimary),
                 backgroundColor: Colors.white.withOpacity(0.08),
                 selectedColor: GlassLiquidTheme.accentTeal.withOpacity(0.35),
-                checkmarkColor: Colors.white,
+                checkmarkColor: GlassLiquidTheme.textPrimary,
                 onSelected: (on) => setD(() {
                   final id = s['id'] as int;
                   if (on) {
@@ -530,8 +531,8 @@ class _InventoryScreenState extends State<InventoryScreen>
             labelStyle:
                 GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
             unselectedLabelStyle: GoogleFonts.poppins(fontSize: 14),
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
+            labelColor: GlassLiquidTheme.textPrimary,
+            unselectedLabelColor: GlassLiquidTheme.textSecondary,
             tabs: const [
               Tab(text: 'Medicine Vouchers'),
               Tab(text: 'Replenishment Ledger'),
@@ -735,21 +736,21 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const FaIcon(FontAwesomeIcons.bookMedical,
-              size: 13, color: Colors.white70),
+          FaIcon(FontAwesomeIcons.bookMedical,
+              size: 13, color: GlassLiquidTheme.textSecondary),
           const SizedBox(width: 8),
           Text('Drug catalogue',
               style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13)),
           const Spacer(),
           Text('${widget.catalogSize}',
-              style: GoogleFonts.poppins(color: Colors.white38, fontSize: 11)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary, fontSize: 11)),
         ]),
         const SizedBox(height: 2),
         Text('Filter — tap a drug to fill the form',
-            style: GoogleFonts.poppins(color: Colors.white38, fontSize: 10)),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary, fontSize: 10)),
         const SizedBox(height: 12),
         GlassField(
           controller: widget.query,
@@ -792,16 +793,16 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
           title: Text(e.label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12.5)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12.5)),
           subtitle: sub.isEmpty
               ? null
               : Text(sub,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                      color: Colors.white38, fontSize: 10.5)),
-          trailing: const Icon(Icons.add_circle_outline,
-              size: 18, color: Colors.white54),
+                      color: GlassLiquidTheme.textTertiary, fontSize: 10.5)),
+          trailing: Icon(Icons.add_circle_outline,
+              size: 18, color: GlassLiquidTheme.textTertiary),
           onTap: () => widget.onPick(e),
         );
       },
@@ -813,7 +814,7 @@ class _CatalogFilterPanelState extends State<_CatalogFilterPanel> {
           padding: const EdgeInsets.all(16),
           child: Text(t,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(color: Colors.white24, fontSize: 12)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.borderSubtle, fontSize: 12)),
         ),
       );
 }

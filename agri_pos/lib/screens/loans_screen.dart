@@ -10,6 +10,7 @@ import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/shortcuts.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Loans exist only because a customer bought on credit at the POS terminal.
 /// This screen tracks who has paid and what remains — loans are never
@@ -62,21 +63,21 @@ class _LoansScreenState extends State<LoansScreen> {
               'Outstanding: ${PosConfig.instance.profile.currency} '
               '${_money.format(loan['balance'] as num)}\n'
               'Pledged: ${DateFormat('dd MMM yyyy').format(DateTime.parse(loan['pledged_date'] as String))}',
-              style: GoogleFonts.poppins(color: Colors.white70, height: 1.6),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, height: 1.6),
             ),
             const SizedBox(height: 14),
             Text(
               'Payment history',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 6),
             if (payments.isEmpty)
-              const Text(
+              Text(
                 'No later payments recorded',
-                style: TextStyle(color: Colors.white38),
+                style: TextStyle(color: GlassLiquidTheme.textTertiary),
               )
             else
               for (final payment in payments)
