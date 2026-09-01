@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -15,8 +16,6 @@ import '../services/item_master_import.dart';
 import '../services/inventory_transactions.dart';
 import '../services/receipt_service.dart';
 import '../services/shortcuts.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 
 /// Commodity catalog + replenishment ledger (manager only). The imported
 /// agro/vet product list is a live filter inside the add-commodity dialog —
@@ -899,12 +898,12 @@ class _InventoryScreenState extends State<InventoryScreen>
                                   color: GlassLiquidTheme.accentBlue,
                                 ),
                               if (p.lowStock)
-                                const GlassChip(
+                                GlassChip(
                                   label: 'LOW',
                                   color: GlassLiquidTheme.accentOrange,
                                 ),
                               if (p.expired)
-                                const GlassChip(
+                                GlassChip(
                                   label: 'EXPIRED',
                                   color: GlassLiquidTheme.accentRed,
                                 ),

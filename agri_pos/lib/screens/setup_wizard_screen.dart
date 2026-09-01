@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/glass_liquid_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import 'login_screen.dart';

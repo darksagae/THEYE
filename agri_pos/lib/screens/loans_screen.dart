@@ -3,14 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/shortcuts.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 
 /// Loans exist only because a customer bought on credit at the POS terminal.
 /// This screen tracks who has paid and what remains — loans are never
@@ -318,12 +317,12 @@ class _LoansScreenState extends State<LoansScreen> {
                   title: '${l['customer_name']} · ${l['contact']}',
                   chips: [
                     if (overdue)
-                      const GlassChip(
+                      GlassChip(
                         label: 'OVERDUE',
                         color: GlassLiquidTheme.accentRed,
                       ),
                     if (cleared)
-                      const GlassChip(
+                      GlassChip(
                         label: 'CLEARED',
                         color: GlassLiquidTheme.accentGreen,
                       ),

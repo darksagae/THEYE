@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../services/shortcuts.dart';
-import 'glass_ui.dart';
 
 /// Tally's button bar: the strip down the right edge listing every key that is
 /// live on this screen. It is the whole reason Tally users know the shortcuts —

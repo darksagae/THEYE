@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:printing/printing.dart';
+import 'package:theye_ui/theye_ui.dart';
 
-import 'glass_ui.dart';
 
 /// Shows a finished receipt on screen. Printing is a deliberate second tap,
 /// not a side effect of completing the sale — the worker reads the paper
