@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_container.dart';
 import 'home_screen.dart';
 
 /// Sign-in screen — the same glass layout the Car Sales System uses:

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../db/produce_database.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 import 'truck_entry_screen.dart';
 
 /// Every registered truck, saved with its full table — viewable any time.

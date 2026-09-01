@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/glass_liquid_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import 'login_screen.dart';
@@ -314,7 +314,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     _p.loginImagePath.isEmpty ? 'Upload image' : 'Replace image'),
               ),
             ]));
-      case 5:
+      // Was `case 5`, colliding with Staffing below: _steps lists Offline/Online
+      // at index 4, so step 4 fell through to `default` and showed the buyer
+      // "Review & finish" halfway through the wizard, and the Staffing question
+      // - which decides whether this business runs on one owner account or
+      // separate staff accounts, and which docs/QUESTIONNAIRE.md requires for
+      // this product - was unreachable and never asked.
+      case 4:
         return _shell(
             'How will you run the system?',
             'Offline keeps data on this computer; online gives your company '

@@ -3,14 +3,12 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 import '../services/truck_sheet_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
 
 /// One truck's weighing table. Weights are typed exactly as read off the
 /// scale; the screen groups them into blocks of 5 lines with a balance under
@@ -299,7 +297,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
           borderRadius: BorderRadius.circular(12),
         ),
         focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+          borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
           borderRadius: BorderRadius.circular(12),
         ),
         disabledBorder: OutlineInputBorder(

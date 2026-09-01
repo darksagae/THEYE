@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
 
 /// Theme, my credentials, pay-rule editing, and (in manager+staff mode)
 /// account management for the manager.
@@ -148,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           borderRadius: BorderRadius.circular(12),
         ),
         focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+          borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
           borderRadius: BorderRadius.circular(12),
         ),
       );
@@ -171,6 +169,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Theme'),
+            GlassSegmented<ThemeMode>(
+              selected: theme.mode,
+              options: const [
+                (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+                (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                (ThemeMode.system, 'System', Icons.contrast),
+              ],
+              onChanged: theme.setThemeMode,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              child: Text(
+                theme.mode == ThemeMode.system
+                    ? 'Following this computer \u2014 currently '
+                          '${theme.isDark ? 'dark' : 'light'}.'
+                    : 'Fixed, whatever the computer is set to.',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: GlassLiquidTheme.textDisabled,
+                ),
+              ),
+            ),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final name in theme.availableThemes)
                 _ThemeChip(
