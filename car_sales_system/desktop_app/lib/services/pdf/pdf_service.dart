@@ -304,7 +304,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
+    final boldItalicFont = await _roboto('BoldItalic');
     
     // Get customer data - extract from notes if not linked
     Customer? customer = invoice.customer;
@@ -320,10 +320,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await PdfGoogleFonts.robotoRegular(),
-          bold: await PdfGoogleFonts.robotoBold(),
-          italic: await PdfGoogleFonts.robotoItalic(),
-          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
+          base: await _roboto('Regular'),
+          bold: await _roboto('Bold'),
+          italic: await _roboto('Italic'),
+          boldItalic: await _roboto('BoldItalic'),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -390,7 +390,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
+    final boldItalicFont = await _roboto('BoldItalic');
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -403,10 +403,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await PdfGoogleFonts.robotoRegular(),
-          bold: await PdfGoogleFonts.robotoBold(),
-          italic: await PdfGoogleFonts.robotoItalic(),
-          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
+          base: await _roboto('Regular'),
+          bold: await _roboto('Bold'),
+          italic: await _roboto('Italic'),
+          boldItalic: await _roboto('BoldItalic'),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -458,7 +458,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
+    final boldItalicFont = await _roboto('BoldItalic');
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -472,10 +472,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await PdfGoogleFonts.robotoRegular(),
-          bold: await PdfGoogleFonts.robotoBold(),
-          italic: await PdfGoogleFonts.robotoItalic(),
-          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
+          base: await _roboto('Regular'),
+          bold: await _roboto('Bold'),
+          italic: await _roboto('Italic'),
+          boldItalic: await _roboto('BoldItalic'),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -524,7 +524,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
+    final boldItalicFont = await _roboto('BoldItalic');
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -538,10 +538,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await PdfGoogleFonts.robotoRegular(),
-          bold: await PdfGoogleFonts.robotoBold(),
-          italic: await PdfGoogleFonts.robotoItalic(),
-          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
+          base: await _roboto('Regular'),
+          bold: await _roboto('Bold'),
+          italic: await _roboto('Italic'),
+          boldItalic: await _roboto('BoldItalic'),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -2396,10 +2396,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(24),
         theme: pw.ThemeData.withFont(
-          base: await PdfGoogleFonts.robotoRegular(),
-          bold: await PdfGoogleFonts.robotoBold(),
-          italic: await PdfGoogleFonts.robotoItalic(),
-          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
+          base: await _roboto('Regular'),
+          bold: await _roboto('Bold'),
+          italic: await _roboto('Italic'),
+          boldItalic: await _roboto('BoldItalic'),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -3468,6 +3468,40 @@ class PDFService {
   }
 
   // Load Trebuchet MS (prefer italic) for Business & Logistics Partner (distinctive 'g' and '&')
+  /// Roboto, from the bundle rather than from Google.
+  ///
+  /// `PdfGoogleFonts.roboto*()` downloads the face at PDF-generation time. This
+  /// is an offline-first desktop product sold to run where the internet is not
+  /// reliable, and generating an invoice is exactly the moment you cannot
+  /// afford a network call — with no connection the call throws and no document
+  /// comes out at all.
+  ///
+  /// The four faces are in `assets/fonts/`. `theye_ui` bundles Poppins the same
+  /// way and for the same reason; this is the same defect in a different
+  /// subsystem.
+  ///
+  /// Falls back to the download only if an asset is somehow missing, so a
+  /// packaging mistake degrades to the old behaviour rather than to no invoice.
+  static final Map<String, pw.Font> _robotoCache = {};
+
+  Future<pw.Font> _roboto(String face) async {
+    final cached = _robotoCache[face];
+    if (cached != null) return cached;
+    try {
+      final data = await rootBundle.load('assets/fonts/Roboto-$face.ttf');
+      final font = pw.Font.ttf(data);
+      _robotoCache[face] = font;
+      return font;
+    } catch (_) {
+      return switch (face) {
+        'Bold' => PdfGoogleFonts.robotoBold(),
+        'Italic' => PdfGoogleFonts.robotoItalic(),
+        'BoldItalic' => PdfGoogleFonts.robotoBoldItalic(),
+        _ => PdfGoogleFonts.robotoRegular(),
+      };
+    }
+  }
+
   Future<pw.Font?> _loadTrebuchetFont() async {
     try {
       // Prefer explicit italic face if available (more visible right slant)

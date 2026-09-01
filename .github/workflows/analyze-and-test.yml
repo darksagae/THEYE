@@ -1,0 +1,116 @@
+name: Analyze and test
+
+# What this replaced was the unedited stock Dart template. It ran
+# `dart pub get`, `dart analyze` and `dart test` at the repository root — which
+# has no `pubspec.yaml`, because this is a monorepo of twenty-odd packages — so
+# it failed on every single push to main and had done since the day it was
+# added. A workflow that is always red tells you nothing when it goes red.
+#
+# This runs the checks that matter, per package, and lets one product fail
+# without hiding the others.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  flutter:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      # A break in one product should not hide the state of the other twelve.
+      fail-fast: false
+      matrix:
+        package:
+          - shared/theye_ui
+          - shared/theye_pos
+          - shared/theye_receipts
+          - agri_pos
+          - pharma_pos
+          - supermarket_pos
+          - produce_system
+          - movie_box
+          - school_manager
+          - secondary_manager
+          - campus_manager
+          - property_manager
+          - membership_manager
+          - restaurant_manager
+          - social_manager
+          - car_sales_system/desktop_app
+          - agri_pos/control_app
+          - pharma_pos/control_app
+          - supermarket_pos/control_app
+          - produce_system/control_app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Pinned to the revision in `.metadata`. A floating channel means a
+          # Flutter release can turn every product red overnight, on a day
+          # nobody changed anything.
+          flutter-version: 3.38.3
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        working-directory: ${{ matrix.package }}
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: ${{ matrix.package }}
+        # Errors and warnings fail the build; the pre-existing `withOpacity`
+        # deprecation infos do not. TEMPLATE_REUSE.md records why those are out
+        # of scope, and there are several hundred of them.
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        working-directory: ${{ matrix.package }}
+        # Not every package has tests, and a package without them is not a
+        # failure — `flutter test` exits non-zero on an absent test/ directory.
+        run: |
+          if [ -d test ]; then flutter test; else echo "no test/ directory"; fi
+
+  portal:
+    name: access_portal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: access_portal/package-lock.json
+      - name: Dependencies
+        working-directory: access_portal
+        run: npm ci
+      - name: Typecheck
+        working-directory: access_portal
+        run: npx tsc --noEmit
+      - name: Test
+        working-directory: access_portal
+        run: npm test
+      - name: Build
+        working-directory: access_portal
+        run: npm run build
+
+  excel:
+    name: excel_pos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencies
+        run: pip install -r excel_pos/tools/requirements.txt
+      - name: Static checks over the VBA
+        # The database-backed checkers (check_sql_against_db.py,
+        # check_grid_shapes.py) need a seeded database per product, which CI
+        # does not have — they are a local gate. This one needs nothing.
+        run: python3 excel_pos/tools/check_modules.py

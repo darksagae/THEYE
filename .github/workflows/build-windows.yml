@@ -70,6 +70,29 @@ jobs:
             path: social_manager
             exe: social_manager
             display: "Social Manager"
+          # The five that already had a windows/ folder and were never built.
+          # Four control apps and the car sales phone app: an owner who wants
+          # the control centre on a desktop had no way to get one.
+          - name: agri_pos_control
+            path: agri_pos/control_app
+            exe: agri_pos_control
+            display: "Agri POS Control"
+          - name: pharma_pos_control
+            path: pharma_pos/control_app
+            exe: pharma_pos_control
+            display: "Pharma POS Control"
+          - name: supermarket_pos_control
+            path: supermarket_pos/control_app
+            exe: supermarket_pos_control
+            display: "Supermarket POS Control"
+          - name: produce_system_control
+            path: produce_system/control_app
+            exe: produce_system_control
+            display: "Produce System Control"
+          - name: car_sales_mobile
+            path: car_sales_system/mobile_app
+            exe: car_sales_control
+            display: "Car Sales Mobile"
     steps:
       - uses: actions/checkout@v4
 

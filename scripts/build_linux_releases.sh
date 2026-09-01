@@ -39,6 +39,13 @@ for app in agri_pos pharma_pos supermarket_pos produce_system movie_box \
 done
 package car_sales_system car_sales_system/desktop_app
 
+# The four control apps. They are Flutter desktop apps like everything above —
+# an owner who wants the control centre on the same machine as the till should
+# get one, and until now the release script simply did not build them.
+for owner in agri_pos pharma_pos supermarket_pos produce_system; do
+  package "${owner}_control" "$owner/control_app"
+done
+
 # Movie Box also ships on Android. Guarded, because this script's job is Linux
 # zips and most people running it will not have an Android SDK — a missing SDK
 # should skip the APK, not fail the whole release.

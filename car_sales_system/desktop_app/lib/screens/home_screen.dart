@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:theye_ui/theme.dart';
@@ -173,10 +174,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     setState(() => _selectedIndex = index);
   }
 
+  /// Picks a profile photo, through whichever picker this platform has.
+  ///
+  /// `image_picker` has no Windows implementation, and this is the one place
+  /// in the app that reaches it — so on the platform this product actually
+  /// ships to, tapping the avatar threw MissingPluginException. `file_picker`
+  /// is already a dependency here and does support Windows, so desktop gets a
+  /// real file dialog rather than a disabled button.
+  Future<String?> _chooseImagePath() async {
+    if (Platform.isAndroid || Platform.isIOS) {
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+      return picked?.path;
+    }
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      dialogTitle: 'Choose a profile photo',
+    );
+    return result?.files.single.path;
+  }
+
   Future<void> _pickProfileImage() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-    
+    final path = await _chooseImagePath();
+    final image = path == null ? null : XFile(path);
+
     if (image != null) {
       // Copy image to app documents directory
       final appDir = await getApplicationDocumentsDirectory();
