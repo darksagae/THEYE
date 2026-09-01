@@ -139,30 +139,36 @@ class GlassCard extends StatelessWidget {
       borderColor: borderColor,
       enableHover: enableHover,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null || trailing != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: GlassLiquidTheme.spacingMedium),
-              child: Row(
-                children: [
-                  if (title != null)
-                    Expanded(
-                      child: Text(
-                        title!,
-                        style: GlassLiquidTheme.heading3,
+      // The padding wraps the whole card, title included.
+      //
+      // It used to wrap only `child`, which meant a card given both a title
+      // and a padding drew that title hard against its own border - outside
+      // the rounded corner and clipped along the top edge. The gallery golden
+      // caught it. Cards that pass no padding are unaffected: the default is
+      // still zero, so nothing that looks right today moves.
+      child: Padding(
+        padding: padding ?? EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title != null || trailing != null)
+              Padding(
+                padding: const EdgeInsets.only(
+                  bottom: GlassLiquidTheme.spacingMedium,
+                ),
+                child: Row(
+                  children: [
+                    if (title != null)
+                      Expanded(
+                        child: Text(title!, style: GlassLiquidTheme.heading3),
                       ),
-                    ),
-                  if (trailing != null) trailing!,
-                ],
+                    if (trailing != null) trailing!,
+                  ],
+                ),
               ),
-            ),
-          Padding(
-            padding: padding ?? EdgeInsets.zero,
-            child: child,
-          ),
-        ],
+            child,
+          ],
+        ),
       ),
     );
   }

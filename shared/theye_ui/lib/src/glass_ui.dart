@@ -836,7 +836,14 @@ class GlassDialog extends StatelessWidget {
             decoration: BoxDecoration(
               // Denser than a panel: a dialog floats over live content and
               // needs to stay readable against whatever is behind it.
-              color: const Color(0xFF12141C).withValues(alpha: 0.88),
+              //
+              // This was the one colour in the package the tokenising pass
+              // missed, and it was the worst one to miss: hardcoded to the
+              // dark value, it painted a near-black panel under light mode's
+              // dark text, so every dialog in every product came out unusable
+              // the moment light was selected. The palette has carried the
+              // right pair the whole time.
+              color: GlassLiquidTheme.surfaceDialog,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: GlassLiquidTheme.borderStandard,

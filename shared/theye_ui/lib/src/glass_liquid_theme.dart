@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'glass_palette.dart';
 
@@ -258,7 +260,7 @@ class GlassLiquidTheme {
   /// is the common case, not a mandate.
   static ThemeData materialTheme(Brightness brightness) {
     final palette = brightness == Brightness.dark ? _dark : _light;
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       scaffoldBackgroundColor: palette.background,
@@ -266,6 +268,17 @@ class GlassLiquidTheme {
         seedColor: palette.accentBlue,
         brightness: brightness,
       ),
+    );
+    return base.copyWith(
+      // Poppins for the text the glass widgets do not style themselves.
+      //
+      // Every glass widget sets `GoogleFonts.poppins` on its own labels, but
+      // the text they are *given* does not go through them: the cells handed
+      // to GlassDataTable, the child of a GlassButton, the title on a
+      // GlassCard. Those inherit the Material text theme, which was Roboto —
+      // so a table has drawn Poppins headings over Roboto rows in every
+      // product since this package existed. The gallery goldens show it.
+      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
     );
   }
 
