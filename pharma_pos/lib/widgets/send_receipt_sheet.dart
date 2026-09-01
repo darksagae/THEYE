@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../services/receipt_delivery.dart';
-import 'glass_ui.dart';
 
 /// Open the "send this receipt" sheet: e-mail it, SMS it, or share the PDF.
 /// [buildPdf] is called lazily so the PDF is only rendered when actually sent.

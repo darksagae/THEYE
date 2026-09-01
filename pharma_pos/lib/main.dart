@@ -3,14 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 
 import 'config/pos_config.dart';
 import 'config/theye_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
-import 'theme/glass_liquid_theme.dart';
-import 'theme/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +31,16 @@ void main() async {
   // Bring forward any data left in the old hidden app-support folder before
   // anything reads from C:\Users\Public\Theye (or ~/Theye).
   await TheyeStorage.adoptLegacyData('pharma_pos.db');
+  // This product draws its primary action and its focus rings in plain glass
+  // rather than the accent, and has done since it shipped: "neutral, matching
+  // the home cards (no blue)". That used to live in its own copy of the widget
+  // library; now it is a palette the shared widgets read, so the look survives
+  // without the copy.
+  GlassLiquidTheme.configure(
+    dark: GlassPalettes.navyDark.withNeutralPrimaryAction(),
+    light: GlassPalettes.navyLight.withNeutralPrimaryAction(),
+  );
+
   final setupDone = await PosConfig.instance.load();
   runApp(AgriPosApp(setupComplete: setupDone));
 }
@@ -39,6 +48,18 @@ void main() async {
 class AgriPosApp extends StatelessWidget {
   final bool setupComplete;
   const AgriPosApp({super.key, required this.setupComplete});
+
+  /// The shared theme, plus this product's own Poppins text theme.
+  ThemeData _material(Brightness brightness) {
+    final base = GlassLiquidTheme.materialTheme(brightness);
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(
+        brightness == Brightness.dark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,16 +71,12 @@ class AgriPosApp extends StatelessWidget {
               ? 'THEYE Pharma POS'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-            textTheme:
-                GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: GlassLiquidTheme.accentBlue,
-              brightness: Brightness.dark,
-            ),
-            useMaterial3: true,
-          ),
+          theme: _material(Brightness.light),
+          darkTheme: _material(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
           home: setupComplete
               ? const LoginScreen()
               : const SetupWizardScreen(),

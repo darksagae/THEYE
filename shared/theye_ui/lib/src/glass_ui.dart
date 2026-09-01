@@ -695,7 +695,7 @@ InputDecoration glassInputDecoration(
     fontSize: 13,
   ),
   floatingLabelStyle: GoogleFonts.poppins(
-    color: GlassLiquidTheme.accentBlue,
+    color: GlassLiquidTheme.focusAccent,
     fontSize: 13,
   ),
   hintText: hint,
@@ -722,7 +722,7 @@ InputDecoration glassInputDecoration(
     borderRadius: BorderRadius.circular(12),
   ),
   focusedBorder: OutlineInputBorder(
-    borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
+    borderSide: BorderSide(color: GlassLiquidTheme.focusAccent),
     borderRadius: BorderRadius.circular(12),
   ),
   errorBorder: OutlineInputBorder(

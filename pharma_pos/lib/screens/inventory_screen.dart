@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -11,8 +12,6 @@ import '../models/models.dart';
 import '../services/drug_catalog.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 
 /// Inventory vouchers: the medicine catalogue and the replenishment ledger
 /// (manager only). Every voucher carries a batch number and an expiry date —
@@ -574,7 +573,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                                     ? GlassLiquidTheme.accentRed
                                     : GlassLiquidTheme.accentTeal),
                           if (p.expired)
-                            const GlassChip(
+                            GlassChip(
                                 label: 'EXPIRED — CANNOT SELL',
                                 color: GlassLiquidTheme.accentRed),
                           if (p.tag.isNotEmpty)
@@ -582,7 +581,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                                 label: p.tag,
                                 color: GlassLiquidTheme.accentBlue),
                           if (p.lowStock)
-                            const GlassChip(
+                            GlassChip(
                                 label: 'LOW',
                                 color: GlassLiquidTheme.accentOrange),
                           if (!p.sellableByAll)

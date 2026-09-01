@@ -724,6 +724,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  theye_ui:
+    dependency: "direct main"
+    description:
+      path: "../shared/theye_ui"
+      relative: true
+    source: path
+    version: "1.0.0"
   typed_data:
     dependency: transitive
     description:

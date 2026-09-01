@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -11,8 +12,6 @@ import '../models/models.dart';
 import '../services/cloud_sync.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 import '../widgets/send_receipt_sheet.dart';
 
 /// Active checkout: search or scan products, take cash / mobile / loan.

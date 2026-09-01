@@ -252,9 +252,16 @@ class PosProfile {
         smsUsername: j['smsUsername'] ?? '',
         smsApiKey: j['smsApiKey'] ?? '',
         smsSenderId: j['smsSenderId'] ?? '',
-        branchId: (j['branchId'] ?? 'main').toString().trim().isEmpty
-            ? 'main'
-            : j['branchId'],
+        // The ?? only guarded the emptiness *check*, not the value taken: with
+        // no branchId in the JSON the test came out false and the else branch
+        // handed back the null it had just defaulted away from, which is a
+        // TypeError into a non-nullable String. Any profile written before
+        // this field existed therefore threw on load, and PosConfig.load
+        // catches only FormatException, so it threw all the way out.
+        branchId: switch ((j['branchId'] ?? '').toString().trim()) {
+          '' => 'main',
+          final b => b,
+        },
         branchName: j['branchName'] ?? 'Main Branch',
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
         setupComplete: j['setupComplete'] ?? false,

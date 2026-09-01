@@ -47,6 +47,7 @@ class GlassPalette {
     required this.hoverSurfaceTint,
     required this.primaryActionFill,
     required this.primaryActionBorder,
+    required this.focusAccent,
     required this.shadowSoft,
     required this.shadowStrong,
     required this.shadowDialog,
@@ -168,6 +169,15 @@ class GlassPalette {
   /// sensible value for free rather than a blue that does not belong in it.
   final Color primaryActionFill, primaryActionBorder;
 
+  /// What a text field does when the cursor is in it — the floating label and
+  /// the focus ring.
+  ///
+  /// The accent by default. pharma_pos draws these in plain white instead,
+  /// the same instinct behind its neutral primary button, so it is a token for
+  /// the same reason: the theme should carry a product's answer rather than
+  /// the widget assuming one.
+  final Color focusAccent;
+
   /// Shadows are cast by light and stay black in both brightnesses; only the
   /// alpha drops, because a heavy shadow on a white page reads as dirt.
   final Color shadowSoft, shadowStrong, shadowDialog, scrim;
@@ -228,6 +238,7 @@ class GlassPalette {
     Color? hoverSurfaceTint,
     Color? primaryActionFill,
     Color? primaryActionBorder,
+    Color? focusAccent,
     Color? shadowSoft,
     Color? shadowStrong,
     Color? shadowDialog,
@@ -275,6 +286,7 @@ class GlassPalette {
         hoverSurfaceTint: hoverSurfaceTint ?? this.hoverSurfaceTint,
         primaryActionFill: primaryActionFill ?? this.primaryActionFill,
         primaryActionBorder: primaryActionBorder ?? this.primaryActionBorder,
+        focusAccent: focusAccent ?? this.focusAccent,
         shadowSoft: shadowSoft ?? this.shadowSoft,
         shadowStrong: shadowStrong ?? this.shadowStrong,
         shadowDialog: shadowDialog ?? this.shadowDialog,
@@ -341,6 +353,7 @@ class GlassPalettes {
     hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
     primaryActionFill: const Color(0xFF3B82F6).withValues(alpha: 0.25),
     primaryActionBorder: const Color(0xFF3B82F6).withValues(alpha: 0.6),
+    focusAccent: const Color(0xFF3B82F6),
     shadowSoft: const Color(0x33000000),
     shadowStrong: const Color(0x66000000),
     shadowDialog: Colors.black.withValues(alpha: 0.45),
@@ -396,6 +409,7 @@ class GlassPalettes {
     hoverSurfaceTint: Colors.white.withValues(alpha: 0.12),
     primaryActionFill: const Color(0xFF2563EB).withValues(alpha: 0.18),
     primaryActionBorder: const Color(0xFF2563EB).withValues(alpha: 0.55),
+    focusAccent: const Color(0xFF2563EB),
     shadowSoft: const Color(0x14000000),
     shadowStrong: const Color(0x24000000),
     shadowDialog: Colors.black.withValues(alpha: 0.18),
@@ -434,5 +448,8 @@ extension GlassPaletteVariants on GlassPalette {
         primaryActionBorder: isDark
             ? Colors.white.withValues(alpha: 0.42)
             : Colors.black.withValues(alpha: 0.28),
+        focusAccent: isDark
+            ? Colors.white.withValues(alpha: 0.70)
+            : Colors.black.withValues(alpha: 0.55),
       );
 }

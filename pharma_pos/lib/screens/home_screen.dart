@@ -8,12 +8,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
 import 'audit_screen.dart';
 import 'books_screen.dart';
 import 'cash_drawer_screen.dart';

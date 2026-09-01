@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 import '../widgets/send_receipt_sheet.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
@@ -454,7 +453,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
         add(ch, (s['total'] as num).toDouble(), 1);
       }
     }
-    const meta = {
+    // Not const: the theme's colours are resolved at run time now, so that a
+    // light mode can exist at all.
+    final meta = {
       'cash': ('Cash', FontAwesomeIcons.moneyBill, GlassLiquidTheme.accentGreen),
       'card': ('Card', FontAwesomeIcons.creditCard, GlassLiquidTheme.accentBlue),
       'mobile':

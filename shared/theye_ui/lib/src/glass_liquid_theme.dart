@@ -104,6 +104,9 @@ class GlassLiquidTheme {
   static Color get primaryActionFill => _palette.primaryActionFill;
   static Color get primaryActionBorder => _palette.primaryActionBorder;
 
+  /// The floating label and focus ring on a text field.
+  static Color get focusAccent => _palette.focusAccent;
+
   static Color get shadowDialog => _palette.shadowDialog;
   static Color get scrim => _palette.scrim;
 
