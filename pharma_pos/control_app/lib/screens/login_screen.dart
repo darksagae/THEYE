@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/cloud_api.dart';
+
 import '../config/app_branding.dart';
-import '../services/neon_api.dart';
 import '../theme/leon_theme.dart';
 import '../widgets/leon/leon_bezel_card.dart';
 import '../widgets/leon/leon_section_header.dart';
@@ -15,27 +16,34 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _neon = TextEditingController(text: AppBranding.neonUrl);
-  final _name = TextEditingController(text: AppBranding.companyName);
+  final _server = TextEditingController(text: AppBranding.serverUrl);
+  final _username = TextEditingController();
+  final _password = TextEditingController();
   bool _busy = false;
   String? _error;
 
+  /// Signs in against the company's portal.
+  ///
+  /// This screen used to ask for the Neon connection string and open the
+  /// client's database straight from the phone. It now asks for the portal
+  /// address and the manager account — the same three fields the other three
+  /// control apps have always used — so the phone never holds a database
+  /// credential at all.
   Future<void> _connect() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    await AppBranding.save(
-        neon: _neon.text.trim(),
-        name: _name.text.trim().isEmpty ? null : _name.text.trim());
-    final err = await NeonApi.instance.test();
+    await AppBranding.save(url: _server.text.trim());
+    final (ok, message) =
+        await CloudApi.instance.login(_username.text.trim(), _password.text);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (err == null) {
+    if (ok) {
       Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      setState(() => _error = err);
+      setState(() => _error = message);
     }
   }
 
@@ -74,21 +82,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   const LeonSectionHeader('Company'),
                   const SizedBox(height: 8),
                   TextField(
-                      controller: _name,
-                      decoration:
-                          const InputDecoration(labelText: 'Company name')),
+                      controller: _server,
+                      decoration: const InputDecoration(
+                          labelText: 'Cloud portal URL',
+                          hintText: 'https://yourcompany.7void.uk')),
                   const SizedBox(height: 14),
-                  const LeonSectionHeader('Neon database'),
+                  const LeonSectionHeader('Sign in'),
                   const SizedBox(height: 8),
                   TextField(
-                      controller: _neon,
-                      minLines: 1,
-                      maxLines: 3,
-                      onSubmitted: (_) => _connect(),
+                      controller: _username,
                       decoration: const InputDecoration(
-                          labelText: 'Neon connection URL',
-                          hintText:
-                              'postgresql://user:pass@ep-xxx.neon.tech/neondb')),
+                          labelText: 'Manager username')),
+                  const SizedBox(height: 10),
+                  TextField(
+                      controller: _password,
+                      obscureText: true,
+                      onSubmitted: (_) => _connect(),
+                      decoration: const InputDecoration(labelText: 'Password')),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(_error!,

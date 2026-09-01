@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { companyDb, type Sql } from "@/lib/db";
 import { currentClaims } from "@/lib/auth";
 import { hostCompanyMismatch } from "@/lib/host";
-import { overview, books, isMissingTable } from "@/lib/reports";
+import { overview, books, branches, isMissingTable } from "@/lib/reports";
 
 export const runtime = "nodejs";
 
@@ -135,10 +135,20 @@ export async function GET(
     );
   }
 
+  // ?branch=<id> scopes every read to one till, campus or block of flats;
+  // omitted means all of them, which is the owner's view. The value is always
+  // bound, never interpolated.
+  const branch = req.nextUrl.searchParams.get("branch")?.trim() || null;
+
   try {
     const sql = companyDb(claims.db);
-    if (resource === "summary") return NextResponse.json(await overview(sql));
-    if (resource === "books") return NextResponse.json(await books(sql));
+    if (resource === "summary") {
+      return NextResponse.json(await overview(sql, branch));
+    }
+    if (resource === "books") {
+      return NextResponse.json(await books(sql, branch));
+    }
+    if (resource === "branches") return NextResponse.json(await branches(sql));
     if (resource === "resources") {
       return NextResponse.json(await availableResources(sql));
     }
@@ -150,7 +160,7 @@ export async function GET(
         { status: 404 },
       );
     }
-    return NextResponse.json(await readList(sql, list));
+    return NextResponse.json(await readList(sql, list, branch));
   } catch (e) {
     // Before the till's first sync the tables don't exist yet — that's an empty
     // control centre, not a failure.
@@ -191,14 +201,23 @@ async function availableResources(sql: Sql): Promise<string[]> {
  * missing *ordering column* means return the rows unordered rather than fail
  * the screen over a sort.
  */
-async function readList(sql: Sql, list: ListSpec) {
+async function readList(sql: Sql, list: ListSpec, branch?: string | null) {
   let lastMissing: unknown;
 
   for (const table of list.tables) {
     // Identifiers come from the hard-coded LISTS map above, never from the
-    // caller; the filter's *value* is bound.
-    const filter = list.where ? ` WHERE "${list.where.column}" = $1` : "";
-    const args = list.where ? [list.where.equals] : [];
+    // caller; both filter *values* are bound.
+    const clauses: string[] = [];
+    const args: string[] = [];
+    if (list.where) {
+      args.push(list.where.equals);
+      clauses.push(`"${list.where.column}" = $${args.length}`);
+    }
+    if (branch) {
+      args.push(branch);
+      clauses.push(`"branch" = $${args.length}`);
+    }
+    const filter = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
     const base = `SELECT * FROM "${table}"${filter}`;
 
     try {

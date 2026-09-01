@@ -12,6 +12,23 @@ class CloudApi {
   CloudApi._();
   static final CloudApi instance = CloudApi._();
 
+  /// Which branch every read is scoped to, or null for all of them — the
+  /// owner's view.
+  ///
+  /// This used to live on `NeonApi`, which opened the client's Postgres
+  /// straight from the phone with a connection string kept in
+  /// SharedPreferences. That string embeds a password that can read **and
+  /// write** the whole cloud database; the app only ever read, by convention.
+  /// The filter moved here with the rest of it, and the phone no longer holds
+  /// a database credential at all.
+  static String? branchFilter;
+
+  /// Appends the branch to a portal path, when one is selected.
+  String _scoped(String path) => branchFilter == null
+      ? path
+      : '$path${path.contains('?') ? '&' : '?'}branch='
+          '${Uri.encodeQueryComponent(branchFilter!)}';
+
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         if (AppBranding.clientToken.isNotEmpty)
@@ -47,7 +64,7 @@ class CloudApi {
   /// Generic list fetch; every records tab reads its rows through this.
   Future<List<Map<String, dynamic>>> list(String path) async {
     final res = await http
-        .get(_u(path), headers: _headers)
+        .get(_u(_scoped(path)), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       throw Exception(_error(res.statusCode));
@@ -61,7 +78,7 @@ class CloudApi {
   /// loans, low stock, expenses this month, staff on shift).
   Future<Map<String, dynamic>> overview() async {
     final res = await http
-        .get(_u('/api/control/summary'), headers: _headers)
+        .get(_u(_scoped('/api/control/summary')), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       throw Exception(_error(res.statusCode));
@@ -85,12 +102,50 @@ class CloudApi {
   /// ```
   Future<BooksSummary> books() async {
     final res = await http
-        .get(_u('/api/control/books'), headers: _headers)
+        .get(_u(_scoped('/api/control/books')), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       throw Exception(_error(res.statusCode));
     }
     return BooksSummary.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  /// The branches that have synced, for the picker.
+  ///
+  /// Empty before the first push, and empty is a legitimate answer rather than
+  /// an error: `branches` is created by CloudSync like every other table.
+  Future<List<({String id, String name})>> branches() async {
+    try {
+      final res = await http
+          .get(_u('/api/control/branches'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return const [];
+      final rows = jsonDecode(res.body);
+      if (rows is! List) return const [];
+      return [
+        for (final r in rows.cast<Map<String, dynamic>>())
+          (id: '${r['id']}', name: '${r['name'] ?? r['id']}'),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Proves the portal is reachable and the token still works.
+  Future<String?> test() async {
+    if (AppBranding.serverUrl.trim().isEmpty) {
+      return 'Set the portal address first';
+    }
+    try {
+      final res = await http
+          .get(_u('/api/control/summary'), headers: _headers)
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) return null;
+      return _error(res.statusCode);
+    } catch (e) {
+      return 'Could not reach the cloud portal. Check the server URL and your '
+          'internet connection.';
+    }
   }
 
   String _error(int status) => status == 401

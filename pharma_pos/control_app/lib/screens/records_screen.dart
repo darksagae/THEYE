@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/neon_api.dart';
+import '../services/cloud_api.dart';
+
 import '../theme/leon_theme.dart';
 import '../widgets/branch_selector.dart';
 import '../widgets/control_states.dart';
@@ -42,7 +43,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
       _error = null;
     });
     try {
-      final rows = await NeonApi.instance.list(_sources[_sel].$2);
+      final rows = await CloudApi.instance.list(_sources[_sel].$2);
       if (mounted) setState(() => _rows = rows);
     } catch (e) {
       if (mounted) {
