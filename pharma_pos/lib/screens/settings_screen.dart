@@ -11,7 +11,7 @@ import '../config/pos_config.dart';
 import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
-import '../services/cloud_sync.dart';
+import 'package:theye_pos/cloud.dart';
 import 'staff_shifts_screen.dart';
 
 /// Settings = theme (the one thing shared with the Car Sales frame) +

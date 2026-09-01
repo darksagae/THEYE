@@ -17,8 +17,9 @@
 /// ```
 library;
 
-export 'src/cloud_mirror.dart';
-export 'src/cloud_sync.dart';
+// The cloud mirror, also available on its own as `package:theye_pos/cloud.dart`
+// for the four older tills that keep their own PosConfig and Ledger.
+export 'cloud.dart';
 export 'src/ledger.dart';
 export 'src/login_screen.dart';
 export 'src/pos_common_screens.dart';

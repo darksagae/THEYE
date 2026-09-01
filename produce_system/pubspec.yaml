@@ -12,6 +12,10 @@ dependencies:
 
   # The shared THEYE design system: one definition of the glass theme and the
   # widgets, replacing the copies this product used to carry.
+  # The cloud mirror only — package:theye_pos/cloud.dart, not the barrel. The
+  # full barrel would collide with this product's own PosConfig and Ledger.
+  theye_pos:
+    path: ../shared/theye_pos
   theye_ui:
     path: ../shared/theye_ui
   cupertino_icons: ^1.0.8

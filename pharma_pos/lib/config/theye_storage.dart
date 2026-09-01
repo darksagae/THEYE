@@ -26,6 +26,18 @@ class TheyeStorage {
     return dir;
   }
 
+  /// Point the root at a throwaway directory. **Tests must call this**: the
+  /// default root is a fixed folder (`~/Theye`, `C:\Users\Public\Theye`) that
+  /// holds the running shop's real database, and a test that opens
+  /// [PosDatabase] without this would read and write the owner's live books.
+  ///
+  /// agri_pos and supermarket_pos have carried this for a while; this product
+  /// had not, which is why its tests worked with a temp directory of their own
+  /// and never through TheyeStorage at all.
+  static void overrideRootForTesting(Directory dir) {
+    _root = dir;
+  }
+
   static String defaultRootPath() {
     if (Platform.isWindows) {
       final public = Platform.environment['PUBLIC'];

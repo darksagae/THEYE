@@ -32,6 +32,18 @@ class ProduceProfile {
   double payAtOrAboveThreshold;
   String currency;
   String neonDatabaseUrl;
+
+  /// Which yard this install is, inside the company's cloud database.
+  ///
+  /// Every mirrored row carries it, so two yards sharing one cloud database sit
+  /// side by side without colliding. Empty is read as `main`, which is what a
+  /// single-yard company gets without being asked.
+  String branchId;
+  String branchName;
+
+  /// Whether this install mirrors to the cloud at all.
+  bool get usesCloud => mode != OperationMode.offlineOnly;
+
   bool setupComplete;
 
   ProduceProfile({
@@ -51,6 +63,8 @@ class ProduceProfile {
     this.payAtOrAboveThreshold = 1500,
     this.currency = 'UGX',
     this.neonDatabaseUrl = '',
+    this.branchId = 'main',
+    this.branchName = 'Main Yard',
     this.setupComplete = false,
   });
 
@@ -75,6 +89,8 @@ class ProduceProfile {
         'payAtOrAboveThreshold': payAtOrAboveThreshold,
         'currency': currency,
         'neonDatabaseUrl': neonDatabaseUrl,
+        'branchId': branchId,
+        'branchName': branchName,
         'setupComplete': setupComplete,
       };
 
@@ -101,6 +117,15 @@ class ProduceProfile {
             (j['payAtOrAboveThreshold'] ?? 1500).toDouble(),
         currency: j['currency'] ?? 'UGX',
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        // `??` on the emptiness check rather than on the value: a profile
+        // written before this field existed has no key at all, and a
+        // non-nullable String cannot take the null a plain `j[...] ?? 'main'`
+        // would let through when the key is present and empty.
+        branchId: switch ((j['branchId'] ?? '').toString().trim()) {
+          '' => 'main',
+          final b => b,
+        },
+        branchName: j['branchName'] ?? 'Main Yard',
         setupComplete: j['setupComplete'] ?? false,
       );
 }

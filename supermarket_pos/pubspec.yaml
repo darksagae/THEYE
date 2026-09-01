@@ -25,6 +25,11 @@ dependencies:
   pdf: ^3.11.1
 
   # The twenty selectable receipt designs, shared with every other till.
+  # The cloud mirror only — package:theye_pos/cloud.dart, not the barrel. The
+  # full barrel would collide with this product's own PosConfig, Session and
+  # Ledger, which it keeps.
+  theye_pos:
+    path: ../shared/theye_pos
   theye_receipts:
     path: ../shared/theye_receipts
   printing: ^5.13.2

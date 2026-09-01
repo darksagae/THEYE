@@ -3,10 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:theye_pos/cloud.dart';
 import 'package:theye_ui/theye_ui.dart';
 
-
 import 'config/pos_config.dart';
+import 'db/cloud_tables.dart';
+import 'db/pos_database.dart';
 import 'config/theye_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
@@ -40,7 +42,22 @@ void main() async {
     light: GlassPalettes.navyLight.withNeutralPrimaryAction(),
   );
 
+  // The online replica. The allowlist lives in db/cloud_tables.dart,
+  // next to the schema it describes and where a test can read it.
+  CloudSync.configure(
+    database: () => PosDatabase.instance.db,
+    tables: cloudTables,
+    connectionUrl: () => PosConfig.instance.profile.neonDatabaseUrl,
+    enabled: () => PosConfig.instance.profile.usesCloud,
+    siteId: () => PosConfig.instance.profile.branchId,
+    siteName: () => PosConfig.instance.profile.branchName,
+  );
+
   final setupDone = await PosConfig.instance.load();
+
+  // A push on a timer as well as after a sale, so a day of expenses and
+  // shifts with no sale in it still reaches the cloud.
+  CloudSync.instance.startPeriodic();
   runApp(AgriPosApp(setupComplete: setupDone));
 }
 
