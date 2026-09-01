@@ -104,7 +104,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
-              child: Text('Agri POS',
+              child: Text('Produce System',
                   style: TextStyle(color: Colors.white54, fontSize: 12)),
             ),
             Expanded(
@@ -187,11 +187,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     switch (_step) {
       case 0:
         return _shell(
-            'Welcome to your Agri POS',
+            'Welcome to your Produce System',
             'Powered by 7VoidLabs · software.7void.uk',
             const Text(
-              'Answer a few questions so the POS carries your company name, '
-              'logo and receipt details. Simple, fast, straight to the point — '
+              'Answer a few questions so the system carries your company name, '
+              'logo, staffing and worker pay rules. Simple, fast, straight to '
+              'the point — '
               'you can change everything later in Settings.\n\n'
               'The default manager login is  manager / manager  — change it '
               'immediately under Staff Shifts after first login.',

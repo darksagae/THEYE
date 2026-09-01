@@ -4,7 +4,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:theye_ui/theme.dart';
 import 'dart:ui';
-import '../services/demand_letter/demand_letter_service.dart';
 import '../services/invoice_service.dart';
 import '../services/customer_service.dart';
 import '../models/invoice.dart';
@@ -19,7 +18,6 @@ class EnhancedDemandLettersScreen extends StatefulWidget {
 }
 
 class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScreen> {
-  final DemandLetterService _demandLetterService = DemandLetterService();
   final InvoiceService _invoiceService = InvoiceService();
   final CustomerService _customerService = CustomerService();
   

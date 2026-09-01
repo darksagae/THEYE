@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:theye_ui/theme.dart';
 import '../database/database_helper.dart';
 import '../services/company/developer_contact.dart';

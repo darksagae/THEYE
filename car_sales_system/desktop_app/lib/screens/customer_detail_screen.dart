@@ -5,7 +5,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:theye_ui/theme.dart';
 import 'dart:io';
-import '../widgets/glass_container.dart';
 import '../models/customer.dart';
 import '../models/invoice_type.dart';
 import '../utils/uganda_formatters.dart';
@@ -901,15 +900,4 @@ ${StandardItems.companyName} Team
     }
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$feature coming soon!',
-          style: GoogleFonts.poppins(),
-        ),
-        backgroundColor: GlassLiquidTheme.info.withOpacity(0.8),
-      ),
-    );
-  }
 }

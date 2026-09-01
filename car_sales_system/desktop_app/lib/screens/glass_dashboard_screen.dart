@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:theye_ui/theme.dart';
 import '../providers/customer_provider.dart';
 import '../providers/vehicle_provider.dart';
@@ -295,6 +293,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.car,
                             color: GlassLiquidTheme.accentGreen,
                             animationDelay: 100,
+                            onTap: () => widget.onOpenTab?.call(8),
                           ),
                         ),
                       ],

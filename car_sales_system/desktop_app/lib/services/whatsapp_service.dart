@@ -19,7 +19,6 @@ class WhatsAppService {
   // Company Information
   static String get _companyName => StandardItems.companyName;
   static const String _companyPhone = '+25675128406';
-  static const String _companyAddress = 'Uganda';
 
   // Send WhatsApp message
   // NOTE: This method opens WhatsApp Web/browser and requires manual send click.

@@ -14,7 +14,6 @@ class OptimizedDatabaseService {
 
   // Pagination parameters
   static const int _defaultPageSize = 20;
-  static const int _maxPageSize = 100;
 
   // Get customers with pagination
   Future<List<Map<String, dynamic>>> getCustomersPaginated({

@@ -292,9 +292,6 @@ class OptimizedDatabaseService with PerformanceMixin, CacheMixin {
     _cacheService.clearAllMemoryCache();
   }
 
-  void _clearInvoiceCaches() {
-    _cacheService.clearAllMemoryCache();
-  }
 
   // Performance monitoring
   Map<String, dynamic> getPerformanceReport() {

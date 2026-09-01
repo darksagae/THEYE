@@ -358,7 +358,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        (invoice.customer?.name?.isNotEmpty == true) ? invoice.customer!.name : 'N/A',
+                        (invoice.customer?.name.isNotEmpty == true) ? invoice.customer!.name : 'N/A',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           color: isHover ? Colors.black87 : Colors.white.withOpacity(0.8),

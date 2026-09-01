@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'tax/tax_engine.dart';
 import 'tax/policy_engine.dart';
 import 'tax/surcharge_tables.dart';
@@ -249,10 +248,6 @@ Total Tax Payable: ${totalTaxUGX.toStringAsFixed(2)} UGX
     );
   }
 
-  // Helper methods
-  static String _formatCurrency(double amount) {
-    return 'UGX ${amount.toStringAsFixed(2)}';
-  }
 
   static double getCurrentExchangeRate() {
     return _exchangeRate;

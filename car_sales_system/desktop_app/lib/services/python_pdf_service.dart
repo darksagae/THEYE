@@ -1,7 +1,5 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
-import 'package:file_picker/file_picker.dart';
 
 class PythonPdfService {
   static const String _pythonScriptName = 'ura_pdf_extractor.py';
@@ -178,7 +176,7 @@ python-dateutil==2.8.2
     
     final years = vehicles
         .map((v) => int.tryParse(v['year']?.toString() ?? '0'))
-        .where((y) => y != null && y! > 0)
+        .where((y) => y != null && y > 0)
         .cast<int>()
         .toList();
     
@@ -194,7 +192,7 @@ python-dateutil==2.8.2
     
     final cifValues = vehicles
         .map((v) => double.tryParse(v['cif_usd']?.toString().replaceAll(',', '') ?? '0'))
-        .where((c) => c != null && c! > 0)
+        .where((c) => c != null && c > 0)
         .cast<double>()
         .toList();
     

@@ -8,10 +8,8 @@ import '../providers/customer_provider.dart';
 import '../models/customer.dart';
 import '../utils/uganda_formatters.dart';
 import '../utils/email_display.dart';
-import '../widgets/glass_container.dart';
 import 'customer_form_screen.dart';
 import 'customer_detail_screen.dart';
-import '../services/auth_service.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -267,9 +265,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     borderRadius: BorderRadius.circular(25),
                   ),
                   child: ClipOval(
-                    child: customer.profileImage != null && customer.profileImage!.isNotEmpty
+                    child: customer.profileImage.isNotEmpty
                         ? Image.file(
-                            File(customer.profileImage!),
+                            File(customer.profileImage),
                             width: 50,
                             height: 50,
                             fit: BoxFit.cover,

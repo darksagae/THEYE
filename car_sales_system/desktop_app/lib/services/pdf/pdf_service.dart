@@ -235,7 +235,7 @@ class PDFService {
                       ]),
                       ...recentInvoices.take(10).map((inv) => pw.TableRow(children: [
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text(inv.invoiceNumber, style: const pw.TextStyle(fontSize: 10))),
-                            pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text((inv.customer?.name?.isNotEmpty == true) ? inv.customer!.name : 'N/A', style: const pw.TextStyle(fontSize: 10))),
+                            pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text((inv.customer?.name.isNotEmpty == true) ? inv.customer!.name : 'N/A', style: const pw.TextStyle(fontSize: 10))),
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Align(alignment: pw.Alignment.centerRight, child: pw.Text('UGX ${fmtNum(inv.totalAmount)}', style: const pw.TextStyle(fontSize: 10)))),
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text(inv.status.name, style: const pw.TextStyle(fontSize: 10))),
                           ])),
@@ -680,10 +680,10 @@ class PDFService {
             boxedValue('Invoice Number', invoice.invoiceNumber.isNotEmpty ? invoice.invoiceNumber : 'N/A'),
             boxedValue('Invoice Date', invoiceDate),
             boxedValue('Due Date', dueDate),
-            boxedValue('Customer Name', (customer?.name?.isNotEmpty ?? false) ? customer!.name : 'N/A'),
+            boxedValue('Customer Name', (customer?.name.isNotEmpty ?? false) ? customer!.name : 'N/A'),
             boxedValue(
               'Customer Phone',
-              (customer?.phone?.isNotEmpty ?? false) ? customer!.phone : 'N/A',
+              (customer?.phone.isNotEmpty ?? false) ? customer!.phone : 'N/A',
             ),
             boxedValue(
               'Customer Email',
@@ -691,7 +691,7 @@ class PDFService {
                   ? _sanitizeDisplayEmail(customer!.email)
                   : 'N/A',
             ),
-            boxedValue('Address', (customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A'),
+            boxedValue('Address', (customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A'),
           ]),
           sectionCard('Vehicle Details', [
             boxedValue('Vehicle', (invoice.vehicleMake.isNotEmpty || invoice.vehicleModel.isNotEmpty) ? '${invoice.vehicleMake} ${_modelForPdf(invoice)}'.trim() : 'N/A'),
@@ -961,7 +961,7 @@ class PDFService {
                               pw.Text('NAME: ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.name?.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
+                                  (customer?.name.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 10),
                                 ),
                               ),
@@ -974,7 +974,7 @@ class PDFService {
                               pw.Text('ADDRESS: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  ((customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A').toUpperCase(),
+                                  ((customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -987,7 +987,7 @@ class PDFService {
                               pw.Text('PHONE: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.phone?.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
+                                  (customer?.phone.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -1785,7 +1785,7 @@ class PDFService {
                               pw.Text('NAME: ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.name?.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
+                                  (customer?.name.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 10),
                                 ),
                               ),
@@ -1798,7 +1798,7 @@ class PDFService {
                               pw.Text('ADDRESS: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  ((customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A').toUpperCase(),
+                                  ((customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -1811,7 +1811,7 @@ class PDFService {
                               pw.Text('PHONE: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.phone?.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
+                                  (customer?.phone.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -2833,7 +2833,7 @@ class PDFService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                (customer?.name?.isNotEmpty == true) ? customer!.name : 'N/A',
+                (customer?.name.isNotEmpty == true) ? customer!.name : 'N/A',
                 style: pw.TextStyle(
                   fontSize: 12,
                   fontWeight: pw.FontWeight.bold,
@@ -2842,7 +2842,7 @@ class PDFService {
               ),
               pw.SizedBox(height: 8),
               pw.Text(
-                (customer?.phone?.isNotEmpty == true) ? customer!.phone : 'N/A',
+                (customer?.phone.isNotEmpty == true) ? customer!.phone : 'N/A',
                 style: pw.TextStyle(
                   fontSize: 12,
                   fontWeight: pw.FontWeight.bold,
@@ -3990,7 +3990,7 @@ class PDFService {
               pw.Padding(
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
-                  (customer?.name?.isNotEmpty == true) ? customer!.name : 'N/A',
+                  (customer?.name.isNotEmpty == true) ? customer!.name : 'N/A',
                   style: pw.TextStyle(fontSize: 12),
                 ),
               ),
@@ -4008,7 +4008,7 @@ class PDFService {
               pw.Padding(
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
-                  (customer?.phone?.isNotEmpty == true) ? customer!.phone : 'N/A',
+                  (customer?.phone.isNotEmpty == true) ? customer!.phone : 'N/A',
                   style: pw.TextStyle(fontSize: 12),
                 ),
               ),

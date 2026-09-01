@@ -6,7 +6,10 @@
 // and walking the setup wizard by hand to take one is worse. A seeder fills
 // the company profile and sets setupComplete, so the app opens at the login
 // screen with a yard's worth of work behind it.
-// ignore_for_file: avoid_print
+// The path_provider mixin is marked visible-for-testing and this file lives
+// under tool/ rather than test/ — but it is only ever run through
+// `flutter test`, which is the case the annotation exists to allow.
+// ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
 
 
 import 'dart:io';
@@ -24,12 +27,24 @@ import 'package:produce_system/db/produce_database.dart';
 /// implementation in a test binding — so the seeder supplies one. Pointed at
 /// the real location on purpose: the whole point is to leave a database the
 /// app will open afterwards.
+///
+/// That means reproducing what path_provider_linux answers, not choosing
+/// somewhere tidy. It joins the XDG data directory with the GTK application id
+/// from `linux/CMakeLists.txt`, so the seed has to land in exactly the same
+/// place — anywhere else and the app opens a fresh empty database beside it and
+/// nothing appears to have been seeded at all.
+const _applicationId = 'uk.sevenvoid.produce_system';
+
 class _RealPathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
   @override
   Future<String?> getApplicationSupportPath() async {
-    final home = Platform.environment['HOME'] ?? Directory.current.path;
-    final dir = Directory('$home/Theye/ProduceSystem');
+    final env = Platform.environment;
+    final data = env['XDG_DATA_HOME']?.trim();
+    final base = (data == null || data.isEmpty)
+        ? '${env['HOME'] ?? Directory.current.path}/.local/share'
+        : data;
+    final dir = Directory('$base/$_applicationId');
     await dir.create(recursive: true);
     return dir.path;
   }

@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/cloud_api_config.dart';
 import '../database/database_helper.dart';
-import '../models/customer.dart';
 import '../models/invoice.dart';
 import 'company/company_config.dart';
 import 'pairing_service.dart';

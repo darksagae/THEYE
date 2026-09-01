@@ -6,10 +6,16 @@
 // and walking the setup wizard by hand to take one is worse. This fills the
 // company profile and sets setupComplete, so the app opens at the login screen
 // with a yard's worth of stock and a month of invoices behind it.
-// ignore_for_file: avoid_print
+// The path_provider mixin is marked visible-for-testing and this file lives
+// under tool/ rather than test/ — but it is only ever run through
+// `flutter test`, which is the case the annotation exists to allow.
+// ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -27,12 +33,24 @@ import 'package:car_sales_system/services/vehicle_service.dart';
 /// implementation in a test binding — so the seeder supplies one. Pointed at
 /// the real location on purpose: the whole point is to leave a database the
 /// app will open afterwards.
+///
+/// That means reproducing what path_provider_linux answers, not choosing
+/// somewhere tidy. It joins the XDG data directory with the GTK application id
+/// from `linux/CMakeLists.txt`, so the seed has to land in exactly the same
+/// place — anywhere else and the app opens a fresh empty database beside it and
+/// nothing appears to have been seeded at all.
+const _applicationId = 'uk.void7.car_sales_system';
+
 class _RealPathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
   @override
   Future<String?> getApplicationSupportPath() async {
-    final home = Platform.environment['HOME'] ?? Directory.current.path;
-    final dir = Directory('$home/Theye/CarSalesSystem');
+    final env = Platform.environment;
+    final data = env['XDG_DATA_HOME']?.trim();
+    final base = (data == null || data.isEmpty)
+        ? '${env['HOME'] ?? Directory.current.path}/.local/share'
+        : data;
+    final dir = Directory('$base/$_applicationId');
     await dir.create(recursive: true);
     return dir.path;
   }
@@ -151,12 +169,42 @@ void main() {
       stocked++;
     }
 
+    // A sign-in account, or the app opens at "Setup New Device" and there is
+    // nothing behind it to photograph.
+    //
+    // AuthService keeps its users in SharedPreferences rather than in the
+    // database, and SharedPreferences has no implementation under a test
+    // binding — so the record is written straight into the JSON file
+    // shared_preferences_linux reads, which sits in the same support directory
+    // the provider above returns.
+    //
+    // `machineId` is left empty on purpose. checkLogin() only enforces the
+    // binding when the field is non-empty, and a demo account bound to whatever
+    // machine happened to seed it would refuse to sign in anywhere else.
+    final support = await PathProviderPlatform.instance
+        .getApplicationSupportPath();
+    final prefsFile = File('$support/shared_preferences.json');
+    final prefs = <String, Object?>{};
+    if (prefsFile.existsSync()) {
+      final parsed = jsonDecode(await prefsFile.readAsString());
+      if (parsed is Map) prefs.addAll(parsed.cast<String, Object?>());
+    }
+    prefs['flutter.local_users_v1'] = jsonEncode({
+      'manager': {
+        'hash': sha256.convert(utf8.encode('manager')).toString(),
+        'role': 'admin',
+        'machineId': '',
+      },
+    });
+    await prefsFile.writeAsString(jsonEncode(prefs));
+
     // A shift so the Staff and Audit screens are not empty either.
     final db = await DatabaseHelper.instance.database;
     final tables = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type='table'",
     );
-    print('seeded ${p.companyName}: ${customerIds.length} customers, '
+    print('seeded ${p.companyName}: manager/manager, '
+        '${customerIds.length} customers, '
         '$stocked vehicles, ${tables.length} tables');
   });
 }

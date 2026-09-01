@@ -44,12 +44,16 @@ class _SignupScreenState extends State<SignupScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // The theme's tokens, not white. This is the very first
+                  // screen a new install shows, and under light mode a white
+                  // heading on the light ground left it invisible — the words
+                  // were painted, just not in a colour anyone could read.
                   Text(
                     'Setup New Device',
                     style: GoogleFonts.poppins(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -60,7 +64,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         : 'Create your local account (offline)',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Colors.white.withOpacity(0.7),
+                      color: GlassLiquidTheme.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),

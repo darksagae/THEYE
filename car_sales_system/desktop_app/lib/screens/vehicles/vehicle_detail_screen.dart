@@ -6,7 +6,6 @@ import 'package:theye_ui/theme.dart';
 import '../../models/vehicle.dart';
 import '../../providers/vehicle_provider.dart';
 import '../../widgets/glass_container.dart';
-import '../../utils/uganda_formatters.dart';
 import 'vehicle_form_screen.dart';
 import 'dart:io';
 
@@ -229,17 +228,17 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
           _buildDetailRow('Model', widget.vehicle.model),
           const SizedBox(height: 12),
           _buildDetailRow('Year', widget.vehicle.year.toString()),
-          if (widget.vehicle.color?.isNotEmpty == true) ...[
+          if (widget.vehicle.color.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _buildDetailRow('Color', widget.vehicle.color!),
+            _buildDetailRow('Color', widget.vehicle.color),
           ],
-          if (widget.vehicle.fuelType?.isNotEmpty == true) ...[
+          if (widget.vehicle.fuelType.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _buildDetailRow('Fuel Type', widget.vehicle.fuelType!),
+            _buildDetailRow('Fuel Type', widget.vehicle.fuelType),
           ],
-          if (widget.vehicle.transmission?.isNotEmpty == true) ...[
+          if (widget.vehicle.transmission.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _buildDetailRow('Transmission', widget.vehicle.transmission!),
+            _buildDetailRow('Transmission', widget.vehicle.transmission),
           ],
           if (widget.vehicle.chassisNo.isNotEmpty) ...[
             const SizedBox(height: 12),

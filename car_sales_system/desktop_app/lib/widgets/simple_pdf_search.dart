@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:theye_ui/theme.dart';
 import 'dart:io';
-import 'dart:convert';
 import 'dart:typed_data';
 import '../models/ura_vehicle.dart';
 

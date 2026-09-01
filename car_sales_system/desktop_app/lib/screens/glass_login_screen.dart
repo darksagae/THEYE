@@ -8,9 +8,7 @@ import '../services/company/company_config.dart';
 import '../services/session_timeout_service.dart';
 import '../database/database_helper.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/company_logo.dart';
@@ -576,7 +574,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
             try {
               await _completeLoginSuccess(username, freshMachineBind: true);
             } on _LoginFlowException catch (retry) {
-              await _showLoginError(retry.error ?? 'Login failed');
+              await _showLoginError(retry.error);
             }
             return;
           }
@@ -619,20 +617,14 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
           try {
             await _completeLoginSuccess(username, freshMachineBind: true);
           } on _LoginFlowException catch (retry) {
-            await _showLoginError(retry.error ?? 'Login failed');
+            await _showLoginError(retry.error);
           }
           return;
         }
-        await _showLoginError(e.error ?? 'This device is not linked to your account');
+        await _showLoginError(e.error);
         return;
       }
-      await _showLoginError(
-        e.code == 'wrong_machine'
-            ? (e.error ?? 'Invalid user for this machine')
-            : e.code == 'banned'
-                ? (e.error ?? 'You are temporarily banned.')
-                : (e.error ?? 'Login failed'),
-      );
+      await _showLoginError(e.error);
     } catch (e) {
       await _showLoginError('Login failed');
     } finally {

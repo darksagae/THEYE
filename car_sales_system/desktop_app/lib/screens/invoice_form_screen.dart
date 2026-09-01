@@ -15,7 +15,6 @@ import '../widgets/glass_container.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/payment_provider.dart';
-import '../services/pdf/pdf_service.dart';
 import '../services/invoice_service.dart';
 import '../services/date_service.dart';
 import 'invoice_detail_screen.dart';
@@ -530,10 +529,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   void _initializeForm() {
     if (widget.customer != null) {
       _customerNameController.text = widget.customer!.name;
-      final rawEmail = widget.customer!.email ?? '';
+      final rawEmail = widget.customer!.email;
       _customerEmailController.text = isRealCustomerEmail(rawEmail) ? rawEmail : '';
-      _customerPhoneController.text = widget.customer!.phone ?? '';
-      final rawAddr = widget.customer!.address ?? '';
+      _customerPhoneController.text = widget.customer!.phone;
+      final rawAddr = widget.customer!.address;
       _customerAddressController.text = rawAddr.trim().isEmpty ? '' : rawAddr;
     }
 
@@ -1482,7 +1481,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           .copyWith(
             // Ensure real invoice number and correct customer linkage
             invoiceNumber: invoiceNumber,
-            customerId: updatedCustomer?.id ?? 0,
+            customerId: updatedCustomer.id ?? 0,
             customer: updatedCustomer,
             createdAt: widget.invoice?.createdAt ?? DateTime.now(),
             updatedAt: DateTime.now(),

@@ -5,7 +5,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:theye_ui/theme.dart';
 import '../providers/vehicle_provider.dart';
 import '../models/vehicle.dart';
-import '../utils/uganda_formatters.dart';
 import '../widgets/glass_container.dart';
 import 'vehicles/vehicle_form_screen.dart';
 import 'vehicles/vehicle_detail_screen.dart';

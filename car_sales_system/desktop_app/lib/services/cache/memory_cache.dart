@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 
 class MemoryCache {
   static final MemoryCache _instance = MemoryCache._internal();

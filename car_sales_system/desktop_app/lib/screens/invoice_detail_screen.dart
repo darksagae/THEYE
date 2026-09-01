@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:io';
-import '../widgets/glass_container.dart';
 import '../models/invoice.dart';
 import '../utils/uganda_formatters.dart';
 import '../utils/email_display.dart';
-import '../services/whatsapp_service.dart';
 import '../services/whatsapp_auto_service.dart';
 import '../services/email_service.dart';
-import 'whatsapp_setup_screen.dart';
 import '../services/pdf/pdf_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/invoice_provider.dart';
@@ -377,7 +374,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Row(
             children: [
               Expanded(
-                child: _buildInfoItem('Name', (_invoice.customer?.name?.isNotEmpty == true) ? _invoice.customer!.name : 'N/A'),
+                child: _buildInfoItem('Name', (_invoice.customer?.name.isNotEmpty == true) ? _invoice.customer!.name : 'N/A'),
               ),
               Expanded(
                 child: _buildInfoItem('Email', displayEmailOrNa(_invoice.customer?.email)),
@@ -388,15 +385,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Row(
             children: [
             Expanded(
-                child: _buildInfoItem('Phone', (_invoice.customer?.phone?.isNotEmpty == true) ? _invoice.customer!.phone : 'N/A'),
+                child: _buildInfoItem('Phone', (_invoice.customer?.phone.isNotEmpty == true) ? _invoice.customer!.phone : 'N/A'),
               ),
               Expanded(
-                child: _buildInfoItem('Company', (_invoice.customer?.company?.isNotEmpty == true) ? _invoice.customer!.company : 'N/A'),
+                child: _buildInfoItem('Company', (_invoice.customer?.company.isNotEmpty == true) ? _invoice.customer!.company : 'N/A'),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          _buildInfoItem('Address', (_invoice.customer?.address?.isNotEmpty == true) ? _invoice.customer!.address! : 'N/A'),
+          _buildInfoItem('Address', (_invoice.customer?.address.isNotEmpty == true) ? _invoice.customer!.address : 'N/A'),
         ],
       ),
     );
@@ -917,9 +914,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
 
   Future<void> _sendWhatsAppInvoice(BuildContext context, Invoice invoice) async {
     // Prevent multiple simultaneous sends
@@ -1877,92 +1871,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     );
   }
   
-  // Helper methods to parse Phase 1 details from notes
-  String? _parsePhase1Mode() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return null;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('Phase 1 Mode:')) {
-        final mode = trimmedLine.substring(14).trim();
-        if (mode.isNotEmpty) {
-          return mode;
-        }
-      }
-    }
-    return null;
-  }
   
-  double _parsePhase1Rate() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('Phase 1 Rate:')) {
-        final valueStr = trimmedLine.substring(14).trim(); // "Phase 1 Rate:" is 14 characters
-        // Remove any commas or formatting characters
-        final cleanRateStr = valueStr.replaceAll(',', '').replaceAll(' ', '');
-        final rate = double.tryParse(cleanRateStr);
-        if (rate != null && rate > 0) {
-          return rate;
-        }
-      }
-    }
-    return 0.0;
-  }
   
-  double _parseTTCharges() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      if (line.startsWith('TT Charges:')) {
-        final valueStr = line.substring(11).trim();
-        if (valueStr.isEmpty || valueStr == '0') return 40.0; // Default
-        return double.tryParse(valueStr) ?? 40.0;
-      }
-    }
-    return 40.0; // Default to 40 if not found
-  }
   
-  double _parseCFValue(String label) {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('$label:')) {
-        final valueStr = trimmedLine.substring(label.length + 1).trim();
-        if (valueStr == 'Not selected' || valueStr.isEmpty) return 0.0;
-        // Parse the value - it might be a number
-        final parsed = double.tryParse(valueStr);
-        return parsed ?? 0.0;
-      }
-    }
-    return 0.0;
-  }
   
-  // Helper to check if a C&F option is selected (not "Not selected")
-  bool _isCFOptionSelected(String label) {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return false;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('$label:')) {
-        final valueStr = trimmedLine.substring(label.length + 1).trim();
-        return valueStr != 'Not selected' && valueStr.isNotEmpty;
-      }
-    }
-    return false;
-  }
 
   Widget _buildPhaseTwoSettlementSection() {
     return Container(

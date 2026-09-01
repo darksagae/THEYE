@@ -14,6 +14,7 @@ import '../services/cloud_api_service.dart';
 import '../services/session_timeout_service.dart';
 import 'glass_dashboard_screen.dart';
 import 'customers_screen.dart';
+import 'vehicles_screen.dart';
 import 'invoices_screen.dart';
 import 'enhanced_payments_screen.dart';
 // Vehicles module removed - using URA database instead
@@ -506,6 +507,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final navigationItems = [
       {'icon': FontAwesomeIcons.house, 'title': 'Dashboard', 'index': 0},
       {'icon': FontAwesomeIcons.users, 'title': 'Customers', 'index': 1},
+      {'icon': FontAwesomeIcons.car, 'title': 'Vehicles', 'index': 8},
       {'icon': FontAwesomeIcons.fileInvoice, 'title': 'Invoices & Quotes', 'index': 2},
       {'icon': FontAwesomeIcons.creditCard, 'title': 'Payments', 'index': 3},
       {'icon': FontAwesomeIcons.fileLines, 'title': 'Demand Letters', 'index': 4},
@@ -728,6 +730,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             return EnhancedReportsScreen();
           case 7:
             return const SettingsScreen();
+          case 8:
+            return const VehiclesScreen();
           default:
             return GlassDashboardScreen(onOpenTab: _openTab);
         }

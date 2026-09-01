@@ -4,7 +4,6 @@ import 'pairing_service.dart';
 import 'auth_service.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'pdf/pdf_reader_service.dart';
 
