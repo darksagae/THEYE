@@ -94,8 +94,8 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             ),
             child: SafeArea(
               child: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+          ? Center(
+              child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
             )
           : _analytics == null
               ? Center(
@@ -149,9 +149,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildDateRangeSelector() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -223,7 +226,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             return Theme(
               data: Theme.of(context).copyWith(
                 colorScheme: ColorScheme.dark(
-                  primary: Color(0xFFFFFAF0),
+                  primary: GlassLiquidTheme.textPrimary,
                   onPrimary: GlassLiquidTheme.textPrimary,
                   surface: Color(0xFF1A1F3A),
                   onSurface: Colors.white,
@@ -257,7 +260,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.calendar_today, color: Color(0xFFFFFAF0), size: 16),
+                Icon(Icons.calendar_today, color: GlassLiquidTheme.textPrimary, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   '${date.day}/${date.month}/${date.year}',
@@ -281,9 +284,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
     ];
 
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -404,9 +410,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildSummaryCard(String title, String value, IconData icon, Color color) {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       final subColor = isHover ? Colors.black.withOpacity(0.7) : Colors.white.withOpacity(0.7);
       final iconColor = isHover ? Colors.black : color;
       return Container(
@@ -464,9 +473,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildDetailedReport() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -720,9 +732,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildExportOptions() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(

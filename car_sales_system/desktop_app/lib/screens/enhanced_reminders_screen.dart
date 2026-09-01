@@ -272,7 +272,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
             decoration: InputDecoration(
               hintText: 'Search reminders...',
               hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
-              prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -366,8 +366,8 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
 
   Widget _buildUpcomingList() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+      return Center(
+        child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
       );
     }
 
@@ -414,8 +414,8 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
 
   Widget _buildOverdueList() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+      return Center(
+        child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
       );
     }
 
@@ -485,7 +485,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search overdue invoices...',
                   hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
-                  prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
+                  prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -625,7 +625,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                     value: 'remind',
                     child: Row(
                       children: [
-                        Icon(Icons.notifications, color: Color(0xFFFFFAF0)),
+                        Icon(Icons.notifications, color: GlassLiquidTheme.textPrimary),
                         SizedBox(width: 8),
                         Text('Send Reminder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
@@ -762,7 +762,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                     value: 'remind',
                     child: Row(
                       children: [
-                        Icon(Icons.notifications, color: Color(0xFFFFFAF0)),
+                        Icon(Icons.notifications, color: GlassLiquidTheme.textPrimary),
                         SizedBox(width: 8),
                         Text('Send Reminder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],

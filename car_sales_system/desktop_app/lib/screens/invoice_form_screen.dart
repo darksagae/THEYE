@@ -1039,7 +1039,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   decoration: InputDecoration(
                     hintText: 'Enter S/N (e.g., 1.0, 149, 688)',
                     hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-                    prefixIcon: Icon(Icons.tag, color: Color(0xFFFFFAF0)),
+                    prefixIcon: Icon(Icons.tag, color: GlassLiquidTheme.textPrimary),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: Color(0xFFFFFAF0).withOpacity(0.3)),
@@ -2818,7 +2818,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         ),
         filled: true,
         fillColor: Colors.white.withOpacity(0.05),
-        prefixIcon: const Icon(Icons.attach_money, color: Color(0xFFFFFAF0), size: 18),
+        prefixIcon: Icon(Icons.attach_money, color: GlassLiquidTheme.textPrimary, size: 18),
       ),
       style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       keyboardType: TextInputType.number,
@@ -3930,7 +3930,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       children: [
           Row(
             children: [
-              const Icon(Icons.category, color: Color(0xFFFFFAF0)),
+              Icon(Icons.category, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
         Text(
                 'Vehicle Classification',
@@ -4521,7 +4521,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.flash_on, color: Color(0xFFFFFAF0)),
+              Icon(Icons.flash_on, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Quick Actions',
@@ -4634,7 +4634,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-        prefixIcon: Icon(icon, color: const Color(0xFFFFFAF0)),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textPrimary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
@@ -4671,7 +4671,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             decoration: InputDecoration(
               labelText: 'Code',
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-              prefixIcon: const Icon(Icons.flag, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.flag, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
@@ -4704,7 +4704,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             decoration: InputDecoration(
               labelText: 'Phone Number',
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-              prefixIcon: const Icon(Icons.phone, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.phone, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),

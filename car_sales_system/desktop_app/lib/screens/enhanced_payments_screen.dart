@@ -309,7 +309,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             decoration: InputDecoration(
               hintText: 'Search payments...',
               hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
-              prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -433,9 +433,9 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
 
   Widget _buildPaymentsList() {
     if (_isLoading) {
-      return const Expanded(
+      return Expanded(
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+          child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
         ),
       );
     }
@@ -704,7 +704,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Close',
-              style: GoogleFonts.poppins(color: const Color(0xFFFFFAF0)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             ),
           ),
           TextButton(

@@ -109,8 +109,8 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             ),
           ),
           body: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+              ? Center(
+                  child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
                 )
               : Container(
                   decoration: BoxDecoration(
@@ -157,7 +157,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.receipt, color: Color(0xFFFFFAF0)),
+              Icon(Icons.receipt, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
           Text(
                 'Invoice Selection',
@@ -288,7 +288,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.payment, color: Color(0xFFFFFAF0)),
+              Icon(Icons.payment, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Payment Details',
@@ -340,7 +340,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.credit_card, color: Color(0xFFFFFAF0)),
+              Icon(Icons.credit_card, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Payment Method',
@@ -413,7 +413,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.settings, color: Color(0xFFFFFAF0)),
+              Icon(Icons.settings, color: GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Status & Date',
@@ -480,7 +480,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               ),
               child: Row(
                 children: [
-                        const Icon(Icons.calendar_today, color: Color(0xFFFFFAF0)),
+                        Icon(Icons.calendar_today, color: GlassLiquidTheme.textPrimary),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -513,7 +513,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.note, color: Color(0xFFFFFAF0)),
+              Icon(Icons.note, color: GlassLiquidTheme.textPrimary),
                   const SizedBox(width: 12),
                   Text(
                 'Notes',
@@ -553,7 +553,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-        prefixIcon: Icon(icon, color: const Color(0xFFFFFAF0)),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textPrimary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -609,7 +609,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: ColorScheme.dark(
-              primary: Color(0xFFFFFAF0),
+              primary: GlassLiquidTheme.textPrimary,
               onPrimary: GlassLiquidTheme.textPrimary,
               surface: Color(0xFF1A1F3A),
               onSurface: Colors.white,
