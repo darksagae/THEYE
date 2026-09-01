@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:theye_receipts/theye_receipts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
+import 'cloud_sync.dart';
 import 'pos_config.dart';
 import 'pos_core_schema.dart';
 import 'session.dart';
@@ -51,6 +52,12 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
   late final _phone = TextEditingController(text: _config.profile.phonePrimary);
   late final _address = TextEditingController(text: _config.profile.address);
   late final _email = TextEditingController(text: _config.profile.email);
+  late final _cloudUrl = TextEditingController(
+    text: _config.profile.cloudDatabaseUrl,
+  );
+  late final _siteId = TextEditingController(text: _config.profile.siteId);
+  String? _cloudMessage;
+  bool _cloudBusy = false;
   late final _currency = TextEditingController(text: _config.profile.currency);
   late final _taxId = TextEditingController(text: _config.profile.taxId);
   late final _vatRate = TextEditingController(
@@ -390,6 +397,8 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
             ),
           ),
           const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          _cloudPanel(),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
           GlassPanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,6 +445,149 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// Cloud backup: what it is doing, and the two controls worth having.
+  ///
+  /// The state was previously invisible. `syncing`, `lastSyncAt` and
+  /// `lastError` all existed on the sync and nothing anywhere read them, so an
+  /// uplink that had been failing for a week looked exactly like one that was
+  /// working — right up until somebody opened the dashboard and found it three
+  /// weeks stale.
+  Widget _cloudPanel() {
+    final sync = CloudSync.instance;
+    final online = _config.profile.usesCloud;
+
+    return AnimatedBuilder(
+      animation: sync,
+      builder: (context, _) => GlassPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _section('Cloud backup'),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            Row(
+              children: [
+                Icon(
+                  sync.lastError != null
+                      ? Icons.cloud_off_rounded
+                      : online
+                          ? Icons.cloud_done_rounded
+                          : Icons.storage_rounded,
+                  size: 18,
+                  color: sync.lastError != null
+                      ? GlassLiquidTheme.error
+                      : GlassLiquidTheme.textTertiary,
+                ),
+                const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                Expanded(
+                  child: Text(
+                    sync.statusLine,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: sync.lastError != null
+                          ? GlassLiquidTheme.error
+                          : GlassLiquidTheme.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingMedium),
+            GlassSegmented<bool>(
+              selected: online,
+              options: const [
+                (false, 'This computer only', Icons.storage_rounded),
+                (true, 'Also keep a cloud copy', Icons.cloud_upload_outlined),
+              ],
+              onChanged: (v) async {
+                setState(() {
+                  _config.profile.mode =
+                      v ? OperationMode.both : OperationMode.offlineOnly;
+                  _cloudMessage = null;
+                });
+                await _config.save();
+              },
+            ),
+            if (online) ...[
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              GlassInputField(
+                controller: _cloudUrl,
+                labelText: 'Cloud database address',
+                hintText: 'postgresql://user:password@host/database',
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              GlassInputField(
+                controller: _siteId,
+                labelText: 'Name for this branch, in one word',
+              ),
+              const SizedBox(height: GlassLiquidTheme.spacingMedium),
+              Wrap(
+                spacing: GlassLiquidTheme.spacingSmall,
+                runSpacing: GlassLiquidTheme.spacingSmall,
+                children: [
+                  GlassActionButton(
+                    icon: Icons.wifi_tethering,
+                    label: 'Test connection',
+                    onPressed: () => _cloudAction(sync.test),
+                  ),
+                  GlassActionButton(
+                    icon: Icons.cloud_upload_outlined,
+                    label: _cloudBusy ? 'Sending…' : 'Back up now',
+                    onPressed: () => _cloudAction(sync.pushAll),
+                  ),
+                  // The repair path. Every statement is an upsert, so a full
+                  // re-send makes a doubted cloud copy right again — and
+                  // forgetting the resume positions first is what makes it a
+                  // genuinely full one after the cloud has been restored from
+                  // a backup and is behind where the till thinks it is.
+                  GlassActionButton(
+                    icon: Icons.restart_alt,
+                    label: 'Send everything again',
+                    onPressed: () => _cloudAction(() async {
+                      await sync.forgetProgress();
+                      return sync.pushAll(full: true);
+                    }),
+                  ),
+                ],
+              ),
+              if (_cloudMessage != null) ...[
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Text(
+                  _cloudMessage!,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: _cloudMessage == 'Done.'
+                        ? GlassLiquidTheme.success
+                        : GlassLiquidTheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Saves what was typed before trying it — otherwise Test connection would
+  /// test the address that was there before the operator corrected it.
+  Future<void> _cloudAction(Future<String?> Function() run) async {
+    if (_cloudBusy) return;
+    setState(() {
+      _cloudBusy = true;
+      _cloudMessage = null;
+    });
+    _config.profile.cloudDatabaseUrl = _cloudUrl.text.trim();
+    _config.profile.siteId =
+        _siteId.text.trim().isEmpty ? 'main' : _siteId.text.trim();
+    await _config.save();
+    final failure = await run();
+    if (!mounted) return;
+    setState(() {
+      _cloudBusy = false;
+      _cloudMessage = failure ?? 'Done.';
+    });
   }
 
   Widget _section(String text) => Text(

@@ -17,6 +17,8 @@
 /// ```
 library;
 
+export 'src/cloud_mirror.dart';
+export 'src/cloud_sync.dart';
 export 'src/ledger.dart';
 export 'src/login_screen.dart';
 export 'src/pos_common_screens.dart';

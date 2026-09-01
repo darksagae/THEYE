@@ -36,6 +36,8 @@ class PosProfile {
     this.receiptFormat = 'classicRoll',
     this.financialYearStart,
     this.branchName = '',
+    this.siteId = 'main',
+    this.cloudDatabaseUrl = '',
     this.setupComplete = false,
   });
 
@@ -71,6 +73,30 @@ class PosProfile {
   String receiptFormat;
   DateTime? financialYearStart;
   String branchName;
+
+  /// Which till, campus or block of flats this install is, inside the
+  /// company's own cloud database.
+  ///
+  /// Every mirrored row carries it, so two shops sharing one cloud database
+  /// sit side by side without colliding. Empty is read as `main`, which is
+  /// what a single-site company gets without being asked.
+  String siteId;
+
+  /// The company's own cloud Postgres, as a connection string.
+  ///
+  /// Empty means the mirror does nothing, whatever [mode] says. The setup
+  /// wizard asks for this when an online mode is chosen — it used to ask for
+  /// the mode alone, so a buyer could finish setup in "both" and have the
+  /// uplink silently disabled with nothing anywhere saying so.
+  ///
+  /// Stored in `pos_profile.json` in plain text, beside the SMTP password and
+  /// the SMS key. That is a known and separate problem: this string embeds a
+  /// password that can read and write the whole cloud database, and the file
+  /// has no encryption, no keychain and no restricted mode.
+  String cloudDatabaseUrl;
+
+  /// Whether this install mirrors to the cloud at all.
+  bool get usesCloud => mode != OperationMode.offlineOnly;
 
   bool setupComplete;
 
@@ -119,6 +145,8 @@ class PosProfile {
         'receiptFormat': receiptFormat,
     'financialYearStart': financialYearStart?.toIso8601String(),
     'branchName': branchName,
+    'siteId': siteId,
+    'cloudDatabaseUrl': cloudDatabaseUrl,
     'setupComplete': setupComplete,
   };
 
@@ -146,6 +174,15 @@ class PosProfile {
       (j['financialYearStart'] ?? '') as String,
     ),
     branchName: (j['branchName'] ?? '') as String,
+    // `??` on the emptiness check rather than on the value: a profile written
+    // before this field existed has no key at all, and a non-nullable String
+    // cannot take the null that a plain `j['siteId'] ?? 'main'` would let
+    // through when the key is present and empty.
+    siteId: switch ((j['siteId'] ?? '').toString().trim()) {
+      '' => 'main',
+      final s => s,
+    },
+    cloudDatabaseUrl: (j['cloudDatabaseUrl'] ?? '') as String,
     setupComplete: (j['setupComplete'] ?? false) as bool,
   );
 }

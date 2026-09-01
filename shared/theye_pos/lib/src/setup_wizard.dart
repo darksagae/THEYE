@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
+import 'cloud_sync.dart';
 import 'pos_config.dart';
 
 /// One extra question a product wants to ask during setup.
@@ -45,6 +46,7 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
   static const _stepLogo = 2;
   static const _stepContact = 3;
   static const _stepMoney = 4;
+  static const _stepBackup = 5;
 
   final _config = PosConfig.instance;
   final _name = TextEditingController();
@@ -53,6 +55,13 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
   final _currency = TextEditingController(text: 'UGX');
   final _taxId = TextEditingController();
   final _vatRate = TextEditingController(text: '0');
+  final _cloudUrl = TextEditingController();
+  final _siteId = TextEditingController(text: 'main');
+
+  /// Result of the last "Test connection", so the buyer finds out here rather
+  /// than three weeks later when somebody asks for a report.
+  String? _cloudTest;
+  bool _cloudTesting = false;
 
   int _step = 0;
   String? _error;
@@ -64,13 +73,23 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
     'Logo',
     'Contact',
     'Money',
+    'Backup',
     ...widget.extraSteps.map((s) => s.label),
     'Finish',
   ];
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _address, _currency, _taxId, _vatRate]) {
+    for (final c in [
+      _name,
+      _phone,
+      _address,
+      _currency,
+      _taxId,
+      _vatRate,
+      _cloudUrl,
+      _siteId,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -88,6 +107,16 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
         final rate = double.tryParse(_vatRate.text.trim());
         if (rate == null || rate < 0 || rate > 100) {
           return 'VAT rate must be a number between 0 and 100';
+        }
+        return null;
+      case _stepBackup:
+        // Choosing cloud backup and leaving the address blank is the exact
+        // silence this step exists to break: it used to be possible to finish
+        // setup in an online mode with the uplink disabled and nothing
+        // anywhere saying so.
+        if (_config.profile.usesCloud && _cloudUrl.text.trim().isEmpty) {
+          return 'Paste the cloud database address, or choose "This computer '
+              'only"';
         }
         return null;
       default:
@@ -117,6 +146,9 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
         p.currency = _currency.text.trim().toUpperCase();
         p.taxId = _taxId.text.trim();
         p.vatRate = double.tryParse(_vatRate.text.trim()) ?? 0;
+      case _stepBackup:
+        p.cloudDatabaseUrl = _cloudUrl.text.trim();
+        p.siteId = _siteId.text.trim().isEmpty ? 'main' : _siteId.text.trim();
     }
     await _config.save();
 
@@ -208,7 +240,7 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
   }
 
   List<Widget> _body() {
-    final extraStart = _stepMoney + 1;
+    final extraStart = _stepBackup + 1;
     final extraEnd = extraStart + widget.extraSteps.length;
 
     if (_step >= extraStart && _step < extraEnd) {
@@ -299,6 +331,75 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
           GlassInputField(controller: _vatRate, labelText: 'VAT rate %'),
         ];
 
+      case _stepBackup:
+        final online = _config.profile.usesCloud;
+        return [
+          _heading('Backup'),
+          _para(
+            'This system keeps your data on this computer and works with no '
+            'internet at all. It can also keep a copy in your own cloud '
+            'database, which is what the phone app and the web dashboard '
+            'read.\n\n'
+            'The copy is one-way: this computer writes, the cloud follows. '
+            'Losing the connection costs you the copy, never the till.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          GlassSegmented<bool>(
+            selected: online,
+            options: const [
+              (false, 'This computer only', Icons.storage_rounded),
+              (true, 'Also keep a cloud copy', Icons.cloud_upload_outlined),
+            ],
+            onChanged: (v) => setState(() {
+              _config.profile.mode =
+                  v ? OperationMode.both : OperationMode.offlineOnly;
+              _cloudTest = null;
+            }),
+          ),
+          if (online) ...[
+            const SizedBox(height: GlassLiquidTheme.spacingMedium),
+            GlassInputField(
+              controller: _cloudUrl,
+              labelText: 'Cloud database address',
+              hintText: 'postgresql://user:password@host/database',
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            GlassInputField(
+              controller: _siteId,
+              labelText: 'Name for this branch, in one word',
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            _para(
+              'Two shops can share one cloud database. The branch name is how '
+              'their rows are told apart, so give each shop its own and do '
+              'not change it later.',
+            ),
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            Row(
+              children: [
+                GlassActionButton(
+                  icon: Icons.wifi_tethering,
+                  label: _cloudTesting ? 'Testing…' : 'Test connection',
+                  onPressed: _testCloud,
+                ),
+                const SizedBox(width: GlassLiquidTheme.spacingMedium),
+                if (_cloudTest != null)
+                  Expanded(
+                    child: Text(
+                      _cloudTest!,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: _cloudTest == 'Connected.'
+                            ? GlassLiquidTheme.success
+                            : GlassLiquidTheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ];
+
       default:
         return [
           _heading('Ready'),
@@ -311,6 +412,23 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
           ),
         ];
     }
+  }
+
+  /// Tries the address now, so a wrong one is found here rather than in three
+  /// weeks when somebody asks why the dashboard is empty.
+  Future<void> _testCloud() async {
+    if (_cloudTesting) return;
+    setState(() {
+      _cloudTesting = true;
+      _cloudTest = null;
+    });
+    _config.profile.cloudDatabaseUrl = _cloudUrl.text.trim();
+    final failure = await CloudSync.instance.test();
+    if (!mounted) return;
+    setState(() {
+      _cloudTesting = false;
+      _cloudTest = failure ?? 'Connected.';
+    });
   }
 
   Widget _heading(String text) => Text(
