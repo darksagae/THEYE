@@ -178,6 +178,29 @@ set_mode() {
   MODE="$mode" python3 "$ROOT/scripts/set_theme_mode.py" "$f"
 }
 
+# Car sales puts Payments, Demand Letters, Reminders and Reports behind a PIN
+# (AccessGate, default 5216), and prompts again on every visit — there is no
+# "unlocked for this session". The dialog is modal and refuses a barrier tap,
+# so a walker that ignores it photographs the same locked dialog for every tab
+# after the first, which is exactly what the first run of this did: nine tabs
+# came back as six screens.
+#
+# Only the rows that are actually gated get the code. Typing it at an ungated
+# screen would put "5216" in whatever search box had the focus and filter the
+# list out from under the screenshot.
+gated_rows() {
+  case "$1" in
+    yard) echo 402 452 502 552 ;;
+    *)    echo ;;
+  esac
+}
+
+answer_gate() {
+  xdotool type --delay 40 "5216"
+  xdotool key Return
+  sleep 2
+}
+
 capture_product() {
   local name="$1" family="$2" mode="$3"
   local win
@@ -187,10 +210,13 @@ capture_product() {
   mkdir -p "$OUT/$name"
   # Every sidebar in the estate is a column on the left at the same x; only the
   # rows differ.
-  local n=0
+  local n=0 gated
+  gated=" $(gated_rows "$family") "
   for y in $(sidebar_rows "$family"); do
     n=$((n + 1))
     xdotool mousemove 140 "$y" click 1
+    sleep 2
+    [[ "$gated" == *" $y "* ]] && answer_gate
     sleep 3
     import -window "$win" "$OUT/$name/$(printf '%02d' $n)-$mode.png" 2>/dev/null
   done
