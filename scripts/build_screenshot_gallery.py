@@ -65,85 +65,207 @@ def shots_for(product):
     return sorted(screens.items())
 
 
+FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+    'family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&'
+    'family=Source+Sans+3:wght@400;600&display=swap">'
+)
+
+# A contact sheet, because that is what this is: numbered frames on a neutral
+# ground, each one printed twice so the pair can be compared. The frame numbers
+# are the sidebar's own order rather than decoration, and 00 is always the sign
+# in screen — which is why they are set in the mono face, with the counts, and
+# nothing else is.
 CSS = """
 :root {
-  --bg: #f4f4f5; --panel: #ffffff; --ink: #18181b; --muted: #52525b;
-  --line: #e4e4e7; --accent: #2563eb; --chip: #f4f4f5;
+  color-scheme: light;
+  --ground: #f2f3f6;
+  --panel: #ffffff;
+  --sunken: #e8eaef;
+  --ink: #16181d;
+  --muted: #5a6070;
+  --faint: #868da0;
+  --rule: #dfe2e9;
+  --accent: #1f6f78;
+  --frame: #cfd4de;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f11; --panel: #17171a; --ink: #f4f4f5; --muted: #a1a1aa;
-    --line: #27272a; --accent: #60a5fa; --chip: #232327;
+    color-scheme: dark;
+    --ground: #101216;
+    --panel: #181b21;
+    --sunken: #1f232b;
+    --ink: #e9ebf0;
+    --muted: #9aa2b4;
+    --faint: #6f7688;
+    --rule: #272c35;
+    --accent: #5fd3de;
+    --frame: #2f3540;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f0f11; --panel: #17171a; --ink: #f4f4f5; --muted: #a1a1aa;
-  --line: #27272a; --accent: #60a5fa; --chip: #232327;
+  color-scheme: dark;
+  --ground: #101216;
+  --panel: #181b21;
+  --sunken: #1f232b;
+  --ink: #e9ebf0;
+  --muted: #9aa2b4;
+  --faint: #6f7688;
+  --rule: #272c35;
+  --accent: #5fd3de;
+  --frame: #2f3540;
 }
+
 * { box-sizing: border-box; }
+
 body {
-  background: var(--bg); color: var(--ink);
-  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  margin: 0; padding: 0 20px 80px;
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
-header { max-width: 1100px; margin: 0 auto; padding: 48px 0 8px; }
-h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.02em; }
-.lede { color: var(--muted); max-width: 62ch; margin: 0 0 4px; }
-.toc { max-width: 1100px; margin: 24px auto 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.toc a {
-  color: var(--ink); background: var(--chip); border: 1px solid var(--line);
-  border-radius: 999px; padding: 5px 12px; font-size: 13px; text-decoration: none;
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- masthead ---- */
+.masthead { padding: 72px 0 32px; border-bottom: 1px solid var(--rule); }
+h1 {
+  font-family: Archivo, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 4.4vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  margin: 0 0 18px;
+  text-wrap: balance;
 }
-.toc a:hover { border-color: var(--accent); color: var(--accent); }
-section { max-width: 1100px; margin: 56px auto 0; }
-h2 { font-size: 21px; margin: 0 0 2px; letter-spacing: -0.01em; }
-h2 .count { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
-.sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
-.screen {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-  padding: 14px; margin-bottom: 18px;
+.lede { color: var(--muted); max-width: 64ch; margin: 0 0 14px; }
+.lede:last-of-type { margin-bottom: 0; }
+
+.tally {
+  display: flex; flex-wrap: wrap; gap: 0 34px;
+  margin: 28px 0 0; padding: 0; list-style: none;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
-.screen h3 { font-size: 13px; margin: 0 0 12px; color: var(--muted);
-  font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
-figure { margin: 0; }
-figcaption { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-img { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--line); }
-footer { max-width: 1100px; margin: 64px auto 0; color: var(--muted); font-size: 13px;
-  border-top: 1px solid var(--line); padding-top: 20px; }
-code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+.tally div { display: flex; flex-direction: column; gap: 2px; }
+.tally b { font-size: 25px; font-weight: 500; letter-spacing: -0.01em; }
+.tally span {
+  font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ---- product index ---- */
+.index {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule);
+}
+.index-inner {
+  display: flex; gap: 6px; overflow-x: auto;
+  padding: 10px 24px; max-width: 1180px; margin: 0 auto;
+  scrollbar-width: thin;
+}
+.index a {
+  flex: none;
+  color: var(--muted); text-decoration: none;
+  font-size: 13.5px; white-space: nowrap;
+  padding: 5px 11px; border-radius: 4px;
+  border: 1px solid transparent;
+}
+.index a:hover { color: var(--ink); background: var(--sunken); }
+.index a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- product section ---- */
+section { padding: 60px 0 8px; border-bottom: 1px solid var(--rule); }
+section:last-of-type { border-bottom: 0; }
+.head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h2 {
+  font-family: Archivo, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600; font-size: 25px; letter-spacing: -0.014em;
+  margin: 0; scroll-margin-top: 62px;
+}
+.count {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums;
+}
+.blurb { color: var(--muted); margin: 6px 0 0; max-width: 68ch; font-size: 15px; }
+
+/* ---- one frame: number in the margin, the pair beside it ---- */
+.frame {
+  display: grid; grid-template-columns: 58px 1fr; gap: 20px;
+  padding: 30px 0; border-top: 1px solid var(--rule);
+  margin-top: 30px;
+}
+.frame:first-of-type { border-top: 0; }
+.no {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.no b { display: block; color: var(--muted); font-weight: 500; font-size: 15px; }
+.pair {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px; overflow-x: auto;
+}
+figure { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+figcaption {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--faint);
+}
+img {
+  width: 100%; display: block;
+  background: var(--panel);
+  border: 1px solid var(--frame); border-radius: 3px;
+}
+
+footer {
+  padding: 48px 0 72px; color: var(--muted); font-size: 14.5px;
+}
+footer p { max-width: 68ch; margin: 0 0 10px; }
+code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.88em; background: var(--sunken);
+  padding: 1.5px 5px; border-radius: 3px;
+}
+
+@media (max-width: 620px) {
+  .frame { grid-template-columns: 1fr; gap: 12px; }
+  .masthead { padding-top: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
 """
 
 
 def main():
     out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'gallery.html')
-    parts = [
-        '<title>THEYE Screens</title>',
-        f'<style>{CSS}</style>',
-        '<header>',
-        '<h1>THEYE — every tab, both brightnesses</h1>',
-        '<p class="lede">Captured from each product’s real Linux release build, '
-        'signed in against a seeded database and walked tab by tab. Not widget '
-        'tests: this is the shipped binary showing the shipped data.</p>',
-        '<p class="lede">Light and dark are the same screen twice — the pair is '
-        'the point. Screens that appear once were reached in only one run.</p>',
-        '</header>',
-    ]
 
-    toc, body, total = [], [], 0
+    sections, index, frames, shots = [], [], 0, 0
     for product, title, blurb in PRODUCTS:
         screens = shots_for(product)
         if not screens:
             continue
-        toc.append(f'<a href="#{product}">{html.escape(title)}</a>')
-        body.append(f'<section id="{product}">')
-        body.append(f'<h2>{html.escape(title)}'
-                    f'<span class="count">{len(screens)} screens</span></h2>')
-        body.append(f'<p class="sub">{html.escape(blurb)}</p>')
+        index.append(f'<a href="#{product}">{html.escape(title)}</a>')
+        body = [f'<section id="{product}">',
+                '<div class="head">',
+                f'<h2>{html.escape(title)}</h2>',
+                f'<span class="count">{len(screens)} screens</span>',
+                '</div>',
+                f'<p class="blurb">{html.escape(blurb)}</p>']
         for stem, modes in screens:
-            label = 'Sign in' if stem.startswith('00') else f'Screen {stem}'
-            body.append('<div class="screen">')
-            body.append(f'<h3>{html.escape(label)}</h3><div class="pair">')
+            # 00 is the sign-in screen every product opens on; the rest are the
+            # sidebar in its own order, which is what the number means.
+            label = ('<b>00</b>sign in' if stem.startswith('00')
+                     else f'<b>{html.escape(stem)}</b>tab {int(stem)}')
+            body.append(f'<div class="frame"><div class="no">{label}</div>'
+                        '<div class="pair">')
             for mode in ('light', 'dark'):
                 path = modes.get(mode)
                 if not path:
@@ -151,26 +273,56 @@ def main():
                 b64 = base64.b64encode(thumbnail(path)).decode('ascii')
                 body.append(
                     f'<figure><figcaption>{mode}</figcaption>'
-                    f'<img alt="{html.escape(title)} {html.escape(label)} {mode}" '
+                    f'<img loading="lazy" alt="{html.escape(title)}, screen '
+                    f'{html.escape(stem)}, {mode} mode" '
                     f'src="data:image/jpeg;base64,{b64}"></figure>')
-                total += 1
+                shots += 1
             body.append('</div></div>')
+            frames += 1
         body.append('</section>')
+        sections.append('\n'.join(body))
 
-    parts.append('<nav class="toc">' + ''.join(toc) + '</nav>')
-    parts.extend(body)
-    parts.append(
-        '<footer><p>Images here are downscaled JPEGs so the whole estate fits '
-        'in one page. The originals are full-resolution PNGs in the repository '
-        'under <code>docs/screenshots/</code>, and <code>scripts/capture_screens.sh</code> '
-        'regenerates them.</p></footer>')
+    page = [
+        '<title>THEYE Contact Sheet</title>',
+        FONTS,
+        f'<style>{CSS}</style>',
+        '<div class="wrap"><header class="masthead">',
+        '<h1>Every tab of every THEYE product, printed twice</h1>',
+        '<p class="lede">Each product\u2019s real Linux release build, launched '
+        'against a seeded database, signed in, and walked down its sidebar one '
+        'row at a time. Not widget tests \u2014 the shipped binary showing the '
+        'shipped data.</p>',
+        '<p class="lede">Every screen appears in light and dark. The pair is '
+        'the point: a screen that reads correctly in one brightness and not the '
+        'other is the failure this sweep exists to catch, and it found six.</p>',
+        '<ul class="tally">',
+        f'<div><b>{len(sections)}</b><span>products</span></div>',
+        f'<div><b>{frames}</b><span>screens</span></div>',
+        f'<div><b>{shots}</b><span>captures</span></div>',
+        '</ul>',
+        '</header></div>',
+        '<nav class="index"><div class="index-inner">' + ''.join(index) + '</div></nav>',
+        '<div class="wrap">',
+        '\n'.join(sections),
+        '<footer>',
+        '<p>Frame numbers are the sidebar\u2019s own order, not a ranking: 00 is '
+        'the sign-in screen every product opens on, and the rest follow the rows '
+        'down the rail. A screen reached twice is kept once, per brightness.</p>',
+        '<p>What the walk does not reach is a screen\u2019s own inner tabs \u2014 '
+        'agri\u2019s Inventory carries three of them, and only the first is here.</p>',
+        '<p>Images are downscaled so the estate fits one page. The originals are '
+        'full-resolution PNGs, rebuilt by <code>scripts/capture_screens.sh</code>.</p>',
+        '</footer></div>',
+    ]
 
     with io.open(out_path, 'w', encoding='utf-8') as fh:
-        fh.write('\n'.join(parts))
+        fh.write('\n'.join(page))
     size = os.path.getsize(out_path)
-    print(f'{out_path}: {total} images, {size / 1024 / 1024:.1f} MB')
+    print(f'{out_path}: {frames} screens, {shots} images, '
+          f'{size / 1024 / 1024:.1f} MB')
     if size > 15 * 1024 * 1024:
-        print('WARNING: over the 16MB artifact limit; lower THUMB_WIDTH', file=sys.stderr)
+        print('WARNING: over the 16MB artifact limit; lower THUMB_WIDTH',
+              file=sys.stderr)
 
 
 if __name__ == '__main__':
