@@ -223,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         backgroundColor: Colors.grey[900],
         title: Text(
           'Edit Profile',
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -267,10 +267,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Username field
               TextField(
                 controller: nameController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Username',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   enabledBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
                     borderRadius: BorderRadius.circular(8),
@@ -285,12 +285,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Phone field
               TextField(
                 controller: phoneController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Phone Number',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   hintText: 'e.g., 0751234567',
-                  hintStyle: GoogleFonts.poppins(color: Colors.white38),
+                  hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
                   enabledBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
                     borderRadius: BorderRadius.circular(8),
@@ -306,10 +306,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Email field
               TextField(
                 controller: emailController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Email',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   enabledBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
                     borderRadius: BorderRadius.circular(8),
@@ -328,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: Colors.white70),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ),
           TextButton(
@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               style: GoogleFonts.poppins(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textPrimary,
                               ),
                             ),
                             Text(
@@ -587,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           style: GoogleFonts.poppins(
                             color: (_hoveredNavIndex == item['index'])
                                 ? Colors.black
-                                : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                                : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
                             fontWeight: (isSelected || _hoveredNavIndex == item['index'])
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -662,7 +662,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Text(
                         _userName,
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),

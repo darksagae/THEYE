@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/ura_lookup_service.dart';
+import 'package:theye_ui/theme.dart';
 
 class UraSearchScreen extends StatefulWidget {
   const UraSearchScreen({Key? key}) : super(key: key);
@@ -113,7 +114,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         backgroundColor: const Color(0xFF1A1F3A),
@@ -255,14 +256,14 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         Text(
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white70,
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
       ],
@@ -285,7 +286,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -355,12 +356,12 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
     return TextField(
       controller: controller,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
-        hintStyle: GoogleFonts.poppins(color: Colors.white30, fontSize: 12),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+        hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textDisabled, fontSize: 12),
         filled: true,
         fillColor: const Color(0xFF0A0E21),
         border: OutlineInputBorder(
@@ -384,7 +385,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
       return Center(
         child: Text(
           'Enter search criteria and click Search',
-          style: GoogleFonts.poppins(color: Colors.white54),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
         ),
       );
     }
@@ -409,7 +410,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
           ),
@@ -438,14 +439,14 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
                     title: Text(
                       '${vehicle['make']} ${vehicle['model']} (${vehicle['year']})',
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     subtitle: Text(
                       '${vehicle['engine_cc']} CC • CIF: \$${vehicle['cif_usd']}',
                       style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -478,7 +479,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             'Select a vehicle from the search results',
             style: GoogleFonts.poppins(
               fontSize: 16,
-              color: Colors.white54,
+              color: GlassLiquidTheme.textTertiary,
             ),
           ),
           const SizedBox(height: 8),
@@ -486,7 +487,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             'Tax calculations will appear here',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white38,
+              color: GlassLiquidTheme.textTertiary,
             ),
           ),
         ],
@@ -537,14 +538,14 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
                       'Year: ${_selectedVehicle!['year']}',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -573,7 +574,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
@@ -581,7 +582,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -610,7 +611,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -656,7 +657,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             'Exchange Rate: UGX ${_taxCalculation!['exchange_rate'].toStringAsFixed(0)} per USD',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white54,
+              color: GlassLiquidTheme.textTertiary,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -676,7 +677,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             style: GoogleFonts.poppins(
               fontSize: isTotal ? 16 : 14,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-              color: isTotal ? const Color(0xFF667EEA) : Colors.white70,
+              color: isTotal ? const Color(0xFF667EEA) : GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
@@ -684,7 +685,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             style: GoogleFonts.poppins(
               fontSize: isTotal ? 18 : 14,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-              color: isTotal ? const Color(0xFF667EEA) : Colors.white,
+              color: isTotal ? const Color(0xFF667EEA) : GlassLiquidTheme.textPrimary,
             ),
           ),
         ],

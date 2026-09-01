@@ -39,7 +39,7 @@ class MachineLockOverlay extends StatelessWidget {
                               MachineLockService.instance.message,
                               textAlign: TextAlign.center,
                               style: GlassLiquidTheme.bodyMedium.copyWith(
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -49,7 +49,7 @@ class MachineLockOverlay extends StatelessWidget {
                               'This system has been locked by the administrator.',
                               textAlign: TextAlign.center,
                               style: GlassLiquidTheme.bodyMedium.copyWith(
-                                color: Colors.white70,
+                                color: GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],

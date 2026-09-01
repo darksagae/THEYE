@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_ui/theme.dart';
 
 /// PIN for Payments, Demand Letters, Reminders, and Reports.
 /// The value is set in Settings; tabs stay on the sidebar.
@@ -34,17 +35,17 @@ class AccessGate {
           title: Text(
             'Access Code',
             style: GoogleFonts.poppins(
-                color: Colors.white, fontWeight: FontWeight.bold),
+                color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
           ),
           content: TextField(
             controller: controller,
             obscureText: true,
             keyboardType: TextInputType.number,
             autofocus: true,
-            style: GoogleFonts.poppins(color: Colors.white, fontSize: 18),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 18),
             decoration: InputDecoration(
               hintText: 'Enter access code',
-              hintStyle: GoogleFonts.poppins(color: Colors.white54),
+              hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Colors.white24),
@@ -68,7 +69,7 @@ class AccessGate {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text('Cancel',
-                  style: GoogleFonts.poppins(color: Colors.white70)),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
             ),
             TextButton(
               onPressed: () {
@@ -84,7 +85,7 @@ class AccessGate {
                   );
                 }
               },
-              child: Text('OK', style: GoogleFonts.poppins(color: Colors.white)),
+              child: Text('OK', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
             ),
           ],
         );
@@ -105,14 +106,14 @@ class AccessGate {
           title: Text(
             'Access code',
             style: GoogleFonts.poppins(
-                color: Colors.white, fontWeight: FontWeight.bold),
+                color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Protects Payments, Demand Letters, Reminders, and Reports.',
-                style: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 16),
               _field(current, 'Current code'),
@@ -126,7 +127,7 @@ class AccessGate {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text('Cancel',
-                  style: GoogleFonts.poppins(color: Colors.white70)),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
             ),
             TextButton(
               onPressed: () async {
@@ -180,7 +181,7 @@ class AccessGate {
                 }
               },
               child: Text('Save',
-                  style: GoogleFonts.poppins(color: Colors.white)),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
             ),
           ],
         );
@@ -193,10 +194,10 @@ class AccessGate {
       controller: c,
       obscureText: true,
       keyboardType: TextInputType.number,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         border: const OutlineInputBorder(),
       ),
     );

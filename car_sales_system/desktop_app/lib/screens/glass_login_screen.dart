@@ -516,7 +516,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
                     'Sign In',
                     style: GlassLiquidTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(width: GlassLiquidTheme.spacingSmall),

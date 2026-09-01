@@ -197,22 +197,22 @@ class _InvoiceFormatsScreenState extends State<InvoiceFormatsScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(info.title,
-                            style: const TextStyle(
-                                color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                            style: TextStyle(
+                                color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
                         Text(info.inspiredBy,
-                            style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                            style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 10)),
                         const SizedBox(height: 4),
                         Text(info.description,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                            style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 11)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             if (on)
-                              const Text('SELECTED',
+                              Text('SELECTED',
                                   style: TextStyle(
-                                      color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                      color: GlassLiquidTheme.textPrimary, fontSize: 10, fontWeight: FontWeight.bold)),
                             const Spacer(),
                             TextButton(
                               onPressed: _previewing ? null : () => _preview(info.id),

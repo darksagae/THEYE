@@ -74,7 +74,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         title: Text(
           'Performance Monitor',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -128,7 +128,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const Spacer(),
@@ -155,7 +155,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -183,7 +183,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -224,7 +224,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               if (isSlow) ...[
@@ -285,7 +285,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
       ],
@@ -303,7 +303,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -326,7 +326,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -359,7 +359,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     child: Text(
                       operation,
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -383,7 +383,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -462,7 +462,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                   fontSize: 12,
                 ),
@@ -491,7 +491,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),

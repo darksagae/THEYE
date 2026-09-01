@@ -76,7 +76,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -112,7 +112,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                         'Failed to load reports',
                         style: GoogleFonts.poppins(
                           fontSize: 18,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -222,9 +222,9 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.dark(
+                colorScheme: ColorScheme.dark(
                   primary: Color(0xFFFFFAF0),
-                  onPrimary: Colors.white,
+                  onPrimary: GlassLiquidTheme.textPrimary,
                   surface: Color(0xFF1A1F3A),
                   onSurface: Colors.white,
                 ),
@@ -261,7 +261,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                 const SizedBox(width: 8),
                 Text(
                   '${date.day}/${date.month}/${date.year}',
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ],
             ),
@@ -360,7 +360,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 16),
@@ -536,7 +536,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -557,7 +557,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -577,7 +577,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -633,7 +633,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -667,7 +667,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           Text(
             '$value',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -699,7 +699,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                 Text(
                   customer.name.isNotEmpty ? customer.name : 'Unknown Customer',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -784,7 +784,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
       icon: FaIcon(icon, color: Colors.white),
       label: Text(
         title,
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,

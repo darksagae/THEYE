@@ -247,7 +247,7 @@ class ThemeSelector extends StatelessWidget {
               child: Text(
                 'Glass Liquid UI Preview',
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),

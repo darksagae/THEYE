@@ -53,7 +53,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                 Text(
                   'Simple PDF Search',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -106,7 +106,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           '1. Select PDF File',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -127,7 +127,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                     ? _selectedPdfPath!.split('/').last
                     : 'No PDF selected',
                   style: GoogleFonts.poppins(
-                    color: _selectedPdfPath != null ? Colors.white : Colors.white70,
+                    color: _selectedPdfPath != null ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -160,7 +160,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           '2. Search for Vehicle',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -183,13 +183,13 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                   }
                 },
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 14,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Type vehicle name (e.g., RAV4, Toyota, BMW)',
                   hintStyle: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 14,
                   ),
                   filled: true,
@@ -239,7 +239,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           'Search Results (${_searchResults.length})',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -284,7 +284,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                   child: Text(
                     result['description'] ?? 'Unknown Vehicle',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),

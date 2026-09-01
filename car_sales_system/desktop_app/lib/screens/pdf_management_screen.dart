@@ -19,7 +19,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
         title: Text(
           'Dynamic PDF Search',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -54,7 +54,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                         Text(
                           'Dynamic PDF Search',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -63,7 +63,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                         Text(
                           'Type any car info and progressively narrow down results',
                           style: GoogleFonts.poppins(
-                            color: Colors.white70,
+                            color: GlassLiquidTheme.textSecondary,
                             fontSize: 12,
                           ),
                         ),

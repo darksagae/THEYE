@@ -107,7 +107,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               Text(
@@ -242,7 +242,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 Text(
@@ -275,7 +275,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
       obscureText: obscureText,
       validator: validator,
       style: GoogleFonts.poppins(
-        color: Colors.white,
+        color: GlassLiquidTheme.textPrimary,
         fontSize: 16,
       ),
       decoration: InputDecoration(
@@ -322,7 +322,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -353,7 +353,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                     : Text(
                         'Save Configuration',
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -464,7 +464,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -475,7 +475,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -492,7 +492,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),

@@ -146,7 +146,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               'WhatsApp Setup',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             leading: IconButton(
@@ -220,7 +220,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -228,7 +228,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
                     _statusMessage,
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Colors.white70,
+                      color: GlassLiquidTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -256,7 +256,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -264,7 +264,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               'To enable automatic WhatsApp sending, start the Node.js service:',
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
@@ -278,7 +278,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
                 'cd whatsapp_service\nnpm install\nnpm start',
                 style: GoogleFonts.robotoMono(
                   fontSize: 12,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ),
@@ -310,7 +310,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -322,7 +322,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -376,7 +376,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -385,7 +385,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -416,7 +416,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -425,7 +425,7 @@ class _WhatsAppSetupScreenState extends State<WhatsAppSetupScreen> {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 16),

@@ -64,7 +64,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         title: Text(
           'Data Management',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -120,7 +120,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -139,7 +139,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -180,7 +180,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -201,7 +201,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -242,7 +242,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -305,7 +305,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -346,7 +346,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -394,7 +394,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                   fontSize: 12,
                 ),
@@ -738,7 +738,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),

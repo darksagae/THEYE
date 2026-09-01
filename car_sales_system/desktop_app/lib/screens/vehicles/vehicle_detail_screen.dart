@@ -71,7 +71,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
           ),
@@ -145,7 +145,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -215,7 +215,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -264,7 +264,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -327,7 +327,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -424,7 +424,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -453,7 +453,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             value,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ),

@@ -143,7 +143,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -170,7 +170,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -235,7 +235,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -373,7 +373,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -397,13 +397,13 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               prefixIcon: const FaIcon(FontAwesomeIcons.circleCheck, color: Colors.white),
             ),
             dropdownColor: Colors.grey[900],
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             items: VehicleStatus.values.map((status) {
               return DropdownMenuItem<VehicleStatus>(
                 value: status,
                 child: Text(
                   status.name.toUpperCase(),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               );
             }).toList(),
@@ -437,7 +437,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -596,7 +596,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,

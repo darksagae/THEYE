@@ -130,7 +130,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -234,7 +234,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         Text(
@@ -268,7 +268,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 _searchQuery = value;
               });
             },
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search reminders...',
               hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
@@ -481,7 +481,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                     _searchQuery = value;
                   });
                 },
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search overdue invoices...',
                   hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
@@ -562,7 +562,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -592,7 +592,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isHover ? Colors.black : Colors.white,
+                      color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -621,23 +621,23 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 color: const Color(0xFF1A1F3A),
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'remind',
                     child: Row(
                       children: [
                         Icon(Icons.notifications, color: Color(0xFFFFFAF0)),
                         SizedBox(width: 8),
-                        Text('Send Reminder', style: TextStyle(color: Colors.white)),
+                        Text('Send Reminder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'view',
                     child: Row(
                       children: [
                         Icon(Icons.visibility, color: Color(0xFF4CAF50)),
                         SizedBox(width: 8),
-                        Text('View Details', style: TextStyle(color: Colors.white)),
+                        Text('View Details', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
                     ),
                   ),
@@ -701,7 +701,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -731,7 +731,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isHover ? Colors.black : Colors.white,
+                      color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -758,33 +758,33 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 color: const Color(0xFF1A1F3A),
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'remind',
                     child: Row(
                       children: [
                         Icon(Icons.notifications, color: Color(0xFFFFFAF0)),
                         SizedBox(width: 8),
-                        Text('Send Reminder', style: TextStyle(color: Colors.white)),
+                        Text('Send Reminder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'demand',
                     child: Row(
                       children: [
                         Icon(Icons.send, color: Color(0xFFF44336)),
                         SizedBox(width: 8),
-                        Text('Send Demand Letter', style: TextStyle(color: Colors.white)),
+                        Text('Send Demand Letter', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'view',
                     child: Row(
                       children: [
                         Icon(Icons.visibility, color: Color(0xFF4CAF50)),
                         SizedBox(width: 8),
-                        Text('View Details', style: TextStyle(color: Colors.white)),
+                        Text('View Details', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       ],
                     ),
                   ),
@@ -805,7 +805,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
         backgroundColor: const Color(0xFF1A1F3A),
         title: Text(
           'Reminder Options',
-          style: GoogleFonts.poppins(color: Colors.white),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,

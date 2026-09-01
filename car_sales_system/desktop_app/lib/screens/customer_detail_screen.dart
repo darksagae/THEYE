@@ -119,7 +119,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 Text(
@@ -187,7 +187,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       ? Text(
                           _customer.name.isNotEmpty ? _customer.name[0].toUpperCase() : '?',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 24,
                           ),
@@ -205,7 +205,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -263,7 +263,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               value,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
           ),
@@ -291,7 +291,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -353,7 +353,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -389,7 +389,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -494,7 +494,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -527,7 +527,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -546,7 +546,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 ),
                 child: Text(
                   'OK',
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ),
             ],
@@ -582,7 +582,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 20),
@@ -593,7 +593,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   leading: FaIcon(FontAwesomeIcons.image, color: GlassLiquidTheme.accentBlue),
                     title: Text(
                       'Gallery',
-                      style: GoogleFonts.poppins(color: Colors.white),
+                      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     ),
                     onTap: () {
                       Navigator.pop(context);
@@ -606,7 +606,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   leading: FaIcon(FontAwesomeIcons.camera, color: GlassLiquidTheme.accentGreen),
                     title: Text(
                       'Camera',
-                      style: GoogleFonts.poppins(color: Colors.white),
+                      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     ),
                     onTap: () {
                       Navigator.pop(context);

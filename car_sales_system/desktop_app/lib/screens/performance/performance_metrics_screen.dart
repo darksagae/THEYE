@@ -63,7 +63,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
         title: Text(
           'Performance Metrics',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -115,7 +115,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'Performance Overview',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -157,7 +157,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'System Performance',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -194,7 +194,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'Cache Performance',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -231,7 +231,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'Storage Usage',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -267,7 +267,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'Operation Statistics',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -278,10 +278,10 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
             if (_operationStats.isNotEmpty) ...[
               ..._operationStats.values.map((stats) => _buildOperationStats(stats)),
             ] else ...[
-              const Center(
+              Center(
                 child: Text(
                   'No operation data available',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary),
                 ),
               ),
             ],
@@ -305,7 +305,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
                 Text(
                   'Performance Actions',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -382,12 +382,12 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
         children: [
           Text(
             label,
-            style: GoogleFonts.poppins(color: Colors.white70),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -404,7 +404,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
         children: [
           Text(
             label,
-            style: GoogleFonts.poppins(color: Colors.white70),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           ),
           const SizedBox(height: 4),
           LinearProgressIndicator(
@@ -426,7 +426,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
         Text(
           title,
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -448,7 +448,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
           Text(
             stats.operation,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w500,
             ),
           ),

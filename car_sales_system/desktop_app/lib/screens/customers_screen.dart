@@ -108,7 +108,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const Spacer(),
@@ -124,7 +124,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   child: Text(
                     '${customerProvider.customers.length} customers',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w500,
                       fontSize: 12,
                     ),
@@ -154,7 +154,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextField(
             onChanged: (value) => customerProvider.searchCustomers(value),
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search customers...',
               hintStyle: GoogleFonts.poppins(
@@ -312,7 +312,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isHover ? Colors.black : Colors.white,
+                          color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -321,7 +321,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         displayEmailOrNa(customer.email),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : Colors.white70,
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -340,7 +340,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 customer.phone,
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
-                                  color: isHover ? Colors.black54 : Colors.white60,
+                                  color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -354,7 +354,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           customer.company,
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                              color: isHover ? Colors.black54 : Colors.white60,
+                              color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -409,7 +409,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     if (customer.totalInvoices > 0) ...[
@@ -445,7 +445,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
           'Delete Customer',
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         content: Column(
@@ -455,7 +455,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             Text(
               'Are you sure you want to delete "${customer.name}"?',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             if (hasInvoices) ...[
@@ -504,7 +504,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),

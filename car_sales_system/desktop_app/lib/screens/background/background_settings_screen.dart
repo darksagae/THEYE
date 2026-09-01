@@ -52,7 +52,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
         title: Text(
           'Background Settings',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -98,7 +98,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Current Background',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -135,7 +135,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'No Background',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -144,7 +144,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'Pure black background',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
@@ -208,7 +208,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Default Backgrounds',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -258,7 +258,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Custom Backgrounds',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -323,7 +323,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'No Custom Backgrounds',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -332,7 +332,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'Tap + to add from gallery',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
@@ -481,7 +481,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Actions',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),

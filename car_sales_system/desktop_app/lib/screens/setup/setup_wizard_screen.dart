@@ -8,6 +8,7 @@ import '../../services/company/developer_contact.dart';
 import '../../services/company/invoice_format_catalog.dart';
 import '../../services/company/window_branding.dart';
 import '../root_gate.dart';
+import 'package:theye_ui/theme.dart';
 
 /// First-run questionnaire that brands and configures the system for the
 /// buying company. Until it is completed the rest of the app is locked.
@@ -162,18 +163,18 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Text('THEYE Setup',
                 style: TextStyle(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.bold)),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
             child: Text('Car Sales System',
-                style: TextStyle(color: Colors.white54, fontSize: 12)),
+                style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12)),
           ),
           Expanded(
             child: ListView.builder(
@@ -197,7 +198,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   title: Text(_steps[i],
                       style: TextStyle(
                           fontSize: 13,
-                          color: active ? Colors.white : Colors.white54)),
+                          color: active ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary)),
                 );
               },
             ),
@@ -236,8 +237,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title,
-                style: const TextStyle(
-                    color: Colors.white,
+                style: TextStyle(
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.bold)),
             if (subtitle != null)
@@ -245,7 +246,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(subtitle,
                     style:
-                        const TextStyle(color: Colors.white60, fontSize: 13)),
+                        TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 13)),
               ),
             const SizedBox(height: 24),
             child,
@@ -263,13 +264,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Widget _welcomeStep() => _stepShell(
         title: 'Welcome to your Car Sales System',
         subtitle: 'Powered by 7VoidLabs · software.7void.uk',
-        child: const Text(
+        child: Text(
           'Before you start, answer a few questions so the system carries your '
           'company\'s name, logo, invoice design, bank details and contacts.\n\n'
           'Everything you enter here appears on your invoices, quotations, '
           'demand letters, e-mails and WhatsApp messages — so fill it '
           'carefully. You can change any answer later in Settings.',
-          style: TextStyle(color: Colors.white70, height: 1.5),
+          style: TextStyle(color: GlassLiquidTheme.textSecondary, height: 1.5),
         ),
       );
 
@@ -432,12 +433,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             child: ListTile(
               leading:
                   const Icon(Icons.design_services, color: Colors.amberAccent),
-              title: const Text('Want something unique? — 7VoidLabs',
-                  style: TextStyle(color: Colors.white)),
-              subtitle: const Text(
+              title: Text('Want something unique? — 7VoidLabs',
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+              subtitle: Text(
                   'Tap to contact the developer and get a custom invoice '
                   'format designed for your company.',
-                  style: TextStyle(color: Colors.white60)),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary)),
               onTap: () async {
                 final ok = await DeveloperContact.instance
                     .requestCustomInvoiceFormat();
@@ -657,8 +658,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         child: Column(children: [
           SwitchListTile(
             value: _profile.websiteEnabled,
-            title: const Text('I want a website',
-                style: TextStyle(color: Colors.white)),
+            title: Text('I want a website',
+                style: TextStyle(color: GlassLiquidTheme.textPrimary)),
             onChanged: (v) => setState(() => _profile.websiteEnabled = v),
           ),
           if (_profile.websiteEnabled)
@@ -698,9 +699,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           _reviewRow('Website',
               p.websiteEnabled ? p.websiteDomain : 'No website'),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'You can change any of these later under Settings → Company profile.',
-            style: TextStyle(color: Colors.white54, fontSize: 12),
+            style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12),
           ),
         ],
       ),
@@ -712,10 +713,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         child: Row(children: [
           SizedBox(
               width: 140,
-              child: Text(k, style: const TextStyle(color: Colors.white54))),
+              child: Text(k, style: TextStyle(color: GlassLiquidTheme.textTertiary))),
           Expanded(
               child: Text(v.isEmpty ? '—' : v,
-                  style: const TextStyle(color: Colors.white))),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary))),
         ]),
       );
 
@@ -739,8 +740,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         leading: Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
             color: selected ? Colors.white : Colors.white38),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        subtitle: Text(body, style: const TextStyle(color: Colors.white60)),
+        title: Text(title, style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+        subtitle: Text(body, style: TextStyle(color: GlassLiquidTheme.textSecondary)),
       ),
     );
   }

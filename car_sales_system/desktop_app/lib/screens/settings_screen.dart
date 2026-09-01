@@ -47,7 +47,7 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                   ],
@@ -394,7 +394,7 @@ class SettingsScreen extends StatelessWidget {
       child: Text(
         title,
         style: GoogleFonts.poppins(
-          color: Colors.white70,
+          color: GlassLiquidTheme.textSecondary,
           fontSize: 13,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.6,
@@ -412,26 +412,26 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1A1A1A),
-        title: const Text('Machine Portal Settings', style: TextStyle(color: Colors.white)),
+        title: Text('Machine Portal Settings', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: idController,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              style: TextStyle(color: GlassLiquidTheme.textPrimary),
+              decoration: InputDecoration(
                 labelText: 'Machine ID (e.g. M001)',
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: pwdController,
               obscureText: true,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              style: TextStyle(color: GlassLiquidTheme.textPrimary),
+              decoration: InputDecoration(
                 labelText: 'Machine Password',
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
               ),
             ),
             const SizedBox(height: 16),
@@ -439,7 +439,7 @@ class SettingsScreen extends StatelessWidget {
               CompanyConfig.instance.profile.hasOwnCloud
                   ? 'Relay URL: ${CompanyConfig.instance.profile.cloudApiUrl}'
                   : 'Offline mode — cloud relay is disabled',
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12),
             ),
           ],
         ),
@@ -502,7 +502,7 @@ class SettingsScreen extends StatelessWidget {
                       style: GoogleFonts.poppins(
                 fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -511,7 +511,7 @@ class SettingsScreen extends StatelessWidget {
                       description,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),

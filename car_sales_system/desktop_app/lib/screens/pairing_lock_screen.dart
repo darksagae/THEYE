@@ -115,7 +115,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -146,7 +146,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'Device ID: ${_payload!['device_id']}',
-                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                        style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
@@ -155,7 +155,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         _status == 'approved'
                             ? 'Approved by admin. Assigning client: ${_assignedClientName ?? ''}'
                             : 'Waiting for admin approval…',
-                        style: GoogleFonts.poppins(fontSize: 14, color: Colors.white70),
+                        style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),

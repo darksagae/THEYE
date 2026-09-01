@@ -117,7 +117,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const Spacer(),
@@ -146,7 +146,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   child: Text(
                     '${invoiceProvider.invoices.length} invoices',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w500,
                       fontSize: 12,
                     ),
@@ -177,7 +177,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               ),
               child: TextField(
                 onChanged: (value) => invoiceProvider.searchInvoices(value),
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search invoices & quotes...',
                   hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
@@ -353,7 +353,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isHover ? Colors.black : Colors.white,
+                          color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -492,13 +492,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           'Delete Invoice',
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         content: Text(
           'Are you sure you want to delete invoice ${CompanyConfig.instance.fileSlug}_${invoice.invoiceNumber}?\n\nThis action cannot be undone.',
           style: GoogleFonts.poppins(
-            color: Colors.white70,
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
         actions: [
@@ -507,7 +507,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),

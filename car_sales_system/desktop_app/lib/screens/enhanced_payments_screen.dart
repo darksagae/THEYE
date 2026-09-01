@@ -145,7 +145,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -270,7 +270,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         Text(
@@ -305,7 +305,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                 _searchQuery = value;
               });
             },
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search payments...',
               hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
@@ -550,7 +550,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -593,7 +593,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isHover ? Colors.black : Colors.white,
+                      color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -676,7 +676,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         backgroundColor: const Color(0xFF1A1F3A),
         title: Text(
           'Payment Details',
-          style: GoogleFonts.poppins(color: Colors.white),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -733,7 +733,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         title: Text(
           'Delete Payment',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -851,7 +851,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             child: Text(
               'Delete',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -876,7 +876,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: color ?? Colors.white,
+              color: color ?? GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

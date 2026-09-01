@@ -108,7 +108,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               Text(
@@ -152,7 +152,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 16),
@@ -185,7 +185,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 16),
@@ -234,7 +234,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 16),
@@ -262,7 +262,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       maxLines: maxLines,
       validator: validator,
       style: GoogleFonts.poppins(
-        color: Colors.white,
+        color: GlassLiquidTheme.textPrimary,
         fontSize: 16,
       ),
       decoration: InputDecoration(
@@ -305,7 +305,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -337,7 +337,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     : Text(
                         _isEdit ? 'Update Customer' : 'Add Customer',
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),

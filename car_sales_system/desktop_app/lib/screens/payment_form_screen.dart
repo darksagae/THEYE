@@ -98,7 +98,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -164,7 +164,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             style: GoogleFonts.poppins(
                   fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
             ],
@@ -174,7 +174,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             value: _selectedInvoice,
             decoration: InputDecoration(
               labelText: 'Select Invoice',
-              labelStyle: GoogleFonts.poppins(color: Colors.white70),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -191,13 +191,13 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               fillColor: Colors.white.withOpacity(0.05),
             ),
             dropdownColor: const Color(0xFF1A1F3A),
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             itemHeight: 60,
             selectedItemBuilder: (BuildContext context) {
               return _invoices.map<Widget>((Invoice invoice) {
                 return Text(
                   invoice.invoiceNumber,
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   overflow: TextOverflow.ellipsis,
                 );
               }).toList();
@@ -220,7 +220,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                           Text(
                             invoice.invoiceNumber,
                             style: GoogleFonts.poppins(
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -295,7 +295,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -347,7 +347,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -420,7 +420,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -433,7 +433,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                   value: _selectedStatus,
             decoration: InputDecoration(
                     labelText: 'Status',
-                    labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                    labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -450,13 +450,13 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     fillColor: Colors.white.withOpacity(0.05),
                   ),
                   dropdownColor: const Color(0xFF1A1F3A),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   items: PaymentStatus.values.map((status) {
                     return DropdownMenuItem<PaymentStatus>(
                       value: status,
                       child: Text(
                         status.toString().split('.').last,
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               );
             }).toList(),
@@ -485,7 +485,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                         Expanded(
                           child: Text(
                             '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                           ),
                         ),
                       ],
@@ -520,7 +520,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -549,10 +549,10 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         prefixIcon: Icon(icon, color: const Color(0xFFFFFAF0)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -608,9 +608,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: Color(0xFFFFFAF0),
-              onPrimary: Colors.white,
+              onPrimary: GlassLiquidTheme.textPrimary,
               surface: Color(0xFF1A1F3A),
               onSurface: Colors.white,
             ),

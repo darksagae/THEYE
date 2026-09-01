@@ -13,6 +13,7 @@ import '../models/invoice.dart';
 import '../providers/invoice_provider.dart';
 import '../services/pdf/pdf_service.dart';
 import '../models/standard_items.dart';
+import 'package:theye_ui/theme.dart';
 
 enum _DesignVariant {
   current,
@@ -231,9 +232,9 @@ class _PdfDesignLabScreenState extends State<PdfDesignLabScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Test multiple invoice PDF designs using the same invoice data.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary),
             ),
             const SizedBox(height: 16),
             Row(
@@ -337,13 +338,13 @@ class _PdfDesignLabScreenState extends State<PdfDesignLabScreen> {
             const SizedBox(height: 8),
             Text(
               'Invoices loaded: ${invoices.length}',
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary),
             ),
             if (selectedInvoice != null) ...[
               const SizedBox(height: 8),
               Text(
                 'Selected: ${selectedInvoice.invoiceNumber} | Total UGX ${_money(selectedInvoice.totalAmount)}',
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: GlassLiquidTheme.textPrimary),
               ),
             ],
           ],

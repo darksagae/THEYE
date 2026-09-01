@@ -84,7 +84,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           style: GoogleFonts.poppins(
             fontSize: 28,
                 fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const Spacer(),
@@ -99,7 +99,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               child: Text(
                 '${vehicleProvider.vehicles.length} vehicles',
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -124,7 +124,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               ),
               child: TextField(
                 onChanged: (value) => vehicleProvider.searchVehicles(value),
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search vehicles...',
                   hintStyle: GoogleFonts.poppins(
@@ -159,7 +159,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                           ),
                         ),
                         dropdownColor: Colors.grey[800],
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         items: [
                           DropdownMenuItem<VehicleStatus>(
                             value: null,
@@ -292,7 +292,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -301,7 +301,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         '${vehicle.make} ${vehicle.model} (${vehicle.year})',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.white70,
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -311,7 +311,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                           'Color: ${vehicle.color}',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: Colors.white60,
+                            color: GlassLiquidTheme.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -343,7 +343,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -351,7 +351,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       'Mileage: ${vehicle.mileage} km',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white60,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
