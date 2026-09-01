@@ -416,7 +416,13 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
       final headingColor =
           isHover ? Colors.black : GlassLiquidTheme.textPrimary;
-      final subColor = isHover ? Colors.black.withOpacity(0.7) : Colors.white.withOpacity(0.7);
+      // The last of the _HoverPanel variables: the card's caption. Black on
+      // the cream hover fill, and the theme's secondary text at rest —
+      // white at rest left "Total Revenue" invisible under light mode while
+      // the figure beneath it read fine.
+      final subColor = isHover
+          ? Colors.black.withValues(alpha: 0.7)
+          : GlassLiquidTheme.textSecondary;
       final iconColor = isHover ? Colors.black : color;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
