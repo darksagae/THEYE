@@ -85,20 +85,25 @@ start_display() {
 # each family's login screen, not from the layout code: the card is centred in
 # whatever window the compositor gave it.
 type_login() {
-  local rx="$1" ry="$2" ux="$3" uy="$4" px="$5" py="$6"
-  xdotool mousemove "$rx" "$ry" click 1; sleep 1
+  local ux="$1" uy="$2" px="$3" py="$4" rx="${5:-}" ry="${6:-}"
+  # Car sales has no role selector — it authenticates one local account and
+  # reads the role off it — so the first click is skipped rather than aimed at
+  # empty space, where it would land in the login card and steal the focus.
+  [ -n "$rx" ] && { xdotool mousemove "$rx" "$ry" click 1; sleep 1; }
   xdotool mousemove "$ux" "$uy" click 1; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
   xdotool mousemove "$px" "$py" click 1; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
+  # Return rather than a click on Sign in: car sales opens a 1024x640 window
+  # and its login card does not fit, so the button is below the visible area.
   xdotool key Return; sleep 10
 }
 
 sign_in() {
   case "$1" in
-    till) type_login 1136 417 1049 483 1049 549 ;;
-    yard) type_login  762 300  762 360  762 424 ;;
-    *)    type_login 1051 364  960 451  960 537 ;;
+    till) type_login 1049 483 1049 549 1136 417 ;;
+    yard) type_login  768 380  768 454 ;;
+    *)    type_login  960 451  960 537 1051 364 ;;
   esac
 }
 
@@ -138,17 +143,25 @@ sidebar_rows() {
   case "$1" in
     # 280px column, 50px pitch, first row under the company card.
     till) echo 213 263 313 363 413 463 513 563 613 ;;
-    # Smaller window, tighter column.
-    yard) echo 150 194 238 282 326 370 414 458 502 546 ;;
+    # Same 50px pitch, but the column starts lower: car sales' company card is
+    # two lines of text taller.
+    yard) echo 201 252 302 352 402 452 502 552 602 ;;
+    # The shared PosShell, whose rows are 41px apart.
     *)    echo 134 175 216 257 298 339 380 421 462 503 544 585 ;;
   esac
 }
 
-sidebar_x() {
-  case "$1" in
-    yard) echo 110 ;;
-    *)    echo 140 ;;
-  esac
+# Car sales asks for a 1280x800 window and settles for its 1024x640 minimum,
+# because there is no window manager on this display to grant the request. At
+# that size its own sidebar does not fit: Reports, Settings and Log out sit
+# below the bottom edge. Resizing the window directly is what a window manager
+# would have done, and photographs what a real desktop actually shows rather
+# than an artefact of the capture rig.
+resize_window() {
+  local family="$1" win="$2"
+  [ "$family" = "yard" ] || return 0
+  xdotool windowsize "$win" 1280 800
+  sleep 4
 }
 
 # Brightness is a preference, so it is written rather than clicked.
@@ -172,11 +185,12 @@ capture_product() {
   [ -z "$win" ] && { echo "  ! no window for $name"; return 1; }
 
   mkdir -p "$OUT/$name"
-  local n=0 x
-  x=$(sidebar_x "$family")
+  # Every sidebar in the estate is a column on the left at the same x; only the
+  # rows differ.
+  local n=0
   for y in $(sidebar_rows "$family"); do
     n=$((n + 1))
-    xdotool mousemove "$x" "$y" click 1
+    xdotool mousemove 140 "$y" click 1
     sleep 3
     import -window "$win" "$OUT/$name/$(printf '%02d' $n)-$mode.png" 2>/dev/null
   done
@@ -260,6 +274,10 @@ main() {
         2>/dev/null
 
       sign_in "$family"
+      # After signing in, not before: car sales' login is a two-pane layout
+      # with the form centred in the right half, so widening the window first
+      # would move every field out from under the coordinates above.
+      [ -n "$win" ] && resize_window "$family" "$win"
       capture_product "$name" "$family" "$mode"
 
       pkill -x "$proc" 2>/dev/null || true
