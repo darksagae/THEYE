@@ -1,5 +1,9 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
+// Re-exported so the many existing `from "@/lib/db"` importers are untouched.
+export { slugify } from "./slug";
+import { slugify } from "./slug";
+
 export type Sql = NeonQueryFunction<false, false>;
 
 /**
@@ -50,15 +54,6 @@ function baseUrl(): string {
   return url;
 }
 
-/** URL-safe company slug, also used as the dashboard identifier. */
-export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
 
 /**
  * Turn a company name into a stable database name — `Kampala Agri Ltd` becomes

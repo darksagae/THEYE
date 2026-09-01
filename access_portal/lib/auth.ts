@@ -37,6 +37,9 @@ export interface Claims {
   aid: number; // account id
   cid: number; // company id
   company: string; // company display name
+  /// The company's URL slug, which is also its subdomain. Compared against the
+  /// Host header so a token only works at its own company's address.
+  slug: string;
   db: string; // the company's own database
   role: string;
   iat: number;

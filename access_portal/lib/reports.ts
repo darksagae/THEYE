@@ -30,18 +30,38 @@ export async function tolerant<T>(
 }
 
 /**
- * The live Home overview. Dates are cast to timestamptz so it works whether the
- * sync stored `at` as ISO-8601 text or a real timestamp column.
+ * The live Home overview.
+ *
+ * Takings come from the **journal**, not from a `sales` table, and that is what
+ * makes this one function work for all thirteen products rather than for a
+ * pharmacy. `restaurant_manager` has `orders`, `property_manager` has
+ * `rent_payments`, the schools have `fee_payments` and `social_manager` takes
+ * no money at all — but every product that takes money posts the same balanced
+ * entry, crediting `4000`. Asking the ledger asks the one question they all
+ * answer, and gives a figure that agrees with the Books screen by construction.
+ *
+ * Dates are cast to timestamptz so this works whether the sync stored `at` as
+ * ISO-8601 text or as a real timestamp column.
  */
 export async function overview(sql: Sql) {
-  const sales = await tolerant(
+  // The join carries `branch` as well as `entry_id`, and that is load-bearing.
+  // CloudSync keys journal_entries on (branch, id), so entry 1 exists once per
+  // branch: joining on entry_id alone would match every line of one branch
+  // against the entries of all of them. Same family of bug as the accounts
+  // join below, and just as quiet — single-branch clients never see it.
+  const takings = await tolerant(
     async () =>
       (
         await sql`
           SELECT
-            COALESCE(SUM(total) FILTER (WHERE at::timestamptz::date = CURRENT_DATE), 0) AS today,
-            COALESCE(SUM(total) FILTER (WHERE at::timestamptz >= date_trunc('week', now())), 0) AS week
-          FROM sales
+            COALESCE(SUM(l.credit) FILTER (
+              WHERE e.at::timestamptz::date = CURRENT_DATE), 0) AS today,
+            COALESCE(SUM(l.credit) FILTER (
+              WHERE e.at::timestamptz >= date_trunc('week', now())), 0) AS week
+          FROM journal_lines l
+          JOIN journal_entries e
+            ON e.id = l.entry_id AND e.branch = l.branch
+          WHERE l.account_code = '4000'
         `
       )[0] as { today: number; week: number },
     { today: 0, week: 0 },
@@ -80,8 +100,8 @@ export async function overview(sql: Sql) {
   );
 
   return {
-    salesToday: n(sales.today),
-    salesWeek: n(sales.week),
+    salesToday: n(takings.today),
+    salesWeek: n(takings.week),
     loansOutstanding: n(loans.outstanding),
     lowStock: n(low.n),
     expensesMonth: n(exp.m),

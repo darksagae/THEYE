@@ -2,11 +2,12 @@
   "name": "theye-access-portal",
   "private": true,
   "version": "1.0.0",
-  "description": "THEYE control-center cloud portal (accesstheye.7void.uk) — serves /api/control/* to the products' control apps from each client's own Neon database.",
+  "description": "THEYE control-center cloud portal (accesstheye.7void.uk) \u2014 serves /api/control/* to the products' control apps from each client's own Neon database.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test --experimental-strip-types lib/*.test.ts"
   },
   "dependencies": {
     "next": "^15.3.0",

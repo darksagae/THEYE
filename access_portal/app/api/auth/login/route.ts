@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       aid: account.id,
       cid: account.company.id,
       company: account.company.name,
+      slug: account.company.slug,
       db: account.company.db_name,
       role: account.role,
     });

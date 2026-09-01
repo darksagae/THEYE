@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { signToken, verifyPassword } from "@/lib/auth";
 import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { companySlugFromHost } from "@/lib/host";
 
 export const runtime = "nodejs";
 
@@ -54,6 +55,22 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
+    // Signing in at another company's address is refused rather than quietly
+    // succeeding. Without this the subdomain is a label: the same credentials
+    // would work identically at every company's address, and a control app
+    // pointed at the wrong one would sign in and show the right data under the
+    // wrong name.
+    const addressed = companySlugFromHost(req.headers.get("host"));
+    if (addressed !== null && addressed !== account.company.slug) {
+      return NextResponse.json(
+        {
+          error:
+            "That account does not belong to this address. Check the web " +
+            "address the app is pointed at.",
+        },
+        { status: 403 },
+      );
+    }
     // The control centre is the manager's view of the whole company.
     if (account.role !== "manager" && account.role !== "owner") {
       return NextResponse.json(
@@ -67,6 +84,7 @@ export async function POST(req: NextRequest) {
       aid: account.id,
       cid: account.company.id,
       company: account.company.name,
+      slug: account.company.slug,
       db: account.company.db_name,
       role: account.role,
     });
