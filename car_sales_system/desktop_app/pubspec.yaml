@@ -31,6 +31,13 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # The shared glass theme only - not the shared widgets. This product's 43
+  # screens are built on its own widget set, and its GlassStatCard has a
+  # different constructor from the shared one, so the narrow entry point is
+  # deliberate rather than a half-measure.
+  theye_ui:
+    path: ../../shared/theye_ui
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../../services/background/background_service.dart';
 import '../../widgets/glass_container.dart';
-import '../../widgets/glass_liquid_theme.dart';
 
 class BackgroundSettingsScreen extends StatefulWidget {
   const BackgroundSettingsScreen({super.key});

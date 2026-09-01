@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../../models/vehicle.dart';
 import '../../providers/vehicle_provider.dart';
 import '../../widgets/glass_container.dart';
 import '../../utils/uganda_formatters.dart';
 import 'vehicle_form_screen.dart';
-import '../../providers/theme_provider.dart';
 import 'dart:io';
-import '../../widgets/glass_liquid_theme.dart';
 
 class VehicleDetailScreen extends StatefulWidget {
   final Vehicle vehicle;
@@ -90,7 +89,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'edit',
                 child: Row(
                   children: [
@@ -131,7 +130,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const FaIcon(
+                child: FaIcon(
                   FontAwesomeIcons.car,
                   color: GlassLiquidTheme.accentBlue,
                   size: 32,

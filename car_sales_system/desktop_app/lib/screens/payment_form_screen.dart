@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/payment_service.dart';
 import '../services/invoice_service.dart';
 import '../services/customer_service.dart';
@@ -10,7 +11,6 @@ import '../models/payment.dart';
 import '../models/invoice.dart';
 import '../models/customer.dart';
 import 'dart:async';
-import '../providers/theme_provider.dart';
 
 class PaymentFormScreen extends StatefulWidget {
   final Payment? payment;

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../services/performance/performance_service.dart';
 import '../services/performance/cache_service.dart';
 import '../services/performance/optimized_database_service.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({super.key});

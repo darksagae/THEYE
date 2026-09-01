@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/pairing_service.dart';
 import '../services/remote_command_service.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../services/remote_command_executor.dart';class PairingLockScreen extends StatefulWidget {
   const PairingLockScreen({super.key});
 

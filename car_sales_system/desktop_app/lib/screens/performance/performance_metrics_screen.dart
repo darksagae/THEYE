@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../../services/performance/performance_monitor.dart';
 import '../../services/cache/memory_cache.dart' as memory_cache;
 import '../../services/cache/persistent_cache.dart' as persistent_cache;
 import '../../services/optimization/image_optimization_service.dart';
 import '../../widgets/glass_container.dart';
-import '../../providers/theme_provider.dart';
-import '../../widgets/glass_liquid_theme.dart';
 
 class PerformanceMetricsScreen extends StatefulWidget {
   const PerformanceMetricsScreen({super.key});

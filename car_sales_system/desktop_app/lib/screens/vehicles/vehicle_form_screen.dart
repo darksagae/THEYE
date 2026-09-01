@@ -3,11 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../../models/vehicle.dart';
 import '../../providers/vehicle_provider.dart';
 import '../../utils/uganda_formatters.dart';
-import '../../providers/theme_provider.dart';
 
 class VehicleFormScreen extends StatefulWidget {
   final Vehicle? vehicle;

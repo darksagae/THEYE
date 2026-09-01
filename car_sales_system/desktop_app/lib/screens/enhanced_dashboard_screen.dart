@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/analytics/analytics_service.dart';
 import '../models/invoice.dart';
 import '../models/payment.dart';
 import '../models/customer.dart';
 import 'dart:async';
-import '../providers/theme_provider.dart';
 
 class EnhancedDashboardScreen extends StatefulWidget {
   const EnhancedDashboardScreen({Key? key}) : super(key: key);

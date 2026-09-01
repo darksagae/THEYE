@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:io';
 import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../models/invoice.dart';
 import '../utils/uganda_formatters.dart';
 import '../utils/email_display.dart';
@@ -12,7 +11,6 @@ import '../services/whatsapp_auto_service.dart';
 import '../services/email_service.dart';
 import 'whatsapp_setup_screen.dart';
 import '../services/pdf/pdf_service.dart';
-import '../providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 import '../providers/invoice_provider.dart';
 import '../services/invoice_service.dart';
@@ -23,6 +21,7 @@ import 'invoice_form_screen.dart';
 import '../models/standard_items.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
+import 'package:theye_ui/theme.dart';
 
 class InvoiceDetailScreen extends StatefulWidget {
   final Invoice invoice;
@@ -1267,7 +1266,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         children: [
           Row(
             children: [
-              const FaIcon(
+              FaIcon(
                 FontAwesomeIcons.fileImage,
                 color: GlassLiquidTheme.accentBlue,
                 size: 20,

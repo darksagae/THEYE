@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
 import '../services/company/company_config.dart';
-import '../widgets/glass_liquid_theme.dart';
 import 'glass_login_screen.dart';
 
 class SignupScreen extends StatefulWidget {

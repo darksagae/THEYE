@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../providers/customer_provider.dart';
 import '../models/customer.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/payment_provider.dart';
 import '../utils/email_display.dart';

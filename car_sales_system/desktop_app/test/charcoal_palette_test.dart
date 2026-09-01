@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:theye_ui/theme.dart';
+
+import 'package:car_sales_system/theme/charcoal_palette.dart';
+
+/// Guards the one thing the theme migration could silently break.
+///
+/// This product deleted its own copy of `GlassLiquidTheme` and now reads the
+/// shared one, keeping its charcoal identity as a configured palette. If a
+/// future change to the shared navy palette leaked through the `copyWith`, or
+/// if `configure` stopped being called, the product would go blue and nothing
+/// else in the estate would notice. These assertions are the exact literals
+/// from the deleted `lib/widgets/glass_liquid_theme.dart`.
+void main() {
+  tearDown(GlassLiquidTheme.resetToDefault);
+
+  group('charcoal palette', () {
+    test('dark is the colour set this product shipped', () {
+      GlassLiquidTheme.configure(
+        dark: CharcoalPalettes.dark,
+        light: CharcoalPalettes.light,
+      );
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+
+      expect(GlassLiquidTheme.currentBackground, const Color(0xFF0A0A0A));
+      expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
+      expect(GlassLiquidTheme.glassSecondary, const Color(0xFF2A2A2A));
+      expect(GlassLiquidTheme.glassAccent, const Color(0xFF3A3A3A));
+      expect(GlassLiquidTheme.glassBorder, const Color(0xFF4A5568));
+      // Named blue, coloured silver — deliberately, across 385 call sites.
+      expect(GlassLiquidTheme.accentBlue, const Color(0xFFD4D4D8));
+      expect(GlassLiquidTheme.info, const Color(0xFFA3A3A3));
+    });
+
+    test('everything it never overrode still matches the shared palette', () {
+      GlassLiquidTheme.configure(
+        dark: CharcoalPalettes.dark,
+        light: CharcoalPalettes.light,
+      );
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+
+      expect(GlassLiquidTheme.accentGreen, GlassPalettes.navyDark.accentGreen);
+      expect(
+        GlassLiquidTheme.accentOrange,
+        GlassPalettes.navyDark.accentOrange,
+      );
+      expect(GlassLiquidTheme.textPrimary, GlassPalettes.navyDark.textPrimary);
+      expect(
+        GlassLiquidTheme.textSecondary,
+        GlassPalettes.navyDark.textSecondary,
+      );
+      expect(GlassLiquidTheme.error, GlassPalettes.navyDark.error);
+    });
+
+    test('light keeps the button fill dark enough for its white label', () {
+      GlassLiquidTheme.configure(
+        dark: CharcoalPalettes.dark,
+        light: CharcoalPalettes.light,
+      );
+      GlassLiquidTheme.applyBrightness(Brightness.light);
+
+      // glassAccent is ColorScheme.primary and the ElevatedButton background,
+      // both drawn with a white foreground in this product's ThemeData. A
+      // naively inverted pale grey there is an unreadable button, so assert
+      // the contrast rather than the colour.
+      final onButton = _contrast(
+        GlassLiquidTheme.glassAccent,
+        const Color(0xFFFFFFFF),
+      );
+      expect(onButton, greaterThan(4.5));
+
+      // The silver accent doubles as label text, so it has to carry against
+      // the light page too.
+      final onPage = _contrast(
+        GlassLiquidTheme.accentBlue,
+        GlassLiquidTheme.currentBackground,
+      );
+      expect(onPage, greaterThan(4.5));
+    });
+
+    test('brightness flips both ways and lands back on charcoal', () {
+      GlassLiquidTheme.configure(
+        dark: CharcoalPalettes.dark,
+        light: CharcoalPalettes.light,
+      );
+
+      GlassLiquidTheme.applyBrightness(Brightness.light);
+      expect(GlassLiquidTheme.isDark, isFalse);
+      expect(GlassLiquidTheme.currentBackground, const Color(0xFFF5F5F5));
+
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+      expect(GlassLiquidTheme.isDark, isTrue);
+      expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
+    });
+  });
+}
+
+/// WCAG contrast ratio, for the two readability assertions above.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}

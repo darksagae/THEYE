@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../models/ura_vehicle.dart';
 import '../services/ura_lookup_service.dart';
-import 'glass_liquid_theme.dart';
 
 class MagicLookupWizard extends StatefulWidget {
   final Function(String make, String model, int year, int engineCC, double cifUSD, String? serialNumber) onVehicleSelected;

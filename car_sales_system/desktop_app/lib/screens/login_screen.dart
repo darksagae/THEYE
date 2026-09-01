@@ -4,9 +4,9 @@ import '../services/auth_service.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import 'home_screen.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../widgets/company_logo.dart';
 import '../models/standard_items.dart';
 
@@ -252,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: GlassLiquidTheme.accentBlue,
                 width: 2,
               ),
@@ -310,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: GlassLiquidTheme.accentBlue,
                 width: 2,
               ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/ura_lookup_service.dart';
-import '../providers/theme_provider.dart';
 
 class UraSearchScreen extends StatefulWidget {
   const UraSearchScreen({Key? key}) : super(key: key);

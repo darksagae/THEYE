@@ -10,14 +10,13 @@ import '../models/payment.dart';
 import '../models/customer.dart';
 import 'dart:async';
 import 'dart:io';
-import '../providers/theme_provider.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../services/pdf/pdf_service.dart';
 import '../services/pdf/reports_pdf_service.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:theye_ui/theme.dart';
 import '../models/standard_items.dart';
 import '../services/company/company_config.dart';
 
@@ -840,7 +839,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
       // Show loading indicator
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Generating Excel report...'),
           backgroundColor: GlassLiquidTheme.accentBlue,
           duration: Duration(seconds: 2),

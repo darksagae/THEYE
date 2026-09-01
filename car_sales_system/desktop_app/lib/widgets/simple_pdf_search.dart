@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 import '../models/ura_vehicle.dart';
-import 'glass_liquid_theme.dart';
 
 class SimplePdfSearch extends StatefulWidget {
   final Function(UraVehicle) onVehicleSelected;
@@ -213,7 +213,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
             ),
             const SizedBox(width: 12),
             if (_isSearching)
-              const SizedBox(
+              SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(

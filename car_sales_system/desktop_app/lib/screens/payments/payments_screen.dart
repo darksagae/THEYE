@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../../models/payment.dart';
 import '../../models/invoice.dart';
@@ -14,7 +15,6 @@ import '../../widgets/glass_container.dart';
 import 'payment_form_screen.dart';
 import 'payment_detail_screen.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/glass_liquid_theme.dart';
 
 class PaymentsScreen extends StatefulWidget {
   const PaymentsScreen({super.key});

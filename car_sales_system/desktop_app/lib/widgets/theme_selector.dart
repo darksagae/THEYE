@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/theme_provider.dart';
-import 'glass_liquid_theme.dart';
+import 'package:theye_ui/theme.dart';
 import 'glass_container.dart';
 
 class ThemeSelector extends StatelessWidget {
@@ -25,6 +24,10 @@ class ThemeSelector extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: GlassLiquidTheme.spacingLarge),
+
+              // Light / Dark / System
+              _buildBrightnessControls(themeProvider),
+              const SizedBox(height: GlassLiquidTheme.spacingLarge),
               
               // Theme preview
               _buildThemePreview(themeProvider),
@@ -44,6 +47,86 @@ class ThemeSelector extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Light, dark, or whatever this computer is set to.
+  ///
+  /// The presets below choose *which* charcoal; this chooses which side of the
+  /// palette they are drawn from. Kept above them because it is the coarser
+  /// decision — picking "ocean view" and then flipping to light repaints it.
+  Widget _buildBrightnessControls(ThemeProvider themeProvider) {
+    const options = <(ThemeMode, String, IconData)>[
+      (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+      (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+      (ThemeMode.system, 'System', Icons.contrast),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Appearance',
+          style: GlassLiquidTheme.bodyLarge.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: GlassLiquidTheme.spacingMedium),
+        Row(
+          children: [
+            for (final (mode, label, icon) in options) ...[
+              Expanded(
+                child: GlassButton(
+                  onPressed: () => themeProvider.setThemeMode(mode),
+                  backgroundColor: themeProvider.mode == mode
+                      ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.2)
+                      : GlassLiquidTheme.glassSecondary,
+                  borderColor: themeProvider.mode == mode
+                      ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.5)
+                      : GlassLiquidTheme.glassBorder,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: GlassLiquidTheme.spacingMedium,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 16,
+                        color: themeProvider.mode == mode
+                            ? GlassLiquidTheme.accentBlue
+                            : GlassLiquidTheme.textSecondary,
+                      ),
+                      const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                      Text(
+                        label,
+                        style: GlassLiquidTheme.bodySmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: themeProvider.mode == mode
+                              ? GlassLiquidTheme.accentBlue
+                              : GlassLiquidTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (mode != options.last.$1)
+                const SizedBox(width: GlassLiquidTheme.spacingMedium),
+            ],
+          ],
+        ),
+        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+        Text(
+          themeProvider.mode == ThemeMode.system
+              ? 'Following this computer \u2014 currently '
+                    '${themeProvider.isDark ? 'dark' : 'light'}.'
+              : 'Fixed, whatever the computer is set to.',
+          style: GlassLiquidTheme.caption.copyWith(
+            color: GlassLiquidTheme.textDisabled,
+          ),
+        ),
+      ],
     );
   }
 

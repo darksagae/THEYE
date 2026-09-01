@@ -7,11 +7,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/sales_provider.dart';
-import '../providers/theme_provider.dart';
 import '../services/cloud_api_service.dart';
 import '../services/session_timeout_service.dart';
-import '../widgets/glass_liquid_theme.dart';
 import 'glass_dashboard_screen.dart';
 import 'customers_screen.dart';
 import 'invoices_screen.dart';
@@ -233,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       right: 0,
                       child: Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: GlassLiquidTheme.accentBlue,
                           shape: BoxShape.circle,
                         ),
@@ -256,7 +255,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+                    borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -276,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+                    borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -295,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+                    borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -624,7 +623,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       right: 0,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: GlassLiquidTheme.accentBlue,
                           shape: BoxShape.circle,
                         ),

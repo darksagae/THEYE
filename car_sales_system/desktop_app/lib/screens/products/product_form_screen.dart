@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../../widgets/glass_container.dart';
 import '../../providers/product_provider.dart';
 import '../../models/product.dart';
-import '../../providers/theme_provider.dart';
 
 class ProductFormScreen extends StatefulWidget {
   final Product? product;

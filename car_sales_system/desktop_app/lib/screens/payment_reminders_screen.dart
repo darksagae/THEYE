@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/payment_reminder_provider.dart';
 import '../providers/customer_provider.dart';
 import '../models/payment_reminder.dart';
@@ -10,8 +11,6 @@ import '../utils/uganda_formatters.dart';
 import '../widgets/glass_container.dart';
 import 'payment_reminders/payment_reminder_form_screen.dart';
 import 'payment_reminders/payment_reminder_detail_screen.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class PaymentRemindersScreen extends StatefulWidget {
   const PaymentRemindersScreen({super.key});
@@ -358,7 +357,7 @@ class _PaymentRemindersScreenState extends State<PaymentRemindersScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const FaIcon(
+                        FaIcon(
                           FontAwesomeIcons.rotate,
                           size: 12,
                           color: GlassLiquidTheme.accentBlue,

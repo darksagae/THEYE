@@ -4,6 +4,9 @@ import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:theye_ui/theme.dart';
+
+import 'theme/charcoal_palette.dart';
 import 'screens/root_gate.dart';
 import 'providers/sales_provider.dart';
 import 'providers/customer_provider.dart';
@@ -12,8 +15,6 @@ import 'providers/payment_provider.dart';
 import 'providers/vehicle_provider.dart';
 import 'providers/demand_letter_provider.dart';
 import 'providers/payment_reminder_provider.dart';
-import 'providers/theme_provider.dart';
-import 'widgets/glass_liquid_theme.dart';
 import 'services/remote_command_executor.dart';
 import 'services/pairing_service.dart';
 import 'services/heartbeat_service.dart';
@@ -27,6 +28,13 @@ import 'screens/setup/setup_wizard_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // This product's charcoal, handed to the shared theme as configuration.
+  // Before runApp, and before any screen reads a colour off the theme.
+  GlassLiquidTheme.configure(
+    dark: CharcoalPalettes.dark,
+    light: CharcoalPalettes.light,
+  );
 
   // Load the per-company profile first — branding and feature gates
   // everywhere else depend on it.
@@ -68,7 +76,7 @@ void main() async {
       // App will fallback to manual WhatsApp method
     }
   }
-  
+
   // Initialize window settings for all desktop platforms
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     doWhenWindowReady(() {
@@ -92,7 +100,8 @@ class SalesSystemApp extends StatefulWidget {
   State<SalesSystemApp> createState() => _SalesSystemAppState();
 }
 
-class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObserver {
+class _SalesSystemAppState extends State<SalesSystemApp>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -113,85 +122,105 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
     if (state == AppLifecycleState.resumed) {
       SessionTimeoutService.instance.checkIdleOnResume();
     }
-    if (state == AppLifecycleState.detached || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.detached ||
+        state == AppLifecycleState.paused) {
       // App is closing or being suspended
       WhatsAppServiceManager().cleanup();
     }
   }
 
+  /// This product's own Material theme, now asked which brightness it is for.
+  ///
+  /// It keeps its own rather than using GlassLiquidTheme.materialTheme because
+  /// it carries button, input and colour-scheme overrides the shared one
+  /// deliberately does not. The GlassLiquidTheme getters inside it already
+  /// resolve against whichever palette is current, so the charcoal identity
+  /// survives untouched.
+  ThemeData _material(Brightness brightness) {
+    return ThemeData(
+      primarySwatch: Colors.grey,
+      primaryColor: GlassLiquidTheme.glassAccent,
+      scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
+      textTheme: GoogleFonts.poppinsTextTheme(
+        (brightness == Brightness.dark ? ThemeData.dark() : ThemeData.light())
+            .textTheme,
+      ),
+      visualDensity: VisualDensity.adaptivePlatformDensity,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF3A3A3A),
+        brightness: brightness,
+        primary: GlassLiquidTheme.glassAccent,
+        secondary: GlassLiquidTheme.accentGreen,
+        surface: GlassLiquidTheme.glassPrimary,
+        background: GlassLiquidTheme.currentBackground,
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: GlassLiquidTheme.glassAccent,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          ),
+          elevation: 0,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: GlassLiquidTheme.glassPrimary,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          borderSide: BorderSide(color: GlassLiquidTheme.glassBorder, width: 2),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-        return MultiProvider(
-          providers: [
-            ChangeNotifierProvider(create: (_) => ThemeProvider()..loadFromPrefs()),
-            ChangeNotifierProvider(create: (_) => SalesProvider()),
-            ChangeNotifierProvider(create: (_) => CustomerProvider()),
-            ChangeNotifierProvider(create: (_) => InvoiceProvider()),
-            ChangeNotifierProvider(create: (_) => PaymentProvider()),
-            ChangeNotifierProvider(create: (_) => VehicleProvider()),
-            ChangeNotifierProvider(create: (_) => DemandLetterProvider()),
-            ChangeNotifierProvider(create: (_) => PaymentReminderProvider()),
-          ],
-      child: MaterialApp(
-        navigatorKey: SessionTimeoutService.navigatorKey,
-        title: desktopWindowTitle(),
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primarySwatch: Colors.grey,
-          primaryColor: GlassLiquidTheme.glassAccent,
-          scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-          textTheme: GoogleFonts.poppinsTextTheme(
-            ThemeData.dark().textTheme,
-          ),
-          visualDensity: VisualDensity.adaptivePlatformDensity,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF3A3A3A),
-            brightness: Brightness.dark,
-            primary: GlassLiquidTheme.glassAccent,
-            secondary: GlassLiquidTheme.accentGreen,
-            surface: GlassLiquidTheme.glassPrimary,
-            background: GlassLiquidTheme.currentBackground,
-          ),
-          elevatedButtonTheme: ElevatedButtonThemeData(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GlassLiquidTheme.glassAccent,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()..loadFromPrefs()),
+        ChangeNotifierProvider(create: (_) => SalesProvider()),
+        ChangeNotifierProvider(create: (_) => CustomerProvider()),
+        ChangeNotifierProvider(create: (_) => InvoiceProvider()),
+        ChangeNotifierProvider(create: (_) => PaymentProvider()),
+        ChangeNotifierProvider(create: (_) => VehicleProvider()),
+        ChangeNotifierProvider(create: (_) => DemandLetterProvider()),
+        ChangeNotifierProvider(create: (_) => PaymentReminderProvider()),
+      ],
+      child: Consumer<ThemeProvider>(
+        builder: (context, theme, _) => MaterialApp(
+          navigatorKey: SessionTimeoutService.navigatorKey,
+          title: desktopWindowTitle(),
+          debugShowCheckedModeBanner: false,
+          theme: _material(Brightness.light),
+          darkTheme: _material(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) {
+            // Pointer + keyboard bump the idle timer. The window's title bar is
+            // the operating system's own -- no custom one, so there is exactly
+            // one set of minimise/maximise/close controls.
+            return MachineLockOverlay(
+              child: SessionActivityWrapper(
+                child: child ?? const SizedBox.shrink(),
               ),
-              elevation: 0,
-            ),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: GlassLiquidTheme.glassPrimary,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-              borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-              borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-              borderSide: BorderSide(color: GlassLiquidTheme.glassBorder, width: 2),
-            ),
-          ),
+            );
+          },
+          home: widget.setupComplete
+              ? const RootGate()
+              : const SetupWizardScreen(),
         ),
-        builder: (context, child) {
-          // Pointer + keyboard bump the idle timer. The window's title bar is
-          // the operating system's own -- no custom one, so there is exactly
-          // one set of minimise/maximise/close controls.
-          return MachineLockOverlay(
-            child: SessionActivityWrapper(
-              child: child ?? const SizedBox.shrink(),
-            ),
-          );
-        },
-        home: widget.setupComplete
-            ? const RootGate()
-            : const SetupWizardScreen(),
       ),
     );
   }

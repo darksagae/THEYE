@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../models/customer.dart';
 import '../models/invoice_type.dart';
 import '../utils/uganda_formatters.dart';
@@ -15,7 +15,6 @@ import '../services/email_service.dart';
 import '../utils/email_display.dart';
 import 'invoice_form_screen.dart';
 import 'invoices_screen.dart';
-import '../providers/theme_provider.dart';
 import '../models/standard_items.dart';
 
 class CustomerDetailScreen extends StatefulWidget {

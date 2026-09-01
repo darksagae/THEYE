@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/customer_provider.dart';
 import '../providers/invoice_provider.dart';
 import '../models/customer.dart';
@@ -12,8 +13,6 @@ import '../services/tax_calculator_service.dart';
 import '../widgets/ura_lookup_widget.dart';
 import '../widgets/glass_container.dart';
 import 'ura_search_screen.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 /// Enhanced Invoice Form with Integrated Tax Calculator
 /// This form integrates all 5 Excel sheet tax calculations

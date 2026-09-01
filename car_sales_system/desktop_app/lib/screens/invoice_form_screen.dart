@@ -11,8 +11,6 @@ import '../services/tax_calculator_service.dart';
 import '../widgets/ura_lookup_widget.dart';
 import '../services/enhanced_ura_lookup_service.dart';
 // duplicate imports removed
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../widgets/glass_container.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/customer_provider.dart';
@@ -25,6 +23,7 @@ import 'invoice_detail_screen.dart';
 import '../services/customer_service.dart';
 import '../utils/email_display.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:async';
 
 class InvoiceFormScreen extends StatefulWidget {

@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../services/whatsapp_auto_service.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
-import '../providers/theme_provider.dart';
 import 'dart:async';
 
 class ContactForwardingScreen extends StatefulWidget {

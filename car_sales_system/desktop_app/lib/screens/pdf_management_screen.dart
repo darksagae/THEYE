@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/dynamic_pdf_search.dart';
 import '../models/ura_vehicle.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class PdfManagementScreen extends StatefulWidget {
   const PdfManagementScreen({Key? key}) : super(key: key);

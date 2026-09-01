@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/machine_lock_service.dart';
-import 'glass_liquid_theme.dart';
 
 /// Blocks all interaction when the machine is admin-locked or banned.
 class MachineLockOverlay extends StatelessWidget {

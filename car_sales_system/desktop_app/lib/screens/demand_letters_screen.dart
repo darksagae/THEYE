@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/demand_letter_provider.dart';
 import '../models/demand_letter.dart';
 import '../utils/uganda_formatters.dart';
 import '../widgets/glass_container.dart';
 import 'demand_letters/demand_letter_form_screen.dart';
 // import 'demand_letters/demand_letter_detail_screen.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart'; // Temporarily disabled
 
 class DemandLettersScreen extends StatefulWidget {
   const DemandLettersScreen({super.key});

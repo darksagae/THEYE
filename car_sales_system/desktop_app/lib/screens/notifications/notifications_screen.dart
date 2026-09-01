@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../../services/notifications/notification_service.dart';
 import '../../widgets/glass_container.dart';
-import '../../providers/theme_provider.dart';
-import '../../widgets/glass_liquid_theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -242,7 +241,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             Container(
                               width: 8,
                               height: 8,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: GlassLiquidTheme.accentBlue,
                                 shape: BoxShape.circle,
                               ),

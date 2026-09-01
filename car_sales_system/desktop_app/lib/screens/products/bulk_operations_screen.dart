@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 
 import '../../models/product.dart';
 import '../../providers/product_provider.dart';
 import '../../services/data_management/data_management_service.dart';
 import '../../widgets/glass_container.dart';
-import '../../widgets/glass_liquid_theme.dart';
 
 class BulkOperationsScreen extends StatefulWidget {
   const BulkOperationsScreen({super.key});
@@ -147,7 +147,7 @@ class _BulkOperationsScreenState extends State<BulkOperationsScreen> {
                   ),
                   IconButton(
                     onPressed: _showBulkStatusDialog,
-                    icon: const FaIcon(
+                    icon: FaIcon(
                       FontAwesomeIcons.toggleOn,
                       color: GlassLiquidTheme.accentBlue,
                       size: 20,
