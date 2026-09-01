@@ -19,6 +19,12 @@
 # its tabs are, so a click that lands on nothing produces a duplicate of the
 # previous screen; duplicates are dropped by hash afterwards.
 #
+# What this does NOT reach is a screen's own inner tabs. Agri's Inventory, for
+# one, carries Commodity Catalog / Replenishment Ledger / Change History inside
+# it, and only the first is ever photographed — the walk knows about the
+# sidebar and nothing else. Several of the estate's widest tables live on those
+# inner tabs, so their layout is still unverified.
+#
 # And brightness is set before launch, not clicked to. Every product resolves it
 # through the same shared ThemeProvider, which persists the choice under
 # `flutter.theye_theme_mode` in that product's shared_preferences.json — so each
