@@ -524,7 +524,7 @@ class _ReportCardState extends State<_ReportCard> {
                               widget.description,
                               style: GoogleFonts.poppins(
                                 fontSize: 14,
-                                color: _isHovering ? Colors.black87 : Colors.white.withOpacity(0.7),
+                                color: _isHovering ? Colors.black87 : GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],

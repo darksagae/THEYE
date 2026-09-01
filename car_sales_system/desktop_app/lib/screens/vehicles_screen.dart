@@ -128,7 +128,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search vehicles...',
                   hintStyle: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                   border: InputBorder.none,
                   prefixIcon: FaIcon(
@@ -155,7 +155,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         hint: Text(
                           'All Status',
                           style: GoogleFonts.poppins(
-                            color: Colors.white.withOpacity(0.6),
+                            color: GlassLiquidTheme.textTertiary,
                           ),
                         ),
                         dropdownColor: Colors.grey[800],
@@ -222,7 +222,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -230,7 +230,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   'Add your first vehicle to get started',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],

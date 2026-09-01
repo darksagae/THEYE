@@ -2341,7 +2341,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   enabled: !_isExchangeRatePhase1Locked,
                                   style: GoogleFonts.poppins(
                                     color: _isExchangeRatePhase1Locked 
-                                        ? Colors.white.withOpacity(0.6) 
+                                        ? GlassLiquidTheme.textTertiary 
                                         : GlassLiquidTheme.textPrimary,
                                   ),
                                   keyboardType: TextInputType.number,
@@ -2907,7 +2907,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         child: Text(
                           widget.invoice?.invoiceNumber ?? 'Auto-generated',
                           style: GoogleFonts.poppins(
-                            color: Colors.white.withOpacity(0.8),
+                            color: GlassLiquidTheme.textSecondary,
                             fontSize: 14,
                           ),
                         ),
@@ -4246,7 +4246,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                               enabled: !_isExchangeRateLocked,
                               style: GoogleFonts.poppins(
                                 color: _isExchangeRateLocked 
-                                    ? Colors.white.withOpacity(0.6) 
+                                    ? GlassLiquidTheme.textTertiary 
                                     : GlassLiquidTheme.textPrimary,
                               ),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),

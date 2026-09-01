@@ -225,7 +225,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
+            color: GlassLiquidTheme.textSecondary,
           ),
           textAlign: TextAlign.center,
         ),
@@ -255,7 +255,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search overdue invoices...',
-              hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+              hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
               prefixIcon: const Icon(Icons.search, color: Color(0xFF667EEA)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -307,7 +307,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                     : 'No invoices match your search',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
-                  color: Colors.white.withOpacity(0.7),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
               if (_overdueInvoices.isNotEmpty)
@@ -402,7 +402,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                         'Invoice: ${invoice.invoiceNumber}',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -410,7 +410,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                         'Due: ${_formatDate(invoice.dueDate)}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: isHover ? Colors.black54 : Colors.white.withOpacity(0.5),
+                          color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                         ),
                       ),
                     ],
@@ -555,7 +555,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           Text(
             '$label:',
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
@@ -616,14 +616,14 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
         ),
         content: Text(
           'Are you sure you want to send demand letters to all ${_overdueInvoices.length} overdue customers?',
-          style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8)),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ),
           ElevatedButton(

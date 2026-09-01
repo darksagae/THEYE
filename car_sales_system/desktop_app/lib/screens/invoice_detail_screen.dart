@@ -187,7 +187,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   'Invoice ${CompanyConfig.instance.fileSlug}_${_invoice.invoiceNumber}',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -361,7 +361,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                         displayEmailOrNa(_invoice.customer!.email),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -457,7 +457,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               '${item.quantity}',
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
               textAlign: TextAlign.center,
                           ),
@@ -467,7 +467,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               UgandaFormatters.formatCurrency(item.price),
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
               textAlign: TextAlign.center,
                           ),
@@ -561,7 +561,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -684,7 +684,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textTertiary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1437,7 +1437,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Model',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textTertiary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1458,7 +1458,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   ' / ',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.7),
+                    color: GlassLiquidTheme.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1758,7 +1758,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -1853,7 +1853,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.6),
+              color: isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             ),
           ),

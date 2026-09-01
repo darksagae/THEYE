@@ -191,7 +191,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Text(
               'No performance data available',
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
               ),
             )
           else
@@ -277,7 +277,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.7),
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
         Text(
@@ -484,7 +484,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),

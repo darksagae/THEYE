@@ -241,7 +241,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
+            color: GlassLiquidTheme.textSecondary,
           ),
           textAlign: TextAlign.center,
         ),
@@ -271,7 +271,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search reminders...',
-              hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+              hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
               prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -390,7 +390,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                   : 'No upcoming payments match your search',
               style: GoogleFonts.poppins(
                 fontSize: 18,
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ],
@@ -438,7 +438,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                   : 'No overdue payments match your search',
               style: GoogleFonts.poppins(
                 fontSize: 18,
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ],
@@ -484,7 +484,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search overdue invoices...',
-                  hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+                  hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
                   prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -570,7 +570,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       'Invoice: ${invoice.invoiceNumber}',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                        color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -578,7 +578,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       'Due: ${_formatDate(invoice.dueDate)}',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: isHover ? Colors.black54 : Colors.white.withOpacity(0.5),
+                        color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                       ),
                     ),
                   ],
@@ -709,7 +709,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       'Invoice: ${invoice.invoiceNumber}',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                        color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -717,7 +717,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                       'Due: ${_formatDate(invoice.dueDate)}',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: isHover ? Colors.black54 : Colors.white.withOpacity(0.5),
+                        color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                       ),
                     ),
                   ],
@@ -813,15 +813,15 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           children: [
             Text(
               'Customer: ${customer.name}',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
             Text(
               'Invoice: ${invoice.invoiceNumber}',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
             Text(
               'Amount: UGX ${_formatNumber(invoice.balanceAmount)}',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ],
         ),
@@ -830,7 +830,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ),
           ElevatedButton(

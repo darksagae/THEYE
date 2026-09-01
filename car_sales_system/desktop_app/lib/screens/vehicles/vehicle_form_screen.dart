@@ -381,7 +381,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             value: _status,
             decoration: InputDecoration(
               labelText: 'Vehicle Status',
-              labelStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -600,8 +600,8 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
-        hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+        hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),

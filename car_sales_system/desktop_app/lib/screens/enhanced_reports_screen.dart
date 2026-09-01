@@ -250,7 +250,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             Text(
               label,
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -335,7 +335,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                   child: Text(
                     type,
                     style: GoogleFonts.poppins(
-                      color: isSelected ? Colors.black : Colors.white.withOpacity(0.7),
+                      color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
                   ),
@@ -627,7 +627,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
@@ -660,7 +660,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             child: Text(
               label,
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -706,7 +706,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                 Text(
                   customer.email.isNotEmpty ? customer.email : 'No email',
                   style: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.7),
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 12,
                   ),
                 ),

@@ -180,7 +180,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search invoices & quotes...',
-                  hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+                  hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
                   prefixIcon: const Icon(Icons.search, color: Color(0xFF667EEA)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -232,7 +232,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -240,7 +240,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   'Create your first invoice to get started',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],
@@ -269,7 +269,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -277,7 +277,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   'Create an invoice for this customer',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],
@@ -361,7 +361,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         (invoice.customer?.name.isNotEmpty == true) ? invoice.customer!.name : 'N/A',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : Colors.white.withOpacity(0.8),
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -369,7 +369,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         'Due: ${UgandaFormatters.formatDate(invoice.dueDate)}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: isHover ? Colors.black54 : Colors.white.withOpacity(0.6),
+                          color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                         ),
                       ),
                     ],
@@ -432,7 +432,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       'Paid: ${UgandaFormatters.formatCurrency(invoice.paidAmount)}',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                        color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],

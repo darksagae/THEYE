@@ -114,7 +114,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                 'Configure email settings for sending invoices and reminders',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
-                  color: Colors.white.withOpacity(0.7),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
             ],
@@ -249,7 +249,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                   'Email service is ready to send invoices and reminders',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -282,12 +282,12 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
         labelText: label,
         hintText: hint,
         labelStyle: GoogleFonts.poppins(
-          color: Colors.white.withOpacity(0.7),
+          color: GlassLiquidTheme.textSecondary,
         ),
         hintStyle: GoogleFonts.poppins(
-          color: Colors.white.withOpacity(0.5),
+          color: GlassLiquidTheme.textTertiary,
         ),
-        prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -483,7 +483,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             '• SMTP Host: smtp.gmail.com\n• Port: 587\n• Use App Password (not your regular password)\n• To get App Password: Google Account → Security → 2-Step Verification → App Passwords',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -500,7 +500,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             '• SMTP Host: smtp-mail.outlook.com\n• Port: 587',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
         ],

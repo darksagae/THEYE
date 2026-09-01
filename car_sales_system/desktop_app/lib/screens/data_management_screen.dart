@@ -173,7 +173,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),

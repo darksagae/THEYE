@@ -1109,7 +1109,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
           labelText: label,
           labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           hintText: '\$0.00',
-          hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+          hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
           prefixText: '\$',
           prefixStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
           border: InputBorder.none,

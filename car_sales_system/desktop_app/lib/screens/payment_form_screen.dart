@@ -231,7 +231,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                           Text(
                             customer.name.isNotEmpty ? customer.name : 'Unknown Customer',
                             style: GoogleFonts.poppins(
-                              color: Colors.white.withOpacity(0.7),
+                              color: GlassLiquidTheme.textSecondary,
                               fontSize: 11,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -244,7 +244,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     Text(
                       'UGX ${_formatNumber(invoice.totalAmount)}',
                       style: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
@@ -385,7 +385,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                       Text(
                         method.toString().split('.').last,
                         style: GoogleFonts.poppins(
-                          color: isSelected ? Colors.black : Colors.white.withOpacity(0.7),
+                          color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
                           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),

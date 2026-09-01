@@ -124,7 +124,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         'This desktop is locked until an admin approves it.\nScan the QR with the mobile admin app to pair.',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.8),
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),

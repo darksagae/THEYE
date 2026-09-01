@@ -486,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               'Vehicle Sales Management',
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],
@@ -587,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           style: GoogleFonts.poppins(
                             color: (_hoveredNavIndex == item['index'])
                                 ? Colors.black
-                                : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
+                                : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                             fontWeight: (isSelected || _hoveredNavIndex == item['index'])
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -670,7 +670,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -687,7 +687,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),

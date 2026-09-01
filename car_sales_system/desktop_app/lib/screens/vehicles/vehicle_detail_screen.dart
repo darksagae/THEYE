@@ -153,7 +153,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       '${widget.vehicle.make} ${widget.vehicle.model} (${widget.vehicle.year})',
                       style: GoogleFonts.poppins(
                         fontSize: 16,
-                        color: Colors.white.withOpacity(0.8),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -309,7 +309,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ],
@@ -415,7 +415,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             title,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -443,7 +443,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
         ),
@@ -475,7 +475,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             title,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 8),

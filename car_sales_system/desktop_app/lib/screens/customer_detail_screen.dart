@@ -126,7 +126,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   displayEmailOrNa(_customer.email),
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -213,7 +213,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       displayEmailOrNa(_customer.email),
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -221,7 +221,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       _customer.phone,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -254,7 +254,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -361,7 +361,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             title,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -534,7 +534,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               Text(
                 'Edit functionality will be available in the next update.',
                 style: GoogleFonts.poppins(
-                  color: Colors.white.withOpacity(0.8),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
