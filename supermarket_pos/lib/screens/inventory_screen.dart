@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -11,8 +12,6 @@ import '../models/models.dart';
 import '../services/item_master_import.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 
 /// Commodity catalog + replenishment ledger (manager only).
 class InventoryScreen extends StatefulWidget {
@@ -565,11 +564,11 @@ class _InventoryScreenState extends State<InventoryScreen>
                                 label: p.tag,
                                 color: GlassLiquidTheme.accentBlue),
                           if (p.lowStock)
-                            const GlassChip(
+                            GlassChip(
                                 label: 'LOW',
                                 color: GlassLiquidTheme.accentOrange),
                           if (p.expired)
-                            const GlassChip(
+                            GlassChip(
                                 label: 'EXPIRED',
                                 color: GlassLiquidTheme.accentRed),
                         ],

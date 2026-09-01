@@ -3,14 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 
 import 'config/pos_config.dart';
 import 'config/theye_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
-import 'theme/glass_liquid_theme.dart';
-import 'theme/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +39,18 @@ class AgriPosApp extends StatelessWidget {
   final bool setupComplete;
   const AgriPosApp({super.key, required this.setupComplete});
 
+  /// The shared theme, plus this product's own Poppins text theme.
+  ThemeData _material(Brightness brightness) {
+    final base = GlassLiquidTheme.materialTheme(brightness);
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(
+        brightness == Brightness.dark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -50,16 +61,12 @@ class AgriPosApp extends StatelessWidget {
               ? 'THEYE Supermarket POS'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-            textTheme:
-                GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: GlassLiquidTheme.accentBlue,
-              brightness: Brightness.dark,
-            ),
-            useMaterial3: true,
-          ),
+          theme: _material(Brightness.light),
+          darkTheme: _material(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
           home: setupComplete
               ? const LoginScreen()
               : const SetupWizardScreen(),

@@ -9,6 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # The shared THEYE design system: one definition of the glass theme and the
+  # widgets, replacing the copies this product used to carry.
+  theye_ui:
+    path: ../shared/theye_ui
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   sqflite: ^2.3.3+1
