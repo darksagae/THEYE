@@ -62,6 +62,17 @@ class MovieBoxApp extends StatelessWidget {
               ? 'THEYE Movie Box'
               : MovieBoxConfig.instance.profile.operatorName,
           debugShowCheckedModeBanner: false,
+          // Dark on purpose, and the only product in the estate that is.
+          //
+          // The other twelve share PosSettingsScreen, whose Appearance section
+          // offers light, dark and system; this one has its own Settings with
+          // no such section, because it is a screening room browser driven by
+          // a remote — a white screen in a dark room is the wrong answer, so
+          // the choice is not offered rather than offered and ignored.
+          //
+          // ThemeProvider above is still doing work: it supplies the
+          // background colours read through GlassLiquidTheme below. Only the
+          // brightness is pinned.
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,

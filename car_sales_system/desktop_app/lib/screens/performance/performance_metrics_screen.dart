@@ -56,7 +56,7 @@ class _PerformanceMetricsScreenState extends State<PerformanceMetricsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: GlassLiquidTheme.currentBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

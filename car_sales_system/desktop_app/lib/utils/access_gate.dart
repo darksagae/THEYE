@@ -31,7 +31,7 @@ class AccessGate {
       barrierDismissible: false,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: Colors.grey[900],
+          backgroundColor: GlassLiquidTheme.surfaceDialog,
           title: Text(
             'Access Code',
             style: GoogleFonts.poppins(
@@ -102,7 +102,7 @@ class AccessGate {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1A1A1A),
+          backgroundColor: GlassLiquidTheme.surfaceDialog,
           title: Text(
             'Access code',
             style: GoogleFonts.poppins(

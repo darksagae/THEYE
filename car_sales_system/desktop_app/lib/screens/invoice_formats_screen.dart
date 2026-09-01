@@ -125,7 +125,7 @@ class _InvoiceFormatsScreenState extends State<InvoiceFormatsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: GlassLiquidTheme.currentBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text('Invoice formats'),

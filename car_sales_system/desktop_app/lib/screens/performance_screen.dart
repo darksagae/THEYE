@@ -80,8 +80,8 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: Column(
