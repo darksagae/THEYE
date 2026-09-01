@@ -203,7 +203,10 @@ class NeonApi {
       expenses: bal('6000'),
       vatCollected: bal('2000'),
       receivables: bal('1100'),
-      cash: bal('1000'),
+      // Cash on hand plus mobile money, matching the portal. These two readers
+      // disagreed - this one counted 1000 alone - so the same company saw a
+      // different cash figure depending which app they opened.
+      cash: bal('1000') + bal('1010'),
       trialBalance: trial,
     );
   }

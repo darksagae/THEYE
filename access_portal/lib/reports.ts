@@ -97,13 +97,22 @@ const DEBIT_NORMAL = new Set(["asset", "expense"]);
  * Ledger reports so the numbers match the counter exactly.
  */
 export async function books(sql: Sql) {
+  // DISTINCT on accounts is load-bearing, not tidiness. CloudSync writes the
+  // chart of accounts with PRIMARY KEY (branch, code), so a client with two
+  // branches holds two rows per account code. Joining that straight to
+  // journal_lines - which is not filtered by branch - matched every line
+  // against every branch's copy of its account, and the GROUP BY then folded
+  // the doubled sums back into one row that looked perfectly ordinary. Revenue,
+  // VAT owed, receivables and the whole trial balance came out multiplied by
+  // the number of branches. Single-branch clients were unaffected, which is
+  // why it survived this long.
   const rows = await tolerant(
     async () =>
       (await sql`
         SELECT a.code, a.name, a.kind,
                COALESCE(SUM(l.debit), 0)  AS debit,
                COALESCE(SUM(l.credit), 0) AS credit
-        FROM accounts a
+        FROM (SELECT DISTINCT code, name, kind FROM accounts) a
         LEFT JOIN journal_lines l ON l.account_code = a.code
         GROUP BY a.code, a.name, a.kind
         ORDER BY a.code
