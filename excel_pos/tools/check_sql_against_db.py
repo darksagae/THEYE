@@ -1,6 +1,6 @@
 """
-Prepares every SQL statement in the school companions' VBA against the real
-database the desktop app creates.
+Prepares every SQL statement in the school and manager companions' VBA
+against the real database the desktop app creates.
 
 The static checker proves the placeholder counts line up. This proves the
 *columns exist* — that `fee_items.term_id` is really called that, that
@@ -29,6 +29,10 @@ PRODUCTS = {
     "school_manager": "SchoolManager/data/school.db",
     "secondary_manager": "SecondaryManager/data/secondary.db",
     "campus_manager": "CampusManager/data/campus.db",
+    "property_manager": "PropertyManager/data/property.db",
+    "membership_manager": "MembershipManager/data/membership.db",
+    "restaurant_manager": "RestaurantManager/data/restaurant.db",
+    "social_manager": "SocialManager/data/social.db",
 }
 
 

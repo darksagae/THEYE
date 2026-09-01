@@ -1,0 +1,12 @@
+# Everything the workbook generators and checkers need.
+#
+# Pinned because the generators write .xlsx files that are committed: an
+# openpyxl upgrade that changes how a fill or a merged range is serialised
+# would show up as a large, meaningless diff on four binaries, and nobody
+# would be able to tell it apart from a real change.
+#
+#     pip install -r excel_pos/tools/requirements.txt
+#
+# The checkers need nothing else — sqlite3 and zipfile are in the standard
+# library, which is why check_modules.py has no dependencies at all.
+openpyxl==3.1.5
