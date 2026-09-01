@@ -39,9 +39,9 @@ class ShortcutButtonBar extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.borderFaint,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              border: Border.all(color: GlassLiquidTheme.glassBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +85,7 @@ class _BarHeading extends StatelessWidget {
           fontSize: 10,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w600,
-          color: Colors.white.withOpacity(0.45),
+          color: GlassLiquidTheme.textTertiary,
         ),
       ),
     );
@@ -136,7 +136,7 @@ class _BarRowState extends State<_BarRow> {
                       fontSize: 11.5,
                       color: hot
                           ? Colors.black
-                          : Colors.white.withOpacity(live ? 0.85 : 0.3),
+                          : live ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textDisabled,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -163,19 +163,19 @@ class KeyCap extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = inverted
         ? Colors.black.withOpacity(0.75)
-        : Colors.white.withOpacity(dim ? 0.3 : 0.8);
+        : dim ? GlassLiquidTheme.textDisabled : GlassLiquidTheme.textPrimary;
     return Container(
       constraints: const BoxConstraints(minWidth: 34),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: inverted
             ? Colors.black.withOpacity(0.06)
-            : Colors.white.withOpacity(dim ? 0.04 : 0.11),
+            : dim ? GlassLiquidTheme.surfaceSubtle : GlassLiquidTheme.surfaceChip,
         borderRadius: BorderRadius.circular(5),
         border: Border.all(
           color: inverted
               ? Colors.black.withOpacity(0.15)
-              : Colors.white.withOpacity(dim ? 0.08 : 0.22),
+              : dim ? GlassLiquidTheme.borderFaint : GlassLiquidTheme.borderSubtle,
         ),
       ),
       child: Text(
@@ -218,7 +218,7 @@ Future<void> showShortcutHelp(
             'Alt keys act on the screen in front of you. Esc always steps back.',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 18),
@@ -298,7 +298,7 @@ class _HelpGroup extends StatelessWidget {
                     label,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: Colors.white.withOpacity(live ? 0.85 : 0.35),
+                      color: live ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textDisabled,
                     ),
                   ),
                 ),
@@ -414,17 +414,17 @@ class _GoToPaletteState extends State<_GoToPalette> {
               decoration: InputDecoration(
                 hintText: 'Type a section — sale, stock, expense…',
                 hintStyle: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.35), fontSize: 14),
+                    color: GlassLiquidTheme.textTertiary, fontSize: 14),
                 prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textTertiary),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: GlassLiquidTheme.surfaceSubtle,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderSubtle),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderSubtle),
                 ),
               ),
             ),
@@ -436,7 +436,7 @@ class _GoToPaletteState extends State<_GoToPalette> {
                   child: Text(
                     'Nothing matches that',
                     style: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.4), fontSize: 13),
+                        color: GlassLiquidTheme.textTertiary, fontSize: 13),
                   ),
                 ),
               )
@@ -468,19 +468,19 @@ class _GoToPaletteState extends State<_GoToPalette> {
                 const SizedBox(width: 8),
                 Text('move',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.45))),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary)),
                 const SizedBox(width: 16),
                 const KeyCap('Enter'),
                 const SizedBox(width: 8),
                 Text('open',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.45))),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary)),
                 const SizedBox(width: 16),
                 const KeyCap('Esc'),
                 const SizedBox(width: 8),
                 Text('close',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.45))),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary)),
               ],
             ),
           ],
@@ -516,7 +516,7 @@ class _GoToRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color:
-                    highlighted ? kGlassHoverBorder : Colors.white.withOpacity(0.08),
+                    highlighted ? kGlassHoverBorder : GlassLiquidTheme.borderFaint,
               ),
             ),
             child: Row(

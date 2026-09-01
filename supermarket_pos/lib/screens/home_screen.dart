@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'This closes your shift on this till. Any sale you have not '
           'completed will be lost.',
           style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.75), fontSize: 13),
+              color: GlassLiquidTheme.textSecondary, fontSize: 13),
         ),
         actions: [
           GlassDialogButton(
@@ -538,7 +538,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Supermarket Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -641,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Supermarket Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -736,7 +736,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: GoogleFonts.poppins(
                       color: isHovered
                           ? Colors.black
-                          : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
+                          : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                       fontWeight: (isSelected || isHovered)
                           ? FontWeight.w600
                           : FontWeight.normal,
@@ -819,7 +819,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -834,7 +834,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),

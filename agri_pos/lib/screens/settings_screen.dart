@@ -51,7 +51,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'under Settings → Staff & Shifts.',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: Colors.white.withOpacity(0.5),
+                color: GlassLiquidTheme.textTertiary,
               ),
             ),
           ],
@@ -122,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'starts a new branch in the cloud.',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: Colors.white.withOpacity(0.5),
+                color: GlassLiquidTheme.textTertiary,
               ),
             ),
           ],
@@ -180,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textTertiary,
             ),
           ),
         ),
@@ -373,7 +373,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'answers can be flipped here in a future update.',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: Colors.white.withOpacity(0.5),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],

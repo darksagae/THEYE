@@ -483,7 +483,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w500)),
         subtitle: Text(body,
             style: GoogleFonts.poppins(
-                fontSize: 13, color: Colors.white.withOpacity(0.6))),
+                fontSize: 13, color: GlassLiquidTheme.textTertiary)),
       ),
     );
   }

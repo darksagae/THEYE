@@ -195,7 +195,7 @@ class _InventoryScreenState extends State<InventoryScreen>
               'Only the name is required.',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: Colors.white.withOpacity(0.5),
+                color: GlassLiquidTheme.textTertiary,
               ),
             ),
           ],
@@ -333,7 +333,7 @@ class _InventoryScreenState extends State<InventoryScreen>
               'item creates an immutable inventory purchase journal.',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: Colors.white.withOpacity(0.5),
+                color: GlassLiquidTheme.textTertiary,
               ),
             ),
           ],
@@ -536,7 +536,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                           'catalogue while adding.',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: Colors.white.withOpacity(0.5),
+                            color: GlassLiquidTheme.textTertiary,
                           ),
                         ),
                       ),

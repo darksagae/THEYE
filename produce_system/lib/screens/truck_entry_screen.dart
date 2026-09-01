@@ -224,7 +224,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                     '${_money.format(p.bagThresholdKg)} kg and above '
                     '= ${_money.format(p.payAtOrAboveThreshold)} each',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary),
                   ),
                 ]),
           ),

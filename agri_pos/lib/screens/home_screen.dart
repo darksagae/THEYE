@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'This closes your shift on this till. Any sale you have not '
           'completed will be lost.',
           style: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.75),
+            color: GlassLiquidTheme.textSecondary,
             fontSize: 13,
           ),
         ),
@@ -553,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Agro Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -661,7 +661,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Agro Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -872,7 +872,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -890,7 +890,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),

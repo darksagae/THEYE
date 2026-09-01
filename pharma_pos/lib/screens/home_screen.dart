@@ -301,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Pharmacy Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -392,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: GoogleFonts.poppins(
                       color: isHovered
                           ? Colors.black
-                          : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
+                          : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                       fontWeight: (isSelected || isHovered)
                           ? FontWeight.w600
                           : FontWeight.normal,
@@ -469,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -484,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),

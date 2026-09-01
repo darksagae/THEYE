@@ -663,7 +663,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           body,
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: Colors.white.withOpacity(0.6),
+            color: GlassLiquidTheme.textTertiary,
           ),
         ),
       ),

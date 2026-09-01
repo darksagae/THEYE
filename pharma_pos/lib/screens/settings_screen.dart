@@ -63,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'it. Contact 7VoidLabs at portal.7void.uk or '
                 'support@7void.uk and prove ownership of this installation.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -124,7 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Note: the manager can always view current staff credentials '
                 'under Settings → Staff & Shifts.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -185,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Give each shop a different id. Keep it stable — changing it '
                 'starts a new branch in the cloud.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -248,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Mode: ${p.mode.name}'
                     '${CloudSync.instance.lastSyncAt != null ? '  ·  last sync ${date.format(CloudSync.instance.lastSyncAt!)}' : ''}',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary),
                   ),
                   if (CloudSync.instance.lastError != null)
                     Padding(
@@ -420,7 +420,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: 150,
               child: Text(label,
                   style: GoogleFonts.poppins(
-                      fontSize: 14, color: Colors.white.withOpacity(0.6))),
+                      fontSize: 14, color: GlassLiquidTheme.textTertiary)),
             ),
             Expanded(
               child: Text(value,
@@ -640,7 +640,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Re-run details are editable by 7VoidLabs support; barcode '
               'answers can be flipped here in a future update.',
               style: GoogleFonts.poppins(
-                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                  fontSize: 11, color: GlassLiquidTheme.textTertiary),
             ),
           ]),
         ),

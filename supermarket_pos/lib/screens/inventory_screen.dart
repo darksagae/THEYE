@@ -90,7 +90,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 'Columns: ${ItemMasterImport.template.join(', ')}. '
                 'Only the name is required.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -196,7 +196,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 'Stock counts stay as they are and no journal entry is made, '
                 'so nothing on your trial balance moves.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [

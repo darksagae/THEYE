@@ -226,7 +226,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                         'Inventory header to filter a catalogue while adding.',
                         style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: Colors.white.withOpacity(0.5)),
+                            color: GlassLiquidTheme.textTertiary),
                       ),
                     ),
                   ]),
@@ -359,7 +359,7 @@ class _InventoryScreenState extends State<InventoryScreen>
             child: Text(
               'who may sell this medicine — all selected by default',
               style: GoogleFonts.poppins(
-                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                  fontSize: 11, color: GlassLiquidTheme.textTertiary),
             ),
           ),
         ]),
@@ -374,7 +374,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 label: Text('${s['username']}'
                     '${s['role'] == 'manager' ? ' (manager)' : ''}'),
                 labelStyle: TextStyle(color: GlassLiquidTheme.textPrimary),
-                backgroundColor: Colors.white.withOpacity(0.08),
+                backgroundColor: GlassLiquidTheme.textDisabled,
                 selectedColor: GlassLiquidTheme.accentTeal.withOpacity(0.35),
                 checkmarkColor: GlassLiquidTheme.textPrimary,
                 onSelected: (on) => setD(() {
