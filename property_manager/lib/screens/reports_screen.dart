@@ -166,6 +166,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 _sectionTitle('Rent roll'),
                 const SizedBox(height: GlassLiquidTheme.spacingSmall),
                 GlassDataTable(
+                  // Seven columns, and the last one is what the report is for
+                  // — the header above it counts the arrears. At the default
+                  // 56 the table runs past the right edge and Arrears has to
+                  // be scrolled to, which is exactly the case GlassDataTable's
+                  // columnSpacing exists for.
+                  columnSpacing: 28,
                   columns: const [
                     'Property',
                     'Unit',
