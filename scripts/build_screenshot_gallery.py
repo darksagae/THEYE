@@ -312,6 +312,11 @@ def main():
         'against a seeded database, signed in, and walked down its sidebar one '
         'row at a time. Not widget tests \u2014 the shipped binary showing the '
         'shipped data.</p>',
+        '<p class="lede">The frames marked <b>web</b> are the other half: the '
+        'same product\u2019s browser replica, running against a stand-in portal '
+        'rather than a live database. Each one is filed under its own product '
+        'so an app and its web sit together \u2014 they paint from the same '
+        'palette file, and this is where that either holds or does not.</p>',
         '<p class="lede">Every screen appears in light and dark. The pair is '
         'the point: a screen that reads correctly in one brightness and not the '
         'other is the failure this sweep exists to catch, and it found six.</p>',
