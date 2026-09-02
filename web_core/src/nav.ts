@@ -22,6 +22,20 @@ export interface NavItem {
    * Omit it for a screen that reads nothing in particular, like settings.
    */
   resource?: string;
+  /**
+   * Hidden from anybody but a manager, on this product's say-so.
+   *
+   * The portal already refuses a short universal set — the books, the journal,
+   * expenses, the audit log, arrears — and that refusal is the boundary. This
+   * is the layer above it: a pharmacy hides inventory and purchase orders from
+   * a dispenser, and a produce yard does not, so the rule cannot live in the
+   * portal without taking the stock list away from the clerk who needs it.
+   *
+   * Like the desktop's own `Session.isManager` gate, which builds the same
+   * narrowing into `_tabs`, this decides what is *offered*, not what is
+   * permitted. Anything genuinely off-limits is on the portal's list.
+   */
+  managerOnly?: boolean;
 }
 
 export interface NavSection {
@@ -43,13 +57,24 @@ export interface NavSection {
 export function visibleSections(
   sections: NavSection[],
   available: string[] | null,
+  role?: string,
 ): NavSection[] {
-  if (!available) return sections;
-  const has = new Set(available);
-  return sections
+  const has = available ? new Set(available) : null;
+  const manager = role === undefined || isManager(role);
+  const out = sections
     .map((s) => ({
       ...s,
-      items: s.items.filter((i) => !i.resource || has.has(i.resource)),
+      items: s.items.filter(
+        (i) =>
+          (manager || !i.managerOnly) &&
+          (!has || !i.resource || has.has(i.resource)),
+      ),
     }))
     .filter((s) => s.items.length > 0);
+  return out;
+}
+
+/** The desktop's `Session.isManager`, and the portal's, said once more here. */
+export function isManager(role: string): boolean {
+  return role === "manager" || role === "owner" || role === "admin";
 }

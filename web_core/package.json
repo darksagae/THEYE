@@ -6,6 +6,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./nav": "./src/nav.ts",
+    "./portal": "./src/portal.ts",
+    "./session": "./src/session.ts",
+    "./palette": "./src/palette.ts",
+    "./css": "./src/css.ts",
     "./styles/glass.css": "./styles/glass.css"
   },
   "scripts": {

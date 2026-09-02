@@ -90,6 +90,22 @@ describe("the stylesheet and the tokens agree", () => {
     }
   });
 
+  test("a number is never broken across lines", () => {
+    // `overflow-wrap: anywhere` on the KPI value rendered "USh 4,100,00 0" —
+    // not a number, and not an error either, so nothing about it looks wrong
+    // until somebody reads it. It only shows up once a shop takes a million.
+    const rule = css.slice(
+      css.indexOf(".glass-kpi-card__value {"),
+      css.indexOf(".glass-kpi-card__delta {"),
+    );
+    // The declaration, not the word — the comment above it names the bug.
+    assert.ok(
+      !/^\s*overflow-wrap:\s*anywhere/m.test(rule),
+      "the value must not break mid-digit",
+    );
+    assert.ok(rule.includes("clamp("), "the value must scale to fit instead");
+  });
+
   test("no token's name collides with another's", () => {
     const names = TOKENS.map(cssName);
     assert.equal(new Set(names).size, names.length);

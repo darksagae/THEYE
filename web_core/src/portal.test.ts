@@ -210,6 +210,38 @@ describe("the sidebar shows what opens", () => {
     { items: [{ href: "/settings", label: "Settings" }] },
   ];
 
+  test("a product's own narrowing hides what the portal still serves", () => {
+    // The pharmacy hides inventory from a dispenser; a produce yard shows it.
+    // That rule cannot live in the portal without taking the stock list away
+    // from the clerk who needs it, so it lives beside the layout.
+    const withGate: NavSection[] = [
+      {
+        items: [
+          { href: "/", label: "Dashboard", resource: "summary" },
+          { href: "/inventory", label: "Inventory", resource: "inventory", managerOnly: true },
+        ],
+      },
+    ];
+    const all = ["summary", "inventory"];
+    assert.deepEqual(
+      visibleSections(withGate, all, "dispenser").flatMap((s) => s.items.map((i) => i.label)),
+      ["Dashboard"],
+    );
+    assert.deepEqual(
+      visibleSections(withGate, all, "manager").flatMap((s) => s.items.map((i) => i.label)),
+      ["Dashboard", "Inventory"],
+    );
+  });
+
+  test("no role given hides nothing, so a caller that forgets it fails open in the sidebar only", () => {
+    // The portal still refuses. A sidebar that silently emptied itself because
+    // a page forgot to pass the role would look like a broken deploy.
+    const withGate: NavSection[] = [
+      { items: [{ href: "/x", label: "X", managerOnly: true }] },
+    ];
+    assert.equal(visibleSections(withGate, null).length, 1);
+  });
+
   test("a dispenser is not offered the books", () => {
     // The portal already filtered `resources` by role. Offering a door that
     // answers 403 is worse than not offering it.
@@ -236,6 +268,6 @@ describe("the sidebar shows what opens", () => {
   test("before the catalogue arrives, nothing is hidden", () => {
     // Hiding on null would blank the sidebar for a moment on every load, and
     // the tabs would appear to flicker in.
-    assert.equal(visibleSections(SECTIONS, null), SECTIONS);
+    assert.deepEqual(visibleSections(SECTIONS, null), SECTIONS);
   });
 });

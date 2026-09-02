@@ -3,7 +3,9 @@
   "private": true,
   "workspaces": [
     "web_core",
-    "access_portal"
+    "access_portal",
+    "pharma_pos/web_app",
+    "school_manager/web_app"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",
