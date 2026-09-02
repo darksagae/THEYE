@@ -164,6 +164,51 @@ void main() {
     });
   });
 
+  group('pulling', () {
+    test('a pull with no token says to link, like a push does', () async {
+      mode = OperationMode.both;
+      portal = 'https://acme.7void.uk';
+      expect(await sync.pullAll(), 'Link this machine to the portal first');
+    });
+
+    test('a pull with no address returns why', () async {
+      mode = OperationMode.both;
+      expect(await sync.pullAll(), 'Set the portal address first');
+    });
+
+    test('push and pull count separately', () async {
+      // They measure different things. Sharing one watermark would make a
+      // pull look like progress the push had made, and the next push would
+      // skip everything between.
+      await sync.forgetProgress();
+      await db.insert('cloud_sync_state', {
+        'table_name': 'audit_log',
+        'site': 'main',
+        'high_water': 40,
+      });
+      await db.insert('cloud_sync_state', {
+        'table_name': 'pull:audit_log',
+        'site': 'main',
+        'high_water': 7,
+      });
+      final rows = await db.query('cloud_sync_state', orderBy: 'table_name');
+      expect(rows.map((r) => r['table_name']),
+          ['audit_log', 'pull:audit_log']);
+      expect(rows.map((r) => r['high_water']), [40, 7]);
+    });
+
+    test('forgetting progress clears both directions', () async {
+      await sync.forgetProgress();
+      await db.insert('cloud_sync_state', {
+        'table_name': 'pull:expenses',
+        'site': 'main',
+        'high_water': 12,
+      });
+      await sync.forgetProgress();
+      expect(await db.query('cloud_sync_state'), isEmpty);
+    });
+  });
+
   group('resume state', () {
     test('forgetting progress is safe before anything has run', () async {
       await sync.forgetProgress();

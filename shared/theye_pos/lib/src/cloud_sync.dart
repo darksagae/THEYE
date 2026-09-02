@@ -221,6 +221,20 @@ class CloudSync extends ChangeNotifier {
     return decoded;
   }
 
+  /// GETs JSON, with the same error handling as [_post].
+  Future<Map<String, dynamic>> _get(String path) async {
+    final res = await _http
+        .get(_endpoint(path), headers: _headers)
+        .timeout(const Duration(seconds: 30));
+    final decoded = res.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400) {
+      throw Exception(decoded['error'] ?? 'Portal returned ${res.statusCode}');
+    }
+    return decoded;
+  }
+
   /// Links this machine to a company. The one call that takes a password, and
   /// the only one that does not need a token.
   ///
@@ -390,6 +404,96 @@ class CloudSync extends ChangeNotifier {
       _syncing = false;
       notifyListeners();
     }
+  }
+
+  // ----------------------------------------------------------------- pull
+
+  /// Brings rows down from the cloud into the local database.
+  ///
+  /// The direction the sync did not have, and two things need it. A guest
+  /// session is the whole product pointed at a throwaway database, which has to
+  /// be filled from somewhere. And a person coming back to their own machine
+  /// after working elsewhere is the half of "your data follows you" that is not
+  /// the push.
+  ///
+  /// [site] says whose rows to fetch: omitted it means this machine's own,
+  /// which is what a guest wants. A machine catching up on work its owner did
+  /// elsewhere names the site they did it under, so the two directions never
+  /// contend for the same rows.
+  ///
+  /// Rows are written with `ConflictAlgorithm.replace`. That is the conflict
+  /// rule, and it is only safe because of the site scoping above: a row this
+  /// machine authored offline is never in the answer, so replace can only ever
+  /// overwrite a row with a newer copy of itself.
+  Future<String?> pullAll({String? site, bool full = false}) async {
+    if (_syncing) return 'A sync is already running';
+    if (!configured) return 'Cloud sync is not configured for this product';
+    if (portalUrl.isEmpty) return 'Set the portal address first';
+    if (_bearer.isEmpty) return 'Link this machine to the portal first';
+
+    _syncing = true;
+    _lastError = null;
+    _lastAttemptAt = DateTime.now();
+    notifyListeners();
+
+    try {
+      final local = await _database!();
+      for (final table in _tables!) {
+        await _pull(local, table, site: site ?? siteId, full: full);
+      }
+      _lastSyncAt = DateTime.now();
+      return null;
+    } catch (e) {
+      _lastError = _clean(e);
+      return _lastError;
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
+
+  /// Pulls one table, a page at a time. Returns how many rows it wrote.
+  Future<int> _pull(
+    Database local,
+    CloudTable table, {
+    required String site,
+    required bool full,
+  }) async {
+    // A separate watermark from the push's: they count different things, and
+    // sharing one would make a pull look like progress the push had made.
+    final key = 'pull:${table.name}';
+    var since = full ? 0 : await _watermark(local, key);
+    var written = 0;
+
+    while (true) {
+      final page = await _get(
+        '/api/sync/pull?table=${Uri.encodeQueryComponent(table.name)}'
+        '&site=${Uri.encodeQueryComponent(site)}&since=$since',
+      );
+      final rows = ((page['rows'] as List?) ?? []).cast<Map<String, dynamic>>();
+      if (rows.isEmpty) break;
+
+      final batch = local.batch();
+      for (final row in rows) {
+        // `branch` is the mirror's own column and has no local counterpart —
+        // writing it would fail on a table that does not have it, and lie on
+        // one that does.
+        final local_ = Map<String, Object?>.from(row)..remove(kSiteColumn);
+        batch.insert(
+          table.name,
+          local_,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+      written += rows.length;
+
+      final next = (page['nextSince'] as num?)?.toInt() ?? since;
+      if (next == since) break; // Keyless table: one page is all there is.
+      since = next;
+      await _setWatermark(local, key, since);
+    }
+    return written;
   }
 
   /// The local shape of one table, as the portal expects to be told it.
