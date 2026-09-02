@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_pos/cloud.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
@@ -193,6 +194,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _logout() async {
+    // A visitor's session ends before anything else, and before the host's
+    // database is opened. `GuestSession.end()` deletes the scratch file and
+    // flips `TheyeStorage.databaseFile()` back to this shop's own; leaving it
+    // active would hand the *next* person to sign in the visitor's records.
+    //
+    // Their audit line and shift close are deliberately skipped: a guest has
+    // no shift row here, and writing their name into this shop's audit log
+    // would leave behind the one trace guest mode exists to avoid.
+    if (GuestSession.isActive) {
+      await GuestSession.end();
+      Session.instance.clear();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginScreen()));
+      return;
+    }
+
     final s = Session.instance;
     final d = await PosDatabase.instance.db;
     if (s.shiftId != null) {

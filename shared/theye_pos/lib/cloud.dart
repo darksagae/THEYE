@@ -13,6 +13,17 @@
 /// credential guard.
 library;
 
+/// Guest mode travels through the narrow door too.
+///
+/// `showGuestSignIn` and `GuestSession` name nothing that collides with the
+/// five products that keep their own `PosConfig`, `Session` and `Ledger` —
+/// which is the whole reason this door exists. They could not take the full
+/// barrel, and without these three lines they could not offer a visitor a way
+/// in either.
+export 'src/guest_session.dart';
+export 'src/guest_sheet.dart';
+export 'src/guest_sign_in.dart';
+
 export 'src/cloud_commands.dart';
 export 'src/cloud_mirror.dart';
 export 'src/cloud_sync.dart';

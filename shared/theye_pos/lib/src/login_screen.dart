@@ -77,6 +77,7 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
     final ok = await showGuestSignIn(
       context,
       product: widget.productSalt,
+      portalUrl: PosConfig.instance.profile.portalUrl,
       openScratch: widget.database,
     );
     if (!ok || !mounted) return;

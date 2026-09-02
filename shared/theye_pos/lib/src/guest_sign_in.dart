@@ -5,7 +5,6 @@ import 'package:sqflite_common/sqlite_api.dart';
 
 import 'cloud_sync.dart';
 import 'guest_session.dart';
-import 'pos_config.dart';
 
 /// Signing in at a counter that is not yours.
 ///
@@ -41,13 +40,23 @@ class GuestSignIn {
   /// product's schema in — the same function a first run uses. [product] names
   /// the scratch file, so two THEYE products open on one machine cannot land
   /// on the same one.
+  /// [portalUrl] is passed in rather than read from a global, and that is the
+  /// whole reason this works in more than half the estate. It used to read
+  /// `PosConfig.instance.profile.portalUrl` from *this* package — but
+  /// `agri_pos`, `pharma_pos`, `supermarket_pos`, `produce_system` and
+  /// `car_sales_system` each define their own `PosConfig`, configure that one,
+  /// and leave this package's unset. The visitor button would have appeared on
+  /// all five, and every press would have answered "this computer is not
+  /// linked to a cloud portal" — a plausible sentence, permanently wrong, on a
+  /// machine that was linked.
   static Future<String?> begin({
     required String username,
     required String password,
     required String product,
+    required String portalUrl,
     required Future<Database> Function() openScratch,
   }) async {
-    final portal = PosConfig.instance.profile.portalUrl.trim();
+    final portal = portalUrl.trim();
     if (portal.isEmpty) {
       // A machine that has never been linked has no portal to ask, and
       // guessing an address would be worse than saying so.

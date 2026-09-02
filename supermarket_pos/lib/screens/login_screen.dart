@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_pos/cloud.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
@@ -460,7 +461,78 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
+  /// Signs in somebody who is not on this machine's staff list.
+  ///
+  /// The product then runs against a scratch database in temp, seeded from the
+  /// visitor's own cloud records. That redirection is `TheyeStorage
+  /// .databaseFile()`'s doing — it returns the scratch path while a guest is
+  /// active — so `PosDatabase` opens it without knowing guests exist. This
+  /// button is only safe on a product whose database goes through
+  /// `TheyeStorage`; on one that builds its own path it would open the
+  /// **owner's** records and pull a stranger's rows into them.
+  Future<void> _signInAsVisitor() async {
+    final ok = await showGuestSignIn(
+      context,
+      product: 'supermarket_pos',
+      // This product's own config, not theye_pos's: it keeps its own
+      // PosConfig, and the shared one is never configured here.
+      portalUrl: PosConfig.instance.profile.portalUrl,
+      openScratch: () => PosDatabase.instance.db,
+    );
+    if (!ok || !mounted) return;
+
+    // A visitor is `staff`, never `manager`. Their own shop may have made them
+    // one, but a manager's screens at this counter show *this* counter's
+    // settings, and a guest has no business in them.
+    //
+    // `staffId` is -1 rather than a real row: they are not in this machine's
+    // staff table and must not be added to it. No shift row either — a shift
+    // belongs to the shop, and a guest is not working it.
+    final s = Session.instance;
+    s.staffId = -1;
+    s.username = GuestSession.username ?? 'visitor';
+    s.role = 'staff';
+
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
+    );
+  }
+
   Widget _buildForgotPassword() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // Guest mode's door, offered only when this machine is linked to a
+        // portal. An unlinked one has nowhere to check a visitor's password,
+        // and a button that always fails is worse than no button.
+        if (PosConfig.instance.profile.usesCloud)
+          GlassButton(
+            onPressed: _isLoading ? null : _signInAsVisitor,
+            backgroundColor: Colors.transparent,
+            borderColor: Colors.transparent,
+            padding: const EdgeInsets.symmetric(
+              horizontal: GlassLiquidTheme.spacingMedium,
+              vertical: GlassLiquidTheme.spacingSmall,
+            ),
+            child: Text(
+              "I'm a visitor",
+              style: GlassLiquidTheme.bodyMedium.copyWith(
+                color: GlassLiquidTheme.textTertiary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          )
+        else
+          const SizedBox.shrink(),
+        _forgotPasswordButton(),
+      ],
+    );
+  }
+
+  Widget _forgotPasswordButton() {
     return Align(
       alignment: Alignment.centerRight,
       child: GlassButton(

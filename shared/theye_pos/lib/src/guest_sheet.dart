@@ -14,22 +14,35 @@ import 'guest_sign_in.dart';
 ///
 /// It says out loud what will and will not happen, because a shopkeeper
 /// lending their machine deserves to know before they hand over the keyboard.
+/// [portalUrl] comes from whichever config the calling product actually uses.
+/// Five of the twelve keep their own `PosConfig`, so reading this package's
+/// would be empty for them — see `GuestSignIn.begin`.
 Future<bool> showGuestSignIn(
   BuildContext context, {
   required String product,
+  required String portalUrl,
   required Future<Database> Function() openScratch,
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (_) => _GuestDialog(product: product, openScratch: openScratch),
+    builder: (_) => _GuestDialog(
+      product: product,
+      portalUrl: portalUrl,
+      openScratch: openScratch,
+    ),
   );
   return result ?? false;
 }
 
 class _GuestDialog extends StatefulWidget {
-  const _GuestDialog({required this.product, required this.openScratch});
+  const _GuestDialog({
+    required this.product,
+    required this.portalUrl,
+    required this.openScratch,
+  });
 
   final String product;
+  final String portalUrl;
   final Future<Database> Function() openScratch;
 
   @override
@@ -58,6 +71,7 @@ class _GuestDialogState extends State<_GuestDialog> {
       username: _username.text.trim(),
       password: _password.text,
       product: widget.product,
+      portalUrl: widget.portalUrl,
       openScratch: widget.openScratch,
     );
     if (!mounted) return;
