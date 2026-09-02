@@ -42,6 +42,13 @@ await send("Network.setCookie", { name: "theye_web", value, domain: "localhost",
 // The whole point of the theme system is that there are two of these. Chromium
 // reports light unless told otherwise, so a single pass would only ever
 // photograph half of what was built.
+// The webs pull IBM Plex from Google Fonts. In a sandbox without egress that
+// request does not fail fast — it hangs until the load event gives up, and a
+// four-page pass went from seconds to minutes. Every face has a real fallback
+// stack, so blocking them costs the frames nothing but the exact letterforms.
+await send("Network.setBlockedURLs", {
+  urls: ["*fonts.googleapis.com*", "*fonts.gstatic.com*"],
+});
 await send("Emulation.setEmulatedMedia", {
   features: [{ name: "prefers-color-scheme", value: mode }],
 });
