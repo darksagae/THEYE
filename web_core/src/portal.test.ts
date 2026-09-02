@@ -44,13 +44,13 @@ describe("which address the portal is asked at", () => {
     // This is what keeps `hostCompanyMismatch` alive. Calling the apex would
     // switch that check off — the portal reads the front door as "not a
     // company" — and the subdomain would go back to being a label.
-    process.env.PORTAL_ORIGIN = "https://accesstheye.7void.uk";
-    assert.equal(portalOrigin("acme"), "https://acme.accesstheye.7void.uk");
+    process.env.PORTAL_ORIGIN = "https://portal.theye.7void.uk";
+    assert.equal(portalOrigin("acme"), "https://acme.portal.theye.7void.uk");
   });
 
   test("no company means the front door", () => {
-    process.env.PORTAL_ORIGIN = "https://accesstheye.7void.uk";
-    assert.equal(portalOrigin(null), "https://accesstheye.7void.uk");
+    process.env.PORTAL_ORIGIN = "https://portal.theye.7void.uk";
+    assert.equal(portalOrigin(null), "https://portal.theye.7void.uk");
   });
 
   test("localhost and previews are left alone", () => {

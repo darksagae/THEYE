@@ -121,7 +121,7 @@ export default async function Dashboard() {
       <div className="panel">
         <p className="muted">
           Installers for {PRODUCT_LABELS[product] ?? product} and its control
-          app are on <a href="https://software.7void.uk">software.7void.uk</a>.
+          app are on <a href="https://theye.7void.uk">theye.7void.uk</a>.
         </p>
       </div>
     </main>

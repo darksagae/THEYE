@@ -254,5 +254,5 @@ class TheyeSupport {
 
   static const String email = 'support@7void.uk';
   static const String whatsApp = '+256704440740';
-  static const String storeUrl = 'https://software.7void.uk';
+  static const String storeUrl = 'https://theye.7void.uk';
 }

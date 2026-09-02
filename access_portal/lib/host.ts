@@ -5,10 +5,10 @@ import { slugify } from "./slug.ts";
 /**
  * Which company a request is addressed to, read off the Host header.
  *
- * The decided shape is **one portal behind a wildcard record**: `acme.7void.uk`
- * and `beta.7void.uk` are the same deployment, and the subdomain says which
- * company database to open. A company that later buys its own domain is a CNAME
- * and a row, not a redeploy.
+ * The decided shape is **one portal behind a wildcard record**:
+ * `acme.portal.theye.7void.uk` and `beta.portal.theye.7void.uk` are the same
+ * deployment, and the leftmost label says which company database to open. A
+ * company that later buys its own domain is a CNAME and a row, not a redeploy.
  *
  * Until now the company was chosen by session alone and there was no
  * Host-header handling anywhere in the portal, so the subdomain was decorative:
@@ -37,9 +37,15 @@ function apexHosts(): Set<string> {
       : [
           "7void.uk",
           "www.7void.uk",
+          // The storefront — where the installers and the product pages are.
+          // It **must** be listed: `companySlugFromHost` takes the leftmost
+          // label, so without this a visitor to theye.7void.uk is read as a
+          // company called "theye" and every token is judged against it.
+          "theye.7void.uk",
+          "www.theye.7void.uk",
           // The signup and admin front door, which is a portal address rather
-          // than any one company's.
-          "accesstheye.7void.uk",
+          // than any one company's. Companies sit one label to its left.
+          "portal.theye.7void.uk",
           "localhost",
           "127.0.0.1",
         ],

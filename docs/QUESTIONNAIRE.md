@@ -1,6 +1,6 @@
 # THEYE Setup Questionnaire Specification
 
-Every product downloaded from software.7void.uk runs a first-run questionnaire
+Every product downloaded from theye.7void.uk runs a first-run questionnaire
 that fully brands and configures it for the buying company. The reference
 install used during development stays untouched; no client ever reuses its
 credentials.

@@ -9,7 +9,7 @@ import { assertDbName } from "./db.ts";
  *   - the **bearer token** the products' control apps hold after
  *     `POST /api/control/login`
  *   - the **session cookie** a person holds after signing in at
- *     accesstheye.7void.uk
+ *     portal.theye.7void.uk
  *
  * Both are HMAC-SHA256 over a base64url payload — no server-side session store
  * and no external JWT dependency. The payload carries `db`, the company's own

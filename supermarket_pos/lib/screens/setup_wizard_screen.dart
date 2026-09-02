@@ -200,7 +200,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       case 0:
         return _shell(
             'Welcome to your Agri POS',
-            'Powered by 7VoidLabs · software.7void.uk',
+            'Powered by 7VoidLabs · theye.7void.uk',
             Text(
               'Answer a few questions so the POS carries your company name, '
               'logo and receipt details. Simple, fast, straight to the point — '

@@ -4,7 +4,7 @@ import type { Sql } from "./db.ts";
  * DDL for the two kinds of database in the THEYE Neon project.
  *
  * `CONTROL_DDL` builds the control plane (`theye_control`) — the accounts a
- * buyer creates at accesstheye.7void.uk, the company each account belongs to,
+ * buyer creates at portal.theye.7void.uk, the company each account belongs to,
  * and the license keys that gate signup.
  *
  * There is deliberately no DDL for client databases here: each product's

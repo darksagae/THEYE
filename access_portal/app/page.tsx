@@ -31,13 +31,13 @@ export default async function Home() {
         <p className="muted" style={{ marginTop: 16 }}>
           Creating an account needs the license key 7VoidLabs issued with your
           purchase. Don&apos;t have the software yet?{" "}
-          <a href="https://software.7void.uk">Browse the products</a>.
+          <a href="https://theye.7void.uk">Browse the products</a>.
         </p>
       </div>
 
       <h2>How it fits together</h2>
       <ol className="muted" style={{ marginTop: 12, paddingLeft: 18 }}>
-        <li>Download your system from software.7void.uk and install it.</li>
+        <li>Download your system from theye.7void.uk and install it.</li>
         <li>Create your account here with your license key.</li>
         <li>
           Put those credentials into the setup wizard&apos;s cloud mode so the

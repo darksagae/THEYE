@@ -189,7 +189,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       case 0:
         return _shell(
             'Welcome to your Produce System',
-            'Powered by 7VoidLabs · software.7void.uk',
+            'Powered by 7VoidLabs · theye.7void.uk',
             Text(
               'Answer a few questions so the system carries your company name, '
               'logo, staffing and worker pay rules. Simple, fast, straight to '

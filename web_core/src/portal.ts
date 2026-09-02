@@ -13,7 +13,7 @@
  * **Why the browser does not call the portal itself.** The portal's session
  * cookie is `SameSite=Lax`, which a browser sends on a top-level navigation
  * and *not* on a cross-site `fetch`. A page at `acme.pharma.7void.uk` calling
- * `accesstheye.7void.uk` would simply arrive unauthenticated. Fixing that from
+ * `portal.theye.7void.uk` would simply arrive unauthenticated. Fixing that from
  * the other end means `SameSite=None` plus CORS with credentials — weakening
  * the portal for every caller in order to serve this one. Going through our
  * own server needs no portal change at all: `currentClaims` already reads a
@@ -39,7 +39,7 @@ export class PortalError extends Error {
  * returns "not a company" for the front door — and nothing would look wrong.
  */
 export function portalOrigin(slug: string | null | undefined): string {
-  const base = process.env.PORTAL_ORIGIN || "https://accesstheye.7void.uk";
+  const base = process.env.PORTAL_ORIGIN || "https://portal.theye.7void.uk";
   if (!slug) return base;
   const url = new URL(base);
   // A host that is already a subdomain of the portal is left alone: this is

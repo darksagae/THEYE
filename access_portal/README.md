@@ -1,4 +1,4 @@
-# THEYE Access Portal (`accesstheye.7void.uk`)
+# THEYE Access Portal (`portal.theye.7void.uk`)
 
 The cloud control centre for THEYE products — both a **website people sign in
 to** and the **API the products' control apps read**. A buyer creates an account
@@ -7,7 +7,7 @@ then work in the control app.
 
 > This is THEYE's own portal. It is **not** `access.7void.uk` — that host
 > serves the car sales system's control API. The four POS control apps default
-> to `https://accesstheye.7void.uk`.
+> to `https://portal.theye.7void.uk`.
 
 ## Stack
 
@@ -123,11 +123,11 @@ rather than falling back to a guessable development secret.
 
 ```bash
 # 1. create / refresh the control plane
-curl -X POST https://accesstheye.7void.uk/api/admin/migrate \
+curl -X POST https://portal.theye.7void.uk/api/admin/migrate \
   -H "Authorization: Bearer $ADMIN_SECRET"
 
 # 2. issue a license key when a client buys a product
-curl -X POST https://accesstheye.7void.uk/api/admin/keys \
+curl -X POST https://portal.theye.7void.uk/api/admin/keys \
   -H "Authorization: Bearer $ADMIN_SECRET" -H 'Content-Type: application/json' \
   -d '{"product":"agri_pos","issuedTo":"Kampala Agri Ltd","count":1}'
 # -> { "keys": ["THEYE-XXXXX-XXXXX-XXXXX"] }

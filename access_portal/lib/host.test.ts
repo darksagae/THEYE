@@ -24,7 +24,12 @@ test("the portal's own addresses name nobody", () => {
   for (const host of [
     "7void.uk",
     "www.7void.uk",
-    "accesstheye.7void.uk",
+    // The storefront. Absent from this list it reads as a company named
+    // "theye", and every request to the download site would be judged against
+    // a tenant that does not exist.
+    "theye.7void.uk",
+    "www.theye.7void.uk",
+    "portal.theye.7void.uk",
     "localhost",
     "localhost:3000",
     "127.0.0.1",
@@ -77,4 +82,26 @@ test("a company's own bought domain names it too", () => {
   // `portal.acme.co.ug` is a CNAME and a row, and the first label still says
   // which company it is.
   assert.equal(companySlugFromHost("portal.acme.co.ug"), "portal");
+});
+
+test("a company sits one label left of the portal, not of the apex", () => {
+  // The portal lives at portal.theye.7void.uk, so a company is
+  // acme.portal.theye.7void.uk. The leftmost label is still the slug — the
+  // depth of the name below it does not change what is read.
+  assert.equal(
+    companySlugFromHost("acme.portal.theye.7void.uk"),
+    "acme",
+  );
+  assert.equal(
+    companySlugFromHost("kampala-agri.portal.theye.7void.uk"),
+    "kampala-agri",
+  );
+});
+
+test("neither the storefront nor the portal front door is a company", () => {
+  // Both are three or four labels deep, so the length check alone does not
+  // save them — they have to be named.
+  assert.equal(companySlugFromHost("theye.7void.uk"), null);
+  assert.equal(companySlugFromHost("www.theye.7void.uk"), null);
+  assert.equal(companySlugFromHost("portal.theye.7void.uk"), null);
 });

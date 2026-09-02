@@ -190,7 +190,7 @@ Each customer can:
 
 ### Phase 4: Launch (Week 8)
 - [ ] Production deployment
-- [ ] Add to software.7void.uk
+- [ ] Add to theye.7void.uk
 - [ ] Documentation and tutorials
 
 ### Dependencies

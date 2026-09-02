@@ -302,7 +302,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
 
   Widget _welcomeStep() => _stepShell(
         title: 'Welcome to your Car Sales System',
-        subtitle: 'Powered by 7VoidLabs · software.7void.uk',
+        subtitle: 'Powered by 7VoidLabs · theye.7void.uk',
         child: const Text(
           'Before you start, answer a few questions so the system carries your '
           'company\'s name, logo, invoice design, bank details and contacts.\n\n'

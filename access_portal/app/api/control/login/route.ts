@@ -11,7 +11,7 @@ export const runtime = "nodejs";
  * POST /api/control/login  { username, password }  ->  { token, companyName }
  *
  * The products' control apps sign in here. Credentials are the portal account
- * created at accesstheye.7void.uk — **not** the till's local `staff` table.
+ * created at portal.theye.7void.uk — **not** the till's local `staff` table.
  * That distinction matters: the local table keeps `password_plain` so a manager
  * can read staff credentials back in-app, which is fine on a counter PC but
  * must never be what an internet-facing login checks against.

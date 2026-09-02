@@ -205,7 +205,7 @@ class ReceiptService {
                   textAlign: pw.TextAlign.center)),
           pw.SizedBox(height: 4),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 6, color: PdfColors.grey600))),
         ],
@@ -295,7 +295,7 @@ class ReceiptService {
           ],
           lineRule(),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 6, color: PdfColors.grey600))),
         ],
@@ -426,7 +426,7 @@ class ReceiptService {
               style: const pw.TextStyle(fontSize: 10)),
           pw.Spacer(),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 7, color: PdfColors.grey600))),
         ],

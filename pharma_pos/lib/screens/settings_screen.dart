@@ -60,7 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true),
               Text(
                 'Forgot the Theye password? Nobody in your company can reset '
-                'it. Contact 7VoidLabs at portal.7void.uk or '
+                'it. Contact 7VoidLabs at portal.theye.7void.uk or '
                 'support@7void.uk and prove ownership of this installation.',
                 style: GoogleFonts.poppins(
                     fontSize: 11, color: GlassLiquidTheme.textTertiary),

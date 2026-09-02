@@ -185,7 +185,7 @@ Each property management company can customize:
 
 ### Phase 4: Launch (Week 17)
 - [ ] Deploy to production
-- [ ] Add to software.7void.uk store
+- [ ] Add to theye.7void.uk store
 - [ ] Create setup wizard
 - [ ] Support documentation
 

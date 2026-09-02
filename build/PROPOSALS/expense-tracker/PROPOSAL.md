@@ -205,7 +205,7 @@ Each customer can customize:
 
 ### Phase 4: Launch (Week 15)
 - [ ] Production deployment
-- [ ] Add to software.7void.uk
+- [ ] Add to theye.7void.uk
 - [ ] Documentation & support
 - [ ] Marketing materials
 

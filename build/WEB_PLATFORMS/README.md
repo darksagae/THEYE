@@ -4,8 +4,8 @@ Planned and in-development web applications for store, control centers, and cust
 
 ## Existing Platforms
 
-- **software.7void.uk** (`store_website/`) — Product download store and distribution
-- **accesstheye.7void.uk** (`access_portal/`) — Customer account creation and control-center API
+- **theye.7void.uk** (`store_website/`) — Product download store and distribution
+- **portal.theye.7void.uk** (`access_portal/`) — Customer account creation and control-center API
 - **website_template/** — Customizable website starter for end customers
 
 ## New Platforms (Planned)
@@ -48,13 +48,13 @@ All web platforms follow this stack:
 ### Architecture Patterns
 
 #### Public Site (No Auth)
-- Example: `software.7void.uk`
+- Example: `theye.7void.uk`
 - No database required, or read-only public data
 - Static generation where possible (ISR)
 - CDN caching headers
 
 #### Customer Portal (Auth Required)
-- Example: `accesstheye.7void.uk`
+- Example: `portal.theye.7void.uk`
 - Postgres + session management
 - Role-based access control (RBAC)
 - API routes for control apps

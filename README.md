@@ -1,7 +1,7 @@
 # THEYE
 
 THEYE is 7VoidLabs' multi-product business software container. A buyer visits
-**software.7void.uk**, picks the system they need, downloads only that product,
+**theye.7void.uk**, picks the system they need, downloads only that product,
 and answers a first‑run questionnaire that fully brands and configures the
 system for their company — no rebuild by the developer needed.
 
@@ -48,11 +48,11 @@ mode in the main system.
 
 ## Store & distribution
 
-- `store_website/` — the software.7void.uk site (Next.js): product downloads
+- `store_website/` — the theye.7void.uk site (Next.js): product downloads
   plus `POST /api/notify`, which receives domain-registration and
   custom-invoice-format requests from installed apps (webhook/e-mail
   delivery, see its README).
-- `access_portal/` — the accesstheye.7void.uk portal (Next.js): the sign-in
+- `access_portal/` — the portal.theye.7void.uk portal (Next.js): the sign-in
   website buyers create an account on, and the `/api/control/*` API the control
   apps read. See its README for the tenancy and isolation model.
 
@@ -60,8 +60,8 @@ mode in the main system.
 
 | Host | Vercel project | Purpose |
 |---|---|---|
-| `accesstheye.7void.uk` | `theye-access-portal` | accounts + control-centre API |
-| `software.7void.uk` | `store_website` | product downloads |
+| `portal.theye.7void.uk` | `theye-access-portal` | accounts + control-centre API |
+| `theye.7void.uk` | `store_website` | product downloads |
 
 DNS for `7void.uk` is on **Cloudflare**; both hosts are CNAMEd to Vercel and
 must be **DNS-only (grey cloud)** — proxying blocks Vercel's certificate
@@ -72,7 +72,7 @@ issuance.
 Cloud mode is one **Neon Postgres project** holding a `theye_control` database
 (companies, accounts, license keys) plus **one database per client company**,
 each with its own scoped Postgres login. A buyer signs up at
-accesstheye.7void.uk with the license key 7VoidLabs issues on purchase; that
+portal.theye.7void.uk with the license key 7VoidLabs issues on purchase; that
 provisions their database and the credentials their till syncs with. The same
 account signs in to the control app.
 - `scripts/build_linux_releases.sh` — packages Linux release zips into

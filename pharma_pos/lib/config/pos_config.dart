@@ -41,7 +41,7 @@ class PosProfile {
   DateTime? financialYearGenesis;
   DateTime? booksYearGenesis;
   // Security centre — the Theye password guards company settings. If the
-  // owner forgets it, only 7VoidLabs can reset it (portal.7void.uk).
+  // owner forgets it, only 7VoidLabs can reset it (portal.theye.7void.uk).
   String theyePasswordHash;
   // Tax
   bool taxEnabled;
@@ -416,5 +416,5 @@ class TheyeSupport {
 
   static const String email = 'support@7void.uk';
   static const String whatsApp = '+256704440740';
-  static const String storeUrl = 'https://software.7void.uk';
+  static const String storeUrl = 'https://theye.7void.uk';
 }

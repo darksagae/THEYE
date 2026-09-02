@@ -272,6 +272,6 @@ class Parts {
         if (d.company.footerNote.trim().isNotEmpty)
           centre(d.company.footerNote, size: 6.4, italic: true, serif: serif),
         pw.SizedBox(height: 3),
-        centre('Powered by THEYE | software.7void.uk', size: 5.8, serif: serif),
+        centre('Powered by THEYE | theye.7void.uk', size: 5.8, serif: serif),
       ];
 }

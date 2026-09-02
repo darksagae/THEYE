@@ -307,7 +307,7 @@ class ReceiptService {
       if (p.receiptFooter.trim().isNotEmpty)
         _centre(p.receiptFooter, size: _small, italic: true),
       pw.SizedBox(height: 5),
-      _centre('Powered by THEYE · software.7void.uk', size: 5.8),
+      _centre('Powered by THEYE · theye.7void.uk', size: 5.8),
     ]));
     return doc.save();
   }
