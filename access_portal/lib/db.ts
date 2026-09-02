@@ -1,8 +1,8 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 // Re-exported so the many existing `from "@/lib/db"` importers are untouched.
-export { slugify } from "./slug";
-import { slugify } from "./slug";
+export { slugify } from "./slug.ts";
+import { slugify } from "./slug.ts";
 
 export type Sql = NeonQueryFunction<false, false>;
 

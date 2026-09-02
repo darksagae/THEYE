@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
       role: account.role,
     });
 
-    await recordLogin(account.id);
+    await recordLogin(account.id, "desktop");
     await audit(
       account.username,
       "machine_bound",

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import { SESSION_COOKIE, type Claims, verifyToken } from "./auth";
+import { SESSION_COOKIE, type Claims, verifyToken } from "./auth.ts";
 
 /**
  * The signed-in person, for server components. Route handlers use

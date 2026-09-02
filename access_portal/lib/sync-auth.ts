@@ -10,9 +10,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { currentClaims, type Claims } from "./auth";
-import { controlDb } from "./db";
-import { hostCompanyMismatch } from "./host";
+import { currentClaims, type Claims } from "./auth.ts";
+import { controlDb } from "./db.ts";
+import { hostCompanyMismatch } from "./host.ts";
 
 /** A machine that has bound, with the claims it syncs under. */
 export interface SyncCaller {

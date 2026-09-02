@@ -10,8 +10,8 @@ import {
   defaultDbName,
   roleNameFor,
   slugify,
-} from "./db";
-import { CONTROL_DDL, applyDdl } from "./schema";
+} from "./db.ts";
+import { CONTROL_DDL, applyDdl } from "./schema.ts";
 
 /** The products a license key can be issued against. */
 export const PRODUCTS = [
@@ -54,11 +54,15 @@ export interface Account {
 
 /** Raised for conditions the sign-up form should show back to the user. */
 export class SignupError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
+  // Assigned in the body rather than declared as a constructor parameter
+  // property: `node --test --experimental-strip-types` runs this package's
+  // tests, and strip-only mode cannot erase a parameter property. Same public
+  // shape, and it keeps every module in lib/ importable from a test.
+  readonly status: number;
+
+  constructor(message: string, status = 400) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -236,7 +240,29 @@ export async function findAccountByIdentifier(
   };
 }
 
-export async function recordLogin(accountId: number): Promise<void> {
+export async function recordLogin(
+  accountId: number,
+  surface: "desktop" | "web" | null = null,
+): Promise<void> {
+  // Which surface, as well as when. An owner asking "is Grace working?" wants
+  // to know whether she is at her counter or on her phone, and one timestamp
+  // cannot answer that — nsb keeps the two apart for the same reason.
+  if (surface === "desktop") {
+    await controlDb()`
+      UPDATE accounts
+         SET last_login_at = now(), desktop_last_seen_at = now()
+       WHERE id = ${accountId}
+    `;
+    return;
+  }
+  if (surface === "web") {
+    await controlDb()`
+      UPDATE accounts
+         SET last_login_at = now(), web_last_seen_at = now()
+       WHERE id = ${accountId}
+    `;
+    return;
+  }
   await controlDb()`
     UPDATE accounts SET last_login_at = now() WHERE id = ${accountId}
   `;

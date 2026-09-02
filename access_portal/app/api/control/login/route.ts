@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       role: account.role,
     });
 
-    await recordLogin(account.id);
+    await recordLogin(account.id, "web");
     await audit(account.username, "control_login", account.company.name);
 
     return NextResponse.json({

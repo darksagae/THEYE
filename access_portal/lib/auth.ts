@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import type { NextRequest } from "next/server";
 
-import { assertDbName } from "./db";
+import { assertDbName } from "./db.ts";
 
 /**
  * Portal authentication. Two shapes of the same signed token:

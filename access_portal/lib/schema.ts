@@ -1,4 +1,4 @@
-import type { Sql } from "./db";
+import type { Sql } from "./db.ts";
 
 /**
  * DDL for the two kinds of database in the THEYE Neon project.
@@ -38,6 +38,36 @@ export const CONTROL_DDL: string[] = [
      created_at     timestamptz NOT NULL DEFAULT now(),
      last_login_at  timestamptz
    )`,
+  // An account belongs to a person, not to a machine.
+  //
+  // A pharmacy with three dispensers is three people, each of whom may sit at
+  // their own counter, at a colleague's, or at a browser away from the shop.
+  // These columns are what make that one account rather than three unrelated
+  // local logins — modelled on nsb's `sales_users`, which has been carrying
+  // exactly this shape in production.
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS assigned_machine_id text`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS machine_locked boolean
+     NOT NULL DEFAULT false`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS lock_message text`,
+  // Two presences, not one. The same person signed in at their till and in a
+  // browser is one account seen twice, and an owner wants to see both.
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS desktop_last_seen_at
+     timestamptz`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS web_last_seen_at timestamptz`,
+  // Recovery when the username is forgotten along with the password, which is
+  // the case that actually happens. The question is answered against the
+  // account found by *email*, because an email is the one identifier nobody
+  // forgets — and answering correctly returns the username as well as setting
+  // a new password.
+  //
+  // The answer is hashed with the same salted scrypt as a password rather than
+  // a bare digest: it is a secret of the same kind, and often a weaker one.
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS security_question text`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS security_answer_hash text`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS security_failed_attempts
+     integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS security_locked_until
+     timestamptz`,
   // Case-insensitive and globally unique: the control apps send one identifier
   // field ("Manager username"), so it must resolve to exactly one account.
   `CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_key
