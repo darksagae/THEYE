@@ -26,3 +26,17 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# The control app is a package of its own, with its own pubspec and its own
+# entry in the CI matrix. `flutter analyze` here walks the whole directory
+# tree, so without this it also analyses control_app/ — against the *parent's*
+# resolved dependencies, which do not include `control_core`. Every import in
+# it then reads as "Target of URI doesn't exist".
+#
+# This passed on a developer machine for as long as control_app/.dart_tool
+# happened to exist from an earlier `flutter pub get`, and failed the moment
+# CI checked out fresh. Excluding it loses no coverage: it is analysed and
+# tested by its own job.
+analyzer:
+  exclude:
+    - control_app/**
