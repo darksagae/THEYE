@@ -240,7 +240,13 @@ createServer(async (req, res) => {
 
   if (url.pathname === "/api/control/login") {
     let raw = ""; for await (const c of req) raw += c;
-    const { identifier, password } = JSON.parse(raw || "{}");
+    // `username` as well as `identifier`, because the real route accepts
+    // both — `String(body.username ?? body.identifier ?? "")`. The control
+    // apps send `username` and the webs send `identifier`, and a stand-in
+    // that only knows one of them refuses a client that would have worked.
+    const body = JSON.parse(raw || "{}");
+    const identifier = String(body.username ?? body.identifier ?? "").trim();
+    const password = body.password;
     const person = PEOPLE[identifier];
     if (!person || person.password !== password) {
       return send(401, { error: "Incorrect username or password." });
@@ -263,4 +269,4 @@ createServer(async (req, res) => {
   }
   if (!(resource in DATA)) return send(404, { error: `unknown resource '${resource}'` });
   return send(200, DATA[resource]);
-}).listen(PORT, () => console.log("fake portal on 4571"));
+}).listen(PORT, () => console.log(`fake portal on ${PORT} as ${PRODUCT}`));

@@ -137,18 +137,24 @@ class _HomeTabScreenState extends State<HomeTabScreen> {
           Icons.payments_rounded),
       _stat('Staff on shift', '${s['onShift'] ?? 0}', Icons.groups_rounded),
     ];
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth > 640 ? 3 : 2;
-      return GridView.count(
-        crossAxisCount: cols,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.55,
-        children: cards,
-      );
-    });
+    // Capped by card *width*, not by column count — the same delegate the
+    // other three control apps use.
+    //
+    // This app is the one that got a fixed `crossAxisCount` of three, and on
+    // a phone that is right. On a 1280px desktop window it made each card
+    // 415px wide by 268 tall, with a number and a label sitting in the corner
+    // of an otherwise empty box. Every control app runs on android, iOS,
+    // Linux and Windows; a grid that only reads well on one of them is a grid
+    // that reads badly on three.
+    return GridView.extent(
+      maxCrossAxisExtent: 260,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.9,
+      children: cards,
+    );
   }
 
   Widget _stat(String label, String value, IconData icon) {

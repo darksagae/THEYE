@@ -111,9 +111,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(_busy ? 'Connecting…' : 'Connect')),
                   const SizedBox(height: 12),
                   Text(
-                    'Reads your live till data directly from your private Neon '
-                    'database. Copy the connection URL from the main app: '
-                    'Settings → Cloud sync.',
+                    // This used to read "copy the connection URL from the
+                    // main app". That instruction outlived the thing it
+                    // described: the app was moved off direct Postgres, the
+                    // connection string it told people to hunt for no longer
+                    // exists, and the one string anybody actually reads was
+                    // the one the migration missed.
+                    'Sign in with the manager account from the cloud portal — '
+                    'not the till\'s own staff list. Your records are read '
+                    'through the portal, so this app never holds a database '
+                    'password.',
                     textAlign: TextAlign.center,
                     style: LeonTypography.sans(
                         fontSize: 10, color: LeonColors.muted),
