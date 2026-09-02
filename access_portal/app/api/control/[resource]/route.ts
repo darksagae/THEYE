@@ -172,6 +172,18 @@ const LISTS: Record<string, ListSpec> = {
   },
   "grade-bands": { tables: ["grade_bands", "grade_scales"], order: "id", limit: 200 },
 
+  // ---- car_sales_system ------------------------------------------------
+  //
+  // The URA tax tables are absent on purpose, as they are from this product's
+  // own allowlist: a rate card the same for every dealership in the country,
+  // tens of thousands of rows, and not a record of anything a dealership did.
+  vehicles: { tables: ["vehicles"], order: "id", limit: 500 },
+  customers: { tables: ["customers"], order: "id", limit: 500 },
+  invoices: { tables: ["invoices"], order: "id", limit: 300 },
+  "invoice-items": { tables: ["invoice_items"], order: "id", limit: 1000 },
+  "demand-letters": { tables: ["demand_letters"], order: "id", limit: 200 },
+  reminders: { tables: ["payment_reminders"], order: "id", limit: 300 },
+
   // ---- social_manager --------------------------------------------------
   //
   // `channels` is absent on purpose. It never reaches the cloud — it holds the

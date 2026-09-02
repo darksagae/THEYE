@@ -14,7 +14,8 @@
     "campus_manager/web_app",
     "secondary_manager/web_app",
     "social_manager/web_app",
-    "produce_system/web_app"
+    "produce_system/web_app",
+    "car_sales_system/web_app"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",

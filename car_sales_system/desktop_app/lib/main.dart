@@ -23,6 +23,9 @@ import 'services/session_timeout_service.dart';
 import 'services/machine_relay_service.dart';
 import 'widgets/machine_lock_overlay.dart';
 import 'services/company/company_config.dart';
+import 'package:theye_pos/cloud.dart';
+
+import 'db/cloud_uplink.dart';
 import 'services/company/window_branding.dart';
 import 'screens/setup/setup_wizard_screen.dart';
 
@@ -48,6 +51,14 @@ void main() async {
   // Cloud/remote services only make sense once setup is done and the
   // company chose an online mode.
   if (setupDone && profile.hasOwnCloud) {
+    // The estate's sync: the same push every other product makes, over the
+    // same /api/sync/* routes, with the same per-machine token. Car sales had
+    // its own cloud layer for pairing and remote commands and never joined
+    // this one, which is why it was the one product with no cloud copy and so
+    // no web.
+    await CloudUplink.attach();
+    CloudSync.instance.startPeriodic();
+
     await MachineRelayService().initialize();
 
     // Initialize remote command system only if device is paired
