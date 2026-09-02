@@ -70,9 +70,21 @@ jobs:
             path: social_manager
             exe: social_manager
             display: "Social Manager"
-          # The five that already had a windows/ folder and were never built.
-          # Four control apps and the car sales phone app: an owner who wants
-          # the control centre on a desktop had no way to get one.
+          # ---- the control apps -----------------------------------------
+          #
+          # One per product that syncs, which is twelve: `movie_box` has no
+          # cloud replica and so has nothing to control.
+          #
+          # This list had four on it for a long time while twelve existed. The
+          # eight built in #43 were never added, so every run since produced a
+          # release that silently shipped a third of the control centres and
+          # looked complete. `control_core`'s test now fails if a control app
+          # exists and is not named here.
+          #
+          # `exe` is the BINARY_NAME from each windows/CMakeLists.txt, not the
+          # pubspec name — they differ for nine of the twelve (`campus_control`
+          # against `campus_manager_control`), and a wrong one builds fine and
+          # produces an installer that starts nothing.
           - name: agri_pos_control
             path: agri_pos/control_app
             exe: agri_pos_control
@@ -89,6 +101,43 @@ jobs:
             path: produce_system/control_app
             exe: produce_system_control
             display: "Produce System Control"
+          - name: school_manager_control
+            path: school_manager/control_app
+            exe: school_control
+            display: "School Management Control"
+          - name: secondary_manager_control
+            path: secondary_manager/control_app
+            exe: secondary_control
+            display: "Secondary Management Control"
+          - name: campus_manager_control
+            path: campus_manager/control_app
+            exe: campus_control
+            display: "Campus Management Control"
+          - name: property_manager_control
+            path: property_manager/control_app
+            exe: property_control
+            display: "Property Management Control"
+          - name: membership_manager_control
+            path: membership_manager/control_app
+            exe: membership_control
+            display: "Membership Management Control"
+          - name: restaurant_manager_control
+            path: restaurant_manager/control_app
+            exe: restaurant_control
+            display: "Restaurant Management Control"
+          - name: social_manager_control
+            path: social_manager/control_app
+            exe: social_control
+            display: "Social Manager Control"
+          - name: car_sales_system_control
+            path: car_sales_system/control_app
+            exe: carsales_control
+            display: "Car Sales Control"
+
+          # The older Control Center phone app, which predates `control_core`
+          # and reads its own cloud service rather than the portal. Kept
+          # because it is a shipped artifact somebody may still be running;
+          # `car_sales_system/control_app` above is what replaces it.
           - name: car_sales_mobile
             path: car_sales_system/mobile_app
             exe: car_sales_control
