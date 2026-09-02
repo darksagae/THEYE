@@ -6,7 +6,7 @@ import 'dart:io';
 /// Preferred: `POSTGRES_PRISMA_URL`
 /// Or: `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DATABASE`, `POSTGRES_PORT`
 ///
-/// Local example (after `vercel env pull` in the company's own web project):
+/// Local example (after `vercel env pull` in the client's portal project):
 ///   export POSTGRES_PRISMA_URL='...'
 ///   flutter run -d linux
 class PostgresConfig {

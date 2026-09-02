@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:theye_ui/theme.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../database/database_helper.dart';
-import '../services/company/developer_contact.dart';
 import '../widgets/glass_container.dart';
+import 'company_profile_screen.dart';
 import 'email_config_screen.dart';
 import 'pdf_management_screen.dart';
 import 'data_management_screen.dart';
 import 'performance_screen.dart';
 import 'performance/performance_metrics_screen.dart';
 import 'background/background_settings_screen.dart';
-import 'invoice_formats_screen.dart';
-import 'theme_screen.dart';
-import 'contact_forwarding_screen.dart';
-import 'setup/setup_wizard_screen.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/machine_relay_service.dart';
-import '../services/company/company_config.dart';
-import '../utils/access_gate.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -26,8 +20,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          color: GlassLiquidTheme.currentBackground,
+        decoration: const BoxDecoration(
+          color: Color(0xFF0A0A0A), // Pure black background
         ),
         child: SafeArea(
           child: Padding(
@@ -47,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                        color: GlassLiquidTheme.textPrimary,
+                        color: Colors.white,
                       ),
                     ),
                   ],
@@ -56,97 +50,20 @@ class SettingsScreen extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _section('Company setup'),
                         _buildSettingsCard(
                           context,
-                          'Company profile',
-                          'Name, logo, bank, address, invoice format, online/offline',
+                          'Company Profile',
+                          'Change your logo, company name, contacts and default TT charge',
                           Icons.business,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const SetupWizardScreen(editingExisting: true),
-                              ),
-                            );
-                          },
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CompanyProfileScreen(),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        _buildSettingsCard(
-                          context,
-                          'Invoice formats',
-                          'Preview dealer layouts and pick the one this company uses',
-                          Icons.receipt_long,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const InvoiceFormatsScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSettingsCard(
-                          context,
-                          'Theme',
-                          'App colors and appearance',
-                          Icons.palette,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ThemeScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSettingsCard(
-                          context,
-                          'WhatsApp',
-                          'Contact forwarding and WhatsApp sending',
-                          Icons.chat,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ContactForwardingScreen(
-                                  onClose: () => Navigator.pop(context),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSettingsCard(
-                          context,
-                          'Email Configuration',
-                          'Configure SMTP settings for email functionality',
-                          Icons.email,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const EmailConfigScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        _section('Access code'),
-                        _buildSettingsCard(
-                          context,
-                          'Access code',
-                          'Set the PIN for Payments, Demand Letters, Reminders, and Reports',
-                          Icons.lock,
-                          () => AccessGate.showChangeDialog(context),
-                        ),
-                        const SizedBox(height: 24),
-                        _section('System'),
                         _buildSettingsCard(
                           context,
                           'Database Status',
@@ -257,6 +174,21 @@ class SettingsScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         _buildSettingsCard(
                           context,
+                          'Email Configuration',
+                          'Configure SMTP settings for email functionality',
+                          Icons.email,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const EmailConfigScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSettingsCard(
+                          context,
                           'URA PDF Management',
                           'Manage URA database with PDF integration and Magic Lookup',
                           Icons.auto_awesome,
@@ -333,9 +265,7 @@ class SettingsScreen extends StatelessWidget {
                         _buildSettingsCard(
                           context,
                           'Machine Portal Settings',
-                          CompanyConfig.instance.profile.hasOwnCloud
-                              ? 'Connect this machine to your company cloud'
-                              : 'Offline mode — no cloud connection',
+                          'Configure connection to theye.7void.uk',
                           Icons.settings_remote,
                           () => _showMachinePortalSettings(context),
                         ),
@@ -347,33 +277,6 @@ class SettingsScreen extends StatelessWidget {
                           Icons.info,
                           () {
                             // Show system info dialog
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        _section('Help'),
-                        _buildSettingsCard(
-                          context,
-                          'Contact support',
-                          DeveloperContact.developerEmail,
-                          Icons.support_agent,
-                          () async {
-                            // Copied rather than launched: a dealership PC
-                            // often has no mail client configured, and a
-                            // mailto: that silently does nothing is worse
-                            // than an address on the clipboard.
-                            await Clipboard.setData(
-                              const ClipboardData(
-                                text: DeveloperContact.developerEmail,
-                              ),
-                            );
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'support@7void.uk copied to the clipboard',
-                                ),
-                              ),
-                            );
                           },
                         ),
                       ],
@@ -388,21 +291,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _section(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        title,
-        style: GoogleFonts.poppins(
-          color: GlassLiquidTheme.textSecondary,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-
   void _showMachinePortalSettings(BuildContext context) {
     final relay = MachineRelayService();
     final idController = TextEditingController(text: relay.machineId);
@@ -411,35 +299,33 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: GlassLiquidTheme.surfaceDialog,
-        title: Text('Machine Portal Settings', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: const Text('Machine Portal Settings', style: TextStyle(color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: idController,
-              style: TextStyle(color: GlassLiquidTheme.textPrimary),
-              decoration: InputDecoration(
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
                 labelText: 'Machine ID (e.g. M001)',
-                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
+                labelStyle: TextStyle(color: Colors.white70),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: pwdController,
               obscureText: true,
-              style: TextStyle(color: GlassLiquidTheme.textPrimary),
-              decoration: InputDecoration(
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
                 labelText: 'Machine Password',
-                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
+                labelStyle: TextStyle(color: Colors.white70),
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              CompanyConfig.instance.profile.hasOwnCloud
-                  ? 'Relay URL: ${CompanyConfig.instance.profile.cloudApiUrl}'
-                  : 'Offline mode — cloud relay is disabled',
-              style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12),
+            const Text(
+              'Relay URL: https://theye.7void.uk',
+              style: TextStyle(color: Colors.white54, fontSize: 12),
             ),
           ],
         ),
@@ -502,7 +388,7 @@ class SettingsScreen extends StatelessWidget {
                       style: GoogleFonts.poppins(
                 fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: GlassLiquidTheme.textPrimary,
+                        color: Colors.white,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -511,7 +397,7 @@ class SettingsScreen extends StatelessWidget {
                       description,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: GlassLiquidTheme.textSecondary,
+                        color: Colors.white70,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),

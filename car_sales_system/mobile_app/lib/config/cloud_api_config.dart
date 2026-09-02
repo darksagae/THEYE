@@ -1,10 +1,7 @@
-/// Base URL for the 7VoidLabs cloud APIs used by the control app.
-///
-/// Override per build with `--dart-define=CLOUD_API_URL=https://...` when a
-/// client runs their own portal.
+/// Base URL for NSB cloud APIs (access.nsbmotors.com).
 class CloudApiConfig {
   static const String baseUrl = String.fromEnvironment(
-    'CLOUD_API_URL',
-    defaultValue: 'https://theye.7void.uk',
+    'NSB_CLOUD_API_URL',
+    defaultValue: 'https://access.7void.uk',
   );
 }

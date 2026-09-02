@@ -6,12 +6,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/cloud_api_config.dart';
 import '../database/database_helper.dart';
+import '../models/customer.dart';
 import '../models/invoice.dart';
-import 'company/company_config.dart';
 import 'pairing_service.dart';
 import 'machine_lock_service.dart';
 import 'cloud_command_service.dart';
 import 'cloud_sync_notifier.dart';
+import 'company/company_config.dart';
 
 class CloudLoginResult {
   final bool ok;
@@ -40,12 +41,23 @@ class CloudApiService {
 
   String get _base => CloudApiConfig.baseUrl.replaceAll(RegExp(r'/+$'), '');
 
-  bool get isEnabled =>
-      CompanyConfig.instance.profile.usesCloud && _base.isNotEmpty;
+  /// True when this company chose "Offline only" (or has not finished setup).
+  ///
+  /// Every networked method below returns early on this. An offline install
+  /// must make no network call at all — not a failed one, not a timeout, none
+  /// — so the guard lives here rather than at each call site, where a new
+  /// caller would eventually forget it.
+  bool get _offline => !CompanyConfig.instance.cloudEnabled;
 
-  /// True when the company's own cloud API responds (any non-5xx status).
+  /// Shown when something asks for a cloud action on an offline-only install.
+  static const String _offlineMessage =
+      'This system is set up for offline use only. Switch to Online or '
+      'Offline + Online in Settings to use cloud features.';
+
+  /// True when the cloud API responds (any non-5xx status).
+  /// Always false offline: there is no server to be reachable.
   Future<bool> isServerReachable() async {
-    if (!isEnabled) return false;
+    if (_offline) return false;
     try {
       final res = await http
           .get(Uri.parse('$_base/api/auth/login'))
@@ -104,7 +116,7 @@ class CloudApiService {
     String role = 'user',
     String? displayName,
   }) async {
-    if (!isEnabled) return false;
+    if (_offline) return false;
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -141,9 +153,7 @@ class CloudApiService {
     required String password,
     bool activateDevice = false,
   }) async {
-    if (!isEnabled) {
-      return const CloudLoginResult.failure('Cloud is not configured for this company');
-    }
+    if (_offline) return const CloudLoginResult.failure(_offlineMessage, code: 'offline_only');
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -179,7 +189,7 @@ class CloudApiService {
   }
 
   Future<String?> requestPasswordReset({required String username}) async {
-    if (!isEnabled) return 'Cloud is not configured for this company';
+    if (_offline) return _offlineMessage;
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -207,9 +217,7 @@ class CloudApiService {
     required String username,
     required String password,
   }) async {
-    if (!isEnabled) {
-      return const CloudLoginResult.failure('Cloud is not configured for this company');
-    }
+    if (_offline) return const CloudLoginResult.failure(_offlineMessage, code: 'offline_only');
     try {
       final machine = await _machinePayload();
       final res = await http.post(
@@ -240,6 +248,7 @@ class CloudApiService {
     String? email,
     String? phone,
   }) async {
+    if (_offline) return;
     try {
       final res = await http.put(
         Uri.parse('$_base/api/sync/profile'),
@@ -260,6 +269,7 @@ class CloudApiService {
   }
 
   Future<void> syncProfileFromCloud() async {
+    if (_offline) return;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/profile'),
@@ -283,6 +293,7 @@ class CloudApiService {
   }
 
   Future<void> pushProfileFromPrefs() async {
+    if (_offline) return;
     final prefs = await SharedPreferences.getInstance();
     final name = prefs.getString('user_profile_name');
     if (name == null || name.isEmpty) return;
@@ -340,15 +351,13 @@ class CloudApiService {
   }
 
   Future<void> syncInvoiceToCloud(Invoice invoice) async {
-    if (!isEnabled) return;
+    if (_offline) return;
     try {
-      final res = await http
-          .post(
-            Uri.parse('$_base/api/sync/invoices'),
-            headers: await _headers(auth: true),
-            body: jsonEncode(_invoicePayload(invoice)),
-          )
-          .timeout(const Duration(seconds: 8));
+      final res = await http.post(
+        Uri.parse('$_base/api/sync/invoices'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(_invoicePayload(invoice)),
+      );
       if (res.statusCode != 200) {
         print('Cloud invoice sync failed: ${res.statusCode} ${res.body}');
       }
@@ -364,7 +373,7 @@ class CloudApiService {
     required String localPdfPath,
     Invoice? invoice,
   }) async {
-    if (!isEnabled) return null;
+    if (_offline) return null;
     try {
       final file = File(localPdfPath);
       if (!await file.exists()) {
@@ -423,6 +432,7 @@ class CloudApiService {
     required List<int> pdfBytes,
     Invoice? invoice,
   }) async {
+    if (_offline) return null;
     try {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/upload_$invoiceNumber.pdf');
@@ -439,6 +449,7 @@ class CloudApiService {
   }
 
   Future<void> syncInvoiceWithPdf(Invoice invoice, {String? localPdfPath}) async {
+    if (_offline) return;
     await syncInvoiceToCloud(invoice);
     final path = localPdfPath;
     if (path != null && path.isNotEmpty) {
@@ -451,7 +462,7 @@ class CloudApiService {
   }
 
   Future<void> deleteInvoiceFromCloud(String invoiceNumber) async {
-    if (!isEnabled) return;
+    if (_offline) return;
     try {
       final encoded = Uri.encodeComponent(invoiceNumber);
       final res = await http.delete(
@@ -493,7 +504,7 @@ class CloudApiService {
   }
 
   Future<void> logActivity(String action, {Map<String, dynamic>? metadata}) async {
-    if (!isEnabled) return;
+    if (_offline) return;
     try {
       await http.post(
         Uri.parse('$_base/api/sync/activities'),
@@ -506,7 +517,8 @@ class CloudApiService {
   }
 
   Future<void> sendPresence({bool logActivity = false}) async {
-    if (!isEnabled || !_presenceEnabled) return;
+    if (_offline) return;
+    if (!_presenceEnabled) return;
     try {
       final meta = await _deviceMeta();
       final res = await http.post(
@@ -532,7 +544,8 @@ class CloudApiService {
   }
 
   void startPresenceHeartbeat({Duration interval = const Duration(seconds: 30)}) {
-    if (!isEnabled) return;
+    // Don't even arm the timer offline — sendPresence would no-op every tick.
+    if (_offline) return;
     _presenceEnabled = true;
     stopPresenceHeartbeat();
     _presenceTimer = Timer.periodic(interval, (_) => sendPresence());
@@ -545,6 +558,7 @@ class CloudApiService {
 
   /// Stops heartbeats and tells the cloud this desktop session ended.
   Future<void> logoutCloud() async {
+    if (_offline) return;
     _presenceEnabled = false;
     stopPresenceHeartbeat();
     try {
@@ -560,7 +574,6 @@ class CloudApiService {
   }
 
   Future<Map<String, dynamic>?> fetchPendingCommands() async {
-    if (!isEnabled) return null;
     try {
       final machineId = await PairingService().getOrCreateDeviceId();
       final uri = Uri.parse('$_base/api/sync/commands').replace(
@@ -579,6 +592,7 @@ class CloudApiService {
   }
 
   Future<void> ackCommand(int commandId, {String status = 'completed', String? result}) async {
+    if (_offline) return;
     try {
       await http.post(
         Uri.parse('$_base/api/sync/commands/$commandId'),
@@ -594,7 +608,6 @@ class CloudApiService {
   }
 
   Future<Map<String, dynamic>?> fetchSystemSettings() async {
-    if (!isEnabled) return null;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/system-settings'),
@@ -619,6 +632,7 @@ class CloudApiService {
   }
 
   Future<bool> isInvoicePdfOnCloud(String invoiceNumber) async {
+    if (_offline) return false;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/invoices'),
@@ -643,7 +657,7 @@ class CloudApiService {
 
   /// Restart cloud heartbeat if we have a saved session (e.g. after navigation).
   Future<void> ensureCloudConnectionActive() async {
-    if (!isEnabled) return;
+    if (_offline) return;
     final token = await getToken();
     if (token == null || token.isEmpty) return;
     if (!_presenceEnabled) {
@@ -654,7 +668,7 @@ class CloudApiService {
   }
 
   Future<int> syncInvoicesFromCloud() async {
-    if (!isEnabled) return 0;
+    if (_offline) return 0;
     try {
       final res = await http.get(
         Uri.parse('$_base/api/sync/invoices'),

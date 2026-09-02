@@ -11,13 +11,20 @@ class DemandLetterProvider extends ChangeNotifier {
   List<DemandLetter> _filteredDemandLetters = [];
   bool _isLoading = false;
   String _searchQuery = '';
-  String? _filterStatus;
+  /// The status being filtered on, as the enum the letters actually carry.
+  ///
+  /// This was `String?`, and `letter.status == _filterStatus` compared a
+  /// `DemandLetterStatus` to a `String` — always false, so filtering by status
+  /// silently emptied the list every time somebody used it. The other five
+  /// providers in this directory all type theirs as their own enum; this one
+  /// was the odd one out.
+  DemandLetterStatus? _filterStatus;
   DemandLetterTemplate? _filterTemplate;
 
   List<DemandLetter> get demandLetters => _filteredDemandLetters;
   bool get isLoading => _isLoading;
   String get searchQuery => _searchQuery;
-  String? get filterStatus => _filterStatus;
+  DemandLetterStatus? get filterStatus => _filterStatus;
   DemandLetterTemplate? get filterTemplate => _filterTemplate;
 
   // Load all demand letters
@@ -57,7 +64,7 @@ class DemandLetterProvider extends ChangeNotifier {
   }
 
   // Filter by status
-  void filterByStatus(String status) {
+  void filterByStatus(DemandLetterStatus status) {
     _filterStatus = status;
     _filteredDemandLetters = _demandLetters.where((letter) => letter.status == status).toList();
     notifyListeners();

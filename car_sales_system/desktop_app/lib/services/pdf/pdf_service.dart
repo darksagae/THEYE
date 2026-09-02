@@ -8,13 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'invoice_format_pdfs.dart';
 import '../../models/invoice.dart';
 import '../../models/customer.dart';
 import '../../models/demand_letter.dart';
 import '../../models/standard_items.dart';
 import '../company/company_config.dart';
-import 'invoice_notes.dart';
-import 'invoice_format_pdfs.dart';
 
 class PDFService {
   static bool _isGenerating = false;
@@ -235,7 +234,7 @@ class PDFService {
                       ]),
                       ...recentInvoices.take(10).map((inv) => pw.TableRow(children: [
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text(inv.invoiceNumber, style: const pw.TextStyle(fontSize: 10))),
-                            pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text((inv.customer?.name.isNotEmpty == true) ? inv.customer!.name : 'N/A', style: const pw.TextStyle(fontSize: 10))),
+                            pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text((inv.customer?.name?.isNotEmpty == true) ? inv.customer!.name : 'N/A', style: const pw.TextStyle(fontSize: 10))),
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Align(alignment: pw.Alignment.centerRight, child: pw.Text('UGX ${fmtNum(inv.totalAmount)}', style: const pw.TextStyle(fontSize: 10)))),
                             pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text(inv.status.name, style: const pw.TextStyle(fontSize: 10))),
                           ])),
@@ -264,7 +263,13 @@ class PDFService {
     try {
       // The invoice format is chosen by the company in the setup wizard.
       // "classic" is the frame's original default; the other three are the
-      // built-in alternatives. Custom formats are added by 7VoidLabs.
+      // built-in alternatives, each with its own hand-written renderer here.
+      //
+      // The sixteen after them are drawn by `InvoiceFormatPdfs.render`, which
+      // is why the default arm is not an error: a format added to the enum
+      // and to the catalogue is rendered without touching this switch. Making
+      // it exhaustive instead would mean a compile error every time a layout
+      // is added, in a file that has nothing to do with the layout.
       switch (CompanyConfig.instance.profile.invoiceFormat) {
         case InvoiceFormatId.classic:
           return await generateInvoiceDesignLabSummary(invoice);
@@ -304,7 +309,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await _roboto('BoldItalic');
+    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
     
     // Get customer data - extract from notes if not linked
     Customer? customer = invoice.customer;
@@ -320,10 +325,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await _roboto('Regular'),
-          bold: await _roboto('Bold'),
-          italic: await _roboto('Italic'),
-          boldItalic: await _roboto('BoldItalic'),
+          base: await PdfGoogleFonts.robotoRegular(),
+          bold: await PdfGoogleFonts.robotoBold(),
+          italic: await PdfGoogleFonts.robotoItalic(),
+          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -390,7 +395,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await _roboto('BoldItalic');
+    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -403,10 +408,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await _roboto('Regular'),
-          bold: await _roboto('Bold'),
-          italic: await _roboto('Italic'),
-          boldItalic: await _roboto('BoldItalic'),
+          base: await PdfGoogleFonts.robotoRegular(),
+          bold: await PdfGoogleFonts.robotoBold(),
+          italic: await PdfGoogleFonts.robotoItalic(),
+          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -458,7 +463,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await _roboto('BoldItalic');
+    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -472,10 +477,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await _roboto('Regular'),
-          bold: await _roboto('Bold'),
-          italic: await _roboto('Italic'),
-          boldItalic: await _roboto('BoldItalic'),
+          base: await PdfGoogleFonts.robotoRegular(),
+          bold: await PdfGoogleFonts.robotoBold(),
+          italic: await PdfGoogleFonts.robotoItalic(),
+          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -524,7 +529,7 @@ class PDFService {
     final gmailIcon = await _loadIconImage('assets/fonts/gmail.png') ?? locationIcon;
     final bankWatermarkLogo = await _loadLogoAsPdfImage();
     final trebuchetFont = await _loadTrebuchetFont();
-    final boldItalicFont = await _roboto('BoldItalic');
+    final boldItalicFont = await PdfGoogleFonts.robotoBoldItalic();
 
     Customer? customer = invoice.customer;
     if (customer == null && invoice.notes.isNotEmpty) {
@@ -538,10 +543,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(8),
         theme: pw.ThemeData.withFont(
-          base: await _roboto('Regular'),
-          bold: await _roboto('Bold'),
-          italic: await _roboto('Italic'),
-          boldItalic: await _roboto('BoldItalic'),
+          base: await PdfGoogleFonts.robotoRegular(),
+          bold: await PdfGoogleFonts.robotoBold(),
+          italic: await PdfGoogleFonts.robotoItalic(),
+          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -680,10 +685,10 @@ class PDFService {
             boxedValue('Invoice Number', invoice.invoiceNumber.isNotEmpty ? invoice.invoiceNumber : 'N/A'),
             boxedValue('Invoice Date', invoiceDate),
             boxedValue('Due Date', dueDate),
-            boxedValue('Customer Name', (customer?.name.isNotEmpty ?? false) ? customer!.name : 'N/A'),
+            boxedValue('Customer Name', (customer?.name?.isNotEmpty ?? false) ? customer!.name : 'N/A'),
             boxedValue(
               'Customer Phone',
-              (customer?.phone.isNotEmpty ?? false) ? customer!.phone : 'N/A',
+              (customer?.phone?.isNotEmpty ?? false) ? customer!.phone : 'N/A',
             ),
             boxedValue(
               'Customer Email',
@@ -691,7 +696,7 @@ class PDFService {
                   ? _sanitizeDisplayEmail(customer!.email)
                   : 'N/A',
             ),
-            boxedValue('Address', (customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A'),
+            boxedValue('Address', (customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A'),
           ]),
           sectionCard('Vehicle Details', [
             boxedValue('Vehicle', (invoice.vehicleMake.isNotEmpty || invoice.vehicleModel.isNotEmpty) ? '${invoice.vehicleMake} ${_modelForPdf(invoice)}'.trim() : 'N/A'),
@@ -961,7 +966,7 @@ class PDFService {
                               pw.Text('NAME: ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.name.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
+                                  (customer?.name?.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 10),
                                 ),
                               ),
@@ -974,7 +979,7 @@ class PDFService {
                               pw.Text('ADDRESS: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  ((customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A').toUpperCase(),
+                                  ((customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -987,7 +992,7 @@ class PDFService {
                               pw.Text('PHONE: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.phone.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
+                                  (customer?.phone?.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -1785,7 +1790,7 @@ class PDFService {
                               pw.Text('NAME: ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.name.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
+                                  (customer?.name?.isNotEmpty == true ? customer!.name : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 10),
                                 ),
                               ),
@@ -1798,7 +1803,7 @@ class PDFService {
                               pw.Text('ADDRESS: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  ((customer?.address.isNotEmpty ?? false) ? customer!.address : 'N/A').toUpperCase(),
+                                  ((customer?.address?.isNotEmpty ?? false) ? customer!.address! : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -1811,7 +1816,7 @@ class PDFService {
                               pw.Text('PHONE: ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                               pw.Expanded(
                                 child: pw.Text(
-                                  (customer?.phone.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
+                                  (customer?.phone?.isNotEmpty == true ? customer!.phone : 'N/A').toUpperCase(),
                                   style: const pw.TextStyle(fontSize: 9),
                                 ),
                               ),
@@ -2353,7 +2358,7 @@ class PDFService {
     );
   }
 
-  // Save PDF to file (Downloads when available; filename: <company>_INV_<number>)
+  // Save PDF to file (Downloads when available; filename: {CompanySlug}_INV-<number>)
   Future<String> savePDFToFile(Invoice invoice) async {
     final pdfBytes = await generateInvoicePDF(invoice);
     Directory directory;
@@ -2396,10 +2401,10 @@ class PDFService {
         pageFormat: PdfPageFormat.a4,
         margin: pw.EdgeInsets.all(24),
         theme: pw.ThemeData.withFont(
-          base: await _roboto('Regular'),
-          bold: await _roboto('Bold'),
-          italic: await _roboto('Italic'),
-          boldItalic: await _roboto('BoldItalic'),
+          base: await PdfGoogleFonts.robotoRegular(),
+          bold: await PdfGoogleFonts.robotoBold(),
+          italic: await PdfGoogleFonts.robotoItalic(),
+          boldItalic: await PdfGoogleFonts.robotoBoldItalic(),
         ),
         build: (pw.Context context) {
           return pw.Container(
@@ -2490,14 +2495,14 @@ class PDFService {
                       style: pw.TextStyle(
                         fontSize: 10,
                         fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.grey700,
+                        color: PdfColors.blue600,
                       ),
                     ),
                   ),
           ),
           pw.SizedBox(width: 12),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text('ENICK SALES', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800)),
+            pw.Text('ENICK SALES', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
             pw.Text('Demand Letter', style: pw.TextStyle(fontSize: 12, color: PdfColors.grey800)),
           ]),
         ]),
@@ -2649,7 +2654,7 @@ class PDFService {
                   style: pw.TextStyle(
                     fontSize: 10,
                     fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.grey700,
+                    color: PdfColors.blue600,
                   ),
                   textAlign: pw.TextAlign.center,
                 ),
@@ -2714,7 +2719,7 @@ class PDFService {
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: pw.BoxDecoration(
-            color: PdfColors.grey700,
+            color: PdfColors.blue600,
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
@@ -2833,7 +2838,7 @@ class PDFService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                (customer?.name.isNotEmpty == true) ? customer!.name : 'N/A',
+                (customer?.name?.isNotEmpty == true) ? customer!.name : 'N/A',
                 style: pw.TextStyle(
                   fontSize: 12,
                   fontWeight: pw.FontWeight.bold,
@@ -2842,7 +2847,7 @@ class PDFService {
               ),
               pw.SizedBox(height: 8),
               pw.Text(
-                (customer?.phone.isNotEmpty == true) ? customer!.phone : 'N/A',
+                (customer?.phone?.isNotEmpty == true) ? customer!.phone : 'N/A',
                 style: pw.TextStyle(
                   fontSize: 12,
                   fontWeight: pw.FontWeight.bold,
@@ -3410,7 +3415,7 @@ class PDFService {
           if (trailingPhone != null && value.contains('@')) {
             value = value.substring(0, trailingPhone.start).trim();
           }
-          // Strip "+digits" before @ (e.g. dealer+1771497030716@gmail.com -> dealer@gmail.com)
+          // Strip "+digits" before @ (e.g. name+1771497030716@example.com -> name@example.com)
           if (value.contains('@')) {
             value = value.replaceAll(RegExp(r'\+\d{10,}(?=@)'), '');
           }
@@ -3460,7 +3465,7 @@ class PDFService {
     return suffix.isEmpty ? invoice.vehicleModel : '${invoice.vehicleModel} $suffix'.trim();
   }
 
-  /// Removes "+digits" before @ (e.g. dealer+1771497030716@gmail.com -> dealer@gmail.com).
+  /// Removes "+digits" before @ (e.g. name+1771497030716@example.com -> name@example.com).
   String _sanitizeDisplayEmail(String? email) {
     if (email == null || email.isEmpty) return email ?? '';
     if (!email.contains('@')) return email;
@@ -3468,40 +3473,6 @@ class PDFService {
   }
 
   // Load Trebuchet MS (prefer italic) for Business & Logistics Partner (distinctive 'g' and '&')
-  /// Roboto, from the bundle rather than from Google.
-  ///
-  /// `PdfGoogleFonts.roboto*()` downloads the face at PDF-generation time. This
-  /// is an offline-first desktop product sold to run where the internet is not
-  /// reliable, and generating an invoice is exactly the moment you cannot
-  /// afford a network call — with no connection the call throws and no document
-  /// comes out at all.
-  ///
-  /// The four faces are in `assets/fonts/`. `theye_ui` bundles Poppins the same
-  /// way and for the same reason; this is the same defect in a different
-  /// subsystem.
-  ///
-  /// Falls back to the download only if an asset is somehow missing, so a
-  /// packaging mistake degrades to the old behaviour rather than to no invoice.
-  static final Map<String, pw.Font> _robotoCache = {};
-
-  Future<pw.Font> _roboto(String face) async {
-    final cached = _robotoCache[face];
-    if (cached != null) return cached;
-    try {
-      final data = await rootBundle.load('assets/fonts/Roboto-$face.ttf');
-      final font = pw.Font.ttf(data);
-      _robotoCache[face] = font;
-      return font;
-    } catch (_) {
-      return switch (face) {
-        'Bold' => PdfGoogleFonts.robotoBold(),
-        'Italic' => PdfGoogleFonts.robotoItalic(),
-        'BoldItalic' => PdfGoogleFonts.robotoBoldItalic(),
-        _ => PdfGoogleFonts.robotoRegular(),
-      };
-    }
-  }
-
   Future<pw.Font?> _loadTrebuchetFont() async {
     try {
       // Prefer explicit italic face if available (more visible right slant)
@@ -3530,15 +3501,124 @@ class PDFService {
     return _isDutyFree(invoice, parsed) ? 'Duty fees' : 'Taxes to URA';
   }
 
-  /// The notes parser now lives in `invoice_notes.dart`, because the twenty
-  /// selectable formats need it too and a second copy would drift.
-  _ParsedInvoiceNotes _parseInvoiceNotes(String notes) => InvoiceNotes.parse(notes);
-
   String _taxesPayableLabel(Invoice invoice, _ParsedInvoiceNotes parsed) {
     return _isDutyFree(invoice, parsed) ? 'Duty fees' : 'Taxes Payable to URA';
   }
 
+  _ParsedInvoiceNotes _parseInvoiceNotes(String notes) {
+    final parsed = _ParsedInvoiceNotes();
+    if (notes.isEmpty) return parsed;
+    final lines = notes.split('\n').map((e) => e.trim()).toList();
 
+    for (final line in lines) {
+      final normalizedLine = line.toLowerCase();
+      if (line.startsWith('Description:')) {
+        final sn = RegExp(r'S/N:\s*([^\]]+)').firstMatch(line)?.group(1);
+        if (sn != null) parsed.serialNumber = sn.trim();
+      } else if (line.startsWith('Make:')) {
+        parsed.make = line.substring(5).trim();
+      } else if (line.startsWith('Model:')) {
+        parsed.model = line.substring(6).trim();
+      } else if (line.startsWith('Year:')) {
+        parsed.year = int.tryParse(line.substring(5).trim());
+      } else if (line.startsWith('Engine:')) {
+        final cc = RegExp(r'(\d+)').firstMatch(line)?.group(1);
+        parsed.engineCc = int.tryParse(cc ?? '');
+      } else if (line.startsWith('Tonnage:')) {
+        parsed.tonnage = double.tryParse(line.substring(8).trim());
+      } else if (line.startsWith('TT Charges:')) {
+        parsed.ttUsd = double.tryParse(line.substring(11).trim());
+      } else if (line.startsWith('Phase 1 Total:')) {
+        parsed.phase1TotalUgx = _tryParseMoney(line.substring(14));
+      } else if (line.startsWith('C&F Mombasa:')) {
+        if (!line.contains('Not selected')) {
+          parsed.cfMombasaUsd = _tryParseMoney(line.substring(13));
+          parsed.phase1Mode = 'C&F Mombasa'; // Legacy support
+        }
+      } else if (line.startsWith('C&F Kampala:')) {
+        if (!line.contains('Not selected')) {
+          parsed.cfKampalaUsd = _tryParseMoney(line.substring(13));
+          parsed.phase1Mode = 'C&F Kampala'; // Legacy support
+        }
+      } else if (line.startsWith('Clearance Msa→Kla:')) {
+        if (!line.contains('Not selected')) {
+          parsed.clearanceUsd = _tryParseMoney(line.substring(19));
+          parsed.phase1Mode = 'Clearance'; // Legacy support
+        }
+      } else if (line.startsWith('Phase 1 Selected Options:')) {
+        // Parse the selected options string (e.g., "C&F Mombasa, Clearance")
+        final optionsStr = line.substring(26).trim();
+        if (optionsStr.isNotEmpty && optionsStr != 'None') {
+          // The individual values are already parsed from the individual lines above
+          // This is just for reference
+          parsed.phase1Mode = optionsStr; // Store all options
+        }
+      } else if (line.startsWith('Phase 1 Mode:')) {
+        parsed.phase1Mode = line.substring(14).trim();
+      } else if (line.startsWith('Phase 1 Rate:')) {
+        parsed.phase1Rate = _tryParseMoney(line.substring(13));
+      } else if (line.startsWith('Phase 2 Included:')) {
+        parsed.includePhase2 = line.substring(17).trim().toLowerCase() == 'yes';
+      } else if (line.startsWith('Duty Free:')) {
+        parsed.dutyFree = line.substring(10).trim().toLowerCase() == 'yes';
+      } else if (line.startsWith('URA Taxes:')) {
+        parsed.taxesUra = _tryParseMoney(line.substring(10));
+      } else if (line.startsWith('Number Plates:')) {
+        parsed.plates = _tryParseMoney(line.substring(14));
+      } else if (line.startsWith('3rd Party Insurance:')) {
+        parsed.insurance = _tryParseMoney(line.substring(20));
+      } else if (line.startsWith('Agency Fees:')) {
+        parsed.agent = _tryParseMoney(line.substring(12));
+      } else if (line.startsWith('Registration Process:')) {
+        parsed.registrationProcess = _tryParseMoney(line.substring(21));
+      } else if (normalizedLine.startsWith('customs value')) {
+        parsed.cv = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('import declaration')) {
+        parsed.idf = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('import duty')) {
+        parsed.importDuty = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('vat')) {
+        parsed.vat = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('withholding tax') || normalizedLine.startsWith('wht')) {
+        parsed.wht = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('environmental levy')) {
+        parsed.envLevy = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('infrastructure levy')) {
+        parsed.infra = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('registration fee')) {
+        parsed.regFee = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('stamp duty')) {
+        parsed.stamp = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('reg form')) {
+        parsed.regForm = _tryParseMoney(line.split(':').last);
+      } else if (normalizedLine.startsWith('sheet used:')) {
+        parsed.sheetUsed = line.substring(11).trim();
+      } else if (normalizedLine.startsWith('vehicle category:')) {
+        parsed.vehicleCategory = line.substring(17).trim();
+      }
+    }
+
+    if (parsed.secondInstallment == null && parsed.taxesUra != null) {
+      // Align with new definition: Registration Process = URA + Plates + Insurance + Agent
+      parsed.registrationProcess = (parsed.taxesUra ?? 0) + (parsed.plates ?? 0) + (parsed.insurance ?? 0) + (parsed.agent ?? 0);
+      parsed.secondInstallment = parsed.registrationProcess;
+    }
+
+    // Override sheetUsed based on actual environmental levy: if > 0, "with surcharge", else "without surcharge"
+    if (parsed.envLevy != null && parsed.envLevy! > 0) {
+      parsed.sheetUsed = 'with surcharge';
+    } else if (parsed.envLevy != null && parsed.envLevy! == 0) {
+      parsed.sheetUsed = 'without surcharge';
+    }
+    // If envLevy is null, keep the parsed sheetUsed value as-is
+
+    return parsed;
+  }
+
+  double? _tryParseMoney(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[^0-9\.-]'), '');
+    return double.tryParse(cleaned);
+  }
 
   // Format date helper
   String _formatDate(DateTime date) {
@@ -3642,7 +3722,7 @@ class PDFService {
     // Use invoice number or other data to generate consistent colors
     final hash = invoice.invoiceNumber.hashCode;
     final colors = [
-      PdfColors.grey700,
+      PdfColors.blue,
       PdfColors.green,
       PdfColors.orange,
       PdfColors.purple,
@@ -3990,7 +4070,7 @@ class PDFService {
               pw.Padding(
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
-                  (customer?.name.isNotEmpty == true) ? customer!.name : 'N/A',
+                  (customer?.name?.isNotEmpty == true) ? customer!.name : 'N/A',
                   style: pw.TextStyle(fontSize: 12),
                 ),
               ),
@@ -4008,7 +4088,7 @@ class PDFService {
               pw.Padding(
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
-                  (customer?.phone.isNotEmpty == true) ? customer!.phone : 'N/A',
+                  (customer?.phone?.isNotEmpty == true) ? customer!.phone : 'N/A',
                   style: pw.TextStyle(fontSize: 12),
                 ),
               ),
@@ -4027,7 +4107,7 @@ class PDFService {
                 padding: pw.EdgeInsets.only(bottom: 2),
                 child: pw.Text(
                   !_isPlaceholderOrEmptyEmail(customer?.email) ? _sanitizeDisplayEmail(customer!.email) : 'N/A',
-                  style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
+                  style: pw.TextStyle(fontSize: 12, color: PdfColors.blue),
                 ),
               ),
             ],
@@ -4860,6 +4940,46 @@ class PDFService {
 }
 
 // Internal container for parsed values used as fallbacks in PDF rendering
+class _ParsedInvoiceNotes {
+  String? make;
+  String? model;
+  int? year;
+  int? engineCc;
+  String? fuelType;
+  String? color;
+  String? serialNumber;
+  double? tonnage;
 
-/// Kept so the existing call sites read unchanged.
-typedef _ParsedInvoiceNotes = InvoiceNotes;
+  // Phase 1
+  String? phase1Mode; // Legacy - kept for backward compatibility
+  double? cfMombasaUsd;
+  double? clearanceUsd;
+  double? cfKampalaUsd;
+  double? ttUsd;
+  double? phase1Rate;
+  double? phase1TotalUgx;
+
+  // Phase 2
+  bool? includePhase2;
+  bool? dutyFree;
+  double? taxesUra;
+  double? plates;
+  double? insurance;
+  double? agent;
+  double? registrationProcess;
+  double? secondInstallment;
+
+  // Tax breakdown
+  double? cv;
+  double? idf;
+  double? importDuty;
+  double? vat;
+  double? wht;
+  double? envLevy;
+  double? infra;
+  double? regFee;
+  double? stamp;
+  double? regForm;
+  String? sheetUsed;
+  String? vehicleCategory;
+}

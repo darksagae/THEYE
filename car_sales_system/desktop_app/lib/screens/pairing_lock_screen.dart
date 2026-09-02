@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:theye_ui/theme.dart';
 import '../services/pairing_service.dart';
 import '../services/remote_command_service.dart';
-import '../services/remote_command_executor.dart';class PairingLockScreen extends StatefulWidget {
+import 'package:theye_ui/theme.dart';
+import '../services/remote_command_executor.dart';
+import '../widgets/company_logo.dart';
+import '../models/standard_items.dart';
+
+class PairingLockScreen extends StatefulWidget {
   const PairingLockScreen({super.key});
 
   @override
@@ -33,9 +37,16 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
   Future<void> _loadPayload() async {
     final data = await _pairingService.buildPairingPayload();
     
-    // Check if we have internet connectivity before initializing remote service
-    final connectivityResult = await (Connectivity().checkConnectivity());
-    bool hasInternet = connectivityResult != ConnectivityResult.none;
+    // Check if we have internet connectivity before initializing remote service.
+    //
+    // `checkConnectivity` returns a *list* in connectivity_plus 6 — a machine
+    // can be on Wi-Fi and Ethernet at once. Comparing that list to
+    // `ConnectivityResult.none` is never equal, so `hasInternet` was
+    // unconditionally true and this screen started remote services and polling
+    // on a machine with no connection at all.
+    final connectivityResult = await Connectivity().checkConnectivity();
+    final bool hasInternet = connectivityResult
+        .any((r) => r != ConnectivityResult.none);
     
     // Even if we don't have internet, we should still show the UI
     // But we won't initialize remote services or start polling
@@ -110,12 +121,28 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      const SizedBox(
+                        height: 72,
+                        child: CompanyLogo(height: 72),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        StandardItems.companyName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.4,
+                          color: Colors.white70,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         'Admin Pairing Required',
                         style: GoogleFonts.poppins(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: GlassLiquidTheme.textPrimary,
+                          color: Colors.white,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -124,7 +151,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         'This desktop is locked until an admin approves it.\nScan the QR with the mobile admin app to pair.',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: GlassLiquidTheme.textSecondary,
+                          color: Colors.white.withOpacity(0.8),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -146,7 +173,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'Device ID: ${_payload!['device_id']}',
-                        style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
+                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
@@ -155,7 +182,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         _status == 'approved'
                             ? 'Approved by admin. Assigning client: ${_assignedClientName ?? ''}'
                             : 'Waiting for admin approval…',
-                        style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textSecondary),
+                        style: GoogleFonts.poppins(fontSize: 14, color: Colors.white70),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),

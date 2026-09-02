@@ -11,7 +11,7 @@ import 'pdf/pdf_service.dart';
 import '../services/company/company_config.dart';
 
 /// Keeps cloud PDF byte-identical to the machine file in Downloads
-/// (`<company>_{invoiceNumber}_{timestamp}.pdf`, company from [CompanyConfig]).
+/// ({CompanySlug}_{invoiceNumber}_{timestamp}.pdf).
 class InvoicePdfSync {
   InvoicePdfSync._();
 
@@ -36,7 +36,7 @@ class InvoicePdfSync {
         if (!name.startsWith(prefix) || !name.toLowerCase().endsWith('.pdf')) {
           continue;
         }
-        // <company>_INV-xxxx_<epochMs>.pdf — highest stamp wins
+        // {CompanySlug}_INV-xxxx_<epochMs>.pdf — highest stamp wins
         final stampStr = name.substring(prefix.length, name.length - 4);
         final stamp = int.tryParse(stampStr) ?? 0;
         if (stamp > newestStamp) {
@@ -71,12 +71,8 @@ class InvoicePdfSync {
   }
 
   /// Upload exact bytes from the Downloads/stored PDF file.
-  /// Returns null on success or when cloud is not used (offline).
-  /// Returns an error message only when a configured company cloud upload fails.
+  /// Returns null on success, or an error message.
   static Future<String?> uploadForInvoice(Invoice invoice, {String? path}) async {
-    if (!CompanyConfig.instance.profile.hasOwnCloud) {
-      return null;
-    }
     final resolved = path ?? await resolveCanonicalPath(invoice);
     if (resolved == null) {
       return 'No PDF file found for ${invoice.invoiceNumber}';

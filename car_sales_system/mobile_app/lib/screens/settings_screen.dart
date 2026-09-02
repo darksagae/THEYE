@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:file_picker/file_picker.dart';
 import 'dart:convert';
 import 'dart:io';
 import '../services/supabase_service.dart';
@@ -77,94 +76,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _editCompanyName() async {
-    final controller = TextEditingController(text: AppBranding.companyName);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Company Name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Kampala Auto Traders',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-
-    if (name == null || name.isEmpty) return;
-    await AppBranding.setCompanyName(name);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _editCompanyLogo() async {
-    final hasLogo = AppBranding.logoPath.isNotEmpty;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.upload_rounded),
-              title: Text(hasLogo ? 'Replace logo' : 'Choose logo'),
-              subtitle: const Text('Square PNG, 512×512 px or larger'),
-              onTap: () => Navigator.pop(sheetContext, 'pick'),
-            ),
-            if (hasLogo)
-              ListTile(
-                leading: const Icon(Icons.delete_outline_rounded,
-                    color: Color(0xFFDC2626)),
-                title: const Text('Remove logo'),
-                onTap: () => Navigator.pop(sheetContext, 'remove'),
-              ),
-          ],
-        ),
-      ),
-    );
-
-    if (action == 'remove') {
-      await AppBranding.clearLogo();
-      if (mounted) setState(() {});
-      return;
-    }
-    if (action != 'pick') return;
-
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: false,
-    );
-    final path = result?.files.single.path;
-    if (path == null) return;
-
-    try {
-      await AppBranding.setLogo(path);
-      if (mounted) setState(() {});
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not set logo: $e'),
-            backgroundColor: const Color(0xFFDC2626),
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -186,30 +97,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   _buildProfileCard(),
                   const SizedBox(height: 28),
-                  _sectionLabel('Branding'),
-                  const SizedBox(height: 10),
-                  _buildGroup([
-                    _actionRow(
-                      icon: Icons.badge_rounded,
-                      iconColor: _accent,
-                      iconBg: const Color(0xFFEFF6FF),
-                      title: 'Company Name',
-                      subtitle: AppBranding.companyName,
-                      onTap: _editCompanyName,
-                    ),
-                    _actionRow(
-                      icon: Icons.image_rounded,
-                      iconColor: const Color(0xFF7C3AED),
-                      iconBg: const Color(0xFFF5F3FF),
-                      title: 'Company Logo',
-                      subtitle: AppBranding.logoPath.isEmpty
-                          ? 'Not set — screens show your initials'
-                          : 'Tap to replace or remove',
-                      onTap: _editCompanyLogo,
-                      isLast: true,
-                    ),
-                  ]),
-                  const SizedBox(height: 24),
                   _sectionLabel('WhatsApp'),
                   const SizedBox(height: 10),
                   _buildGroup([
@@ -661,7 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final jsonString = const JsonEncoder.withIndent('  ').convert(exportData);
       final directory = await getTemporaryDirectory();
       final file = File(
-          '${directory.path}/car_sales_export_${DateTime.now().millisecondsSinceEpoch}.json');
+          '${directory.path}/nsb_motors_export_${DateTime.now().millisecondsSinceEpoch}.json');
       await file.writeAsString(jsonString);
       await Share.shareXFiles([XFile(file.path)],
           text: '${AppBranding.companyName} System Data Export',

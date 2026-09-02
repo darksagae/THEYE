@@ -8,7 +8,9 @@ import '../services/company/company_config.dart';
 import '../services/session_timeout_service.dart';
 import '../database/database_helper.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/company_logo.dart';
@@ -95,9 +97,8 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
     if (!mounted || _isLoading || _navigatedToHome) return;
     if (ok) {
       try {
-        final skipCloud = !CompanyConfig.instance.profile.hasOwnCloud ||
-            !await CloudApiService().isServerReachable();
-        await _completeLoginSuccess(username, skipCloudLogin: skipCloud);
+        final online = await CloudApiService().isServerReachable();
+        await _completeLoginSuccess(username, skipCloudLogin: !online);
       } catch (_) {
         _navigatedToHome = false;
       }
@@ -113,8 +114,10 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
 
     final cloud = CloudApiService();
     final password = _passwordController.text;
+    // Offline-only companies never sync with cloud, even if the server is reachable.
+    // Online/both companies try to reach the server; if it fails, fall back to local.
     final online = !skipCloudLogin &&
-        CompanyConfig.instance.profile.hasOwnCloud &&
+        CompanyConfig.instance.cloudEnabled &&
         await cloud.isServerReachable();
 
     if (online) {
@@ -361,10 +364,10 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
       children: [
         // Logo (original shape)
         Center(
-          child: SizedBox(
+          child: const SizedBox(
             width: 140,
             height: 80,
-            child: const CompanyLogo(fit: BoxFit.contain),
+            child: CompanyLogo(fit: BoxFit.contain),
           ),
         ),
         const SizedBox(height: GlassLiquidTheme.spacingLarge),
@@ -516,7 +519,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
                     'Sign In',
                     style: GlassLiquidTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: GlassLiquidTheme.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(width: GlassLiquidTheme.spacingSmall),
@@ -545,8 +548,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
     final cloud = CloudApiService();
-    final online = CompanyConfig.instance.profile.hasOwnCloud &&
-        await cloud.isServerReachable();
+    final online = await cloud.isServerReachable();
 
     try {
       var authCheck = await AuthService().checkLogin(username: username, password: password);
@@ -574,7 +576,7 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
             try {
               await _completeLoginSuccess(username, freshMachineBind: true);
             } on _LoginFlowException catch (retry) {
-              await _showLoginError(retry.error);
+              await _showLoginError(retry.error ?? 'Login failed');
             }
             return;
           }
@@ -617,14 +619,20 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
           try {
             await _completeLoginSuccess(username, freshMachineBind: true);
           } on _LoginFlowException catch (retry) {
-            await _showLoginError(retry.error);
+            await _showLoginError(retry.error ?? 'Login failed');
           }
           return;
         }
-        await _showLoginError(e.error);
+        await _showLoginError(e.error ?? 'This device is not linked to your account');
         return;
       }
-      await _showLoginError(e.error);
+      await _showLoginError(
+        e.code == 'wrong_machine'
+            ? (e.error ?? 'Invalid user for this machine')
+            : e.code == 'banned'
+                ? (e.error ?? 'You are temporarily banned.')
+                : (e.error ?? 'Login failed'),
+      );
     } catch (e) {
       await _showLoginError('Login failed');
     } finally {

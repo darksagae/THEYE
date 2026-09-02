@@ -1,5 +1,5 @@
 name: car_sales_system
-description: "THEYE Car Sales Management."
+description: "THEYE Car Sales System — inventory, invoicing and payments for vehicle dealers."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -37,6 +37,7 @@ dependencies:
   # deliberate rather than a half-measure.
   theye_ui:
     path: ../../shared/theye_ui
+  # The cloud mirror, for the uplink in lib/db/cloud_uplink.dart.
   theye_pos:
     path: ../../shared/theye_pos
 
@@ -78,7 +79,11 @@ dependencies:
   mobile_scanner: ^7.1.2
   image_picker: ^1.2.0
   
-  # Desktop window customization
+  # Desktop window customization. Both, and not by accident: main() sizes and
+  # shows the window through window_manager, while
+  # services/company/window_branding.dart sets the title through
+  # bitsdojo_window. Dropping either breaks one of the two.
+  window_manager: ^0.3.9
   bitsdojo_window: ^0.1.6
   
   # File handling

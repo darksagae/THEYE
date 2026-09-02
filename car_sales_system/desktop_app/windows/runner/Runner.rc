@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "uk.void7" "\0"
-            VALUE "FileDescription", "Car Sales System" "\0"
+            VALUE "CompanyName", "uk.sevenvoid" "\0"
+            VALUE "FileDescription", "car_sales_system" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "car_sales_system" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 uk.void7. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 uk.sevenvoid. All rights reserved." "\0"
             VALUE "OriginalFilename", "car_sales_system.exe" "\0"
-            VALUE "ProductName", "Car Sales System" "\0"
+            VALUE "ProductName", "car_sales_system" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

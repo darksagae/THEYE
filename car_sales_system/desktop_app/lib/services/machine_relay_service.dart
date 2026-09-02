@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'company/company_config.dart';
-import '../config/cloud_api_config.dart';
+import 'remote_command_executor.dart';
 import '../models/invoice.dart';
 
 enum RelayStatus { disconnected, connecting, connected, error }
@@ -16,7 +15,7 @@ class MachineRelayService extends ChangeNotifier {
 
   WebSocket? _ws;
   RelayStatus _status = RelayStatus.disconnected;
-  String _relayUrl = '';
+  String _relayUrl = 'https://theye.7void.uk';
   String _machineId = '';
   String _password = '';
   Timer? _reconnectTimer;
@@ -28,24 +27,12 @@ class MachineRelayService extends ChangeNotifier {
   String get machineId => _machineId;
 
   Future<void> initialize() async {
-    if (!CompanyConfig.instance.profile.usesCloud) {
-      _relayUrl = '';
-      disconnect();
-      return;
-    }
-
     final prefs = await SharedPreferences.getInstance();
-    final fromProfile = CompanyConfig.instance.profile.cloudApiUrl.trim();
-    _relayUrl = fromProfile.isNotEmpty
-        ? fromProfile
-        : (prefs.getString('relay_portal_url') ?? CloudApiConfig.baseUrl);
-    if (_relayUrl.contains('7void.uk')) {
-      _relayUrl = CloudApiConfig.baseUrl;
-    }
+    _relayUrl = prefs.getString('relay_portal_url') ?? 'https://theye.7void.uk';
     _machineId = prefs.getString('relay_machine_id') ?? '';
     _password = prefs.getString('relay_machine_password') ?? '';
 
-    if (_relayUrl.isNotEmpty && _machineId.isNotEmpty && _password.isNotEmpty) {
+    if (_machineId.isNotEmpty && _password.isNotEmpty) {
       connect();
     }
   }
@@ -69,13 +56,7 @@ class MachineRelayService extends ChangeNotifier {
   }
 
   void connect() async {
-    if (_disposed ||
-        !CompanyConfig.instance.profile.usesCloud ||
-        _relayUrl.isEmpty ||
-        _machineId.isEmpty ||
-        _password.isEmpty) {
-      return;
-    }
+    if (_disposed || _machineId.isEmpty || _password.isEmpty) return;
     if (_status == RelayStatus.connecting) return;
 
     _setStatus(RelayStatus.connecting);

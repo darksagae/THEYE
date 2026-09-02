@@ -1,19 +1,22 @@
-# Car Sales Management
+# car_sales_system
 
-A THEYE desktop app for used-car dealerships — customer, vehicle and invoice
-records, with twenty selectable invoice formats
-(`lib/services/pdf/invoice_format_pdfs.dart`) covering the URA import-tax
-breakdown a Ugandan car sale carries.
+THEYE Car Sales System — the staff-facing desktop app (Flutter, Windows + Linux)
+for vehicle dealers: inventory, invoicing, payments and demand letters.
 
-White-labeled per company through the setup wizard: company name, logo, bank
-details and invoice format are all set there, never hardcoded. There is no
-bundled branding — a fresh install shows the company's own name and initials
-until a logo is uploaded.
+The app ships unbranded. On first run the setup wizard collects the buying
+company's name, logo, bank details and invoice format into
+`lib/services/company/company_config.dart`; every logo in the UI renders through
+`lib/widgets/company_logo.dart`, so nothing is hardcoded to one dealer.
 
-**Known state:** this app does not currently compile — `flutter analyze`
-reports errors in several screens that were truncated when the product was
-copied from its original single-dealer codebase (see `tool/render_invoices.dart`
-for the detail and a harness that renders every invoice format without needing
-the app itself to build).
+## Getting Started
 
-See `car_sales_system/mobile_app/` for the paired control-center app.
+This project is a starting point for a Flutter application.
+
+A few resources to get you started if this is your first Flutter project:
+
+- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.

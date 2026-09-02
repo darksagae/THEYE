@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:theye_ui/theme.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
 import '../services/company/company_config.dart';
-import 'glass_login_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -20,7 +19,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final _confirmController = TextEditingController();
   final AuthService _auth = AuthService();
   bool _isLoading = false;
-  bool get _usesCloud => CompanyConfig.instance.profile.hasOwnCloud;
 
   @override
   void dispose() {
@@ -44,27 +42,23 @@ class _SignupScreenState extends State<SignupScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // The theme's tokens, not white. This is the very first
-                  // screen a new install shows, and under light mode a white
-                  // heading on the light ground left it invisible — the words
-                  // were painted, just not in a colour anyone could read.
                   Text(
                     'Setup New Device',
                     style: GoogleFonts.poppins(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: GlassLiquidTheme.textPrimary,
+                      color: Colors.white,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _usesCloud
+                    CompanyConfig.instance.cloudEnabled
                         ? 'Create your account (internet required)'
-                        : 'Create your local account (offline)',
+                        : 'Create your local account',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: GlassLiquidTheme.textSecondary,
+                      color: Colors.white.withOpacity(0.7),
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -126,14 +120,15 @@ class _SignupScreenState extends State<SignupScreen> {
       final username = _usernameController.text.trim();
       final password = _passwordController.text;
 
-      if (_usesCloud) {
+      // Only register with cloud if the company chose an online mode.
+      // Offline-only companies create users purely locally.
+      if (CompanyConfig.instance.cloudEnabled) {
         final cloud = CloudApiService();
         if (!await cloud.isServerReachable()) {
           throw Exception(
             'Internet connection is required to register. Connect to the internet and try again.',
           );
         }
-
         final registered = await cloud.register(
           username: username,
           password: password,
@@ -141,7 +136,7 @@ class _SignupScreenState extends State<SignupScreen> {
           displayName: username,
         );
         if (!registered) {
-          throw Exception('This machine is already registered to another account.');
+          throw Exception('Could not register with the cloud system.');
         }
       }
 
@@ -165,9 +160,7 @@ class _SignupScreenState extends State<SignupScreen> {
             backgroundColor: GlassLiquidTheme.accentGreen,
           ),
         );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const GlassLoginScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/');
       }
     } catch (e) {
       if (mounted) {

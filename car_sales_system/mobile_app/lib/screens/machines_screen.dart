@@ -152,7 +152,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                         ),
                         Text(
                           isConnecting
-                              ? 'Reaching theye.7void.uk'
+                              ? 'Reaching portal.7void.uk'
                               : 'Enter your relay URL below',
                           style: GoogleFonts.plusJakartaSans(
                               fontSize: 12, color: _secondary),
@@ -170,7 +170,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 TextField(
                   controller: _urlCtrl,
                   decoration: InputDecoration(
-                    hintText: 'https://theye.7void.uk',
+                    hintText: 'https://portal.7void.uk',
                     prefixIcon: const Icon(Icons.link_rounded, size: 18),
                   ),
                   keyboardType: TextInputType.url,
@@ -223,7 +223,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                         color: const Color(0xFF059669))),
                 const SizedBox(height: 8),
                 _setupStep('1', 'Run server.js on the master desktop PC'),
-                _setupStep('2', 'Set up Cloudflare Tunnel → theye.7void.uk'),
+                _setupStep('2', 'Set up Cloudflare Tunnel → portal.7void.uk'),
                 _setupStep('3', 'Enter relay URL above and connect'),
                 _setupStep('4', 'Each desktop machine connects to the relay'),
               ],
@@ -309,7 +309,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
   }
 
   Widget _buildServerCard() {
-    final url = _service.relayUrl.isEmpty ? 'theye.7void.uk' : _service.relayUrl;
+    final url = _service.relayUrl.isEmpty ? 'portal.7void.uk' : _service.relayUrl;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
