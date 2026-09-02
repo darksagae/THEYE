@@ -263,6 +263,35 @@ createServer(async (req, res) => {
   if (MANAGER_ONLY.has(resource) && !isManager(claims.role)) {
     return send(403, { error: "That needs a manager's account" });
   }
+  if (resource === "summary") {
+    // Shaped like the real one: the portal omits a metric whose table the
+    // company has not got, and a stand-in that always returns the till's six
+    // hides exactly the bug the real change was made to fix — a school
+    // reporting "Low stock: 0". Verifying against a fake that is wrong in the
+    // same direction as the code is verifying nothing.
+    const SHAPE = {
+      pharma_pos: ["salesToday","salesWeek","loansOutstanding","expensesMonth","lowStock","onShift"],
+      agri_pos: ["salesToday","salesWeek","loansOutstanding","expensesMonth","lowStock","onShift"],
+      supermarket_pos: ["salesToday","salesWeek","loansOutstanding","expensesMonth","lowStock","onShift"],
+      school_manager: ["salesToday","salesWeek","expensesMonth","pupilsOnRoll"],
+      secondary_manager: ["salesToday","salesWeek","expensesMonth","pupilsOnRoll"],
+      campus_manager: ["salesToday","salesWeek","expensesMonth","pupilsOnRoll"],
+      property_manager: ["salesToday","salesWeek","expensesMonth"],
+      membership_manager: ["salesToday","salesWeek","expensesMonth"],
+      restaurant_manager: ["salesToday","salesWeek","expensesMonth"],
+      produce_system: ["trucksToday","openTrucks","kgOffloadedToday","kgOnloadedToday"],
+      // Keeps no journal at all, so the real portal returns an empty object.
+      social_manager: [],
+    };
+    const all = {
+      ...DATA.summary,
+      pupilsOnRoll: 412,
+      trucksToday: 2, openTrucks: 1,
+      kgOffloadedToday: 197.7, kgOnloadedToday: 100,
+    };
+    const keys = SHAPE[PRODUCT] ?? Object.keys(all);
+    return send(200, Object.fromEntries(keys.map((k) => [k, all[k]])));
+  }
   if (resource === "resources") {
     const all = [...Object.keys(DATA), "summary", "books"];
     return send(200, [...new Set(all)].filter((r) => !MANAGER_ONLY.has(r) || isManager(claims.role)).sort());

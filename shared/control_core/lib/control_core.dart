@@ -14,4 +14,5 @@ library control_core;
 export 'src/app_branding.dart';
 export 'src/cloud_api.dart';
 export 'src/control_app.dart';
+export 'src/control_home.dart';
 export 'src/login_screen.dart';

@@ -151,6 +151,37 @@ export async function overview(sql: Sql, branch?: string | null) {
       )[0] as { n: number },
   );
 
+  // The yard's own figures. produce_system has no journal, no products and no
+  // shifts, so every metric above is absent for it — and its control app was
+  // asking for trucksToday, kgOffloadedToday and four more that this function
+  // has never returned, showing six tiles of nought to somebody standing next
+  // to a weighbridge.
+  const yard = await optional(
+    async () =>
+      (
+        await sql(
+          `SELECT
+             COUNT(*) FILTER (
+               WHERE t.started_at::timestamptz::date = CURRENT_DATE) AS today,
+             COUNT(*) FILTER (WHERE t.status = 'open')                AS open,
+             COALESCE(SUM(w.kg) FILTER (
+               WHERE t.kind = 'offloading'
+                 AND t.started_at::timestamptz::date = CURRENT_DATE), 0) AS kg_in,
+             COALESCE(SUM(w.kg) FILTER (
+               WHERE t.kind = 'onloading'
+                 AND t.started_at::timestamptz::date = CURRENT_DATE), 0) AS kg_out
+           FROM trucks t
+           -- The join carries branch because CloudSync keys mirrored rows on
+           -- (branch, id): without it a two-yard company weighs every truck
+           -- against both yards' bags.
+           LEFT JOIN bag_weights w
+             ON w.truck_id = t.id AND w.branch = t.branch
+          WHERE TRUE${b === null ? "" : " AND t.branch = $1"}`,
+          p,
+        )
+      )[0] as { today: number; open: number; kg_in: number; kg_out: number },
+  );
+
   // Built by assignment rather than as one object literal so a metric whose
   // table is absent is *missing from the response*, not present and zero. The
   // dashboards render whatever keys arrive, so a school's page has no low
@@ -165,6 +196,12 @@ export async function overview(sql: Sql, branch?: string | null) {
   if (low) out.lowStock = n(low.n);
   if (shift) out.onShift = n(shift.n);
   if (roll) out.pupilsOnRoll = n(roll.n);
+  if (yard) {
+    out.trucksToday = n(yard.today);
+    out.openTrucks = n(yard.open);
+    out.kgOffloadedToday = n(yard.kg_in);
+    out.kgOnloadedToday = n(yard.kg_out);
+  }
   return out;
 }
 

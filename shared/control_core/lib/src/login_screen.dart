@@ -11,10 +11,17 @@ import 'cloud_api.dart';
 /// portal address, the account, the three fields and their errors — is the
 /// same question in a pharmacy, a school and a produce yard.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.home});
+  const LoginScreen({super.key, required this.home, this.product = ''});
 
   /// The product's own first screen, built after a successful sign-in.
   final WidgetBuilder home;
+
+  /// Which of the twelve this is — "Pharmacy", "School", "Produce".
+  ///
+  /// Twelve control apps otherwise present the same card reading "My Company
+  /// — Control Center", and an owner running two THEYE products cannot tell
+  /// from it which one they have opened. The company is who; this is what.
+  final String product;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -65,7 +72,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    const Text('Control Center — manager sign in',
+                    Text(
+                        widget.product.isEmpty
+                            ? 'Control Center — manager sign in'
+                            : '${widget.product} Control Center — manager sign in',
                         textAlign: TextAlign.center,
                         style:
                             TextStyle(color: Colors.white54, fontSize: 12)),

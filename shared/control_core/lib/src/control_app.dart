@@ -54,7 +54,7 @@ class ControlCenterApp extends StatelessWidget {
       title: '${AppBranding.companyName} Control',
       debugShowCheckedModeBanner: false,
       theme: theme == ControlTheme.paper ? _paper() : _slate(),
-      home: LoginScreen(home: home),
+      home: LoginScreen(home: home, product: product),
     );
   }
 

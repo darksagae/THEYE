@@ -99,6 +99,63 @@ describe("the summary is shaped like the product", () => {
     }
   });
 
+  test("a product with nothing behind it is told nothing, not nought", async () => {
+    // produce_system's allowlist is audit_log, trucks and bag_weights: no
+    // journal, no accounts, no expenses. Left mandatory, takings would have
+    // read nought every day of its life for a product that takes no money at
+    // the machine at all.
+    const { sql } = fakeSql([
+      { match: "journal_lines", missing: true },
+      { match: "FROM loans", missing: true },
+      { match: "FROM products", missing: true },
+      { match: "FROM expenses", missing: true },
+      { match: "FROM shifts", missing: true },
+      { match: "FROM students", missing: true },
+      { match: "FROM trucks", missing: true },
+    ]);
+    assert.deepEqual(await overview(sql), {});
+  });
+
+  test("a yard gets the yard's figures and nobody else's", async () => {
+    // Its control app asked for trucksToday, openTrucks and two weights that
+    // overview() had never returned — six tiles of nought shown to somebody
+    // standing next to a weighbridge.
+    const { sql } = fakeSql([
+      { match: "journal_lines", missing: true },
+      { match: "FROM loans", missing: true },
+      { match: "FROM products", missing: true },
+      { match: "FROM expenses", missing: true },
+      { match: "FROM shifts", missing: true },
+      { match: "FROM students", missing: true },
+      {
+        match: "FROM trucks",
+        rows: [{ today: 3, open: 1, kg_in: 4820.5, kg_out: 2100 }],
+      },
+    ]);
+    const out = await overview(sql);
+    assert.equal(out.trucksToday, 3);
+    assert.equal(out.openTrucks, 1);
+    assert.equal(out.kgOffloadedToday, 4820.5);
+    assert.equal(out.kgOnloadedToday, 2100);
+    assert.ok(!("salesToday" in out), "a yard takes no money at the machine");
+  });
+
+  test("a till is not told about trucks", async () => {
+    const { sql } = fakeSql([...TILL, { match: "FROM trucks", missing: true }]);
+    assert.ok(!("trucksToday" in (await overview(sql))));
+  });
+
+  test("the yard's bag weights are joined on branch", async () => {
+    // Without it a two-yard company weighs every truck against both yards'
+    // bags — the same defect books() and arrears() each had to fix.
+    const { sql, seen } = fakeSql([
+      { match: "FROM trucks", rows: [{ today: 0, open: 0, kg_in: 0, kg_out: 0 }] },
+    ]);
+    await overview(sql);
+    const q = seen.find((x) => x.text.includes("FROM trucks"))!.text;
+    assert.ok(q.includes("w.branch = t.branch"), "joined without branch");
+  });
+
   test("a branch filter is bound, never interpolated", async () => {
     const { sql, seen } = fakeSql(TILL);
     await overview(sql, "campus-b'; DROP TABLE students; --");
