@@ -577,6 +577,16 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                     label: _cloudBusy ? 'Sending…' : 'Back up now',
                     onPressed: () => _cloudAction(sync.pushAll),
                   ),
+                  // The return journey, on its own button as well as on the
+                  // timer. Somebody who has just done an evening's work on
+                  // the web and walked back to the counter should not have to
+                  // wait ten minutes to see it, and telling them to restart
+                  // the app is not an answer.
+                  GlassActionButton(
+                    icon: Icons.cloud_download_outlined,
+                    label: _cloudBusy ? 'Fetching…' : 'Fetch my work',
+                    onPressed: () => _cloudAction(sync.pullAll),
+                  ),
                   // The repair path. Every statement is an upsert, so a full
                   // re-send makes a doubted cloud copy right again — and
                   // forgetting the resume positions first is what makes it a

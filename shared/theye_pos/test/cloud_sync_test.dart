@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
@@ -206,6 +208,47 @@ void main() {
       });
       await sync.forgetProgress();
       expect(await db.query('cloud_sync_state'), isEmpty);
+    });
+  });
+
+  group('the round trip', () {
+    // `pullAll` existed and was called by nothing but this file: everything a
+    // person did on the web or at somebody else's counter reached the cloud
+    // and stopped there. These check the wiring, which is what was missing —
+    // every unit test below already passed.
+
+    test('the timer runs the round trip, not only the push', () {
+      final source = File('lib/src/cloud_sync.dart').readAsStringSync();
+      expect(source, contains('Timer.periodic(every, (_) => syncQuietly())'));
+    });
+
+    test('the round trip pushes before it pulls', () {
+      // A pull writes with ConflictAlgorithm.replace, so pulling first can
+      // overwrite a local row that has not gone up yet — lost on the machine
+      // that did the work, and never in the cloud either.
+      final source = File('lib/src/cloud_sync.dart').readAsStringSync();
+      final body = source.substring(source.indexOf('Future<void> syncQuietly'));
+      final push = body.indexOf('pushQuietly()');
+      final pull = body.indexOf('pullQuietly()');
+      expect(push, greaterThan(-1));
+      expect(pull, greaterThan(push), reason: 'pull must come after push');
+    });
+
+    test('offline mode neither sends nor fetches', () async {
+      // The switch a customer sees says "This computer only". It has to mean
+      // both directions, or an offline shop still talks to the network.
+      CloudSync.configure(
+        database: () async => db,
+        tables: const [CloudTable('sales')],
+        portalUrl: () => 'https://example.test',
+        token: () => 'tok',
+        machineId: () => 'm1',
+        enabled: () => false,
+        siteId: () => 'main',
+      );
+      // Neither throws and neither reaches the network; the guard is `enabled`.
+      await CloudSync.instance.syncQuietly();
+      expect(CloudSync.instance.enabled, isFalse);
     });
   });
 

@@ -324,12 +324,28 @@ class CloudSync extends ChangeNotifier {
   /// sales at all, which is four of the thirteen.
   void startPeriodic([Duration every = const Duration(minutes: 10)]) {
     _timer?.cancel();
-    _timer = Timer.periodic(every, (_) => pushQuietly());
+    _timer = Timer.periodic(every, (_) => syncQuietly());
   }
 
   void stopPeriodic() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  /// The round trip: send what this machine did, then fetch what was done
+  /// for it elsewhere.
+  ///
+  /// **Push first, always.** A pull writes with `ConflictAlgorithm.replace`,
+  /// so pulling before pushing can overwrite a local row that has not gone up
+  /// yet — the work would be lost on the machine that did it, silently, and
+  /// the cloud would never have had it either.
+  ///
+  /// This is what makes the replica two-way. Before it, `pullAll` existed and
+  /// was called by nothing but its own tests: everything a person did on the
+  /// web or at somebody else's counter reached the cloud and stopped there.
+  Future<void> syncQuietly() async {
+    await pushQuietly();
+    await pullQuietly();
   }
 
   /// Fire-and-forget. Never throws, so a caller in a payment path cannot be
@@ -341,6 +357,22 @@ class CloudSync extends ChangeNotifier {
     } catch (_) {
       // Offline is normal. The next run catches up; that is the whole point of
       // an upsert-based mirror.
+    }
+  }
+
+  /// The other direction, equally quiet.
+  ///
+  /// Scoped to this machine's own site by `pullAll`'s default, so what comes
+  /// down is work done *as this machine* from somewhere else — the web, or a
+  /// guest session at another counter. Rows this machine authored are never in
+  /// the answer, which is what makes `replace` safe.
+  Future<void> pullQuietly() async {
+    if (!enabled || _syncing) return;
+    try {
+      await pullAll();
+    } catch (_) {
+      // Offline is normal, and a failed pull costs nothing: the watermark is
+      // only advanced by a page that actually arrived.
     }
   }
 
