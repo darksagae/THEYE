@@ -83,6 +83,14 @@ const LISTS: Record<string, ListSpec> = {
   "purchase-orders": { tables: ["purchase_orders"], order: "id", limit: 200 },
   returns: { tables: ["returns"], order: "at", limit: 200 },
 
+  // ---- agri_pos and supermarket_pos -----------------------------------
+  //
+  // The till family plus what agri keeps that a pharmacy does not: a
+  // commodity catalogue, and a log of who changed a price.
+  "stock-moves": { tables: ["stock_moves"], order: "at", limit: 500 },
+  "price-changes": { tables: ["product_changes"], order: "at", limit: 300 },
+  "loan-payments": { tables: ["loan_payments"], order: "at", limit: 300 },
+
   // ---- produce_system -------------------------------------------------
   //
   // `offloading` and `onloading` are not tables. They are `trucks` split by
@@ -101,11 +109,23 @@ const LISTS: Record<string, ListSpec> = {
     where: { column: "kind", equals: "onloading" },
   },
 
+  // A truck's load, weighed bag by bag. This is the yard's whole record —
+  // it has no journal and no till.
+  "bag-weights": { tables: ["bag_weights"], order: "id", limit: 1000 },
+
   // ---- restaurant_manager ---------------------------------------------
   orders: { tables: ["orders"], order: "opened_at", limit: 200 },
   menu: { tables: ["menu_items"], order: "name", limit: 500 },
+  // `tables_` carries the trailing underscore the product gave it: "tables"
+  // is a reserved-enough word that its own schema avoided it.
+  "dining-tables": { tables: ["tables_"], order: "id", limit: 200 },
+  "order-items": { tables: ["order_items"], order: "id", limit: 1000 },
+  "order-payments": { tables: ["order_payments"], order: "id", limit: 500 },
 
   // ---- property_manager -----------------------------------------------
+  properties: { tables: ["properties"], order: "name", limit: 200 },
+  charges: { tables: ["rent_charges"], order: "raised_at", limit: 500 },
+  "late-fees": { tables: ["late_fee_rules"], order: "id", limit: 100 },
   tenants: { tables: ["tenants"], order: "name", limit: 500 },
   units: { tables: ["units"], order: "label", limit: 500 },
   leases: { tables: ["leases"], order: "started_on", limit: 500 },
@@ -113,6 +133,8 @@ const LISTS: Record<string, ListSpec> = {
   maintenance: { tables: ["maintenance_tickets"], order: "raised_at", limit: 200 },
 
   // ---- membership_manager ---------------------------------------------
+  "check-ins": { tables: ["check_ins"], order: "at", limit: 500 },
+  holds: { tables: ["member_holds"], order: "id", limit: 200 },
   members: { tables: ["members"], order: "name", limit: 500 },
   plans: { tables: ["plans"], order: "name", limit: 100 },
   subscriptions: { tables: ["subscriptions"], order: "ends_on", limit: 500 },
@@ -130,6 +152,25 @@ const LISTS: Record<string, ListSpec> = {
   marks: { tables: ["marks", "component_scores"], order: "id", limit: 1000 },
   attendance: { tables: ["attendance"], order: "id", limit: 1000 },
   enrolments: { tables: ["enrolments"], order: "id", limit: 1000 },
+  // campus_manager's academic structure, faculty down to course.
+  faculties: { tables: ["faculties"], order: "name", limit: 100 },
+  departments: { tables: ["departments"], order: "name", limit: 200 },
+  programmes: { tables: ["programmes"], order: "name", limit: 200 },
+  courses: { tables: ["courses"], order: "name", limit: 500 },
+  semesters: { tables: ["semesters"], order: "id", limit: 100 },
+  intakes: { tables: ["intakes"], order: "id", limit: 100 },
+  // secondary_manager's, which is a different shape again.
+  terms: { tables: ["terms"], order: "id", limit: 100 },
+  teachers: { tables: ["teachers"], order: "name", limit: 200 },
+  combinations: { tables: ["combinations"], order: "id", limit: 100 },
+  "project-work": { tables: ["project_work"], order: "id", limit: 500 },
+  periods: { tables: ["periods"], order: "id", limit: 100 },
+  components: {
+    tables: ["assessment_components"],
+    order: "id",
+    limit: 200,
+  },
+  "grade-bands": { tables: ["grade_bands", "grade_scales"], order: "id", limit: 200 },
 
   // ---- social_manager --------------------------------------------------
   //
@@ -138,6 +179,8 @@ const LISTS: Record<string, ListSpec> = {
   // nothing, and offering one would suggest otherwise.
   posts: { tables: ["posts"], order: "created_at", limit: 300 },
   schedule: { tables: ["targets"], order: "scheduled_for", limit: 500 },
+  media: { tables: ["media"], order: "id", limit: 500 },
+  metrics: { tables: ["metrics"], order: "captured_at", limit: 1000 },
 };
 
 /**

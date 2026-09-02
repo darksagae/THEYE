@@ -16,6 +16,7 @@ export * from "./css.ts";
 export * from "./components/glass.tsx";
 export * from "./nav.ts";
 export * from "./components/shell.tsx";
+export * from "./components/product-page.tsx";
 export * from "./theme.tsx";
 
 // The plumbing half.

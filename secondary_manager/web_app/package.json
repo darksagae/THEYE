@@ -1,0 +1,23 @@
+{
+  "name": "@theye/secondary-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Marks, the register and fees, from anywhere.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test --experimental-strip-types lib/*.test.ts"
+  },
+  "dependencies": {
+    "@theye/web-core": "*",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.6",
+    "@types/react": "19.2.17",
+    "typescript": "5.8.2"
+  }
+}

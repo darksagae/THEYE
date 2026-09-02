@@ -77,7 +77,11 @@ export async function overview(sql: Sql, branch?: string | null) {
   // joined on branch as well — see the note on the join below.
   const lineAnd = b === null ? "" : " AND l.branch = $1";
 
-  const takings = await tolerant(
+  // Optional like the rest: produce_system's allowlist is audit_log, trucks
+  // and bag_weights — no journal, no accounts, no expenses. Left mandatory,
+  // its dashboard would have said "Takings today: nought" every day of its
+  // life, for a product that does not take money at the machine at all.
+  const takings = await optional(
     async () =>
       (
         await sql(
@@ -93,7 +97,6 @@ export async function overview(sql: Sql, branch?: string | null) {
           p,
         )
       )[0] as { today: number; week: number },
-    { today: 0, week: 0 },
   );
 
   const loans = await optional(
@@ -118,7 +121,7 @@ export async function overview(sql: Sql, branch?: string | null) {
       )[0] as { n: number },
   );
 
-  const exp = await tolerant(
+  const exp = await optional(
     async () =>
       (
         await sql(
@@ -127,7 +130,6 @@ export async function overview(sql: Sql, branch?: string | null) {
           p,
         )
       )[0] as { m: number },
-    { m: 0 },
   );
 
   const shift = await optional(
@@ -153,11 +155,12 @@ export async function overview(sql: Sql, branch?: string | null) {
   // table is absent is *missing from the response*, not present and zero. The
   // dashboards render whatever keys arrive, so a school's page has no low
   // stock tile at all rather than one reading nought.
-  const out: Record<string, number> = {
-    salesToday: n(takings.today),
-    salesWeek: n(takings.week),
-    expensesMonth: n(exp.m),
-  };
+  const out: Record<string, number> = {};
+  if (takings) {
+    out.salesToday = n(takings.today);
+    out.salesWeek = n(takings.week);
+  }
+  if (exp) out.expensesMonth = n(exp.m);
   if (loans) out.loansOutstanding = n(loans.outstanding);
   if (low) out.lowStock = n(low.n);
   if (shift) out.onShift = n(shift.n);
