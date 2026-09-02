@@ -48,12 +48,37 @@ export function withDatabase(url: string, dbName: string): string {
   return u.toString();
 }
 
+/**
+ * The names a Postgres connection string arrives under, in order of preference.
+ *
+ * `DATABASE_URL` is what this portal has always read and what the Neon–Vercel
+ * integration sets. The `POSTGRES_*` pair is the older Vercel Postgres naming,
+ * which the same integration also sets and which its quickstart panel is the
+ * one that actually shows you — so a perfectly correct install can leave
+ * somebody staring at "DATABASE_URL is not configured" with a working database
+ * attached. Reading either costs one line and removes that whole class of
+ * afternoon.
+ *
+ * Pooled before unpooled: every query here is a short statement over the HTTP
+ * driver, which is what the pooled endpoint is for. `ensureDatabase` is the one
+ * exception — `CREATE DATABASE` — and Neon runs it on either.
+ */
+const URL_VARS = [
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "DATABASE_URL_UNPOOLED",
+  "POSTGRES_URL_NON_POOLING",
+] as const;
+
 function baseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new DbConfigError("DATABASE_URL is not configured for this portal");
+  for (const name of URL_VARS) {
+    const url = process.env[name];
+    if (url && url.trim()) return url.trim();
   }
-  return url;
+  throw new DbConfigError(
+    `No database connection string is configured for this portal. ` +
+      `Set one of: ${URL_VARS.join(", ")}.`,
+  );
 }
 
 
