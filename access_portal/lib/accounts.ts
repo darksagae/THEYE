@@ -12,6 +12,8 @@ import {
   slugify,
 } from "./db.ts";
 import { CONTROL_DDL, applyDdl } from "./schema.ts";
+import { createCompanyProject, neonConfigured } from "./neon.ts";
+import { seal } from "./secrets.ts";
 
 /** The products a license key can be issued against. */
 export const PRODUCTS = [
@@ -377,13 +379,38 @@ export async function signup(
 
   // The client's database is built before the company row is committed, so a
   // successful signup always has somewhere for the till to sync to.
-  const { role, password } = await provisionCompanyDatabase(dbName);
+  //
+  // Two shapes, and which one you get depends on whether NEON_API_KEY is set.
+  // With it, this company gets its own Neon project — its own billing, its own
+  // backups, and something that can be handed over or deleted whole. Without
+  // it, a database inside the shared project, which is what every company
+  // created before this has and what a development environment uses.
+  //
+  // A key that is present and *wrong* fails the signup rather than falling
+  // back. Quietly putting a paying customer into the shared project is the
+  // kind of mistake nobody notices until they ask for their data.
+  let role = "";
+  let password = "";
+  let sealedUrl: string | null = null;
+  let neonProjectId: string | null = null;
+
+  if (neonConfigured()) {
+    const project = await createCompanyProject(slug);
+    neonProjectId = project.projectId;
+    sealedUrl = seal(project.connectionUri);
+    // A project of their own needs no per-company role: nobody else can reach
+    // it, which is the whole reason for the extra cost.
+  } else {
+    ({ role, password } = await provisionCompanyDatabase(dbName));
+  }
 
   const companyRows = (await sql`
     INSERT INTO companies (slug, name, product, db_name, db_role, db_password,
-                           subscription_until)
+                           subscription_until, database_url_sealed,
+                           neon_project_id)
     VALUES (${slug}, ${input.companyName}, ${product}, ${dbName},
-            ${role}, ${password}, ${subscriptionUntil})
+            ${role}, ${password}, ${subscriptionUntil}, ${sealedUrl},
+            ${neonProjectId})
     RETURNING id, slug, name, product, db_name, status, subscription_until,
               created_at
   `) as Record<string, unknown>[];

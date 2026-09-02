@@ -2,6 +2,8 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 // Re-exported so the many existing `from "@/lib/db"` importers are untouched.
 export { slugify } from "./slug.ts";
+
+import { isSealed, open } from "./secrets.ts";
 import { slugify } from "./slug.ts";
 
 export type Sql = NeonQueryFunction<false, false>;
@@ -75,9 +77,44 @@ export function controlDb(): Sql {
   return neon(url || withDatabase(baseUrl(), CONTROL_DB));
 }
 
-/** One client company's own database. */
+/**
+ * One client company's own database, by name, inside the shared project.
+ *
+ * The older shape, kept because every company created before per-company Neon
+ * lives this way and must keep working. New ones go through [companyDbFor].
+ */
 export function companyDb(dbName: string): Sql {
   return neon(withDatabase(baseUrl(), dbName));
+}
+
+/**
+ * One client company's own database, whichever shape it is in.
+ *
+ * A company that has its own Neon project carries a sealed connection string;
+ * one from before that has only a name inside the shared project. Asking by
+ * company id rather than by database name is what lets this tell them apart —
+ * the name alone cannot say which project it is in.
+ *
+ * The lookup is one query against the control database per request. That is
+ * the cost of per-company isolation, and it is the right cost: the alternative
+ * is putting a live credential in the bearer token every till holds.
+ */
+export async function companyDbFor(companyId: number): Promise<Sql> {
+  const rows = (await controlDb()`
+    SELECT db_name, database_url_sealed
+    FROM companies WHERE id = ${companyId} LIMIT 1
+  `) as { db_name: string; database_url_sealed: string | null }[];
+
+  const row = rows[0];
+  if (!row) {
+    throw new DbConfigError(`No company with id ${companyId}`);
+  }
+  if (isSealed(row.database_url_sealed)) {
+    return neon(open(row.database_url_sealed!));
+  }
+  // The shared project. assertDbName still applies: the name reaches SQL as
+  // an identifier and has never been safe to trust unchecked.
+  return companyDb(row.db_name);
 }
 
 /**

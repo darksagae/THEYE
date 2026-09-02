@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { companyDb, type Sql } from "@/lib/db";
+import { companyDbFor, type Sql } from "@/lib/db";
 import { currentClaims } from "@/lib/auth";
 import { hostCompanyMismatch } from "@/lib/host";
 import {
@@ -251,7 +251,7 @@ export async function GET(
   const branch = req.nextUrl.searchParams.get("branch")?.trim() || null;
 
   try {
-    const sql = companyDb(claims.db);
+    const sql = await companyDbFor(claims.cid);
     if (resource === "summary") {
       return NextResponse.json(await overview(sql, branch));
     }

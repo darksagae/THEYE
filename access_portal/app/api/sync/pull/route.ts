@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { companyDb } from "@/lib/db";
+import { companyDbFor } from "@/lib/db";
 import { CREDENTIAL_COLUMNS, SITE_COLUMN } from "@/lib/mirror";
 import { requireMachine, touchMachine } from "@/lib/sync-auth";
 
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "table is required" }, { status: 400 });
   }
 
-  const sql = companyDb(who.claims.db);
+  const sql = await companyDbFor(who.claims.cid);
 
   try {
     // What the cloud copy actually has. Read rather than assumed, because the

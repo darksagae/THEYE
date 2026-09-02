@@ -35,6 +35,20 @@ export const CONTROL_DDL: string[] = [
   // NULL means it does not lapse. That is the offline product, and any company
   // 7VoidLabs decides to leave open.
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS subscription_until timestamptz`,
+  // The company's own Neon project, sealed.
+  //
+  // Each hybrid customer gets their own Neon project rather than a database
+  // inside a shared one, so this holds a whole connection string — a live
+  // credential, not a name. Sealed with AES-256-GCM under a key derived from
+  // PORTAL_SECRET, which lives in the environment and never here: a dump of
+  // this table is then ciphertext rather than a list of working logins to
+  // every client's books.
+  //
+  // NULL means the older shape — a database inside the shared project, reached
+  // by composing DATABASE_URL with db_name. Both work, which is what makes
+  // this a migration rather than a flag day.
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS database_url_sealed text`,
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS neon_project_id text`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_role text`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_password text`,
   `CREATE TABLE IF NOT EXISTS accounts (

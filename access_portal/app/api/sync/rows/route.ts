@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { companyDb } from "@/lib/db";
+import { companyDbFor } from "@/lib/db";
 import { MirrorRefused, TableMirror, type TableShape } from "@/lib/mirror";
 import { requireMachine, touchMachine } from "@/lib/sync-auth";
 
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const sql = companyDb(who.claims.db);
+  const sql = await companyDbFor(who.claims.cid);
   try {
     // A snapshot table has no key to upsert against, so the site's rows are
     // replaced wholesale. The delete and the insert are one batch on purpose:

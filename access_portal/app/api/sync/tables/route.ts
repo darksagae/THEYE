@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { companyDb } from "@/lib/db";
+import { companyDbFor } from "@/lib/db";
 import { MirrorRefused, TableMirror, type TableShape } from "@/lib/mirror";
 import { requireMachine, touchMachine } from "@/lib/sync-auth";
 
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No tables declared" }, { status: 400 });
   }
 
-  const sql = companyDb(who.claims.db);
+  const sql = await companyDbFor(who.claims.cid);
   const ready: string[] = [];
   const refused: { table: string; reason: string }[] = [];
 
