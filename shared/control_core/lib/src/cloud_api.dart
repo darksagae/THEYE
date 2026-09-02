@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../config/app_branding.dart';
+import 'app_branding.dart';
 
 /// Client for the per-company cloud portal. In online/both mode the main POS
 /// syncs its tables to the client's own Neon database (never Supabase); this
@@ -74,9 +74,13 @@ class CloudApi {
     return (rows as List).cast<Map<String, dynamic>>();
   }
 
-  /// The live overview the Home tab auto-refreshes (sales today/week, open
-  /// loans, low stock, expenses this month, staff on shift).
-  Future<Map<String, dynamic>> overview() async {
+  /// The live figures the Home tab auto-refreshes.
+  ///
+  /// Which keys come back depends on the product: the portal omits a metric
+  /// whose table the company has not got, so a school is not told how much
+  /// stock is low and a produce yard is not told what it took today. Read
+  /// defensively — `s['lowStock'] ?? 0` — and expect absence, not nought.
+  Future<Map<String, dynamic>> summary() async {
     final res = await http
         .get(_u(_scoped('/api/control/summary')), headers: _headers)
         .timeout(const Duration(seconds: 15));

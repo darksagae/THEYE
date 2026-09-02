@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../config/app_branding.dart';
-import '../services/cloud_api.dart';
-import 'login_screen.dart';
+import 'package:control_core/control_core.dart';
 
 /// Control-center tabs mirror the manager's view of the POS:
 /// Dashboard, Sales Ledger, Inventory, Loans & Credit, Expenses,
@@ -68,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: const Icon(Icons.logout),
                       onPressed: () => Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
-                              builder: (_) => const LoginScreen()))),
+                              builder: (_) => LoginScreen(home: (_) => const HomeScreen())))),
                 ),
               ),
             ),
@@ -115,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
             leading: const Icon(Icons.logout),
             title: const Text('Sign out'),
             onTap: () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen())),
+                MaterialPageRoute(builder: (_) => LoginScreen(home: (_) => const HomeScreen()))),
           ),
         ]),
       ),

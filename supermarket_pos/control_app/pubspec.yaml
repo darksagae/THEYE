@@ -14,6 +14,8 @@ dependencies:
   intl: ^0.19.0
   shared_preferences: ^2.3.2
   google_fonts: ^6.2.1
+  control_core:
+    path: ../../shared/control_core
 
 dev_dependencies:
   flutter_test:

@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_branding.dart';
-import '../services/cloud_api.dart';
-import 'home_screen.dart';
+import 'app_branding.dart';
+import 'cloud_api.dart';
 
+/// Manager sign-in, shared by every control app.
+///
+/// The screen it opens on success is the one thing that differs between the
+/// twelve, so it arrives as a builder rather than an import. That is the whole
+/// reason this file could move here: everything else about signing in — the
+/// portal address, the account, the three fields and their errors — is the
+/// same question in a pharmacy, a school and a produce yard.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, required this.home});
+
+  /// The product's own first screen, built after a successful sign-in.
+  final WidgetBuilder home;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -29,8 +38,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
-      Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: widget.home));
     } else {
       setState(() => _error = msg);
     }

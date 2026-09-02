@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/cloud_api.dart';
 import 'package:intl/intl.dart';
 
-import '../config/app_branding.dart';
+import 'package:control_core/control_core.dart';
 import '../theme/leon_theme.dart';
 import '../widgets/branch_selector.dart';
 import '../widgets/control_states.dart';
@@ -44,7 +43,7 @@ class _HomeTabScreenState extends State<HomeTabScreen> {
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() => _error = null);
     try {
-      final d = await CloudApi.instance.overview();
+      final d = await CloudApi.instance.summary();
       if (mounted) setState(() => _data = d);
     } catch (e) {
       if (mounted && !silent) {
