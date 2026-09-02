@@ -54,6 +54,39 @@ export const CONTROL_DDL: string[] = [
      expires_at   timestamptz,
      created_at   timestamptz NOT NULL DEFAULT now()
    )`,
+  // Which machines are allowed to push, and which account each one syncs as.
+  //
+  // A till holds no database credential now — it binds once with the manager's
+  // portal password and keeps a token. This table is what makes that token
+  // revocable and what stops one compromised machine speaking for the whole
+  // company: the binding is per machine, and a machine already bound to another
+  // account is refused rather than silently re-pointed.
+  `CREATE TABLE IF NOT EXISTS machines (
+     id           bigserial PRIMARY KEY,
+     company_id   bigint NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+     account_id   bigint NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+     machine_id   text NOT NULL,
+     name         text NOT NULL DEFAULT '',
+     site         text NOT NULL DEFAULT 'main',
+     status       text NOT NULL DEFAULT 'active',
+     bound_at     timestamptz NOT NULL DEFAULT now(),
+     last_seen_at timestamptz
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS machines_identity_key
+     ON machines (company_id, machine_id)`,
+  // The downlink THEYE has never had: the control app writes here and the till
+  // picks its instructions up on the next push.
+  `CREATE TABLE IF NOT EXISTS sync_commands (
+     id           bigserial PRIMARY KEY,
+     company_id   bigint NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+     machine_id   text,
+     command      text NOT NULL,
+     payload      jsonb NOT NULL DEFAULT '{}'::jsonb,
+     created_at   timestamptz NOT NULL DEFAULT now(),
+     delivered_at timestamptz
+   )`,
+  `CREATE INDEX IF NOT EXISTS sync_commands_pending
+     ON sync_commands (company_id, delivered_at)`,
   // Portal-level audit: signups, sign-ins, provisioning. Separate from each
   // company's own audit_log, which records till activity.
   `CREATE TABLE IF NOT EXISTS portal_audit (
