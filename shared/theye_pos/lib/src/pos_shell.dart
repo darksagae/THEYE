@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import 'pos_config.dart';
+import 'guest_session.dart';
 import 'session.dart';
 
 /// One destination in the sidebar.
@@ -100,6 +101,20 @@ class _PosShellState extends State<PosShell> {
   /// products each wrote that callback and all seven forgot the shift, which
   /// is exactly the kind of thing one definition is for.
   Future<void> _signOut() async {
+    // A visitor's records go with them. `GuestSession.end()` deletes the
+    // scratch database and its journal, so the machine's owner does not find
+    // somebody else's takings in temp tomorrow.
+    //
+    // It runs before the shift is closed, because a guest has no shift in this
+    // machine's table to close — `staffId` is -1 — and asking the database to
+    // close one would write to the scratch file we are about to delete.
+    if (GuestSession.isActive) {
+      await GuestSession.end();
+      Session.instance.clear();
+      widget.onLogout?.call();
+      return;
+    }
+
     final database = widget.database;
     if (database != null) {
       await Session.instance.signOut(await database());
@@ -162,9 +177,23 @@ class _PosShellState extends State<PosShell> {
                 onLogout: widget.onLogout == null ? null : _signOut,
               ),
               Expanded(
-                child: tabs.isEmpty
-                    ? const SizedBox.shrink()
-                    : tabs[index].screen,
+                child: Column(
+                  children: [
+                    // Says out loud whose records are on screen.
+                    //
+                    // For the visitor, so they do not think they are looking
+                    // at the host's takings. For the owner walking past, so
+                    // they know somebody else is signed in at their counter.
+                    // Neither can tell from the data alone — that is the
+                    // point of the scratch database.
+                    if (GuestSession.isActive) const _GuestBanner(),
+                    Expanded(
+                      child: tabs.isEmpty
+                          ? const SizedBox.shrink()
+                          : tabs[index].screen,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -454,6 +483,42 @@ class _UserInfo extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// The strip across the top of a borrowed counter.
+class _GuestBanner extends StatelessWidget {
+  const _GuestBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: GlassLiquidTheme.spacingMedium,
+        vertical: GlassLiquidTheme.spacingSmall,
+      ),
+      color: GlassLiquidTheme.warning.withValues(alpha: 0.16),
+      child: Row(
+        children: [
+          Icon(Icons.person_pin_circle_outlined,
+              size: 18, color: GlassLiquidTheme.warning),
+          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+          Expanded(
+            child: Text(
+              'Visitor: ${GuestSession.username ?? ''} — these are your own '
+              'records, fetched to this computer. Signing out deletes them '
+              "from here. This computer's own records are untouched.",
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: GlassLiquidTheme.textSecondary,
+              ),
             ),
           ),
         ],

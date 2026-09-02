@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { signToken, verifyPassword } from "@/lib/auth";
 import { audit, companyRefusal, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { controlDb } from "@/lib/db";
 import { companySlugFromHost } from "@/lib/host";
 
 export const runtime = "nodejs";
@@ -94,10 +95,30 @@ export async function POST(req: NextRequest) {
     await recordLogin(account.id, "web");
     await audit(account.username, "control_login", account.company.name);
 
+    // Where this person's own records live.
+    //
+    // A guest signing in at somebody else's counter must pull *their* site,
+    // not the host machine's — the pull route defaults to the caller's own
+    // machine, and for a guest that is the borrowed one. Without this a guest
+    // would be seeded with the host's takings, which is the exact thing guest
+    // mode exists to prevent.
+    //
+    // "main" when they have no machine assigned yet: a single-site company
+    // never sets one, and that is the default every till binds under.
+    const home = (await controlDb()`
+      SELECT m.site
+      FROM accounts a
+      JOIN machines m
+        ON m.company_id = a.company_id AND m.machine_id = a.assigned_machine_id
+      WHERE a.id = ${account.id}
+      LIMIT 1
+    `) as { site: string }[];
+
     return NextResponse.json({
       token,
       companyName: account.company.name,
       product: account.company.product,
+      site: home[0]?.site || "main",
     });
   } catch (e) {
     console.error("control/login failed", e);

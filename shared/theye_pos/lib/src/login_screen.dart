@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common/sqlite_api.dart';
 import 'package:theye_ui/theye_ui.dart';
 
+import 'guest_session.dart';
+import 'guest_sheet.dart';
 import 'pos_config.dart';
 import 'pos_core_schema.dart';
 import 'session.dart';
@@ -63,6 +65,35 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
     _username.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  /// Signs in somebody who is not on this machine's staff list.
+  ///
+  /// The whole product then runs against a scratch database in temp, seeded
+  /// from the visitor's own cloud records — `TheyeStorage.databaseFile()`
+  /// returns the scratch path while a guest is active, so `widget.database`
+  /// opens it without knowing anything about guests.
+  Future<void> _signInAsVisitor() async {
+    final ok = await showGuestSignIn(
+      context,
+      product: widget.productSalt,
+      openScratch: widget.database,
+    );
+    if (!ok || !mounted) return;
+    // A visitor is `staff`, never `manager`. Their own shop may have made
+    // them one, but a manager's screens at this counter show this counter's
+    // settings — and a guest has no business in them.
+    //
+    // `staffId` is -1 rather than a real row: they are not in this machine's
+    // staff table and must not be added to it, and `isLoggedIn` reads the id
+    // rather than the name.
+    Session.instance
+      ..staffId = -1
+      ..username = GuestSession.username ?? 'visitor'
+      ..role = 'staff'
+      ..commissionRate = 0;
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute(builder: widget.onSignedIn));
   }
 
   Future<void> _signIn() async {
@@ -308,7 +339,28 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
                   ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Guest mode's door. Only offered when this machine is
+                        // linked to a portal — an unlinked one has nowhere to
+                        // check a visitor's password, and a button that always
+                        // fails is worse than no button.
+                        if (PosConfig.instance.profile.usesCloud)
+                          TextButton(
+                            onPressed: _busy ? null : _signInAsVisitor,
+                            child: Text(
+                              "I'm a visitor",
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                color: GlassLiquidTheme.textTertiary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        TextButton(
                       onPressed: _busy ? null : _forgotPassword,
                       child: Text(
                         'Forgot password?',
@@ -318,6 +370,8 @@ class _PosLoginScreenState extends State<PosLoginScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                    ),
+                      ],
                     ),
                   ),
                   if (_error != null) ...[

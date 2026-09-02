@@ -21,6 +21,8 @@ library;
 // for the four older tills that keep their own PosConfig and Ledger.
 export 'cloud.dart';
 export 'src/guest_session.dart';
+export 'src/guest_sign_in.dart';
+export 'src/guest_sheet.dart';
 export 'src/ledger.dart';
 export 'src/login_screen.dart';
 export 'src/pos_common_screens.dart';

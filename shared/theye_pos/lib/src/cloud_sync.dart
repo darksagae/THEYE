@@ -134,7 +134,15 @@ class CloudSync extends ChangeNotifier {
   bool get enabled => configured && (_enabled?.call() ?? false) && isBound;
 
   String get portalUrl => (_portalUrl?.call() ?? '').trim();
-  String get _bearer => (_token?.call() ?? '').trim();
+  /// A token to use instead of this machine's, for one call.
+  ///
+  /// Only `pullAsGuest` sets it, and it always puts it back — including on the
+  /// way out of a throw. Leaving it set would have the host machine syncing as
+  /// whoever last borrowed the counter.
+  String? _borrowedToken;
+
+  String get _bearer =>
+      (_borrowedToken ?? _token?.call() ?? '').trim();
 
   /// A till is bound when it knows its portal *and* holds a token for it.
   bool get isBound => portalUrl.isNotEmpty && _bearer.isNotEmpty;
@@ -481,6 +489,42 @@ class CloudSync extends ChangeNotifier {
     } finally {
       _syncing = false;
       notifyListeners();
+    }
+  }
+
+  /// Fills a guest's scratch database from the cloud, under *their* token.
+  ///
+  /// Not `pullAll`, for two reasons that both matter.
+  ///
+  /// The token is the guest's own, obtained at sign-in, and is used for this
+  /// call only — it is never saved. The host machine's binding is left exactly
+  /// as it was, so a visitor cannot leave a credential behind and the owner's
+  /// own sync is not disturbed by somebody borrowing the counter.
+  ///
+  /// And it is always full. A guest's scratch database is new every time; the
+  /// host's resume watermarks describe the *host's* progress, and reusing them
+  /// would hand the visitor whatever the owner happened to have already
+  /// fetched, which is both wrong and unpredictable.
+  Future<String?> pullAsGuest({
+    required String token,
+    required String site,
+  }) async {
+    if (!configured) return 'Cloud sync is not configured for this product';
+    if (portalUrl.isEmpty) return 'Set the portal address first';
+
+    _borrowedToken = token;
+    try {
+      final local = await _database!();
+      for (final table in _tables!) {
+        await _pull(local, table, site: site, full: true);
+      }
+      return null;
+    } catch (e) {
+      return _clean(e);
+    } finally {
+      // Always, including on the way out of a throw: leaving the guest's token
+      // in place would have the host machine syncing as the visitor.
+      _borrowedToken = null;
     }
   }
 

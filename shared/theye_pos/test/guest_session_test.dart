@@ -13,6 +13,58 @@ import 'package:theye_pos/theye_pos.dart';
 /// a guest's leftover scratch file is invisible until somebody goes looking in
 /// temp.
 void main() {
+  group('the door', () {
+    // These check the wiring, which is what was missing. Every test below
+    // already passed while `GuestSession.start()` was called by nothing: the
+    // machinery for working at somebody else's machine existed and there was
+    // no way in.
+
+    test('something calls start()', () {
+      final src = File('lib/src/guest_sign_in.dart').readAsStringSync();
+      expect(src, contains('GuestSession.start('));
+    });
+
+    test('the login screen offers it, and only when there is a portal', () {
+      // A machine that has never been linked has nowhere to check a visitor's
+      // password. A button that always fails is worse than no button.
+      final src = File('lib/src/login_screen.dart').readAsStringSync();
+      expect(src, contains('_signInAsVisitor'));
+      expect(src, contains('PosConfig.instance.profile.usesCloud'));
+    });
+
+    test('signing out ends the session, so nothing is left in temp', () {
+      final src = File('lib/src/pos_shell.dart').readAsStringSync();
+      expect(src, contains('GuestSession.end()'));
+    });
+
+    test('a guest never becomes a manager at somebody else\'s counter', () {
+      // Their own shop may have made them one. A manager's screens here show
+      // *this* counter's settings, and a visitor has no business in them.
+      final src = File('lib/src/login_screen.dart').readAsStringSync();
+      final block = src.substring(src.indexOf('_signInAsVisitor'));
+      expect(block.substring(0, block.indexOf('Future<void> _signIn()')),
+          contains("role = 'staff'"));
+    });
+
+    test('the guest pull names their own site, not the host machine\'s', () {
+      // The pull route defaults to the caller's own machine, which for a
+      // visitor is the borrowed one — leaving it to default would seed them
+      // with the host's takings, the exact thing guest mode prevents.
+      final src = File('lib/src/guest_sign_in.dart').readAsStringSync();
+      expect(src, contains('site:'));
+      expect(src, contains("answer['site']"));
+    });
+
+    test('the borrowed token is always put back', () {
+      // Leaving it set would have the host machine syncing as the visitor.
+      final src = File('lib/src/cloud_sync.dart').readAsStringSync();
+      final block = src.substring(src.indexOf('pullAsGuest'));
+      final finallyAt = block.indexOf('} finally {');
+      expect(finallyAt, greaterThan(-1));
+      expect(block.substring(finallyAt), contains('_borrowedToken = null'));
+    });
+  });
+
   setUp(() async {
     await GuestSession.end();
     await GuestSession.discardIfInterrupted('TestProduct');
