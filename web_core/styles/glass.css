@@ -1,0 +1,498 @@
+/*
+ * The glass language on the web.
+ *
+ * Two sources, and they turned out to be the same source. THEYE's desktop
+ * paints `GlassLiquidTheme` — a translucent panel over a tinted ground, a
+ * hairline border, a soft drop shadow. nsb's website paints `.admin-card` —
+ * `backdrop-filter: blur(40px) saturate(180%)`, a white gradient falling from
+ * 0.72 to 0.38, a 1px rgba(255,255,255,0.62) border, and a triple box-shadow
+ * whose two inset legs are what make it read as glass rather than as a grey
+ * box. That is one design described twice.
+ *
+ * So this file is nsb's *structure* — its blur, its gradient stops, its inset
+ * highlights, its lift on hover — painted with THEYE's *colours*, which come
+ * from `palette.ts`, which is a port of the Dart the desktop already ships.
+ * A product's web and a product's desktop then look alike because they are
+ * reading the same numbers, and car sales stays charcoal on both.
+ *
+ * Nothing here hardcodes a colour. Every value is `var(--glass-*)`, emitted
+ * per product by `themeCss()`. The exceptions are the three inset-highlight
+ * tokens defined below, which have no desktop twin because Flutter's
+ * BoxDecoration has no inset shadow — they are the web's own.
+ */
+
+:root {
+  /* The sheen along a panel's top edge, and the wash up from its bottom.
+     Light mode is nsb's own 0.85 and 0.12; dark mode cannot be white at 0.85
+     without the card looking like it has a strip light on it. */
+  --glass-inset-top: rgba(255, 255, 255, 0.85);
+  --glass-inset-bottom: rgba(255, 255, 255, 0.12);
+  --glass-sheen: rgba(255, 255, 255, 0.55);
+
+  --glass-blur: 40px;
+  --glass-saturate: 180%;
+
+  /* Matching GlassLiquidTheme's radius scale exactly. */
+  --glass-radius-small: 8px;
+  --glass-radius-medium: 16px;
+  --glass-radius-large: 20px;
+  --glass-radius-xlarge: 28px;
+
+  --glass-space-xs: 4px;
+  --glass-space-sm: 8px;
+  --glass-space-md: 16px;
+  --glass-space-lg: 24px;
+  --glass-space-xl: 32px;
+
+  --glass-font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --glass-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo,
+    "Cascadia Mono", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-inset-top: rgba(255, 255, 255, 0.14);
+    --glass-inset-bottom: rgba(255, 255, 255, 0.03);
+    --glass-sheen: rgba(255, 255, 255, 0.06);
+  }
+}
+
+:root[data-theme="dark"] {
+  --glass-inset-top: rgba(255, 255, 255, 0.14);
+  --glass-inset-bottom: rgba(255, 255, 255, 0.03);
+  --glass-sheen: rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================ the ground */
+
+body {
+  margin: 0;
+  font-family: var(--glass-font-sans);
+  color: var(--glass-text-primary);
+  background: var(--glass-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * nsb's `.admin-layout`: four radial gradients over a diagonal linear one, so
+ * the ground under the cards is never a flat colour and the blur has something
+ * to pick up.
+ *
+ * The tints come only from tokens a product palette actually overrides —
+ * `focusAccent`, `glassAccent`, `glassBorder`, `accentBlue`. Drawing them from
+ * the rainbow accents instead put teal and purple washes under car sales,
+ * which has been grey since the day it shipped and overrides none of those.
+ * The test below is what keeps that from coming back.
+ */
+.glass-layout {
+  min-height: 100vh;
+  background-image:
+    radial-gradient(
+      at 12% 8%,
+      color-mix(in srgb, var(--glass-focus-accent) 10%, transparent) 0px,
+      transparent 55%
+    ),
+    radial-gradient(
+      at 88% 4%,
+      color-mix(in srgb, var(--glass-accent) 22%, transparent) 0px,
+      transparent 50%
+    ),
+    radial-gradient(
+      at 72% 82%,
+      color-mix(in srgb, var(--glass-border) 26%, transparent) 0px,
+      transparent 55%
+    ),
+    radial-gradient(
+      at 4% 92%,
+      color-mix(in srgb, var(--glass-accent-blue) 9%, transparent) 0px,
+      transparent 50%
+    ),
+    linear-gradient(
+      145deg,
+      var(--glass-background) 0%,
+      var(--glass-secondary) 55%,
+      var(--glass-background) 100%
+    );
+  background-attachment: fixed;
+}
+
+/* ============================================================== the card */
+
+.glass-card {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--glass-primary) 72%, transparent) 0%,
+    color-mix(in srgb, var(--glass-primary) 38%, transparent) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 62%, transparent);
+  border-radius: var(--glass-radius-medium);
+  box-shadow:
+    0 8px 32px var(--glass-shadow-soft),
+    inset 0 1px 1px var(--glass-inset-top),
+    inset 0 -10px 20px var(--glass-inset-bottom);
+  padding: var(--glass-space-lg);
+  color: var(--glass-text-primary);
+}
+
+.glass-card__title {
+  margin: 0 0 var(--glass-space-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--glass-text-primary);
+}
+
+.glass-card__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--glass-text-tertiary);
+}
+
+/*
+ * The number card. Rounder than a plain card, lifts on hover, and carries the
+ * radial sheen that nsb draws in a `::before` — offset up and left so the
+ * light reads as coming from outside the card rather than from its middle.
+ */
+.glass-kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--glass-radius-xlarge);
+  padding: var(--glass-space-lg);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--glass-primary) 72%, transparent) 0%,
+    color-mix(in srgb, var(--glass-primary) 38%, transparent) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 62%, transparent);
+  box-shadow:
+    0 8px 32px var(--glass-shadow-soft),
+    inset 0 1px 1px var(--glass-inset-top),
+    inset 0 -10px 20px var(--glass-inset-bottom);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.glass-kpi-card::before {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: -15%;
+  width: 65%;
+  height: 75%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    var(--glass-sheen) 0%,
+    transparent 70%
+  );
+}
+
+.glass-kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 44px var(--glass-shadow-strong),
+    inset 0 1px 1px var(--glass-inset-top),
+    inset 0 -10px 20px var(--glass-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-kpi-card {
+    transition: none;
+  }
+  .glass-kpi-card:hover {
+    transform: none;
+  }
+}
+
+.glass-kpi-card__label {
+  position: relative;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--glass-text-tertiary);
+}
+
+.glass-kpi-card__value {
+  position: relative;
+  margin: var(--glass-space-sm) 0 0;
+  font-family: var(--glass-font-mono);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--glass-text-primary);
+  /* A shop's takings can be eight digits; the card must not decide otherwise. */
+  overflow-wrap: anywhere;
+}
+
+.glass-kpi-card__delta {
+  position: relative;
+  margin: var(--glass-space-xs) 0 0;
+  font-size: 0.8125rem;
+  color: var(--glass-text-tertiary);
+}
+
+.glass-kpi-card__delta[data-direction="up"] {
+  color: var(--glass-success-text);
+}
+.glass-kpi-card__delta[data-direction="down"] {
+  color: var(--glass-error-text);
+}
+
+.glass-grid {
+  display: grid;
+  gap: var(--glass-space-md);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* ============================================================= the table */
+
+/*
+ * The records half. A table is the one thing on these pages that legitimately
+ * outgrows the viewport — a rent roll has fourteen columns — so it scrolls
+ * inside its own box and the page never does.
+ */
+.glass-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--glass-radius-medium);
+  border: 1px solid var(--glass-border-faint);
+  background: var(--glass-surface-wash);
+}
+
+.glass-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.glass-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  white-space: nowrap;
+  padding: 10px var(--glass-space-md);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--glass-text-tertiary);
+  background: var(--glass-surface-sunken);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+.glass-table td {
+  padding: 10px var(--glass-space-md);
+  color: var(--glass-text-secondary);
+  border-bottom: 1px solid var(--glass-border-faint);
+}
+
+.glass-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.glass-table tbody tr:hover td {
+  background: var(--glass-surface-subtle);
+}
+
+/* Money lines up on the decimal or it is not money. */
+.glass-table .is-numeric {
+  text-align: right;
+  font-family: var(--glass-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-empty {
+  padding: var(--glass-space-xl);
+  text-align: center;
+  color: var(--glass-text-tertiary);
+}
+
+/* =========================================================== the actions */
+
+.glass-button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px var(--glass-space-md);
+  border-radius: var(--glass-radius-small);
+  color: var(--glass-text-primary);
+  background: var(--glass-surface-chip);
+  border: 1px solid var(--glass-border-subtle);
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+/*
+ * The hover language is the one role that genuinely inverts between
+ * brightnesses — a dark chip goes cream, a light chip goes near-black — which
+ * is why `hoverFill` and `hoverForeground` are palette tokens rather than an
+ * opacity trick.
+ */
+.glass-button:hover {
+  background: var(--glass-hover-fill);
+  border-color: var(--glass-hover-border);
+  color: var(--glass-hover-foreground);
+}
+
+.glass-button--primary {
+  background: var(--glass-primary-action-fill);
+  border-color: var(--glass-primary-action-border);
+}
+
+.glass-button:disabled {
+  cursor: not-allowed;
+  background: var(--glass-surface-disabled);
+  border-color: var(--glass-border-faint);
+  color: var(--glass-text-disabled);
+}
+
+.glass-button:focus-visible,
+.glass-input:focus-visible {
+  outline: 2px solid var(--glass-focus-accent);
+  outline-offset: 2px;
+}
+
+.glass-input {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px var(--glass-space-md);
+  border-radius: var(--glass-radius-small);
+  color: var(--glass-text-primary);
+  background: var(--glass-surface-sunken);
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.glass-input::placeholder {
+  color: var(--glass-text-disabled);
+}
+
+.glass-label {
+  display: block;
+  margin-bottom: var(--glass-space-xs);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--glass-text-secondary);
+}
+
+.glass-error {
+  color: var(--glass-error-text);
+  font-size: 0.875rem;
+}
+
+/* ============================================================== the chip */
+
+.glass-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--glass-surface-chip);
+  color: var(--glass-text-secondary);
+  border: 1px solid var(--glass-border-faint);
+}
+
+.glass-chip[data-tone="success"] {
+  color: var(--glass-success-text);
+  border-color: color-mix(in srgb, var(--glass-success) 45%, transparent);
+  background: color-mix(in srgb, var(--glass-success) 12%, transparent);
+}
+.glass-chip[data-tone="warning"] {
+  color: var(--glass-warning-text);
+  border-color: color-mix(in srgb, var(--glass-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--glass-warning) 12%, transparent);
+}
+.glass-chip[data-tone="error"] {
+  color: var(--glass-error-text);
+  border-color: color-mix(in srgb, var(--glass-error) 45%, transparent);
+  background: color-mix(in srgb, var(--glass-error) 12%, transparent);
+}
+
+/* =========================================================== the chrome */
+
+.glass-shell {
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  min-height: 100vh;
+}
+
+.glass-sidebar {
+  padding: var(--glass-space-lg) var(--glass-space-md);
+  background: color-mix(in srgb, var(--glass-primary) 55%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  border-right: 1px solid var(--glass-border-faint);
+}
+
+.glass-nav-item {
+  display: block;
+  padding: 10px var(--glass-space-md);
+  margin-bottom: var(--glass-space-xs);
+  border-radius: var(--glass-radius-small);
+  color: var(--glass-text-secondary);
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+.glass-nav-item:hover {
+  background: var(--glass-surface-subtle);
+  color: var(--glass-text-primary);
+}
+
+.glass-nav-item[aria-current="page"] {
+  background: var(--glass-surface-selected);
+  color: var(--glass-text-primary);
+  font-weight: 600;
+}
+
+.glass-main {
+  padding: var(--glass-space-xl);
+  /* A grid child is min-width:auto by default, so a wide table would push the
+     sidebar off screen instead of scrolling inside its own box. */
+  min-width: 0;
+}
+
+/*
+ * The banner a guest sees. It is deliberately loud: somebody working at a
+ * machine that is not theirs needs to know that what they do here goes to
+ * their own records and nothing of the owner's is open.
+ */
+.glass-guest-banner {
+  padding: 10px var(--glass-space-md);
+  border-radius: var(--glass-radius-small);
+  margin-bottom: var(--glass-space-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--glass-warning-text);
+  background: color-mix(in srgb, var(--glass-warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-warning) 45%, transparent);
+}
+
+@media (max-width: 860px) {
+  .glass-shell {
+    grid-template-columns: 1fr;
+  }
+  .glass-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-border-faint);
+  }
+  .glass-main {
+    padding: var(--glass-space-md);
+  }
+}

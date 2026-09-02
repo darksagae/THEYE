@@ -1,0 +1,12 @@
+{
+  "name": "theye",
+  "private": true,
+  "workspaces": [
+    "web_core",
+    "access_portal"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
