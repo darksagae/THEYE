@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:theye_pos/theye_pos.dart';
 
 String hashPassword(String password) =>
     sha256.convert(utf8.encode('produce_system::$password')).toString();
@@ -16,9 +17,15 @@ class ProduceDatabase {
 
   Future<Database> get db async {
     if (_db != null) return _db!;
+    // A guest session lands on a throwaway file in temp instead, so somebody
+    // working at a yard office that is not theirs never opens the owner's
+    // truck registers.
     final support = await getApplicationSupportDirectory();
+    final path = GuestSession.isActive
+        ? GuestSession.scratchDatabaseFile('ProduceSystem')
+        : p.join(support.path, 'produce_system.db');
     _db = await databaseFactoryFfi.openDatabase(
-      p.join(support.path, 'produce_system.db'),
+      path,
       options: OpenDatabaseOptions(
         version: 1,
         onCreate: _create,

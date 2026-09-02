@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:theye_pos/theye_pos.dart';
 
 /// Where THEYE keeps everything for this company: the SQLite database, the
 /// company profile, the logo, the drug catalogue and any exports.
@@ -60,8 +61,17 @@ class TheyeStorage {
   static Future<Directory> company() => sub('company');
 
   /// The SQLite database file.
-  static Future<String> databaseFile(String fileName) async =>
-      p.join((await sub('data')).path, fileName);
+  ///
+  /// A guest session redirects this to a throwaway file in temp, so somebody
+  /// working at a counter that is not theirs never opens the owner's records
+  /// and the Excel companion — which reads the fixed path below — carries on
+  /// pointing at the machine's own data untouched.
+  static Future<String> databaseFile(String fileName) async {
+    if (GuestSession.isActive) {
+      return GuestSession.scratchDatabaseFile('PharmaPos');
+    }
+    return p.join((await sub('data')).path, fileName);
+  }
 
   /// Drug catalogue CSV imports.
   static Future<Directory> catalogue() => sub('catalogue');

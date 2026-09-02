@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'guest_session.dart';
+
 /// Where a THEYE product keeps a company's data.
 ///
 /// Deliberately a **visible** folder — `%PUBLIC%\Theye\<Product>` on Windows,
@@ -67,6 +69,17 @@ class TheyeStorage {
   /// touching by hand.
   static Future<Directory> reportsDir() => _sub('reports');
 
-  static Future<String> databaseFile(String name) async =>
-      p.join((await dataDir()).path, name);
+  /// The database this product should open.
+  ///
+  /// One place, so a guest session redirects every product that goes through
+  /// here without any of them knowing about it. The company folder is not
+  /// redirected: a guest is a colleague from the same company, so the logo,
+  /// the profile and the branding are theirs already — it is only the records
+  /// that must not be the machine owner's.
+  static Future<String> databaseFile(String name) async {
+    if (GuestSession.isActive) {
+      return GuestSession.scratchDatabaseFile(_productName ?? 'theye');
+    }
+    return p.join((await dataDir()).path, name);
+  }
 }
