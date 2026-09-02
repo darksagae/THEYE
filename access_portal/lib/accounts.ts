@@ -39,7 +39,36 @@ export interface Company {
   product: string;
   db_name: string;
   status: string;
+  /** When the hybrid subscription lapses. Null means it does not. */
+  subscription_until?: string | null;
   created_at: string;
+}
+
+/**
+ * Why this company may not be served, or null if it may.
+ *
+ * One function because there are three doors — the browser, the control apps
+ * and the tills — and a company that is refused at one and served at another
+ * is worse than one refused everywhere: the owner sees the till still working
+ * and concludes the web is broken.
+ *
+ * The message is written to be read by whoever is standing in front of the
+ * screen, not by us. "Renew to carry on" is something a shopkeeper can act on;
+ * "403" is not.
+ */
+export function companyRefusal(company: Company): string | null {
+  if (company.status !== "active") {
+    return "This company's portal is suspended. Contact 7VoidLabs.";
+  }
+  const until = company.subscription_until;
+  if (until && new Date(String(until)) < new Date()) {
+    return (
+      "This company's subscription has ended. The records on the counter " +
+      "machine are untouched and still work offline — renew to carry on " +
+      "syncing, or write to support@7void.uk."
+    );
+  }
+  return null;
 }
 
 export interface Account {
@@ -212,6 +241,7 @@ export async function findAccountByIdentifier(
     SELECT a.id, a.company_id, a.email, a.username, a.password_hash, a.role,
            a.status,
            c.id AS c_id, c.slug, c.name, c.product, c.db_name,
+           c.subscription_until,
            c.status AS c_status, c.created_at
     FROM accounts a
     JOIN companies c ON c.id = a.company_id
@@ -235,6 +265,9 @@ export async function findAccountByIdentifier(
       product: String(r.product),
       db_name: String(r.db_name),
       status: String(r.c_status),
+      subscription_until: r.subscription_until
+        ? String(r.subscription_until)
+        : null,
       created_at: String(r.created_at),
     },
   };
@@ -337,6 +370,9 @@ export async function signup(
   }
 
   const product = String(key.product);
+  // The key's expiry becomes the company's subscription. After this the key is
+  // spent and its date is history; the company's is the one that matters.
+  const subscriptionUntil = key.expires_at ? String(key.expires_at) : null;
   const { slug, dbName } = await allocateNames(sql, input.companyName);
 
   // The client's database is built before the company row is committed, so a
@@ -344,10 +380,12 @@ export async function signup(
   const { role, password } = await provisionCompanyDatabase(dbName);
 
   const companyRows = (await sql`
-    INSERT INTO companies (slug, name, product, db_name, db_role, db_password)
+    INSERT INTO companies (slug, name, product, db_name, db_role, db_password,
+                           subscription_until)
     VALUES (${slug}, ${input.companyName}, ${product}, ${dbName},
-            ${role}, ${password})
-    RETURNING id, slug, name, product, db_name, status, created_at
+            ${role}, ${password}, ${subscriptionUntil})
+    RETURNING id, slug, name, product, db_name, status, subscription_until,
+              created_at
   `) as Record<string, unknown>[];
   const company = companyRows[0] as unknown as Company;
   company.id = Number(company.id);

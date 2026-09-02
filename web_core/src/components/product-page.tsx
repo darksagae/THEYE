@@ -72,7 +72,15 @@ export function makePage(config: ProductConfig) {
   }: {
     path: string;
     load: (session: PortalSession) => Promise<T>;
-    children: (data: T) => ReactNode;
+    /**
+     * The page body.
+     *
+     * The signed-in person arrives as a second argument because some pages
+     * need to know who is looking, not just what was loaded — a settings page
+     * shows a manager the form for setting somebody else's recovery question
+     * and shows everybody else only their own.
+     */
+    children: (data: T, who: Signed) => ReactNode;
   }) {
     const session = await requireSession(path);
 
@@ -88,7 +96,7 @@ export function makePage(config: ProductConfig) {
 
     let body: ReactNode;
     try {
-      body = children(await load(session));
+      body = children(await load(session), session);
     } catch (e) {
       body = (
         <LoadFailure

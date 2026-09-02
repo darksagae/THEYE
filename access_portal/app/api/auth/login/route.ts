@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { SESSION_COOKIE, signWebSession, verifyPassword } from "@/lib/auth";
-import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { audit, companyRefusal, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
 import { sessionCookie } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -45,11 +45,12 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    if (account.company.status !== "active") {
-      return NextResponse.json(
-        { error: "This company's portal is suspended. Contact 7VoidLabs." },
-        { status: 403 },
-      );
+    // Suspended, or the subscription lapsed. One function for all three
+    // doors: a company refused at the web and served at the till is worse
+    // than one refused everywhere, because the owner concludes the web broke.
+    const refused = companyRefusal(account.company);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 403 });
     }
 
     const token = signWebSession({

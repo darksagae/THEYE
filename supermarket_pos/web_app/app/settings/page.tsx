@@ -1,4 +1,4 @@
-import { GlassCard, GlassGrid, GlassKpiCard, branches } from "@theye/web-core";
+import { GlassCard, GlassGrid, GlassKpiCard, branches , RecoverySetup } from "@theye/web-core";
 
 import { Page } from "../../lib/page.tsx";
 import { PRODUCT_NAME } from "../../lib/product.ts";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function Settings() {
   return (
     <Page path="/settings" load={(s) => branches(s)}>
-      {(sites) => (
+      {(sites, who) => (
         <>
           <GlassGrid>
             <GlassKpiCard label="Product" value={PRODUCT_NAME} />
@@ -46,13 +46,7 @@ export default async function Settings() {
             )}
           </GlassCard>
 
-          <GlassCard
-            title="Forgotten a password?"
-            note="Sign out, then choose “I have forgotten my username or
-                  password” and answer the question your administrator set. If
-                  no question was set, your administrator can reset it for you —
-                  or write to support@7void.uk."
-          />
+          <RecoverySetup role={who.role} />
         </>
       )}
     </Page>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { signToken, verifyPassword } from "@/lib/auth";
-import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { audit, companyRefusal, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
 import { companySlugFromHost } from "@/lib/host";
 
 export const runtime = "nodejs";
@@ -49,11 +49,12 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    if (account.company.status !== "active") {
-      return NextResponse.json(
-        { error: "This company's portal is suspended" },
-        { status: 403 },
-      );
+    // Suspended, or the subscription lapsed. One function for all three
+    // doors: a company refused at the web and served at the till is worse
+    // than one refused everywhere, because the owner concludes the web broke.
+    const refused = companyRefusal(account.company);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 403 });
     }
     // Signing in at another company's address is refused rather than quietly
     // succeeding. Without this the subdomain is a label: the same credentials

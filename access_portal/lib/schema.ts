@@ -25,6 +25,16 @@ export const CONTROL_DDL: string[] = [
   // The company's *own* Postgres login, scoped by GRANT CONNECT to just its
   // database. The till syncs with this, never with the project owner
   // credential — that one can reach every database in the project.
+  // When the hybrid subscription runs out.
+  //
+  // The licence key's `expires_at` was checked once, at redemption, and never
+  // again — so a company that stopped paying kept syncing forever. A key is
+  // redeemed once; a subscription is a thing that lapses, and it belongs on
+  // the company.
+  //
+  // NULL means it does not lapse. That is the offline product, and any company
+  // 7VoidLabs decides to leave open.
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS subscription_until timestamptz`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_role text`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_password text`,
   `CREATE TABLE IF NOT EXISTS accounts (
