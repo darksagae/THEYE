@@ -394,6 +394,30 @@ body {
   color: var(--glass-text-disabled);
 }
 
+/* A <select> carrying .glass-input takes the token surface, which leaves the
+   browser drawing its own arrow in a colour chosen for the *default* control.
+   On the navy theme that is dark-on-dark and effectively invisible, so the
+   arrow is drawn here instead, from a token, with room made for it.
+
+   `option` is set explicitly for the same reason one step further in: the
+   popup inherits the control's background on Chrome but not its colour, which
+   renders a dark list on a dark ground on exactly the themes that need it
+   most. */
+select.glass-input {
+  appearance: none;
+  padding-right: calc(var(--glass-space-md) + 18px);
+  background-image: linear-gradient(45deg, transparent 50%, var(--glass-text-secondary) 50%),
+    linear-gradient(135deg, var(--glass-text-secondary) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+select.glass-input option {
+  color: var(--glass-text-primary);
+  background: var(--glass-surface-sunken);
+}
+
 .glass-label {
   display: block;
   margin-bottom: var(--glass-space-xs);

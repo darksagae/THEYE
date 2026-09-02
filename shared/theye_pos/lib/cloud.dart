@@ -13,5 +13,6 @@
 /// credential guard.
 library;
 
+export 'src/cloud_commands.dart';
 export 'src/cloud_mirror.dart';
 export 'src/cloud_sync.dart';

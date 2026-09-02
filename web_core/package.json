@@ -11,7 +11,8 @@
     "./session": "./src/session.ts",
     "./palette": "./src/palette.ts",
     "./css": "./src/css.ts",
-    "./styles/glass.css": "./styles/glass.css"
+    "./styles/glass.css": "./styles/glass.css",
+    "./control-routes": "./src/control-routes.ts"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types src/*.test.ts"

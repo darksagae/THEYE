@@ -68,9 +68,13 @@ export function SignIn({
         newPassword,
       });
       if (!r.ok) return setError(String(r.body.error ?? "Recovery failed."));
-      // The username is the half they came for, so it leads.
+      // The username is the half they came for, so it leads. The second
+      // sentence exists because the two credentials really are separate: the
+      // portal stores scrypt, the till stores its own sha256, and somebody who
+      // resets here and then cannot sign in at the counter would otherwise
+      // conclude the reset had failed.
       setNote(
-        `Your username is ${r.body.username}. Sign in with your new password.`,
+        `Your username is ${r.body.username}. Sign in with your new password.\n\nThis is your portal password — the web, the control app and linking a machine. The login at the counter is a separate password and is changed there.`,
       );
       setMode("signin");
       setPassword("");
@@ -173,7 +177,14 @@ export function SignIn({
           </p>
         ) : null}
         {note ? (
-          <p className="glass-card__note" style={{ marginTop: 16 }} role="status">
+          // `pre-line` because the note is two paragraphs — the username, then
+          // which password was actually changed. HTML collapses the newline
+          // otherwise and the two run together into one long sentence.
+          <p
+            className="glass-card__note"
+            style={{ marginTop: 16, whiteSpace: "pre-line" }}
+            role="status"
+          >
             {note}
           </p>
         ) : null}

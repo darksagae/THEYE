@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqflite_common/sqlite_api.dart';
 
+import 'cloud_commands.dart';
 import 'cloud_mirror.dart';
 
 /// Mirrors a product's local SQLite database to the company's portal, where the
@@ -351,7 +352,13 @@ class CloudSync extends ChangeNotifier {
   /// This is what makes the replica two-way. Before it, `pullAll` existed and
   /// was called by nothing but its own tests: everything a person did on the
   /// web or at somebody else's counter reached the cloud and stopped there.
+  ///
+  /// **Drain first**, before the push, so that anything a handler writes goes
+  /// up in the same cycle rather than waiting ten minutes for the next one. An
+  /// expense entered on the web is then at the counter and back on the web
+  /// inside one round trip.
   Future<void> syncQuietly() async {
+    await drainQuietly();
     await pushQuietly();
     await pullQuietly();
   }
@@ -384,6 +391,102 @@ class CloudSync extends ChangeNotifier {
     }
   }
 
+  // --------------------------------------------------------------- drain
+
+  /// Set by a `resync` instruction, honoured by the next push.
+  ///
+  /// A flag rather than the handler calling [pushAll] itself, because the
+  /// handler runs inside the drain and a push started from there would collide
+  /// with the one [syncQuietly] is about to make — `_syncing` would refuse one
+  /// of them and which one is a matter of timing.
+  bool _fullPushPending = false;
+
+  /// Whether the owner has asked this machine to re-send everything.
+  bool get fullPushPending => _fullPushPending;
+
+  /// Fire-and-forget, like its two neighbours.
+  Future<void> drainQuietly() async {
+    if (!enabled || _syncing) return;
+    try {
+      await drainCommands();
+    } catch (_) {
+      // Offline is normal, and an undrained queue costs nothing: nothing is
+      // acknowledged, so every instruction is still there next time.
+    }
+  }
+
+  /// Collects the instructions addressed to this machine and carries them out.
+  ///
+  /// The queue has existed since the portal was written and **nothing has ever
+  /// read it**. `test()` fetched it to prove the portal was reachable and threw
+  /// the rows away without acknowledging them, which meant the one thing that
+  /// wrote to it — a password reset, which queues `sync_users` — never reached
+  /// a counter. Somebody could reset their password on the web, be told it had
+  /// worked, and still be refused at the till.
+  ///
+  /// Only what was actually carried out is acknowledged. An instruction this
+  /// build does not recognise, or one whose handler threw, stays in the queue:
+  /// the portal will offer it again, and an older till meeting a newer
+  /// instruction leaves it for the update rather than swallowing it.
+  ///
+  /// Returns how many were carried out, or throws with the portal's message.
+  Future<int> drainCommands() async {
+    if (!configured) return 0;
+    if (portalUrl.isEmpty || _bearer.isEmpty) return 0;
+
+    final answer = await _get('/api/sync/commands');
+    final raw = ((answer['commands'] as List?) ?? [])
+        .cast<Map<String, dynamic>>();
+    if (raw.isEmpty) return 0;
+
+    final local = await _database!();
+    final done = <int>[];
+    final unknown = <String>{};
+
+    for (final json in raw) {
+      final command = CloudCommand.fromJson(json);
+      try {
+        if (await _applyCommand(local, command)) {
+          done.add(command.id);
+        } else {
+          unknown.add(command.name);
+        }
+      } catch (e) {
+        // One instruction that cannot be carried out must not stop the rest:
+        // a malformed expense would otherwise block the sign-out queued behind
+        // it for ever.
+        _lastError = '${command.name}: ${_clean(e)}';
+      }
+    }
+
+    if (unknown.isNotEmpty) {
+      _lastError = 'This version does not know how to '
+          '${unknown.join(', ')} — update the app';
+    }
+
+    if (done.isNotEmpty) {
+      // Acknowledged in one call after the fact. If this reply is lost the
+      // portal offers them again and the command log answers the repeat,
+      // which is why that log exists.
+      await _post('/api/sync/commands', {'ids': done});
+      notifyListeners();
+    }
+    return done.length;
+  }
+
+  /// The two instructions that are about the sync itself rather than about the
+  /// product's data, then everything [CloudCommands] knows.
+  Future<bool> _applyCommand(Database local, CloudCommand command) async {
+    if (command.name == 'resync') {
+      if (await CloudCommands.alreadyApplied(local, command.id)) return true;
+      await forgetProgress();
+      _fullPushPending = true;
+      await CloudCommands.markApplied(local, command.id);
+      return true;
+    }
+    return CloudCommands.apply(local, command);
+  }
+
   // ----------------------------------------------------------------- push
 
   /// Mirrors every allowed table. Returns `null` on success, or the error.
@@ -393,6 +496,9 @@ class CloudSync extends ChangeNotifier {
   /// right, because every statement is an upsert.
   Future<String?> pushAll({bool full = false}) async {
     if (_syncing) return 'A sync is already running';
+    // An owner who asked for a re-send from the control app or the web gets
+    // one whether or not this particular caller asked for a full push.
+    full = full || _fullPushPending;
     if (!configured) return 'Cloud sync is not configured for this product';
     if (portalUrl.isEmpty) return 'Set the portal address first';
     if (_bearer.isEmpty) return 'Link this machine to the portal first';
@@ -436,6 +542,10 @@ class CloudSync extends ChangeNotifier {
       }
 
       _lastSyncAt = DateTime.now();
+      // Cleared only on a push that finished. A re-send that failed half way
+      // is still owed, and clearing it here would leave the cloud copy in the
+      // state the owner asked to have repaired.
+      _fullPushPending = false;
       return null;
     } catch (e) {
       _lastError = _clean(e);

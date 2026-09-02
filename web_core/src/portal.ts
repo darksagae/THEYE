@@ -211,3 +211,63 @@ export function branches(
 export function availableResources(session: PortalSession): Promise<string[]> {
   return portalFetch<string[]>(`/api/control/resources`, session);
 }
+
+// --------------------------------------------------------------- writing
+
+/** A counter machine, as the portal knows it. */
+export interface Machine {
+  machineId: string;
+  name: string;
+  site: string;
+  lastSeenAt: string | null;
+}
+
+/**
+ * The machines a command can be addressed to.
+ *
+ * Separate from [branches], which lists the sites that have *pushed rows*. A
+ * machine bound this morning that has not synced yet has no branch at all, and
+ * it is exactly the machine somebody needs to reach when they are working out
+ * why it has not.
+ */
+export function machines(session: PortalSession): Promise<Machine[]> {
+  return portalFetch<Machine[]>(`/api/control/machines`, session);
+}
+
+/** An instruction queued for a counter machine and not yet collected. */
+export interface Waiting {
+  id: number;
+  command: string;
+  description: string;
+  machineId: string | null;
+  createdAt: string;
+}
+
+/**
+ * What has been asked for and has not reached a counter yet.
+ *
+ * Shown beside the records so an entry made here is visibly *pending* rather
+ * than missing. It is not in the mirror until the machine that owns the id
+ * space has written it and pushed it back, and absent reads as failed —
+ * somebody records the same expense three times waiting for one to appear.
+ */
+export function outbox(session: PortalSession): Promise<Waiting[]> {
+  return portalFetch<Waiting[]>(`/api/control/outbox`, session);
+}
+
+/**
+ * Ask a counter machine to do something.
+ *
+ * The write half. Everything else in this file is a GET, which is what made
+ * the webs somewhere to watch a business rather than run one.
+ */
+export function command(
+  session: PortalSession,
+  body: Record<string, unknown>,
+): Promise<Waiting & { ok: true }> {
+  return portalFetch(`/api/control/command`, session, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}

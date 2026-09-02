@@ -60,9 +60,20 @@ export const NAV: NavSection[] = [
   },
 ];
 
-const money = new Intl.NumberFormat("en-UG", {
+/**
+ * The locale and currency, as data rather than as a formatter.
+ *
+ * A `"use client"` component cannot be handed a function from a server page —
+ * props cross that boundary as JSON, and Next.js throws at render rather than
+ * at build, so `next build` passes and the page 500s in front of somebody.
+ * These two strings cross it fine, and `formatMoney` below is built from the
+ * same pair, so a page and the form on it cannot drift apart.
+ */
+export const MONEY = { locale: "en-UG", currency: "UGX" } as const;
+
+const money = new Intl.NumberFormat(MONEY.locale, {
   style: "currency",
-  currency: "UGX",
+  currency: MONEY.currency,
   maximumFractionDigits: 0,
 });
 

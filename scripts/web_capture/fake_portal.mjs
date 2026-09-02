@@ -27,6 +27,32 @@ const PORT = Number(process.env.FAKE_PORT || 4571);
 const MANAGER_ONLY = new Set(["books", "journal", "expenses", "audit", "arrears"]);
 const isManager = (r) => ["manager", "owner", "admin"].includes(r);
 
+/**
+ * The command catalogue is the *real* one, imported rather than restated.
+ *
+ * Every stand-in defect this estate has had came from a fake that was wrong in
+ * the same direction as the code it was checking: one that accepted only
+ * `identifier` when the portal accepts both, one that returned a till's six
+ * metrics whatever product asked. A second copy of the write rules would go
+ * the same way — it would accept the amount the form happened to send.
+ *
+ * `commands.ts` imports only types from the rest of the portal, so nothing but
+ * this file's own logic comes with it.
+ */
+const { SPECS, CommandRefused } = await import(
+  new URL("../../access_portal/lib/commands.ts", import.meta.url).href
+);
+
+/** Bound counter machines, and the queue they have not collected yet. */
+const MACHINES = [
+  { machineId: "till-main", name: "Front counter", site: "main",
+    lastSeenAt: new Date(Date.now() - 4 * 60_000).toISOString() },
+  { machineId: "till-annex", name: "Annex counter", site: "annex",
+    lastSeenAt: new Date(Date.now() - 26 * 3600_000).toISOString() },
+];
+const QUEUE = [];
+let nextCommandId = 1;
+
 const PEOPLE = {
   grace:  { password: "counter", role: "dispenser", },
   miriam: { password: "counter", role: "manager" },
@@ -292,6 +318,60 @@ createServer(async (req, res) => {
     const keys = SHAPE[PRODUCT] ?? Object.keys(all);
     return send(200, Object.fromEntries(keys.map((k) => [k, all[k]])));
   }
+  if (resource === "machines") return send(200, MACHINES);
+
+  if (resource === "outbox") {
+    // Shaped exactly like the real `pending()`, `amount` included. Dropping it
+    // here would have hidden the figure on the very frame taken to check that
+    // the figure now renders — a stand-in wrong in the same direction as the
+    // thing it is standing in for.
+    return send(200, QUEUE.map((q) => ({
+      id: q.id, command: q.command, description: q.description,
+      machineId: q.machineId, createdAt: q.createdAt,
+      ...(typeof q.payload?.amount === "number" ? { amount: q.payload.amount } : {}),
+    })));
+  }
+
+  if (resource === "command") {
+    if (req.method !== "POST") return send(405, { error: "POST only" });
+    let raw = ""; for await (const c of req) raw += c;
+    const body = JSON.parse(raw || "{}");
+    const spec = SPECS[String(body.command ?? "")];
+    if (!spec) return send(404, { error: `There is no '${body.command}' instruction.` });
+    if (spec.managerOnly && !isManager(claims.role)) {
+      return send(403, { error: "That needs a manager's account." });
+    }
+    let machineId = String(body.machine ?? "").trim() || null;
+    if (!machineId && body.branch) {
+      machineId = MACHINES.find((m) => m.site === body.branch)?.machineId ?? null;
+    }
+    if (!machineId && !spec.broadcast) {
+      return send(409, { error: "No counter machine has synced from there yet." });
+    }
+    // The product must actually keep the table, exactly as the real route
+    // checks against the company's mirror.
+    if (spec.requires && !(spec.requires in DATA)) {
+      return send(409, {
+        error: `This product does not keep ${spec.requires}, so there is ` +
+               `nothing for that to be written into.`,
+      });
+    }
+    let payload;
+    try {
+      payload = spec.prepare(body, { sub: claims.sub ?? claims.username, cid: 1, role: claims.role });
+    } catch (e) {
+      if (e instanceof CommandRefused) return send(e.status, { error: e.message });
+      throw e;
+    }
+    const queued = {
+      id: nextCommandId++, command: body.command, machineId,
+      description: spec.describe(payload), createdAt: new Date().toISOString(),
+      payload,
+    };
+    QUEUE.push(queued);
+    return send(200, { ok: true, ...queued });
+  }
+
   if (resource === "resources") {
     const all = [...Object.keys(DATA), "summary", "books"];
     return send(200, [...new Set(all)].filter((r) => !MANAGER_ONLY.has(r) || isManager(claims.role)).sort());

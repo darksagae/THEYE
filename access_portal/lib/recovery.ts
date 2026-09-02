@@ -111,10 +111,24 @@ export async function questionFor(
  * Checks the answer and, if it is right, sets a new password and hands back the
  * username.
  *
- * On success a `sync_users` command is queued for the company's machines. That
- * is not decoration: the till signs people in against its own local `staff`
- * table, so a password changed only in the cloud would leave them still locked
- * out at the counter they are standing at.
+ * ## What this resets, and what it does not
+ *
+ * The **portal** account: the web, the control app, and binding a machine.
+ * Not the counter login, which is a separate credential in the till's own
+ * `staff` table.
+ *
+ * This used to queue a `sync_users` command carrying the new hash, on the
+ * reasoning that a password changed only in the cloud leaves somebody locked
+ * out at the counter they are standing at. The reasoning was right and the
+ * command could never have worked: the portal stores `scrypt$N$salt$key` and
+ * every till stores `sha256("<product>::<password>")`. Writing one into the
+ * other's column would have left the person unable to sign in at the counter
+ * *and* told them the reset had succeeded — worse than not sending it, because
+ * it looks like it worked.
+ *
+ * Nothing consumed the command either; it sat in the queue undelivered from
+ * the day it was written. Until the two credentials are one thing, a counter
+ * password is changed at the counter, and the caller says so.
  */
 export async function answerAndReset(
   identifier: string,
@@ -166,17 +180,6 @@ export async function answerAndReset(
            security_failed_attempts = 0,
            security_locked_until = NULL
      WHERE id = ${row.id}
-  `;
-
-  // Tell the machines. Company-wide rather than addressed to one, because the
-  // point of an account belonging to a person is that they may be at any of
-  // them.
-  await controlDb()`
-    INSERT INTO sync_commands (company_id, machine_id, command, payload)
-    VALUES (${account.company_id}, NULL, 'sync_users',
-            ${JSON.stringify({
-              users: [{ username: row.username, password_hash: hash }],
-            })}::jsonb)
   `;
 
   await audit(row.username, "recovery_reset", account.company.name);

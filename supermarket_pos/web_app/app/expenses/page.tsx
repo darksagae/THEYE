@@ -1,7 +1,7 @@
-import { GlassCard, GlassGrid, GlassKpiCard, GlassTable, resource } from "@theye/web-core";
+import { GlassCard, GlassGrid, GlassKpiCard, GlassTable, RecordExpense, resource } from "@theye/web-core";
 
 import { Page } from "../../lib/page.tsx";
-import { formatMoney, formatWhen } from "../../lib/product.ts";
+import { MONEY, formatMoney, formatWhen } from "../../lib/product.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ interface Expense extends Record<string, unknown> {
 export default async function Expenses() {
   return (
     <Page path="/expenses" load={(s) => resource<Expense>("expenses", s)}>
-      {(rows) => {
+      {(rows, who) => {
         const total = rows.reduce((t, r) => t + Number(r.amount ?? 0), 0);
         const byCategory = new Map<string, number>();
         for (const r of rows) {
@@ -38,6 +38,8 @@ export default async function Expenses() {
                 />
               ))}
             </GlassGrid>
+
+            <RecordExpense role={who.role} money={MONEY} />
 
             <GlassCard
               title="Expenses"

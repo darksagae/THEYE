@@ -23,5 +23,7 @@ export * from "./theme.tsx";
 export * from "./portal.ts";
 export * from "./session.ts";
 export * from "./auth-routes.ts";
+export * from "./control-routes.ts";
 export * from "./components/sign-in.tsx";
 export * from "./components/recovery-setup.tsx";
+export * from "./components/record-expense.tsx";

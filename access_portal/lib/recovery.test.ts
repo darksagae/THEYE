@@ -12,7 +12,8 @@
  */
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
+import { readFileSync } from "node:fs";
 
 import {
   hashSecurityAnswer,
@@ -74,4 +75,28 @@ test("an empty answer never satisfies a set question", () => {
   const stored = hashSecurityAnswer("Kampala");
   assert.equal(verifySecurityAnswer("", stored), false);
   assert.equal(verifySecurityAnswer("   ", stored), false);
+});
+
+describe("what a reset does not claim to do", () => {
+  test("no command carrying a portal hash is queued for a till", () => {
+    // The portal stores `scrypt$N$salt$key`; every till stores
+    // `sha256("<product>::<password>")`. `answerAndReset` used to queue the
+    // portal's hash as a `sync_users` command for the machines to write into
+    // their own `staff.password_hash`. Nothing ever collected it, and had
+    // anything collected it the person would have been locked out at the
+    // counter while being told the reset had worked.
+    const src = readFileSync("lib/recovery.ts", "utf8");
+    assert.ok(
+      !/INSERT INTO sync_commands/.test(src),
+      "recovery must not queue a credential the till cannot use",
+    );
+  });
+
+  test("the sign-in card says which password changed", () => {
+    // Somebody who resets on the web and is then refused at the counter has to
+    // be told why, or they conclude the reset failed and do it again.
+    const src = readFileSync("../web_core/src/components/sign-in.tsx", "utf8");
+    assert.match(src, /portal password/);
+    assert.match(src, /counter is a separate password/);
+  });
 });
