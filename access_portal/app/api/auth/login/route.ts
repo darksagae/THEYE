@@ -63,7 +63,11 @@ export async function POST(req: NextRequest) {
       product: account.company.product,
     });
 
-    await recordLogin(account.id);
+    // "web", not nothing. Without the surface this set `last_login_at` and
+    // left `web_last_seen_at` null forever, so the browser — the one caller
+    // that is unambiguously the web — was the only sign-in that never marked
+    // the web presence it exists to demonstrate.
+    await recordLogin(account.id, "web");
     await audit(account.username, "web_login", account.company.name);
 
     const res = NextResponse.json({
