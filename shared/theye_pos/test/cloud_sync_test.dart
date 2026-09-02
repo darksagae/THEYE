@@ -4,29 +4,38 @@ import 'package:theye_pos/theye_pos.dart';
 
 /// What the sync does without a network.
 ///
-/// Nothing here opens a Postgres connection: the parts that need one are a
-/// thin wrapper over [TableMirror], which has its own tests. What is worth
-/// pinning down here is when the sync decides to do nothing, and whether it
-/// says so — because the failure this replaces was an uplink that had been
-/// broken for a week and looked, at the till, exactly like one that worked.
+/// Nothing here reaches the portal: the parts that do are a thin wrapper over
+/// HTTP, and what they send is decided by [TableMirror], which has its own
+/// tests on both sides of the wire. What is worth pinning down here is when the
+/// sync decides to do nothing, and whether it says so — because the failure
+/// this replaces was an uplink that had been broken for a week and looked, at
+/// the till, exactly like one that worked.
+///
+/// The states multiplied when the till stopped holding a database password:
+/// an address with no token is now a real and reachable condition, and it has
+/// to read as "not linked yet" rather than as an outage.
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
   late Database db;
   var mode = OperationMode.offlineOnly;
-  var url = '';
+  var portal = '';
+  var token = '';
   var site = '';
 
   setUp(() async {
     db = await databaseFactory.openDatabase(inMemoryDatabasePath);
     mode = OperationMode.offlineOnly;
-    url = '';
+    portal = '';
+    token = '';
     site = '';
     CloudSync.configure(
       database: () async => db,
       tables: CloudSync.coreTables,
-      connectionUrl: () => url,
+      portalUrl: () => portal,
+      token: () => token,
+      machineId: () => 'till-1',
       enabled: () => mode != OperationMode.offlineOnly,
       siteId: () => site,
       siteName: () => 'Nakawa',
@@ -39,7 +48,8 @@ void main() {
 
   group('when it does nothing', () {
     test('offline mode sends nothing, whatever else is set', () {
-      url = 'postgresql://u:p@host/db';
+      portal = 'https://acme.7void.uk';
+      token = 'a.b';
       expect(sync.enabled, isFalse);
       expect(sync.statusLine, 'Offline mode — nothing is sent.');
     });
@@ -49,14 +59,47 @@ void main() {
       expect(sync.enabled, isFalse);
       expect(sync.hasUrl, isFalse);
       // The exact case a buyer could previously finish setup in.
-      expect(sync.statusLine, contains('no cloud database has been set'));
+      expect(sync.statusLine, contains('no portal address has been set'));
       expect(sync.statusLine, contains('Nothing is being backed up'));
+    });
+
+    test('an address without a token reads as unlinked, not as an outage', () {
+      // The state that did not exist while the till held a database password.
+      // Reporting it as a failure would send somebody looking for a network
+      // problem that is not there.
+      mode = OperationMode.both;
+      portal = 'https://acme.7void.uk';
+      expect(sync.enabled, isFalse);
+      expect(sync.hasUrl, isTrue);
+      expect(sync.isBound, isFalse);
+      expect(sync.statusLine, contains('has not been linked'));
+    });
+
+    test('linked and online is the one state that sends', () {
+      mode = OperationMode.both;
+      portal = 'https://acme.7void.uk';
+      token = 'a.b';
+      expect(sync.isBound, isTrue);
+      expect(sync.enabled, isTrue);
     });
 
     test('a push with no address returns why', () async {
       mode = OperationMode.both;
-      expect(await sync.pushAll(), 'Set the cloud database URL first');
-      expect(await sync.test(), 'Set the cloud database URL first');
+      expect(await sync.pushAll(), 'Set the portal address first');
+      expect(await sync.test(), 'Set the portal address first');
+    });
+
+    test('a push with no token says to link, not to set an address', () async {
+      mode = OperationMode.both;
+      portal = 'https://acme.7void.uk';
+      expect(await sync.pushAll(), 'Link this machine to the portal first');
+      expect(await sync.test(), 'Link this machine to the portal first');
+    });
+
+    test('binding without an address never leaves the machine', () async {
+      final r = await sync.bind(portal: '  ', username: 'm', password: 'p');
+      expect(r.error, 'Enter the portal address first');
+      expect(r.token, isNull);
     });
 
     test('pushQuietly does not even try when disabled', () async {
@@ -162,8 +205,9 @@ void main() {
 
     test('an online uplink reports on itself in plain words', () {
       mode = OperationMode.both;
-      url = 'postgresql://u:p@host/db';
-      // No connection is opened here; the line is built from recorded state.
+      portal = 'https://acme.7void.uk';
+      token = 'a.b';
+      // Nothing is sent here; the line is built from recorded state.
       expect(
         sync.statusLine,
         anyOf(

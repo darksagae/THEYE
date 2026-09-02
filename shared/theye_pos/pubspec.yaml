@@ -21,9 +21,11 @@ dependencies:
   sqflite_common: ^2.5.4
   provider: ^6.1.2      # PosSettingsScreen watches ThemeProvider
   crypto: ^3.0.3
-  # The cloud mirror's transport. Pure Dart, so it costs the products that
-  # never go online a dependency and nothing else.
-  postgres: ^3.4.0
+  # The cloud mirror's transport. A till speaks HTTPS to its company's portal
+  # and holds no database credential — it used to open Postgres directly, with
+  # a connection string that could drop the company's database sitting in plain
+  # text in pos_profile.json.
+  http: ^1.2.0
   intl: ^0.19.0
   path: ^1.9.0
   google_fonts: ^6.2.1

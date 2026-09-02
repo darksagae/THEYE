@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const who = await requireMachine(req);
   if (who instanceof NextResponse) return who;
 
-  let body: { tables?: TableShape[] };
+  let body: { tables?: TableShape[]; site?: string; siteName?: string };
   try {
     body = await req.json();
   } catch {
@@ -40,6 +40,26 @@ export async function POST(req: NextRequest) {
   const sql = companyDb(who.claims.db);
   const ready: string[] = [];
   const refused: { table: string; reason: string }[] = [];
+
+  // The site registry, which is how the control app lists and labels the
+  // tills. The sync used to create this itself, back when it could run DDL;
+  // it belongs on this side now along with the rest of the schema.
+  //
+  // The name is whatever the till calls itself, but the id is the one the
+  // token's machine binding carries — a till cannot relabel itself as another.
+  try {
+    await sql(
+      `CREATE TABLE IF NOT EXISTS "branches"
+         (branch_id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '')`,
+    );
+    await sql(
+      `INSERT INTO "branches" (branch_id, name) VALUES ($1, $2)
+         ON CONFLICT (branch_id) DO UPDATE SET name = EXCLUDED.name`,
+      [who.site, String(body.siteName ?? who.site)],
+    );
+  } catch (e) {
+    console.error("sync/tables could not record the site", e);
+  }
 
   for (const shape of shapes) {
     const name = String(shape?.table ?? "").trim();

@@ -47,6 +47,19 @@ class PosProfile {
   int defaultLowStockThreshold;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential.
+  ///
+  /// `neonDatabaseUrl` above is what this replaces: a Postgres connection
+  /// string embedding a password that could read and drop the whole cloud
+  /// database, kept in plain text on a machine on a shop counter. It is still
+  /// parsed so an older profile loads, and deliberately never written back —
+  /// the first save after an update is what gets rid of it.
+  String portalUrl;
+
+  /// What this machine got when it bound, and who it says it is.
+  String cloudToken;
+  String machineId;
   // Branch — which shop this till is. All tills of one business sync to the
   // same Neon DB; the branch id namespaces this till's rows so the control
   // center can see each branch separately or all of them together.
@@ -79,6 +92,9 @@ class PosProfile {
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
     this.neonDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
     this.branchId = 'main',
     this.branchName = 'Main Branch',
     this.setupComplete = false,
@@ -110,7 +126,9 @@ class PosProfile {
         'receiptFormat': receiptFormat,
         'currency': currency,
         'defaultLowStockThreshold': defaultLowStockThreshold,
-        'neonDatabaseUrl': neonDatabaseUrl,
+        'portalUrl': portalUrl,
+    'cloudToken': cloudToken,
+    'machineId': machineId,
         'branchId': branchId,
         'branchName': branchName,
         'setupComplete': setupComplete,
@@ -144,7 +162,9 @@ class PosProfile {
         receiptFormat: (j['receiptFormat'] ?? 'classicRoll') as String,
         currency: j['currency'] ?? 'UGX',
         defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        portalUrl: j['portalUrl'] ?? '',
+    cloudToken: j['cloudToken'] ?? '',
+    machineId: j['machineId'] ?? '',
         // An older profile has no branch — it is the one and only shop, so it
         // reads back as 'main' rather than an empty id the cloud would reject.
         branchId: (j['branchId'] is String &&

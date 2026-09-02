@@ -37,7 +37,9 @@ class PosProfile {
     this.financialYearStart,
     this.branchName = '',
     this.siteId = 'main',
-    this.cloudDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
     this.setupComplete = false,
   });
 
@@ -89,11 +91,24 @@ class PosProfile {
   /// the mode alone, so a buyer could finish setup in "both" and have the
   /// uplink silently disabled with nothing anywhere saying so.
   ///
-  /// Stored in `pos_profile.json` in plain text, beside the SMTP password and
-  /// the SMS key. That is a known and separate problem: this string embeds a
-  /// password that can read and write the whole cloud database, and the file
-  /// has no encryption, no keychain and no restricted mode.
-  String cloudDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential — which is the point of the change that introduced it.
+  ///
+  /// What used to live here was a Postgres connection string embedding a
+  /// password that could read and drop the whole cloud database, sitting in
+  /// `pos_profile.json` in plain text beside the SMTP password and the SMS key,
+  /// on a machine on a shop counter. A profile written before this change is
+  /// migrated on read rather than reused: see [_migratedPortal].
+  String portalUrl;
+
+  /// The token this machine got when it bound, and the machine's own identity.
+  ///
+  /// Still plain text in the same file — but a token is scoped to one machine
+  /// and one company, an owner can revoke it from the control app, and it
+  /// cannot be used to reach the database directly at all. That is a different
+  /// proposition from a password with DROP rights.
+  String cloudToken;
+  String machineId;
 
   /// Whether this install mirrors to the cloud at all.
   bool get usesCloud => mode != OperationMode.offlineOnly;
@@ -146,7 +161,9 @@ class PosProfile {
     'financialYearStart': financialYearStart?.toIso8601String(),
     'branchName': branchName,
     'siteId': siteId,
-    'cloudDatabaseUrl': cloudDatabaseUrl,
+    'portalUrl': portalUrl,
+    'cloudToken': cloudToken,
+    'machineId': machineId,
     'setupComplete': setupComplete,
   };
 
@@ -182,9 +199,31 @@ class PosProfile {
       '' => 'main',
       final s => s,
     },
-    cloudDatabaseUrl: (j['cloudDatabaseUrl'] ?? '') as String,
+    portalUrl: _migratedPortal(j),
+    cloudToken: (j['cloudToken'] ?? '') as String,
+    machineId: (j['machineId'] ?? '') as String,
     setupComplete: (j['setupComplete'] ?? false) as bool,
   );
+}
+
+/// What to do with a profile written before the till stopped speaking Postgres.
+///
+/// The old `cloudDatabaseUrl` is deliberately **not** carried across. It is a
+/// connection string, and the new field is an address the app appends
+/// `/api/sync/...` to — reusing it would produce nonsense requests against a
+/// host that never answers them, and the till would report a broken uplink
+/// rather than one that needs re-linking.
+///
+/// Returning empty puts the install into the state the status line already has
+/// words for: online mode is on, no portal address is set, nothing is being
+/// backed up. The owner re-links once under Settings and the old credential
+/// stops being anywhere in the running system.
+String _migratedPortal(Map<String, dynamic> j) {
+  final portal = (j['portalUrl'] ?? '').toString().trim();
+  if (portal.isNotEmpty) return portal;
+  // A `postgres://` or `postgresql://` value is the old field under its old
+  // meaning. Anything else in it was never valid, so it goes the same way.
+  return '';
 }
 
 /// Singleton holding the company profile.

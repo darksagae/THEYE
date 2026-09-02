@@ -32,6 +32,19 @@ class ProduceProfile {
   double payAtOrAboveThreshold;
   String currency;
   String neonDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential.
+  ///
+  /// `neonDatabaseUrl` above is what this replaces: a Postgres connection
+  /// string embedding a password that could read and drop the whole cloud
+  /// database, kept in plain text on a machine in a yard office. It is still
+  /// parsed so an older profile loads, and deliberately never written back —
+  /// the first save after an update is what gets rid of it.
+  String portalUrl;
+
+  /// What this machine got when it bound, and who it says it is.
+  String cloudToken;
+  String machineId;
 
   /// Which yard this install is, inside the company's cloud database.
   ///
@@ -63,6 +76,9 @@ class ProduceProfile {
     this.payAtOrAboveThreshold = 1500,
     this.currency = 'UGX',
     this.neonDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
     this.branchId = 'main',
     this.branchName = 'Main Yard',
     this.setupComplete = false,
@@ -88,7 +104,9 @@ class ProduceProfile {
         'payBelowThreshold': payBelowThreshold,
         'payAtOrAboveThreshold': payAtOrAboveThreshold,
         'currency': currency,
-        'neonDatabaseUrl': neonDatabaseUrl,
+        'portalUrl': portalUrl,
+        'cloudToken': cloudToken,
+        'machineId': machineId,
         'branchId': branchId,
         'branchName': branchName,
         'setupComplete': setupComplete,
@@ -116,7 +134,9 @@ class ProduceProfile {
         payAtOrAboveThreshold:
             (j['payAtOrAboveThreshold'] ?? 1500).toDouble(),
         currency: j['currency'] ?? 'UGX',
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        portalUrl: j['portalUrl'] ?? '',
+        cloudToken: j['cloudToken'] ?? '',
+        machineId: j['machineId'] ?? '',
         // `??` on the emptiness check rather than on the value: a profile
         // written before this field existed has no key at all, and a
         // non-nullable String cannot take the null a plain `j[...] ?? 'main'`

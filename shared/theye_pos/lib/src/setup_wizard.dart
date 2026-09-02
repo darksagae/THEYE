@@ -115,8 +115,7 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
         // setup in an online mode with the uplink disabled and nothing
         // anywhere saying so.
         if (_config.profile.usesCloud && _cloudUrl.text.trim().isEmpty) {
-          return 'Paste the cloud database address, or choose "This computer '
-              'only"';
+          return 'Enter your portal address, or choose "This computer only"';
         }
         return null;
       default:
@@ -147,7 +146,7 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
         p.taxId = _taxId.text.trim();
         p.vatRate = double.tryParse(_vatRate.text.trim()) ?? 0;
       case _stepBackup:
-        p.cloudDatabaseUrl = _cloudUrl.text.trim();
+        p.portalUrl = _cloudUrl.text.trim();
         p.siteId = _siteId.text.trim().isEmpty ? 'main' : _siteId.text.trim();
     }
     await _config.save();
@@ -360,8 +359,8 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
             const SizedBox(height: GlassLiquidTheme.spacingMedium),
             GlassInputField(
               controller: _cloudUrl,
-              labelText: 'Cloud database address',
-              hintText: 'postgresql://user:password@host/database',
+              labelText: 'Your portal address',
+              hintText: 'https://yourcompany.7void.uk',
             ),
             const SizedBox(height: GlassLiquidTheme.spacingSmall),
             GlassInputField(
@@ -416,13 +415,20 @@ class _PosSetupWizardState extends State<PosSetupWizard> {
 
   /// Tries the address now, so a wrong one is found here rather than in three
   /// weeks when somebody asks why the dashboard is empty.
+  ///
+  /// The wizard checks the address only. Linking the machine needs the
+  /// manager's portal password, and asking for that in the middle of first-run
+  /// setup — before the buyer has necessarily created the account — would put
+  /// a wall where there should be a question. Settings has the link step, and
+  /// the status line says plainly that nothing is being backed up until it is
+  /// done.
   Future<void> _testCloud() async {
     if (_cloudTesting) return;
     setState(() {
       _cloudTesting = true;
       _cloudTest = null;
     });
-    _config.profile.cloudDatabaseUrl = _cloudUrl.text.trim();
+    _config.profile.portalUrl = _cloudUrl.text.trim();
     final failure = await CloudSync.instance.test();
     if (!mounted) return;
     setState(() {

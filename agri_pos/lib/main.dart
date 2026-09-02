@@ -47,7 +47,9 @@ void main() async {
   CloudSync.configure(
     database: () => PosDatabase.instance.db,
     tables: cloudTables,
-    connectionUrl: () => PosConfig.instance.profile.neonDatabaseUrl,
+    portalUrl: () => PosConfig.instance.profile.portalUrl,
+    token: () => PosConfig.instance.profile.cloudToken,
+    machineId: () => PosConfig.instance.profile.machineId,
     enabled: () => PosConfig.instance.profile.usesCloud,
     siteId: () => PosConfig.instance.profile.branchId,
     siteName: () => PosConfig.instance.profile.branchName,

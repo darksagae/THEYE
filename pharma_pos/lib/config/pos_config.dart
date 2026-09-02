@@ -82,6 +82,19 @@ class PosProfile {
   String branchName;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential.
+  ///
+  /// `neonDatabaseUrl` above is what this replaces: a Postgres connection
+  /// string embedding a password that could read and drop the whole cloud
+  /// database, kept in plain text on a machine on a shop counter. It is still
+  /// parsed so an older profile loads, and deliberately never written back —
+  /// the first save after an update is what gets rid of it.
+  String portalUrl;
+
+  /// What this machine got when it bound, and who it says it is.
+  String cloudToken;
+  String machineId;
   bool setupComplete;
 
   PosProfile({
@@ -129,6 +142,9 @@ class PosProfile {
     this.branchId = 'main',
     this.branchName = 'Main Branch',
     this.neonDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
     this.setupComplete = false,
   });
 
@@ -201,7 +217,9 @@ class PosProfile {
         'smsSenderId': smsSenderId,
         'branchId': branchId,
         'branchName': branchName,
-        'neonDatabaseUrl': neonDatabaseUrl,
+        'portalUrl': portalUrl,
+    'cloudToken': cloudToken,
+    'machineId': machineId,
         'setupComplete': setupComplete,
       };
 
@@ -263,7 +281,9 @@ class PosProfile {
           final b => b,
         },
         branchName: j['branchName'] ?? 'Main Branch',
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        portalUrl: j['portalUrl'] ?? '',
+    cloudToken: j['cloudToken'] ?? '',
+    machineId: j['machineId'] ?? '',
         setupComplete: j['setupComplete'] ?? false,
       );
 }

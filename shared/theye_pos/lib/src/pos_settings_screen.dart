@@ -53,8 +53,12 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
   late final _address = TextEditingController(text: _config.profile.address);
   late final _email = TextEditingController(text: _config.profile.email);
   late final _cloudUrl = TextEditingController(
-    text: _config.profile.cloudDatabaseUrl,
+    text: _config.profile.portalUrl,
   );
+  // Linking asks for the manager's portal account. Neither is stored: the
+  // password is used once and the reply carries a token instead.
+  final _linkUser = TextEditingController();
+  final _linkPass = TextEditingController();
   late final _siteId = TextEditingController(text: _config.profile.siteId);
   String? _cloudMessage;
   bool _cloudBusy = false;
@@ -513,14 +517,45 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
               const SizedBox(height: GlassLiquidTheme.spacingMedium),
               GlassInputField(
                 controller: _cloudUrl,
-                labelText: 'Cloud database address',
-                hintText: 'postgresql://user:password@host/database',
+                labelText: 'Your portal address',
+                hintText: 'https://yourcompany.7void.uk',
               ),
               const SizedBox(height: GlassLiquidTheme.spacingSmall),
               GlassInputField(
                 controller: _siteId,
                 labelText: 'Name for this branch, in one word',
               ),
+              // Linking is its own step, and it is the only place a password
+              // is typed. Once it is done this machine holds a token and the
+              // password is not stored anywhere.
+              if (!sync.isBound) ...[
+                const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                Text(
+                  'Link this computer to your portal. Use the manager sign-in '
+                  'you created there.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(
+                  controller: _linkUser,
+                  labelText: 'Manager username',
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassInputField(
+                  controller: _linkPass,
+                  labelText: 'Password',
+                  obscureText: true,
+                ),
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                GlassActionButton(
+                  icon: Icons.link,
+                  label: _cloudBusy ? 'Linking…' : 'Link this computer',
+                  onPressed: _linkMachine,
+                ),
+              ],
               const SizedBox(height: GlassLiquidTheme.spacingMedium),
               Wrap(
                 spacing: GlassLiquidTheme.spacingSmall,
@@ -531,6 +566,12 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
                     label: 'Test connection',
                     onPressed: () => _cloudAction(sync.test),
                   ),
+                  if (sync.isBound)
+                    GlassActionButton(
+                      icon: Icons.link_off,
+                      label: 'Unlink this computer',
+                      onPressed: _unlinkMachine,
+                    ),
                   GlassActionButton(
                     icon: Icons.cloud_upload_outlined,
                     label: _cloudBusy ? 'Sending…' : 'Back up now',
@@ -570,6 +611,59 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
     );
   }
 
+  /// Binds this machine to the company's portal and stores the token it gets
+  /// back.
+  ///
+  /// The password goes over the wire once and is never written down: what is
+  /// kept is a token scoped to this machine, which the owner can revoke from
+  /// the control app without touching anybody's password.
+  Future<void> _linkMachine() async {
+    if (_cloudBusy) return;
+    setState(() {
+      _cloudBusy = true;
+      _cloudMessage = null;
+    });
+
+    _config.profile.portalUrl = _cloudUrl.text.trim();
+    _config.profile.siteId =
+        _siteId.text.trim().isEmpty ? 'main' : _siteId.text.trim();
+    if (_config.profile.machineId.trim().isEmpty) {
+      // Stable for the life of the install, and distinct per till so two
+      // machines at one company do not claim to be each other.
+      _config.profile.machineId =
+          '${_config.profile.siteId}-'
+          '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    }
+    await _config.save();
+
+    final result = await CloudSync.instance.bind(
+      portal: _config.profile.portalUrl,
+      username: _linkUser.text.trim(),
+      password: _linkPass.text,
+      machineName: _config.profile.siteId,
+    );
+    if (result.error == null && result.token != null) {
+      _config.profile.cloudToken = result.token!;
+      await _config.save();
+      _linkPass.clear();
+    }
+    if (!mounted) return;
+    setState(() {
+      _cloudBusy = false;
+      _cloudMessage = result.error ?? 'Linked to ${result.companyName}.';
+    });
+  }
+
+  /// Forgets the token. The machine stays registered at the portal until an
+  /// owner removes it there, which is the half of revocation that has to live
+  /// on the other side to be worth anything.
+  Future<void> _unlinkMachine() async {
+    _config.profile.cloudToken = '';
+    await _config.save();
+    if (!mounted) return;
+    setState(() => _cloudMessage = 'This computer is no longer linked.');
+  }
+
   /// Saves what was typed before trying it — otherwise Test connection would
   /// test the address that was there before the operator corrected it.
   Future<void> _cloudAction(Future<String?> Function() run) async {
@@ -578,7 +672,7 @@ class _PosSettingsScreenState extends State<PosSettingsScreen> {
       _cloudBusy = true;
       _cloudMessage = null;
     });
-    _config.profile.cloudDatabaseUrl = _cloudUrl.text.trim();
+    _config.profile.portalUrl = _cloudUrl.text.trim();
     _config.profile.siteId =
         _siteId.text.trim().isEmpty ? 'main' : _siteId.text.trim();
     await _config.save();

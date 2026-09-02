@@ -1,26 +1,40 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:postgres/postgres.dart';
+import 'package:http/http.dart' as http;
 import 'package:sqflite_common/sqlite_api.dart';
 
 import 'cloud_mirror.dart';
 
-/// Mirrors a product's local SQLite database to the company's own cloud
-/// Postgres, where the control app and the portal read it.
+/// Mirrors a product's local SQLite database to the company's portal, where the
+/// control app and the dashboard read it.
 ///
 /// This is the online half of every product's two replicas. The rule it exists
 /// to keep is that the offline half never waits for it: the app writes to
 /// SQLite first and always, and this pushes afterwards. Losing the internet
 /// costs you the mirror, never the till.
 ///
-/// It began life inside `pharma_pos` and served exactly one product. Moving it
-/// here meant fixing four things that were fine for one pharmacy and would
-/// have corrupted or leaked data the moment a second product used it; all four
-/// live in [TableMirror], which is pure and tested. What is left here is the
-/// transport, deliberately thin.
+/// ## Why this speaks HTTPS and not Postgres
 ///
-/// ## The allowlist is the safety mechanism
+/// It used to open the company's Postgres directly, which meant every till held
+/// a connection string that could read *and drop* that database — in plain
+/// text, in `pos_profile.json`, beside the SMTP password, on a machine sitting
+/// on a shop counter.
+///
+/// Now it binds once with the manager's portal password and keeps a token. The
+/// token is scoped to one machine, an owner can revoke it from the control
+/// app, and it can only ever write to its own company's database because the
+/// portal takes that from the token's claims and never from anything this code
+/// sends. It is the model `nsb-access` has been running.
+///
+/// The other half of that move is that the portal composes the SQL. This posts
+/// the shape it reads from `PRAGMA table_info` and the rows; every decision
+/// that can be got wrong — the conflict target, the DDL, whether a table may be
+/// stored at all — is made server-side, where a bad client build cannot route
+/// around it.
+///
+/// ## The allowlist is still the safety mechanism
 ///
 /// [configure] takes an explicit list of tables and there is no way to ask for
 /// "all of them". That is not a convenience:
@@ -28,24 +42,22 @@ import 'cloud_mirror.dart';
 ///  * `produce_system` has a table called `accounts` that is its **staff**
 ///    table — username, password_hash and password_plain — under a name that
 ///    collides with the chart of accounts. Enumerating `sqlite_master` would
-///    upload plaintext staff passwords on the first sync, and would also make
-///    the portal's `/books` fail with a `42703` that its `isMissingTable()`
-///    does not catch.
+///    upload plaintext staff passwords on the first sync.
 ///  * `social_manager.channels` holds OAuth account linkage, and `worker_sync`
 ///    is the handoff to the publishing worker.
 ///  * every product's `staff` table holds credentials.
 ///
-/// None of those may leave the premises, and the only reliable way to keep
-/// that true as products change is for a person to have written down what does
-/// go. [PosCoreSchema] offers [coreTables] as a starting point; the product
-/// adds its own.
+/// The portal refuses these too, on the same rules. Both checks exist because
+/// either alone is one mistaken build away from being the only one.
 class CloudSync extends ChangeNotifier {
   CloudSync._();
   static final CloudSync instance = CloudSync._();
 
   static Future<Database> Function()? _database;
   static List<CloudTable>? _tables;
-  static String Function()? _connectionUrl;
+  static String Function()? _portalUrl;
+  static String Function()? _token;
+  static String Function()? _machineId;
   static bool Function()? _enabled;
   static String Function()? _siteId;
   static String Function()? _siteName;
@@ -59,20 +71,24 @@ class CloudSync extends ChangeNotifier {
   static void configure({
     required Future<Database> Function() database,
     required List<CloudTable> tables,
-    required String Function() connectionUrl,
+    required String Function() portalUrl,
+    required String Function() token,
+    required String Function() machineId,
     required bool Function() enabled,
     required String Function() siteId,
     String Function()? siteName,
   }) {
     _database = database;
     _tables = List.unmodifiable(tables);
-    _connectionUrl = connectionUrl;
+    _portalUrl = portalUrl;
+    _token = token;
+    _machineId = machineId;
     _enabled = enabled;
     _siteId = siteId;
     _siteName = siteName ?? siteId;
   }
 
-  /// The eight tables every product has, from [PosCoreSchema].
+  /// The seven tables every product has, from `PosCoreSchema`.
   ///
   /// `staff` is not among them and never will be. `shifts` is not append-only:
   /// it is updated on sign-out, so a watermark would never carry `logout_at`.
@@ -86,7 +102,11 @@ class CloudSync extends ChangeNotifier {
     CloudTable('journal_lines', appendOnly: true),
   ];
 
-  Connection? _conn;
+  /// Sent with every request so the portal can tell one till from another, and
+  /// so a token stolen from one machine is not enough to speak as the company.
+  static const machineHeader = 'x-theye-machine';
+
+  final http.Client _http = http.Client();
   Timer? _timer;
 
   bool _syncing = false;
@@ -94,6 +114,7 @@ class CloudSync extends ChangeNotifier {
   DateTime? _lastAttemptAt;
   String? _lastError;
   int _lastRowCount = 0;
+  final List<String> _refused = [];
 
   bool get syncing => _syncing;
   DateTime? get lastSyncAt => _lastSyncAt;
@@ -101,17 +122,35 @@ class CloudSync extends ChangeNotifier {
   String? get lastError => _lastError;
   int get lastRowCount => _lastRowCount;
 
+  /// Tables the portal declined, with its reason. Surfaced rather than
+  /// swallowed: a refusal is usually a product naming a table it should not,
+  /// and that is worth reading.
+  List<String> get refusedTables => List.unmodifiable(_refused);
+
   bool get configured => _database != null;
 
-  /// Whether a push would do anything: the company chose an online mode *and*
-  /// somebody typed the connection string.
-  bool get enabled => configured && (_enabled?.call() ?? false) && hasUrl;
+  /// Whether a push would do anything: the company chose an online mode, and
+  /// this machine has been bound.
+  bool get enabled => configured && (_enabled?.call() ?? false) && isBound;
 
-  bool get hasUrl => (_connectionUrl?.call() ?? '').trim().isNotEmpty;
+  String get portalUrl => (_portalUrl?.call() ?? '').trim();
+  String get _bearer => (_token?.call() ?? '').trim();
+
+  /// A till is bound when it knows its portal *and* holds a token for it.
+  bool get isBound => portalUrl.isNotEmpty && _bearer.isNotEmpty;
+
+  /// Retained under its old name so settings screens keep compiling; a portal
+  /// address is what there is to have now.
+  bool get hasUrl => portalUrl.isNotEmpty;
 
   String get siteId {
     final s = (_siteId?.call() ?? '').trim();
     return s.isEmpty ? 'main' : s;
+  }
+
+  String get machineId {
+    final m = (_machineId?.call() ?? '').trim();
+    return m.isEmpty ? siteId : m;
   }
 
   /// A short line for a status badge. Written to be readable by whoever is
@@ -122,16 +161,20 @@ class CloudSync extends ChangeNotifier {
   String get statusLine {
     if (!configured) return 'Cloud backup is not set up for this product.';
     if (!(_enabled?.call() ?? false)) return 'Offline mode — nothing is sent.';
-    if (!hasUrl) {
-      return 'Online mode is on, but no cloud database has been set. '
+    if (portalUrl.isEmpty) {
+      return 'Online mode is on, but no portal address has been set. '
           'Nothing is being backed up.';
+    }
+    if (_bearer.isEmpty) {
+      return 'This machine has not been linked to the portal yet. '
+          'Sign in under Settings to link it.';
     }
     if (_syncing) return 'Sending…';
     final err = _lastError;
     if (err != null) {
       final since = _lastSyncAt;
       return since == null
-          ? 'Never reached the cloud. $err'
+          ? 'Never reached the portal. $err'
           : 'Failing since ${_ago(since)}. $err';
     }
     final at = _lastSyncAt;
@@ -147,44 +190,110 @@ class CloudSync extends ChangeNotifier {
     return '${d.inDays} days ago';
   }
 
-  // ------------------------------------------------------------ connection
+  // ------------------------------------------------------------- transport
 
-  Future<Connection> _open() async {
-    final existing = _conn;
-    if (existing != null && existing.isOpen) return existing;
+  Uri _endpoint(String path) {
+    final base = portalUrl.endsWith('/')
+        ? portalUrl.substring(0, portalUrl.length - 1)
+        : portalUrl;
+    return Uri.parse('$base$path');
+  }
 
-    final raw = (_connectionUrl?.call() ?? '').trim();
-    final uri = Uri.parse(raw);
-    final userInfo = uri.userInfo.split(':');
-    final endpoint = Endpoint(
-      host: uri.host,
-      port: uri.hasPort ? uri.port : 5432,
-      database: uri.pathSegments.isNotEmpty ? uri.pathSegments.first : 'neondb',
-      username: userInfo.isNotEmpty ? Uri.decodeComponent(userInfo[0]) : null,
-      password: userInfo.length > 1 ? Uri.decodeComponent(userInfo[1]) : null,
-    );
-    // Neon, and any managed Postgres worth using, requires TLS.
-    final conn = await Connection.open(
-      endpoint,
-      settings: const ConnectionSettings(sslMode: SslMode.require),
-    );
-    _conn = conn;
-    return conn;
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $_bearer',
+        machineHeader: machineId,
+      };
+
+  /// POSTs JSON and returns the decoded body, or throws with the portal's own
+  /// message — which is written for the person at the till, so passing it
+  /// through beats replacing it with a status code.
+  Future<Map<String, dynamic>> _post(String path, Object body) async {
+    final res = await _http
+        .post(_endpoint(path), headers: _headers, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 30));
+    final decoded = res.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 400) {
+      throw Exception(decoded['error'] ?? 'Portal returned ${res.statusCode}');
+    }
+    return decoded;
+  }
+
+  /// Links this machine to a company. The one call that takes a password, and
+  /// the only one that does not need a token.
+  ///
+  /// Returns `null` on success, or a message to show. The caller stores
+  /// [token] through whatever config the product uses; this class only reads
+  /// it back through the accessor given to [configure].
+  Future<({String? error, String? token, String? companyName})> bind({
+    required String portal,
+    required String username,
+    required String password,
+    String machineName = '',
+  }) async {
+    final base = portal.trim().endsWith('/')
+        ? portal.trim().substring(0, portal.trim().length - 1)
+        : portal.trim();
+    if (base.isEmpty) {
+      return (error: 'Enter the portal address first', token: null, companyName: null);
+    }
+    try {
+      final res = await _http
+          .post(
+            Uri.parse('$base/api/sync/bind-machine'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'username': username,
+              'password': password,
+              'machineId': machineId,
+              'machineName': machineName,
+              'site': siteId,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+      final body = res.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode >= 400) {
+        return (
+          error: (body['error'] ?? 'Could not link this machine') as String,
+          token: null,
+          companyName: null,
+        );
+      }
+      return (
+        error: null,
+        token: body['token'] as String?,
+        companyName: body['companyName'] as String?,
+      );
+    } catch (e) {
+      return (error: _clean(e), token: null, companyName: null);
+    }
   }
 
   Future<void> close() async {
     _timer?.cancel();
     _timer = null;
-    await _conn?.close();
-    _conn = null;
+    _http.close();
   }
 
-  /// Proves the connection string works, without writing anything.
+  /// Proves the portal is reachable and this machine is still bound, without
+  /// sending any data. An empty command queue is a successful round trip.
   Future<String?> test() async {
-    if (!hasUrl) return 'Set the cloud database URL first';
+    if (portalUrl.isEmpty) return 'Set the portal address first';
+    if (_bearer.isEmpty) return 'Link this machine to the portal first';
     try {
-      final c = await _open();
-      await c.execute('SELECT 1');
+      final res = await _http
+          .get(_endpoint('/api/sync/commands'), headers: _headers)
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode >= 400) {
+        final body = res.body.isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(res.body) as Map<String, dynamic>;
+        return (body['error'] ?? 'Portal returned ${res.statusCode}') as String;
+      }
       return null;
     } catch (e) {
       return _clean(e);
@@ -216,8 +325,8 @@ class CloudSync extends ChangeNotifier {
     try {
       await pushAll();
     } catch (_) {
-      // Offline is normal. The next run catches up; that is the whole point
-      // of an upsert-based mirror.
+      // Offline is normal. The next run catches up; that is the whole point of
+      // an upsert-based mirror.
     }
   }
 
@@ -231,22 +340,47 @@ class CloudSync extends ChangeNotifier {
   Future<String?> pushAll({bool full = false}) async {
     if (_syncing) return 'A sync is already running';
     if (!configured) return 'Cloud sync is not configured for this product';
-    if (!hasUrl) return 'Set the cloud database URL first';
+    if (portalUrl.isEmpty) return 'Set the portal address first';
+    if (_bearer.isEmpty) return 'Link this machine to the portal first';
 
     _syncing = true;
     _lastError = null;
     _lastAttemptAt = DateTime.now();
     _lastRowCount = 0;
+    _refused.clear();
     notifyListeners();
 
     try {
       final local = await _database!();
-      final conn = await _open();
-      await _ensureSiteRegistry(conn);
+
+      // Every shape in one call, so the portal creates and migrates the whole
+      // set before any rows arrive. It answers with what it will accept.
+      final shapes = <Map<String, Object?>>[];
+      final mirrors = <String, TableMirror>{};
+      for (final table in _tables!) {
+        final mirror = await _read(local, table);
+        mirrors[table.name] = mirror;
+        shapes.add(await _shape(local, table));
+      }
+
+      final prepared = await _post('/api/sync/tables', {
+        'tables': shapes,
+        'site': siteId,
+        'siteName': _siteName?.call() ?? siteId,
+      });
+
+      final ready = ((prepared['ready'] as List?) ?? []).cast<String>().toSet();
+      for (final r in ((prepared['refused'] as List?) ?? [])) {
+        final row = r as Map<String, dynamic>;
+        _refused.add('${row['table']}: ${row['reason']}');
+      }
 
       for (final table in _tables!) {
-        _lastRowCount += await _mirror(local, conn, table, full: full);
+        if (!ready.contains(table.name)) continue;
+        _lastRowCount +=
+            await _push(local, mirrors[table.name]!, table, full: full);
       }
+
       _lastSyncAt = DateTime.now();
       return null;
     } catch (e) {
@@ -258,49 +392,46 @@ class CloudSync extends ChangeNotifier {
     }
   }
 
-  /// Registers this site so the control app can list and label them.
-  Future<void> _ensureSiteRegistry(Connection conn) async {
-    await conn.execute(
-      'CREATE TABLE IF NOT EXISTS "branches" '
-      "(branch_id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '')",
-    );
-    await conn.execute(
-      'INSERT INTO "branches" (branch_id, name) VALUES (\$1, \$2) '
-      'ON CONFLICT (branch_id) DO UPDATE SET name = EXCLUDED.name',
-      parameters: [siteId, _siteName?.call() ?? siteId],
-    );
+  /// The local shape of one table, as the portal expects to be told it.
+  ///
+  /// Quoted: `tables_` and `order` are both real table names in this estate,
+  /// and PRAGMA takes an identifier rather than a string.
+  Future<Map<String, Object?>> _shape(Database local, CloudTable table) async {
+    final info = await local.rawQuery('PRAGMA table_info("${table.name}")');
+    return {
+      'table': table.name,
+      'appendOnly': table.appendOnly,
+      'columns': [
+        for (final c in info)
+          {
+            'name': c['name'],
+            'type': c['type'] ?? '',
+            'pk': (c['pk'] as int?) ?? 0,
+          },
+      ],
+    };
   }
 
-  /// Mirrors one table. Returns how many rows it sent.
-  Future<int> _mirror(
-    Database local,
-    Connection conn,
-    CloudTable table, {
-    required bool full,
-  }) async {
-    // Quoted: `tables_` and `order` are both real table names in this estate,
-    // and PRAGMA takes an identifier rather than a string.
+  /// The same read, as a [TableMirror] — which is what decides locally whether
+  /// a table can resume and how big a batch may be. The portal re-derives all
+  /// of this from the shape; this copy exists so the till can refuse a table
+  /// holding credentials before it is ever sent.
+  Future<TableMirror> _read(Database local, CloudTable table) async {
     final info = await local.rawQuery('PRAGMA table_info("${table.name}")');
-    final mirror = TableMirror.fromPragma(
+    return TableMirror.fromPragma(
       table.name,
       info,
       appendOnly: table.appendOnly,
     );
+  }
 
-    await conn.execute(mirror.createTable());
-
-    // Bring an older cloud table up to the local shape before naming its
-    // columns in an INSERT.
-    final existing = await conn.execute(
-      'SELECT column_name FROM information_schema.columns '
-      'WHERE table_schema = current_schema() AND table_name = \$1',
-      parameters: [table.name],
-    );
-    final have = {for (final r in existing) r[0] as String};
-    for (final ddl in mirror.addMissingColumns(have)) {
-      await conn.execute(ddl);
-    }
-
+  /// Sends one table's rows. Returns how many it sent.
+  Future<int> _push(
+    Database local,
+    TableMirror mirror,
+    CloudTable table, {
+    required bool full,
+  }) async {
     final resuming = mirror.canResume && !full;
     final from = resuming ? await _watermark(local, table.name) : 0;
 
@@ -313,28 +444,38 @@ class CloudSync extends ChangeNotifier {
           )
         : await local.query(table.name);
 
-    if (rows.isEmpty && mirror.keySource != MirrorKey.snapshot) return 0;
+    final snapshot = mirror.keySource == MirrorKey.snapshot;
+    if (rows.isEmpty && !snapshot) return 0;
 
+    final shape = await _shape(local, table);
     final batch = mirror.rowsPerStatement;
-    await conn.runTx((s) async {
-      if (mirror.keySource == MirrorKey.snapshot) {
-        // No key means no honest upsert, so the site's rows are replaced.
-        // Inside the transaction, so a reader never sees the gap.
-        await s.execute(mirror.deleteSite(), parameters: [siteId]);
-      }
-      for (var i = 0; i < rows.length; i += batch) {
-        final slice = rows.sublist(
-          i,
-          i + batch > rows.length ? rows.length : i + batch,
-        );
-        await s.execute(
-          mirror.upsert(slice.length),
-          parameters: mirror.bind(siteId, slice),
-        );
-      }
-    });
 
-    if (resuming && rows.isNotEmpty) {
+    if (rows.isEmpty) {
+      // A snapshot table that is now empty still has to say so, or the site's
+      // last known rows would stay in the cloud for ever.
+      await _post('/api/sync/rows', {
+        'table': shape,
+        'rows': const [],
+        'snapshot': true,
+      });
+      return 0;
+    }
+
+    for (var i = 0; i < rows.length; i += batch) {
+      final slice = rows.sublist(
+        i,
+        i + batch > rows.length ? rows.length : i + batch,
+      );
+      await _post('/api/sync/rows', {
+        'table': shape,
+        'rows': slice,
+        // Only the first batch clears the site's rows; the rest append to what
+        // it just sent.
+        'snapshot': snapshot && i == 0,
+      });
+    }
+
+    if (resuming) {
       final highest = rows.last[mirror.resumeColumn];
       await _setWatermark(local, table.name, (highest as num).toInt());
     }
@@ -346,7 +487,7 @@ class CloudSync extends ChangeNotifier {
   /// Where the resume position is kept.
   ///
   /// Local, not in the cloud, and keyed by site as well as table: the position
-  /// is a fact about what *this* install has already sent. Asking the cloud
+  /// is a fact about what *this* install has already sent. Asking the portal
   /// would mean a round trip per table to answer a question the till already
   /// knows.
   static const _stateTable = 'cloud_sync_state';

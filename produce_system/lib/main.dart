@@ -35,7 +35,9 @@ void main() async {
   CloudSync.configure(
     database: () => ProduceDatabase.instance.db,
     tables: cloudTables,
-    connectionUrl: () => ProduceConfig.instance.profile.neonDatabaseUrl,
+    portalUrl: () => ProduceConfig.instance.profile.portalUrl,
+    token: () => ProduceConfig.instance.profile.cloudToken,
+    machineId: () => ProduceConfig.instance.profile.machineId,
     enabled: () => ProduceConfig.instance.profile.usesCloud,
     siteId: () => ProduceConfig.instance.profile.branchId,
     siteName: () => ProduceConfig.instance.profile.branchName,
