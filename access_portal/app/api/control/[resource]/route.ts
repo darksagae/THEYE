@@ -124,6 +124,8 @@ const LISTS: Record<string, ListSpec> = {
   classes: { tables: ["classes"], order: "sort_order", limit: 200 },
   subjects: { tables: ["subjects"], order: "name", limit: 200 },
   "fee-items": { tables: ["fee_items"], order: "id", limit: 500 },
+  // Ordered by day then period, which is the only order a timetable reads in.
+  timetable: { tables: ["timetable"], order: "day", limit: 1000 },
   fees: { tables: ["fee_payments"], order: "at", limit: 300 },
   marks: { tables: ["marks", "component_scores"], order: "id", limit: 1000 },
   attendance: { tables: ["attendance"], order: "id", limit: 1000 },
