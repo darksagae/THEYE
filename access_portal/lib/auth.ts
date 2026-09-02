@@ -42,6 +42,19 @@ export interface Claims {
   slug: string;
   db: string; // the company's own database
   role: string;
+  /**
+   * Which of the thirteen products this company runs.
+   *
+   * Optional because tokens minted before this field existed are still valid
+   * and must keep working until they expire. A caller that needs it treats
+   * absent as unknown and reads `companies.product` instead.
+   *
+   * It exists so a product web can refuse an account belonging to a different
+   * product. Without it, signing in to the pharmacy's web with a school's
+   * account renders every page empty, which reads as broken rather than as
+   * wrong door.
+   */
+  product?: string;
   iat: number;
   exp: number;
 }

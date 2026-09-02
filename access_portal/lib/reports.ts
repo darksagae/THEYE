@@ -30,6 +30,28 @@ export async function tolerant<T>(
 }
 
 /**
+ * Like [tolerant], but says *absent* rather than *zero*.
+ *
+ * The distinction is the whole of the summary's correctness. A pharmacy with
+ * no loans outstanding today genuinely has zero, and should read zero. A
+ * school has no `loans` table at all, and reading zero there tells the head
+ * teacher something about a concept their school does not have — which is
+ * worse than an error, because nothing about it looks wrong.
+ *
+ * Driving this off the tables that exist rather than off a product-to-metrics
+ * map means a product added later gets the right dashboard without anybody
+ * remembering to update a list here.
+ */
+async function optional<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch (e) {
+    if (isMissingTable(e)) return null;
+    throw e;
+  }
+}
+
+/**
  * The live Home overview.
  *
  * Takings come from the **journal**, not from a `sales` table, and that is what
@@ -74,7 +96,7 @@ export async function overview(sql: Sql, branch?: string | null) {
     { today: 0, week: 0 },
   );
 
-  const loans = await tolerant(
+  const loans = await optional(
     async () =>
       (
         await sql(
@@ -83,10 +105,9 @@ export async function overview(sql: Sql, branch?: string | null) {
           p,
         )
       )[0] as { outstanding: number },
-    { outstanding: 0 },
   );
 
-  const low = await tolerant(
+  const low = await optional(
     async () =>
       (
         await sql(
@@ -95,7 +116,6 @@ export async function overview(sql: Sql, branch?: string | null) {
           p,
         )
       )[0] as { n: number },
-    { n: 0 },
   );
 
   const exp = await tolerant(
@@ -110,7 +130,7 @@ export async function overview(sql: Sql, branch?: string | null) {
     { m: 0 },
   );
 
-  const shift = await tolerant(
+  const shift = await optional(
     async () =>
       (
         await sql(
@@ -118,17 +138,31 @@ export async function overview(sql: Sql, branch?: string | null) {
           p,
         )
       )[0] as { n: number },
-    { n: 0 },
   );
 
-  return {
+  // What a school is actually asked at the gate: how many children are on the
+  // roll. A till has no answer and does not offer one.
+  const roll = await optional(
+    async () =>
+      (
+        await sql(`SELECT COUNT(*) AS n FROM students WHERE active = 1${and}`, p)
+      )[0] as { n: number },
+  );
+
+  // Built by assignment rather than as one object literal so a metric whose
+  // table is absent is *missing from the response*, not present and zero. The
+  // dashboards render whatever keys arrive, so a school's page has no low
+  // stock tile at all rather than one reading nought.
+  const out: Record<string, number> = {
     salesToday: n(takings.today),
     salesWeek: n(takings.week),
-    loansOutstanding: n(loans.outstanding),
-    lowStock: n(low.n),
     expensesMonth: n(exp.m),
-    onShift: n(shift.n),
   };
+  if (loans) out.loansOutstanding = n(loans.outstanding);
+  if (low) out.lowStock = n(low.n);
+  if (shift) out.onShift = n(shift.n);
+  if (roll) out.pupilsOnRoll = n(roll.n);
+  return out;
 }
 
 /**
@@ -221,5 +255,85 @@ export async function books(sql: Sql, branch?: string | null) {
     receivables: bal("1100"),
     cash: bal("1000") + bal("1010"), // cash on hand + mobile money
     trialBalance,
+  };
+}
+
+/**
+ * Who owes the school money.
+ *
+ * The one question a bursar actually asks, and the one the flat record lists
+ * cannot answer: what a pupil owes is the fees charged to their *class* minus
+ * what they have paid, which is a join across three tables. Answering it in
+ * the browser would mean shipping every pupil and every payment to it.
+ *
+ * The sum is deliberately the same one `SchoolDatabase.feesDueFor` computes —
+ * every `fee_items` row for the class, with no term filter — so the web agrees
+ * with the counter. If that is the wrong definition it is wrong in both
+ * places, which is the only kind of wrong worth having here.
+ *
+ * **Every join carries `branch`.** CloudSync gives each mirrored table a
+ * composite primary key of `(branch, id)`, so a school that syncs from two
+ * campuses holds two rows per class and two per fee item. Joining on `id`
+ * alone matched each pupil against every campus's copy of their fee schedule
+ * and doubled what they owed — silently, and only for multi-branch schools.
+ * That is the same defect `books()` documents at its `DISTINCT`.
+ */
+export async function arrears(sql: Sql, branch?: string | null) {
+  const b = branch ?? null;
+  const p = b === null ? [] : [b];
+  const and = b === null ? "" : " AND s.branch = $1";
+
+  const rows = await tolerant(
+    async () =>
+      (await sql(
+        `SELECT s.id,
+                s.admission_no,
+                s.name,
+                COALESCE(c.name, '') AS class_name,
+                COALESCE(f.charged, 0) AS charged,
+                COALESCE(pd.paid, 0)   AS paid,
+                GREATEST(COALESCE(f.charged, 0) - COALESCE(pd.paid, 0), 0) AS owed
+           FROM students s
+           LEFT JOIN classes c
+             ON c.id = s.class_id AND c.branch = s.branch
+           LEFT JOIN (SELECT branch, class_id, SUM(amount) AS charged
+                        FROM fee_items GROUP BY branch, class_id) f
+             ON f.class_id = s.class_id AND f.branch = s.branch
+           LEFT JOIN (SELECT branch, student_id, SUM(amount) AS paid
+                        FROM fee_payments GROUP BY branch, student_id) pd
+             ON pd.student_id = s.id AND pd.branch = s.branch
+          WHERE s.active = 1${and}
+          ORDER BY owed DESC, s.name`,
+        p,
+      )) as {
+        id: number;
+        admission_no: string;
+        name: string;
+        class_name: string;
+        charged: number;
+        paid: number;
+        owed: number;
+      }[],
+    [] as never[],
+  );
+
+  const pupils = rows.map((r) => ({
+    id: Number(r.id),
+    admissionNo: String(r.admission_no),
+    name: String(r.name),
+    className: String(r.class_name),
+    charged: n(r.charged),
+    paid: n(r.paid),
+    owed: n(r.owed),
+  }));
+
+  return {
+    pupils,
+    // GREATEST(..., 0) in the query is what makes this a sum of debts rather
+    // than a net position. One parent who paid a term ahead must not cancel
+    // out another parent's arrears and tell the bursar the school is owed less
+    // than it is. The same floor was missing from membership's Renewals.
+    totalOwed: pupils.reduce((sum, r) => sum + r.owed, 0),
+    owing: pupils.filter((r) => r.owed > 0).length,
   };
 }

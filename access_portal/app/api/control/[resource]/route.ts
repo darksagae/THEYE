@@ -3,7 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { companyDb, type Sql } from "@/lib/db";
 import { currentClaims } from "@/lib/auth";
 import { hostCompanyMismatch } from "@/lib/host";
-import { overview, books, branches, isMissingTable } from "@/lib/reports";
+import {
+  overview,
+  books,
+  branches,
+  arrears,
+  isMissingTable,
+} from "@/lib/reports";
 
 export const runtime = "nodejs";
 
@@ -31,6 +37,33 @@ type ListSpec = {
   where?: { column: string; equals: string };
 };
 
+/**
+ * Resources only a manager may read.
+ *
+ * Deliberately short, and deliberately *not* a copy of any one product's
+ * sidebar. The pharmacy hides seven tabs from a dispenser — inventory and
+ * purchase orders among them — but a produce clerk is meant to see the stock
+ * list, and enforcing the pharmacy's rule here would take it away from them.
+ *
+ * What is on this list is what is manager-only in every product that has it:
+ * the books, the journal behind them, the money going out, the arrears, and
+ * the record of who did what. A product's own sidebar narrows further; that
+ * narrowing is a nav decision made in the product's web, and this is the
+ * boundary that holds when somebody skips the nav and asks for the URL.
+ */
+const MANAGER_ONLY = new Set([
+  "books",
+  "journal",
+  "expenses",
+  "audit",
+  "arrears",
+]);
+
+/** The desktop's `Session.isManager`, as the portal sees it. */
+function isManager(role: string): boolean {
+  return role === "manager" || role === "owner" || role === "admin";
+}
+
 const LISTS: Record<string, ListSpec> = {
   // ---- every product, from PosCoreSchema ------------------------------
   expenses: { tables: ["expenses"], order: "at", limit: 200 },
@@ -43,6 +76,12 @@ const LISTS: Record<string, ListSpec> = {
   sales: { tables: ["sales"], order: "at", limit: 200 },
   inventory: { tables: ["products", "commodity_catalog"], order: "name", limit: 500 },
   loans: { tables: ["loans"], order: "at", limit: 200 },
+  // What was actually in a sale, and how it was paid for. A Sales Ledger that
+  // can only show a total is a list of numbers; the lines are the record.
+  "sale-items": { tables: ["sale_items"], order: "id", limit: 1000 },
+  "sale-payments": { tables: ["sale_payments"], order: "id", limit: 1000 },
+  "purchase-orders": { tables: ["purchase_orders"], order: "id", limit: 200 },
+  returns: { tables: ["returns"], order: "at", limit: 200 },
 
   // ---- produce_system -------------------------------------------------
   //
@@ -81,6 +120,10 @@ const LISTS: Record<string, ListSpec> = {
 
   // ---- the school family ----------------------------------------------
   students: { tables: ["students"], order: "name", limit: 1000 },
+  // Without these a pupil's class is an integer and a fee is unexplained.
+  classes: { tables: ["classes"], order: "sort_order", limit: 200 },
+  subjects: { tables: ["subjects"], order: "name", limit: 200 },
+  "fee-items": { tables: ["fee_items"], order: "id", limit: 500 },
   fees: { tables: ["fee_payments"], order: "at", limit: 300 },
   marks: { tables: ["marks", "component_scores"], order: "id", limit: 1000 },
   attendance: { tables: ["attendance"], order: "id", limit: 1000 },
@@ -135,6 +178,16 @@ export async function GET(
     );
   }
 
+  // The counter hides the books from a dispenser; so does this. Refused
+  // before the database is opened, so a resource nobody may read is not a
+  // query somebody can time.
+  if (MANAGER_ONLY.has(resource) && !isManager(claims.role)) {
+    return NextResponse.json(
+      { error: "That needs a manager's account" },
+      { status: 403 },
+    );
+  }
+
   // ?branch=<id> scopes every read to one till, campus or block of flats;
   // omitted means all of them, which is the owner's view. The value is always
   // bound, never interpolated.
@@ -148,9 +201,12 @@ export async function GET(
     if (resource === "books") {
       return NextResponse.json(await books(sql, branch));
     }
+    if (resource === "arrears") {
+      return NextResponse.json(await arrears(sql, branch));
+    }
     if (resource === "branches") return NextResponse.json(await branches(sql));
     if (resource === "resources") {
-      return NextResponse.json(await availableResources(sql));
+      return NextResponse.json(await availableResources(sql, claims.role));
     }
 
     const list = LISTS[resource];
@@ -181,15 +237,27 @@ export async function GET(
  * discovering the truth as a 404. One round trip, from the catalogue rather
  * than from thirteen guesses.
  */
-async function availableResources(sql: Sql): Promise<string[]> {
+async function availableResources(sql: Sql, role: string): Promise<string[]> {
   const rows = (await sql(
     `SELECT table_name FROM information_schema.tables
       WHERE table_schema = current_schema()`,
   )) as { table_name: string }[];
   const present = new Set(rows.map((r) => r.table_name));
-  return Object.entries(LISTS)
+
+  const names = Object.entries(LISTS)
     .filter(([, spec]) => spec.tables.some((t) => present.has(t)))
-    .map(([name]) => name)
+    .map(([name]) => name);
+
+  // The computed reports are not in LISTS because they are not table reads,
+  // but a web driving its sidebar off this would otherwise never offer the
+  // books — the half of the product this stage exists to put on the web.
+  if (present.has("journal_lines")) names.push("summary", "books");
+  if (present.has("fee_items") && present.has("students")) names.push("arrears");
+
+  // Filtered by role, so a dispenser's sidebar does not list tabs that answer
+  // 403. Offering a door that does not open is worse than not offering it.
+  return names
+    .filter((r) => !MANAGER_ONLY.has(r) || isManager(role))
     .sort();
 }
 

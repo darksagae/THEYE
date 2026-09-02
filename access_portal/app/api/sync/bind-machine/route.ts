@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
       slug: account.company.slug,
       db: account.company.db_name,
       role: account.role,
+      product: account.company.product,
     });
 
     await recordLogin(account.id, "desktop");
