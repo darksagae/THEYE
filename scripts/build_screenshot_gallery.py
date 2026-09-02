@@ -65,6 +65,21 @@ def shots_for(product):
     return sorted(screens.items())
 
 
+def label_for(stem):
+    """The caption under a frame's number."""
+    if stem.startswith('00'):
+        return '<b>00</b>sign in'
+    if stem.startswith('web_'):
+        page = stem[4:].replace('_', ' ').replace('-', ' ')
+        return f'<b>web</b>{html.escape(page)}'
+    try:
+        return f'<b>{html.escape(stem)}</b>tab {int(stem)}'
+    except ValueError:
+        # An unnumbered frame somebody added by hand. Better to caption it
+        # with its own name than to fail the whole gallery over it.
+        return f'<b>&middot;</b>{html.escape(stem)}'
+
+
 FONTS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -260,10 +275,15 @@ def main():
                 '</div>',
                 f'<p class="blurb">{html.escape(blurb)}</p>']
         for stem, modes in screens:
-            # 00 is the sign-in screen every product opens on; the rest are the
-            # sidebar in its own order, which is what the number means.
-            label = ('<b>00</b>sign in' if stem.startswith('00')
-                     else f'<b>{html.escape(stem)}</b>tab {int(stem)}')
+            # Three kinds of frame, and the numbers only mean something for
+            # one of them. `00` is the sign-in screen every product opens on;
+            # a numbered stem is the sidebar in its own order; and `web_*` is
+            # the product's browser replica, which has no tab number because
+            # its sidebar is not the app's.
+            #
+            # `int(stem)` on a web frame is a ValueError, which is how this
+            # was found — the desktop sweep predates the webs by a stage.
+            label = label_for(stem)
             body.append(f'<div class="frame"><div class="no">{label}</div>'
                         '<div class="pair">')
             for mode in ('light', 'dark'):
