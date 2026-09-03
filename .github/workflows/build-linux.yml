@@ -19,15 +19,23 @@ name: Build Linux Release
 # cannot start, so both artefacts carry the whole bundle.
 #
 # ---------------------------------------------------------------------------
-# STARTING WITH ONE APP ON PURPOSE.
+# Proven before it was widened.
 #
-# This matrix has a single row. Nothing here has ever run on a GitHub runner,
-# and three things are guesses until it does: the apt list, whether the pinned
-# Flutter 3.38.3 builds Linux cleanly, and whether appimagetool works without
-# FUSE. Writing 25 rows first would spend 25 runners finding that out.
+# This started as a one-row matrix because nothing here had run anywhere and
+# three things were guesses. All three were then settled on a Linux machine
+# rather than by spending 25 runners to find out:
 #
-# Once this is green the matrix grows to the same 25 apps as build-windows.yml
-# and `control_core`'s ships_test starts holding the two lists to each other.
+#   * `flutter build linux --release` succeeds for pharma_pos on the pinned
+#     3.38.3, producing build/linux/x64/release/bundle/pharma_pos;
+#   * `appimagetool --appimage-extract-and-run` works with no FUSE, which is
+#     the state a GitHub runner is in;
+#   * extracting the finished AppImage shows AppRun resolving to a real
+#     executable with zero unresolved libraries -- libflutter_linux_gtk.so and
+#     libwindow_manager_plugin.so loading from the bundle rather than the host.
+#
+# That last one is the check worth having. A build that compiles and an
+# AppImage that starts are different facts, and the LD_LIBRARY_PATH line in
+# AppRun is the only thing standing between them.
 # ---------------------------------------------------------------------------
 on:
   workflow_dispatch: {}
@@ -39,10 +47,106 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: car_sales_system
+            path: car_sales_system/desktop_app
+            exe: car_sales_system
+            display: "Car Sales System"
+          - name: agri_pos
+            path: agri_pos
+            exe: agri_pos
+            display: "Agri POS"
           - name: pharma_pos
             path: pharma_pos
             exe: pharma_pos
             display: "Pharma POS"
+          - name: supermarket_pos
+            path: supermarket_pos
+            exe: supermarket_pos
+            display: "Supermarket POS"
+          - name: produce_system
+            path: produce_system
+            exe: produce_system
+            display: "Produce System"
+          - name: movie_box
+            path: movie_box
+            exe: movie_box
+            display: "Movie Box"
+          - name: school_manager
+            path: school_manager
+            exe: school_manager
+            display: "School Management"
+          - name: secondary_manager
+            path: secondary_manager
+            exe: secondary_manager
+            display: "Secondary Management"
+          - name: campus_manager
+            path: campus_manager
+            exe: campus_manager
+            display: "Campus Management"
+          - name: property_manager
+            path: property_manager
+            exe: property_manager
+            display: "Property Management"
+          - name: membership_manager
+            path: membership_manager
+            exe: membership_manager
+            display: "Membership Management"
+          - name: restaurant_manager
+            path: restaurant_manager
+            exe: restaurant_manager
+            display: "Restaurant Management"
+          - name: social_manager
+            path: social_manager
+            exe: social_manager
+            display: "Social Manager"
+          - name: agri_pos_control
+            path: agri_pos/control_app
+            exe: agri_pos_control
+            display: "Agri POS Control"
+          - name: pharma_pos_control
+            path: pharma_pos/control_app
+            exe: pharma_pos_control
+            display: "Pharma POS Control"
+          - name: supermarket_pos_control
+            path: supermarket_pos/control_app
+            exe: supermarket_pos_control
+            display: "Supermarket POS Control"
+          - name: produce_system_control
+            path: produce_system/control_app
+            exe: produce_system_control
+            display: "Produce System Control"
+          - name: school_manager_control
+            path: school_manager/control_app
+            exe: school_control
+            display: "School Management Control"
+          - name: secondary_manager_control
+            path: secondary_manager/control_app
+            exe: secondary_control
+            display: "Secondary Management Control"
+          - name: campus_manager_control
+            path: campus_manager/control_app
+            exe: campus_control
+            display: "Campus Management Control"
+          - name: property_manager_control
+            path: property_manager/control_app
+            exe: property_control
+            display: "Property Management Control"
+          - name: membership_manager_control
+            path: membership_manager/control_app
+            exe: membership_control
+            display: "Membership Management Control"
+          - name: restaurant_manager_control
+            path: restaurant_manager/control_app
+            exe: restaurant_control
+            display: "Restaurant Management Control"
+          - name: social_manager_control
+            path: social_manager/control_app
+            exe: social_control
+            display: "Social Manager Control"
+          - name: car_sales_system_control
+            path: car_sales_system/control_app
+            exe: carsales_control
+            display: "Car Sales Control"
     steps:
       - uses: actions/checkout@v4
 
@@ -157,3 +261,63 @@ jobs:
           name: linux-appimage-${{ matrix.name }}
           path: ${{ matrix.path }}/${{ matrix.name }}-x86_64.AppImage
           retention-days: 14
+
+      # ---- publish to the download bucket ---------------------------------
+      #
+      # Same shape as the Windows publish, and the same two guards, for the
+      # same two reasons: dispatching this workflow on a branch must never put
+      # an untested build in front of a customer, and a deployment without
+      # publish rights should still get its artefacts rather than a red job.
+      #
+      # It names the missing secrets. The first Windows publish ran green
+      # across 26 jobs and uploaded nothing because R2_BUCKET was empty, and
+      # that message is how it was found.
+      - name: Publish to the download bucket
+        if: github.ref == 'refs/heads/main'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "${AWS_ACCESS_KEY_ID:-}" ]     || missing="$missing R2_ACCESS_KEY_ID"
+          [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] || missing="$missing R2_SECRET_ACCESS_KEY"
+          [ -n "${R2_ACCOUNT_ID:-}" ]         || missing="$missing R2_ACCOUNT_ID"
+          [ -n "${R2_BUCKET:-}" ]             || missing="$missing R2_BUCKET"
+          if [ -n "$missing" ]; then
+            echo "Not publishing:${missing} not set."
+            echo "The AppImage and tarball are still uploaded as artifacts above."
+            exit 0
+          fi
+
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          # Upload, then read back. `aws s3 cp` can exit 0 on a truncated PUT,
+          # and a half-written AppImage is worse than a missing one: it
+          # downloads, it is executable, and it dies on somebody's machine.
+          publish() {
+            local file="$1" key="$2" type="$3"
+            [ -f "$file" ] || { echo "$file was not produced by this job" >&2; exit 1; }
+            local size; size="$(stat -c %s "$file")"
+            echo "-> $key ($size bytes)"
+            aws s3 cp "$file" "s3://${R2_BUCKET}/${key}" \
+              --endpoint-url "$endpoint" --content-type "$type" --only-show-errors
+            local remote; remote="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+              --endpoint-url "$endpoint" --query ContentLength --output text)"
+            if [ "$remote" != "$size" ]; then
+              echo "$key is $remote bytes in the bucket, $size on disk" >&2
+              exit 1
+            fi
+            echo "   verified $remote bytes"
+          }
+
+          publish "${{ matrix.name }}-x86_64.AppImage" \
+                  "${{ matrix.name }}-x86_64.AppImage" \
+                  "application/x-executable"
+          publish "${{ matrix.name }}-linux-x64.tar.gz" \
+                  "${{ matrix.name }}-linux-x64.tar.gz" \
+                  "application/gzip"
