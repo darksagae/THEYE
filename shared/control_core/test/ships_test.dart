@@ -122,6 +122,22 @@ void main() {
     });
   });
 
+  test('publishing to the download bucket is restricted to main', () {
+    // This step overwrites the files customers download from
+    // theye.7void.uk. Dispatching the workflow on a branch is a normal thing
+    // to do while working on it, and without this guard doing so would put an
+    // untested build in front of every buyer with no announcement and no
+    // rollback. The `if:` is the whole safety property, so it is asserted
+    // rather than trusted.
+    final publish = RegExp(
+      r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
+    ).firstMatch(workflow);
+    expect(publish, isNotNull,
+        reason: 'the publish step is gone -- installers would go stale again');
+    expect(publish!.group(1)!.trim(), "github.ref == 'refs/heads/main'",
+        reason: 'the publish step would run off main');
+  });
+
   test('the workflow only scaffolds when the project is really absent', () {
     // A `windows/` folder can exist and hold nothing buildable. If this guard
     // goes back to testing the directory, the test above stops matching what

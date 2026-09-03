@@ -221,3 +221,88 @@ jobs:
           name: windows-installer-${{ matrix.name }}
           path: installer-output/${{ matrix.name }}/*.exe
           retention-days: 14
+
+      # ---- publish to the download bucket ---------------------------------
+      #
+      # Until now this workflow's only output was a GitHub Actions artifact,
+      # which expires after 14 days. The files customers actually download
+      # were put into R2 by hand -- once, on 14 August 2026 -- so
+      # theye.7void.uk served builds predating the theme migration, the cloud
+      # sync, guest mode and the Excel siblings for three weeks, and nothing
+      # anywhere looked wrong. A release step that a person has to remember
+      # is a release step that stops happening.
+      #
+      # The names written here are the ones `src/data/downloads.js` in the
+      # `software` repo asks for:
+      #   <name>-Setup.exe             the Inno Setup installer
+      #   <name>-windows-portable.zip  the no-install zip
+      #
+      # Content types are set explicitly to match what the bucket already
+      # serves; R2 otherwise stores application/octet-stream and some
+      # browsers treat that as a file to inspect rather than to save.
+      #
+      # Two guards, because this writes to a public shop front:
+      #   * main only -- dispatching this workflow on a branch must never
+      #     put an untested build in front of a customer;
+      #   * credentials optional -- without them the step says so and exits
+      #     clean, so the artifacts above are still produced for anyone
+      #     building without publish rights.
+      #
+      # Required repository secrets: R2_ACCOUNT_ID, R2_BUCKET,
+      # R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (an R2 API token with Object
+      # Read & Write on that bucket alone).
+      - name: Publish to the download bucket
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          $missing = @()
+          if (-not $env:AWS_ACCESS_KEY_ID)     { $missing += "R2_ACCESS_KEY_ID" }
+          if (-not $env:AWS_SECRET_ACCESS_KEY) { $missing += "R2_SECRET_ACCESS_KEY" }
+          if (-not $env:R2_ACCOUNT_ID)         { $missing += "R2_ACCOUNT_ID" }
+          if (-not $env:R2_BUCKET)             { $missing += "R2_BUCKET" }
+          if ($missing.Count -gt 0) {
+            Write-Host "Not publishing: $($missing -join ', ') not set."
+            Write-Host "The portable zip and installer are still uploaded as artifacts above."
+            exit 0
+          }
+
+          $endpoint = "https://$($env:R2_ACCOUNT_ID).r2.cloudflarestorage.com"
+          $bucket   = $env:R2_BUCKET
+
+          # Upload one file and then read it back, because `aws s3 cp` can
+          # report success on a truncated PUT and a half-written installer is
+          # worse than none: it downloads, runs, and fails on somebody's till.
+          function Publish($local, $key, $type) {
+            if (!(Test-Path $local)) {
+              throw "$local was not produced by this job -- nothing to publish"
+            }
+            $localSize = (Get-Item $local).Length
+            Write-Host "-> $key ($localSize bytes)"
+
+            aws s3 cp $local "s3://$bucket/$key" `
+              --endpoint-url $endpoint --content-type $type --only-show-errors
+            if ($LASTEXITCODE -ne 0) { throw "upload of $key failed" }
+
+            $head = aws s3api head-object --bucket $bucket --key $key `
+              --endpoint-url $endpoint | ConvertFrom-Json
+            if ($head.ContentLength -ne $localSize) {
+              throw "$key is $($head.ContentLength) bytes in the bucket, $localSize on disk"
+            }
+            Write-Host "   verified $($head.ContentLength) bytes"
+          }
+
+          Publish `
+            "${{ github.workspace }}\installer-output\${{ matrix.name }}\${{ matrix.name }}-Setup.exe" `
+            "${{ matrix.name }}-Setup.exe" `
+            "application/vnd.microsoft.portable-executable"
+
+          Publish `
+            "${{ github.workspace }}\${{ matrix.path }}\windows-portable.zip" `
+            "${{ matrix.name }}-windows-portable.zip" `
+            "application/zip"
