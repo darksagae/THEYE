@@ -31,6 +31,8 @@ void main() {
       File('${root.path}/.github/workflows/build-windows.yml').readAsStringSync();
   final linux =
       File('${root.path}/.github/workflows/build-linux.yml').readAsStringSync();
+  final macos =
+      File('${root.path}/.github/workflows/build-macos.yml').readAsStringSync();
 
   /// The one list both workflows build from.
   ///
@@ -131,7 +133,7 @@ void main() {
     // The duplication this file used to police: two hand-written matrices
     // that had to be kept in step. If one grows its own `include:` list again
     // the drift comes back, and so does the failure mode.
-    for (final w in [windows, linux]) {
+    for (final w in [windows, linux, macos]) {
       expect(w, contains('.github/scripts/pick_apps.py'),
           reason: 'a workflow no longer chooses from the catalogue');
       expect(w, contains('fromJSON(needs.choose.outputs.matrix)'),
@@ -144,7 +146,7 @@ void main() {
     // a branch is a normal thing to do while working on it, and without the
     // `if:` that would put an untested build in front of every buyer with no
     // announcement and no rollback.
-    for (final entry in {'windows': windows, 'linux': linux}.entries) {
+    for (final entry in {'windows': windows, 'linux': linux, 'macos': macos}.entries) {
       final publish = RegExp(
         r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
       ).firstMatch(entry.value);
@@ -206,5 +208,56 @@ void main() {
         reason: 'libmpv is installed for $who but never copied into the '
             'bundle, so the AppImage would only start on a machine that '
             'already has mpv');
+  });
+
+  test('every app has a macOS project, named as the catalogue names it', () {
+    // macOS came last and cannot be built or tested from here -- there is no
+    // Mac in the loop at all -- so what can be checked by reading is checked
+    // by reading.
+    final wrong = <String>[];
+    for (final a in apps()) {
+      final proj = File('${root.path}/${a['path']}/macos/Runner.xcodeproj/project.pbxproj');
+      expect(proj.existsSync(), isTrue,
+          reason: '${a['path']} has no macOS project — `flutter build macos` '
+              'there has nothing to build');
+
+      // PRODUCT_NAME decides what the .app is called, and the workflow looks
+      // for `<exe>.app`. Eight control apps build a binary named differently
+      // from their package; a bundle named after the wrong one installs and
+      // starts nothing, the same defect the exe column exists to catch.
+      final cfg = File('${root.path}/${a['path']}/macos/Runner/Configs/AppInfo.xcconfig');
+      expect(cfg.existsSync(), isTrue, reason: '${a['path']} has no AppInfo.xcconfig');
+      final name = RegExp(r'^PRODUCT_NAME = (.+)$', multiLine: true)
+          .firstMatch(cfg.readAsStringSync())?.group(1)?.trim();
+      if (name != a['exe']) wrong.add('${a['path']} builds "$name.app", catalogue says "${a['exe']}"');
+    }
+    expect(wrong, isEmpty, reason: wrong.join('\n'));
+  });
+
+  test('no macOS app ships under flutter create\'s com.example placeholder', () {
+    // A bundle identifier is the app's identity to macOS -- preferences,
+    // keychain, and the permission prompts a customer answers. Shipping 25
+    // apps all claiming to be com.example is not a cosmetic problem.
+    final bad = <String>[];
+    for (final a in apps()) {
+      final cfg = File('${root.path}/${a['path']}/macos/Runner/Configs/AppInfo.xcconfig');
+      if (!cfg.existsSync()) continue;
+      final id = RegExp(r'^PRODUCT_BUNDLE_IDENTIFIER = (.+)$', multiLine: true)
+          .firstMatch(cfg.readAsStringSync())?.group(1)?.trim() ?? '';
+      if (id.startsWith('com.example') || id.isEmpty) bad.add('${a['path']}: "$id"');
+    }
+    expect(bad, isEmpty, reason: 'still on the placeholder id:\n${bad.join('\n')}');
+  });
+
+  test('the macOS build ad-hoc signs, because arm64 will not run unsigned', () {
+    // Not a nicety. An unsigned arm64 bundle is refused by the kernel on
+    // every Apple Silicon Mac, so dropping this step ships a download that
+    // does nothing -- which this repository has already done twice.
+    expect(macos, contains('codesign --force --deep --sign -'),
+        reason: 'the macOS build no longer ad-hoc signs; the download would '
+            'not launch on Apple Silicon at all');
+    expect(macos, contains('ditto -c -k'),
+        reason: 'the app must be packed with ditto — a plain zip can produce '
+            'an .app that unpacks broken');
   });
 }
