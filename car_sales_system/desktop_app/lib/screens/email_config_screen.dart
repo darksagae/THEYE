@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../services/email_service.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../models/standard_items.dart';
 
 class EmailConfigScreen extends StatefulWidget {
@@ -71,8 +70,8 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -108,14 +107,14 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               Text(
                 'Configure email settings for sending invoices and reminders',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
-                  color: Colors.white.withOpacity(0.7),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
             ],
@@ -243,14 +242,14 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 Text(
                   'Email service is ready to send invoices and reminders',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -276,19 +275,19 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
       obscureText: obscureText,
       validator: validator,
       style: GoogleFonts.poppins(
-        color: Colors.white,
+        color: GlassLiquidTheme.textPrimary,
         fontSize: 16,
       ),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         labelStyle: GoogleFonts.poppins(
-          color: Colors.white.withOpacity(0.7),
+          color: GlassLiquidTheme.textSecondary,
         ),
         hintStyle: GoogleFonts.poppins(
-          color: Colors.white.withOpacity(0.5),
+          color: GlassLiquidTheme.textTertiary,
         ),
-        prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -323,7 +322,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -354,7 +353,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                     : Text(
                         'Save Configuration',
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -465,7 +464,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -476,7 +475,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -484,7 +483,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             '• SMTP Host: smtp.gmail.com\n• Port: 587\n• Use App Password (not your regular password)\n• To get App Password: Google Account → Security → 2-Step Verification → App Passwords',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -493,7 +492,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -501,7 +500,7 @@ class _EmailConfigScreenState extends State<EmailConfigScreen> {
             '• SMTP Host: smtp-mail.outlook.com\n• Port: 587',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
         ],

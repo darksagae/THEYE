@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../services/neon_api.dart';
+import 'package:control_core/control_core.dart';
+
+
 import '../theme/leon_theme.dart';
 
 /// Horizontal branch picker for the owner: "All branches" plus one chip per
 /// branch that has synced. Hidden for single-branch businesses. Sets the
-/// shared [NeonApi.branchFilter] and calls [onChanged] to reload the screen.
+/// shared [CloudApi.branchFilter] and calls [onChanged] to reload the screen.
 class BranchSelector extends StatefulWidget {
   final VoidCallback onChanged;
   const BranchSelector({super.key, required this.onChanged});
@@ -25,7 +27,7 @@ class _BranchSelectorState extends State<BranchSelector> {
 
   Future<void> _load() async {
     try {
-      final b = await NeonApi.instance.branches();
+      final b = await CloudApi.instance.branches();
       if (mounted) setState(() => _branches = b);
     } catch (_) {
       // Ignore — the screen itself surfaces connection errors.
@@ -49,7 +51,7 @@ class _BranchSelectorState extends State<BranchSelector> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final o = options[i];
-          final selected = NeonApi.branchFilter == o.id;
+          final selected = CloudApi.branchFilter == o.id;
           return ChoiceChip(
             label: Text(o.name),
             selected: selected,
@@ -60,7 +62,7 @@ class _BranchSelectorState extends State<BranchSelector> {
                 color: selected ? Colors.white : LeonColors.accent),
             selectedColor: LeonColors.accent,
             onSelected: (_) {
-              NeonApi.branchFilter = o.id;
+              CloudApi.branchFilter = o.id;
               setState(() {});
               widget.onChanged();
             },

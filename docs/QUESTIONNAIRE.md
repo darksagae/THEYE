@@ -1,8 +1,9 @@
 # THEYE Setup Questionnaire Specification
 
-Every product downloaded from software.7void.uk runs a first-run questionnaire
-that fully brands and configures it for the buying company. NSB stays the
-untouched reference frame; no client ever reuses its credentials.
+Every product downloaded from theye.7void.uk runs a first-run questionnaire
+that fully brands and configures it for the buying company. The reference
+install used during development stays untouched; no client ever reuses its
+credentials.
 
 ## Shared questions (all products)
 
@@ -14,10 +15,12 @@ untouched reference frame; no client ever reuses its credentials.
 3. **Offline only / Online only / Both** — decides local DB, per-client cloud
    database (Neon Postgres provisioned per company; Car Sales clients also get
    their own AWS), or hybrid sync.
-4. **Document format** — Car Sales: invoice format (Classic default + Modern +
-   Minimal + Elegant + "7VoidLabs custom" contact tile). POS products: receipt
-   format (simple, real 80 mm receipt style). Tapping the 7VoidLabs tile
-   notifies the developer to design a custom format.
+4. **Document format** — Car Sales: one of twenty selectable invoice formats
+   (`car_sales_system/desktop_app/lib/services/pdf/invoice_format_pdfs.dart`).
+   POS/till products: one of twenty selectable receipt designs across four
+   paper sizes — 80 mm and 58 mm thermal roll, A5, A4
+   (`shared/theye_receipts/`), picked in Settings and stored per company as
+   `receiptFormat`.
 5. **Bank information** — printed on documents in entry order: payee, bank
    name, bank address, bank code, branch code, SWIFT, account № (UGX), account
    № (USD), mobile money name/number.
@@ -54,7 +57,7 @@ Flagged for the owner to confirm (all have sensible defaults):
 7. **Language / date format** — for future localization.
 8. **Backup schedule** — offline-only companies need an export/backup nudge.
 9. **License / machine lock** — per-machine activation is developer-managed;
-   the lock message is now generic, not NSB-branded.
+   the lock message is generic, never hardcoded to any one company's brand.
 10. **VAT/tax on receipts** — whether prices are tax-inclusive and whether a
     tax line prints.
 11. **Produce System pay rules** — bag rates (below 150 kg = 1,000 UGX,
@@ -65,5 +68,5 @@ Flagged for the owner to confirm (all have sensible defaults):
 
 On "online" or "both": 7VoidLabs provisions a dedicated Neon Postgres database
 per client (Car Sales also gets client-owned AWS). Credentials are written into
-the client's company profile — never shared between companies, never taken
-from NSB.
+the client's company profile — never shared between companies, never carried
+over from the reference install.

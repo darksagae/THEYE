@@ -3,8 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:printing/printing.dart';
+import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_ui/theme.dart';
 
-import 'glass_ui.dart';
 
 /// Shows a finished receipt on screen. Printing is a deliberate second tap,
 /// not a side effect of completing the sale — the worker reads the paper
@@ -65,11 +66,11 @@ class _ReceiptPaperState extends State<_ReceiptPaper> {
       future: _pages,
       builder: (_, snap) {
         if (snap.hasError) {
-          return const SizedBox(
+          return SizedBox(
             height: 120,
             child: Center(
               child: Text('Could not render this receipt',
-                  style: TextStyle(color: Colors.white54)),
+                  style: TextStyle(color: GlassLiquidTheme.textTertiary)),
             ),
           );
         }
@@ -81,7 +82,7 @@ class _ReceiptPaperState extends State<_ReceiptPaper> {
         }
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             borderRadius: BorderRadius.circular(8),
             boxShadow: const [
               BoxShadow(color: Colors.black45, blurRadius: 18),

@@ -11,7 +11,38 @@ import 'package:path_provider/path_provider.dart';
 enum OperationMode { offlineOnly, onlineOnly, both }
 
 /// The 4 built-in invoice layouts. `classic` is the frame's original design.
-enum InvoiceFormatId { classic, modern, minimal, elegant }
+/// Company-selectable invoice layouts. One is active at a time.
+///
+/// The first four are the originals; the sixteen after them are the formats
+/// added with `invoice_format_catalog.dart` and `invoice_format_pdfs.dart`,
+/// which name every one of these and will not compile without them.
+///
+/// **Order is the storage format.** `CompanyProfile.fromJson` resolves the
+/// saved value by name, but the mirror and the web read the Dart index, so a
+/// constant inserted rather than appended silently relabels every invoice
+/// already saved. Append only.
+enum InvoiceFormatId {
+  classic,
+  modern,
+  minimal,
+  elegant,
+  dealJacket,
+  franchiseShowroom,
+  commercialExport,
+  proforma,
+  luxuryNoir,
+  vatTaxInvoice,
+  compactSheet,
+  splitPayment,
+  ledgerGrid,
+  letterhead,
+  exportPacking,
+  workshopBay,
+  quoteProposal,
+  spineBand,
+  saleCertificate,
+  tellerStrip,
+}
 
 /// What replaces the ".... Business & Logistics Partner" tagline block
 /// at the bottom of the invoice.
@@ -138,6 +169,8 @@ class CompanyProfile {
   bool websiteEnabled;
   String websiteDomain;
   // Per-company cloud credentials (filled by 7VoidLabs on provisioning).
+  // Per-company cloud (provisioned for that buyer — never a shared 7Void URL).
+  String cloudApiUrl;
   String cloudProjectId;
   String cloudAnonKey;
   String neonDatabaseUrl;
@@ -162,6 +195,7 @@ class CompanyProfile {
     this.ttChargeUsd = 40,
     this.websiteEnabled = false,
     this.websiteDomain = '',
+    this.cloudApiUrl = '',
     this.cloudProjectId = '',
     this.cloudAnonKey = '',
     this.neonDatabaseUrl = '',
@@ -170,6 +204,14 @@ class CompanyProfile {
         socials = socials ?? Socials();
 
   bool get usesCloud => mode != OperationMode.offlineOnly;
+
+  /// Online *and* pointed at a cloud of this company's own.
+  ///
+  /// Distinct from [usesCloud]: a company can have chosen an online mode and
+  /// not yet been provisioned, and a sync that fires in that window posts to
+  /// an empty address. The uplink and the two services that push records check
+  /// this rather than the mode.
+  bool get hasOwnCloud => usesCloud && cloudApiUrl.trim().isNotEmpty;
   bool get usesLocalDb => mode != OperationMode.onlineOnly;
   bool get usesPhoneApp => controlCenter != ControlCenterChoice.desktopApp;
   bool get usesDesktopApp => controlCenter != ControlCenterChoice.phoneApp;
@@ -193,6 +235,7 @@ class CompanyProfile {
         'ttChargeUsd': ttChargeUsd,
         'websiteEnabled': websiteEnabled,
         'websiteDomain': websiteDomain,
+        'cloudApiUrl': cloudApiUrl,
         'cloudProjectId': cloudProjectId,
         'cloudAnonKey': cloudAnonKey,
         'neonDatabaseUrl': neonDatabaseUrl,
@@ -226,6 +269,7 @@ class CompanyProfile {
         ttChargeUsd: (j['ttChargeUsd'] as num?)?.toDouble() ?? 40,
         websiteEnabled: j['websiteEnabled'] ?? false,
         websiteDomain: j['websiteDomain'] ?? '',
+        cloudApiUrl: j['cloudApiUrl'] ?? '',
         cloudProjectId: j['cloudProjectId'] ?? '',
         cloudAnonKey: j['cloudAnonKey'] ?? '',
         neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:control_core/control_core.dart';
+
 import '../theme/leon_theme.dart';
 import 'books_screen.dart';
 import 'control_settings_screen.dart';
 import 'home_tab_screen.dart';
-import 'login_screen.dart';
 import 'records_screen.dart';
 
 /// Control-center shell: a floating pill bottom nav over an IndexedStack, in
@@ -22,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _logout() {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(builder: (_) => LoginScreen(home: (_) => const HomeScreen())),
       (_) => false,
     );
   }

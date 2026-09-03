@@ -1,9 +1,3 @@
-import '../models/customer.dart';
-import '../models/invoice.dart';
-import '../models/payment.dart';
-import '../models/vehicle.dart';
-import '../models/demand_letter.dart';
-import '../models/payment_reminder.dart';
 import '../database/database_helper.dart';
 
 class ReportsService {

@@ -11,10 +11,9 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../widgets/glass_liquid_theme.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/company_logo.dart';
-import '../providers/theme_provider.dart';
 import 'home_screen.dart';
 import '../models/standard_items.dart';
 

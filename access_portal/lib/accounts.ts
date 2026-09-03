@@ -10,27 +10,15 @@ import {
   defaultDbName,
   roleNameFor,
   slugify,
-} from "./db";
-import { CONTROL_DDL, applyDdl } from "./schema";
+} from "./db.ts";
+import { CONTROL_DDL, applyDdl } from "./schema.ts";
+import { createCompanyProject, neonConfigured } from "./neon.ts";
+import { seal } from "./secrets.ts";
 
-/** The products a license key can be issued against. */
-export const PRODUCTS = [
-  "agri_pos",
-  "pharma_pos",
-  "supermarket_pos",
-  "produce_system",
-  "car_sales",
-] as const;
-
-export type Product = (typeof PRODUCTS)[number];
-
-export const PRODUCT_LABELS: Record<string, string> = {
-  agri_pos: "Agri POS",
-  pharma_pos: "Pharma POS",
-  supermarket_pos: "Supermarket POS",
-  produce_system: "Produce System",
-  car_sales: "Car Sales System",
-};
+// The catalogue lives in `products.ts` — see the note there for why. Re-exported
+// so the routes and pages that have always imported it from here still can.
+export { PRODUCTS, PRODUCT_LABELS } from "./products.ts";
+export type { Product } from "./products.ts";
 
 export interface Company {
   id: number;
@@ -39,7 +27,36 @@ export interface Company {
   product: string;
   db_name: string;
   status: string;
+  /** When the hybrid subscription lapses. Null means it does not. */
+  subscription_until?: string | null;
   created_at: string;
+}
+
+/**
+ * Why this company may not be served, or null if it may.
+ *
+ * One function because there are three doors — the browser, the control apps
+ * and the tills — and a company that is refused at one and served at another
+ * is worse than one refused everywhere: the owner sees the till still working
+ * and concludes the web is broken.
+ *
+ * The message is written to be read by whoever is standing in front of the
+ * screen, not by us. "Renew to carry on" is something a shopkeeper can act on;
+ * "403" is not.
+ */
+export function companyRefusal(company: Company): string | null {
+  if (company.status !== "active") {
+    return "This company's portal is suspended. Contact 7VoidLabs.";
+  }
+  const until = company.subscription_until;
+  if (until && new Date(String(until)) < new Date()) {
+    return (
+      "This company's subscription has ended. The records on the counter " +
+      "machine are untouched and still work offline — renew to carry on " +
+      "syncing, or write to support@7void.uk."
+    );
+  }
+  return null;
 }
 
 export interface Account {
@@ -54,11 +71,15 @@ export interface Account {
 
 /** Raised for conditions the sign-up form should show back to the user. */
 export class SignupError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
+  // Assigned in the body rather than declared as a constructor parameter
+  // property: `node --test --experimental-strip-types` runs this package's
+  // tests, and strip-only mode cannot erase a parameter property. Same public
+  // shape, and it keeps every module in lib/ importable from a test.
+  readonly status: number;
+
+  constructor(message: string, status = 400) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -208,6 +229,7 @@ export async function findAccountByIdentifier(
     SELECT a.id, a.company_id, a.email, a.username, a.password_hash, a.role,
            a.status,
            c.id AS c_id, c.slug, c.name, c.product, c.db_name,
+           c.subscription_until,
            c.status AS c_status, c.created_at
     FROM accounts a
     JOIN companies c ON c.id = a.company_id
@@ -231,12 +253,37 @@ export async function findAccountByIdentifier(
       product: String(r.product),
       db_name: String(r.db_name),
       status: String(r.c_status),
+      subscription_until: r.subscription_until
+        ? String(r.subscription_until)
+        : null,
       created_at: String(r.created_at),
     },
   };
 }
 
-export async function recordLogin(accountId: number): Promise<void> {
+export async function recordLogin(
+  accountId: number,
+  surface: "desktop" | "web" | null = null,
+): Promise<void> {
+  // Which surface, as well as when. An owner asking "is Grace working?" wants
+  // to know whether she is at her counter or on her phone, and one timestamp
+  // cannot answer that — nsb keeps the two apart for the same reason.
+  if (surface === "desktop") {
+    await controlDb()`
+      UPDATE accounts
+         SET last_login_at = now(), desktop_last_seen_at = now()
+       WHERE id = ${accountId}
+    `;
+    return;
+  }
+  if (surface === "web") {
+    await controlDb()`
+      UPDATE accounts
+         SET last_login_at = now(), web_last_seen_at = now()
+       WHERE id = ${accountId}
+    `;
+    return;
+  }
   await controlDb()`
     UPDATE accounts SET last_login_at = now() WHERE id = ${accountId}
   `;
@@ -311,17 +358,47 @@ export async function signup(
   }
 
   const product = String(key.product);
+  // The key's expiry becomes the company's subscription. After this the key is
+  // spent and its date is history; the company's is the one that matters.
+  const subscriptionUntil = key.expires_at ? String(key.expires_at) : null;
   const { slug, dbName } = await allocateNames(sql, input.companyName);
 
   // The client's database is built before the company row is committed, so a
   // successful signup always has somewhere for the till to sync to.
-  const { role, password } = await provisionCompanyDatabase(dbName);
+  //
+  // Two shapes, and which one you get depends on whether NEON_API_KEY is set.
+  // With it, this company gets its own Neon project — its own billing, its own
+  // backups, and something that can be handed over or deleted whole. Without
+  // it, a database inside the shared project, which is what every company
+  // created before this has and what a development environment uses.
+  //
+  // A key that is present and *wrong* fails the signup rather than falling
+  // back. Quietly putting a paying customer into the shared project is the
+  // kind of mistake nobody notices until they ask for their data.
+  let role = "";
+  let password = "";
+  let sealedUrl: string | null = null;
+  let neonProjectId: string | null = null;
+
+  if (neonConfigured()) {
+    const project = await createCompanyProject(slug);
+    neonProjectId = project.projectId;
+    sealedUrl = seal(project.connectionUri);
+    // A project of their own needs no per-company role: nobody else can reach
+    // it, which is the whole reason for the extra cost.
+  } else {
+    ({ role, password } = await provisionCompanyDatabase(dbName));
+  }
 
   const companyRows = (await sql`
-    INSERT INTO companies (slug, name, product, db_name, db_role, db_password)
+    INSERT INTO companies (slug, name, product, db_name, db_role, db_password,
+                           subscription_until, database_url_sealed,
+                           neon_project_id)
     VALUES (${slug}, ${input.companyName}, ${product}, ${dbName},
-            ${role}, ${password})
-    RETURNING id, slug, name, product, db_name, status, created_at
+            ${role}, ${password}, ${subscriptionUntil}, ${sealedUrl},
+            ${neonProjectId})
+    RETURNING id, slug, name, product, db_name, status, subscription_until,
+              created_at
   `) as Record<string, unknown>[];
   const company = companyRows[0] as unknown as Company;
   company.id = Number(company.id);

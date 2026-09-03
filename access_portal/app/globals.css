@@ -122,7 +122,8 @@ h2 {
   margin-top: 4px;
 }
 
-input {
+input,
+select {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -132,7 +133,30 @@ input {
   font: inherit;
 }
 
-input:focus-visible {
+/* A <select> left to the browser is a small white control sitting among
+   full-width dark ones, and on this ground its own arrow is drawn in a colour
+   chosen for the default control — near-invisible. Both are replaced here.
+   `option` needs saying separately: the popup inherits the control's
+   background but not its colour, which is a dark list on a dark ground on
+   exactly the theme that needs it least. */
+select {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+select option {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }

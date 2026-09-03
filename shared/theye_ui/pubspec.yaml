@@ -1,0 +1,45 @@
+name: theye_ui
+description: "Shared glass/liquid theme and component library for THEYE products."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Deliberately NOT depending on `provider`. ThemeProvider is a plain
+  # ChangeNotifier, which comes from flutter itself; it is the consuming app
+  # that needs `provider` to wrap it in a ChangeNotifierProvider.
+  shared_preferences: ^2.3.2      # ThemeProvider persistence
+  google_fonts: ^6.2.1            # Poppins, used across glass_ui - bundled below
+  font_awesome_flutter: ^10.6.0   # icons in glass_ui
+  file_picker: ^8.1.2             # native file dialog for LogoPicker
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Poppins, shipped rather than fetched.
+  #
+  # google_fonts downloads a typeface from Google on first use and caches it.
+  # That is the wrong default for this estate: these are offline-first desktop
+  # systems sold to run in shops with no reliable internet, and until now every
+  # one of them silently fell back to the platform default font whenever it
+  # could not reach fonts.gstatic.com. The whole design system is specified in
+  # Poppins, so that fallback changes the metrics of every screen.
+  #
+  # google_fonts scans the asset manifest for a file whose name matches the
+  # variant it wants, and package assets are in that manifest as
+  # `packages/theye_ui/...`, so declaring them here is enough - no product has
+  # to do anything, and nothing calls the network.
+  #
+  # The six variants are the ones the estate actually asks for: w400 (also the
+  # default), w500, w600, bold/w700, w800, and regular italic.
+  assets:
+    - assets/google_fonts/

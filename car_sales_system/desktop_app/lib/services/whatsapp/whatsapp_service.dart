@@ -270,10 +270,6 @@ Sales Team
     return 'https://web.whatsapp.com/send?phone=${_formatPhoneNumber(phoneNumber)}&text=${Uri.encodeComponent(message)}';
   }
 
-  // Generate WhatsApp URL (used by widgets)
-  String _generateWhatsAppUrl(String phoneNumber, String message) {
-    return 'https://wa.me/${_formatPhoneNumber(phoneNumber)}?text=${Uri.encodeComponent(message)}';
-  }
 
   // Get WhatsApp status (placeholder implementation)
   Future<String> getWhatsAppStatus() async {

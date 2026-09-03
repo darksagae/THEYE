@@ -1,6 +1,7 @@
 import '../database/database_helper.dart';
 import '../models/customer.dart';
 import 'client_activity_service.dart';
+import 'company/company_config.dart';
 
 class CustomerService {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -29,12 +30,12 @@ class CustomerService {
         print('ERROR: Customer not found after insertion');
       }
       
-      // Log activity to Supabase (for mobile app visibility)
-      try {
-        await ClientActivityService().logCustomerCreated(customer.name);
-      } catch (e) {
-        // Don't fail customer creation if activity logging fails
-        print('⚠️ Failed to log customer creation activity: $e');
+      if (CompanyConfig.instance.profile.hasOwnCloud) {
+        try {
+          await ClientActivityService().logCustomerCreated(customer.name);
+        } catch (e) {
+          print('⚠️ Failed to log customer creation activity: $e');
+        }
       }
       
       return id;

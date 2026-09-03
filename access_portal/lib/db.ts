@@ -1,5 +1,11 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
+// Re-exported so the many existing `from "@/lib/db"` importers are untouched.
+export { slugify } from "./slug.ts";
+
+import { isSealed, open } from "./secrets.ts";
+import { slugify } from "./slug.ts";
+
 export type Sql = NeonQueryFunction<false, false>;
 
 /**
@@ -42,23 +48,39 @@ export function withDatabase(url: string, dbName: string): string {
   return u.toString();
 }
 
+/**
+ * The names a Postgres connection string arrives under, in order of preference.
+ *
+ * `DATABASE_URL` is what this portal has always read and what the Neon–Vercel
+ * integration sets. The `POSTGRES_*` pair is the older Vercel Postgres naming,
+ * which the same integration also sets and which its quickstart panel is the
+ * one that actually shows you — so a perfectly correct install can leave
+ * somebody staring at "DATABASE_URL is not configured" with a working database
+ * attached. Reading either costs one line and removes that whole class of
+ * afternoon.
+ *
+ * Pooled before unpooled: every query here is a short statement over the HTTP
+ * driver, which is what the pooled endpoint is for. `ensureDatabase` is the one
+ * exception — `CREATE DATABASE` — and Neon runs it on either.
+ */
+const URL_VARS = [
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "DATABASE_URL_UNPOOLED",
+  "POSTGRES_URL_NON_POOLING",
+] as const;
+
 function baseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new DbConfigError("DATABASE_URL is not configured for this portal");
+  for (const name of URL_VARS) {
+    const url = process.env[name];
+    if (url && url.trim()) return url.trim();
   }
-  return url;
+  throw new DbConfigError(
+    `No database connection string is configured for this portal. ` +
+      `Set one of: ${URL_VARS.join(", ")}.`,
+  );
 }
 
-/** URL-safe company slug, also used as the dashboard identifier. */
-export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
 
 /**
  * Turn a company name into a stable database name — `Kampala Agri Ltd` becomes
@@ -80,9 +102,44 @@ export function controlDb(): Sql {
   return neon(url || withDatabase(baseUrl(), CONTROL_DB));
 }
 
-/** One client company's own database. */
+/**
+ * One client company's own database, by name, inside the shared project.
+ *
+ * The older shape, kept because every company created before per-company Neon
+ * lives this way and must keep working. New ones go through [companyDbFor].
+ */
 export function companyDb(dbName: string): Sql {
   return neon(withDatabase(baseUrl(), dbName));
+}
+
+/**
+ * One client company's own database, whichever shape it is in.
+ *
+ * A company that has its own Neon project carries a sealed connection string;
+ * one from before that has only a name inside the shared project. Asking by
+ * company id rather than by database name is what lets this tell them apart —
+ * the name alone cannot say which project it is in.
+ *
+ * The lookup is one query against the control database per request. That is
+ * the cost of per-company isolation, and it is the right cost: the alternative
+ * is putting a live credential in the bearer token every till holds.
+ */
+export async function companyDbFor(companyId: number): Promise<Sql> {
+  const rows = (await controlDb()`
+    SELECT db_name, database_url_sealed
+    FROM companies WHERE id = ${companyId} LIMIT 1
+  `) as { db_name: string; database_url_sealed: string | null }[];
+
+  const row = rows[0];
+  if (!row) {
+    throw new DbConfigError(`No company with id ${companyId}`);
+  }
+  if (isSealed(row.database_url_sealed)) {
+    return neon(open(row.database_url_sealed!));
+  }
+  // The shared project. assertDbName still applies: the name reaches SQL as
+  // an identifier and has never been safe to trust unchecked.
+  return companyDb(row.db_name);
 }
 
 /**

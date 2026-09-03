@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../../services/background/background_service.dart';
 import '../../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class BackgroundSettingsScreen extends StatefulWidget {
   const BackgroundSettingsScreen({super.key});
@@ -45,14 +45,14 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: GlassLiquidTheme.currentBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'Background Settings',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -98,7 +98,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Current Background',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -135,7 +135,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'No Background',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -144,7 +144,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'Pure black background',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
@@ -208,7 +208,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Default Backgrounds',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -258,7 +258,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Custom Backgrounds',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -323,7 +323,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'No Custom Backgrounds',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -332,7 +332,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           Text(
             'Tap + to add from gallery',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
@@ -481,7 +481,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 Text(
                   'Actions',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),

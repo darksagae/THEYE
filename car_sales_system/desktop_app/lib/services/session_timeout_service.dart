@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'auth_service.dart';
+import 'client_activity_service.dart';
 import 'cloud_api_service.dart';
 import '../screens/glass_login_screen.dart';
 
@@ -67,7 +68,29 @@ class SessionTimeoutService {
     }
   }
 
+  /// Sign out because the operator asked to, rather than because they walked
+  /// away.
+  ///
+  /// Until this existed the only route back to the login screen was the idle
+  /// timeout below, so somebody handing the machine to a colleague had to wait
+  /// five minutes or close the application. Records the sign-out — the cloud
+  /// console has always had a place to show it and never received one, because
+  /// [ClientActivityService.logUserLogout] had no caller.
+  Future<void> signOut() async {
+    final username = await AuthService().getCurrentUser();
+    if (username != null && username.isNotEmpty) {
+      await ClientActivityService().logUserLogout(username);
+    }
+    await _endSession();
+  }
+
   Future<void> _lockOut() async {
+    // The idle path stays silent: nobody chose this, so there is nothing to
+    // report beyond the session ending.
+    await _endSession();
+  }
+
+  Future<void> _endSession() async {
     stopSession();
     await CloudApiService().logoutCloud();
     await AuthService().clearCurrentUser();

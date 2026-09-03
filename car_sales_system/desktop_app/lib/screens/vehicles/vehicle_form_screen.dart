@@ -3,11 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../../models/vehicle.dart';
 import '../../providers/vehicle_provider.dart';
-import '../../utils/uganda_formatters.dart';
-import '../../providers/theme_provider.dart';
 
 class VehicleFormScreen extends StatefulWidget {
   final Vehicle? vehicle;
@@ -144,7 +143,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -171,7 +170,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -236,7 +235,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -374,7 +373,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -382,7 +381,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             value: _status,
             decoration: InputDecoration(
               labelText: 'Vehicle Status',
-              labelStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -398,13 +397,13 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               prefixIcon: const FaIcon(FontAwesomeIcons.circleCheck, color: Colors.white),
             ),
             dropdownColor: Colors.grey[900],
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             items: VehicleStatus.values.map((status) {
               return DropdownMenuItem<VehicleStatus>(
                 value: status,
                 child: Text(
                   status.name.toUpperCase(),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               );
             }).toList(),
@@ -438,7 +437,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -597,12 +596,12 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
-        hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+        hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),

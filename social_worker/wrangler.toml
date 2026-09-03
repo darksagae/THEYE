@@ -1,0 +1,63 @@
+# THEYE Social Manager's scheduling worker.
+#
+# One install, one worker. The operator deploys this into their own Cloudflare
+# account, which is why nothing here is a THEYE-owned identifier — see README.md
+# for why single-tenant is the phase 2 shape.
+
+name = "social-worker"
+main = "src/index.ts"
+compatibility_date = "2026-08-26"
+
+# Two schedules, and `event.cron` tells them apart in `scheduled()`.
+#
+# The first is the product. One minute is the finest granularity Cloudflare
+# offers and it is free, which is the concrete reason this is not on Vercel:
+# Hobby crons fire once a day with hour-level imprecision, and a post promised
+# for 06:00 cannot be scheduled with that.
+#
+# It is also, not by coincidence, exactly the interval Meta recommends for
+# polling a media container. See `src/jobs.ts` — the cron *is* the polling loop.
+[triggers]
+crons = ["* * * * *", "17 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "social"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+# Public bucket on a custom domain. It exists for exactly one reason: Instagram
+# will not accept bytes, and `image_url` must be a URL Meta's own servers can
+# fetch. R2 egress is free, which matters because Meta may fetch more than once.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "social-media"
+
+[vars]
+# Pinned, not latest-by-default. v25.0 is current (Feb 2026); v23.0 reached end
+# of life on 9 June 2026 and v26.0 is expected in September. A worker that
+# silently followed the newest version would change behaviour on Meta's release
+# schedule rather than the operator's.
+GRAPH_VERSION = "v25.0"
+
+# Overridden in tests to point at test/fake-meta.ts. Making the host a variable
+# is what allows this to be exercised end to end without a Meta app, and is the
+# same knob that will survive v26.
+GRAPH_HOST = "https://graph.facebook.com"
+INSTAGRAM_GRAPH_HOST = "https://graph.instagram.com"
+INSTAGRAM_AUTH_HOST = "https://api.instagram.com"
+
+# Where R2 objects are publicly readable from. Set to your own custom domain
+# once the bucket has one; the r2.dev URL works for testing.
+MEDIA_PUBLIC_BASE = "https://media.example.invalid"
+
+# How long a published object is kept before the daily sweep removes it.
+# Long enough to cover a reconcile, short enough that 10GB is not a countdown.
+MEDIA_RETENTION_DAYS = "7"
+
+# Secrets, set with `wrangler secret put` and never in this file:
+#   INSTALL_TOKEN       what the desktop sends as a bearer token
+#   META_APP_ID         the operator's own Meta app
+#   META_APP_SECRET
+#   INSTAGRAM_APP_ID    the same app's Instagram product
+#   INSTAGRAM_APP_SECRET
+#   PUBLIC_BASE_URL     this worker's own URL, for the OAuth redirect

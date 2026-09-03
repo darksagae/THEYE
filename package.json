@@ -1,0 +1,24 @@
+{
+  "name": "theye",
+  "private": true,
+  "workspaces": [
+    "web_core",
+    "access_portal",
+    "pharma_pos/web_app",
+    "school_manager/web_app",
+    "agri_pos/web_app",
+    "supermarket_pos/web_app",
+    "membership_manager/web_app",
+    "property_manager/web_app",
+    "restaurant_manager/web_app",
+    "campus_manager/web_app",
+    "secondary_manager/web_app",
+    "social_manager/web_app",
+    "produce_system/web_app",
+    "car_sales_system/web_app"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

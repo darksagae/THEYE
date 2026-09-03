@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/dynamic_pdf_search.dart';
-import '../models/ura_vehicle.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class PdfManagementScreen extends StatefulWidget {
   const PdfManagementScreen({Key? key}) : super(key: key);
@@ -16,16 +14,16 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0F23),
+      backgroundColor: GlassLiquidTheme.currentBackground,
       appBar: AppBar(
         title: Text(
           'Dynamic PDF Search',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: const Color(0xFF1A1A2E),
+        backgroundColor: const Color(0xFF1C1C1C),
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -40,7 +38,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+                  colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
@@ -56,7 +54,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                         Text(
                           'Dynamic PDF Search',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -65,7 +63,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
                         Text(
                           'Type any car info and progressively narrow down results',
                           style: GoogleFonts.poppins(
-                            color: Colors.white70,
+                            color: GlassLiquidTheme.textSecondary,
                             fontSize: 12,
                           ),
                         ),

@@ -6,18 +6,14 @@ import 'package:provider/provider.dart';
 import '../services/analytics/analytics_service.dart';
 // import '../services/reports/reports_service.dart'; // Service not available
 import '../models/invoice.dart';
-import '../models/payment.dart';
 import '../models/customer.dart';
 import 'dart:async';
 import 'dart:io';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../services/pdf/pdf_service.dart';
-import '../services/pdf/reports_pdf_service.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:theye_ui/theme.dart';
 import '../models/standard_items.dart';
 import '../services/company/company_config.dart';
 
@@ -80,7 +76,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -98,8 +94,8 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             ),
             child: SafeArea(
               child: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+          ? Center(
+              child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
             )
           : _analytics == null
               ? Center(
@@ -116,7 +112,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                         'Failed to load reports',
                         style: GoogleFonts.poppins(
                           fontSize: 18,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -153,9 +149,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildDateRangeSelector() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -226,9 +225,9 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.dark(
-                  primary: Color(0xFFFFFAF0),
-                  onPrimary: Colors.white,
+                colorScheme: ColorScheme.dark(
+                  primary: GlassLiquidTheme.textPrimary,
+                  onPrimary: GlassLiquidTheme.textPrimary,
                   surface: Color(0xFF1A1F3A),
                   onSurface: Colors.white,
                 ),
@@ -254,18 +253,18 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             Text(
               label,
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 12,
               ),
             ),
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.calendar_today, color: Color(0xFFFFFAF0), size: 16),
+                Icon(Icons.calendar_today, color: GlassLiquidTheme.textPrimary, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   '${date.day}/${date.month}/${date.year}',
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ],
             ),
@@ -285,9 +284,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
     ];
 
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -339,7 +341,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                   child: Text(
                     type,
                     style: GoogleFonts.poppins(
-                      color: isSelected ? Colors.black : Colors.white.withOpacity(0.7),
+                      color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
                   ),
@@ -364,7 +366,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 16),
@@ -408,10 +410,19 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildSummaryCard(String title, String value, IconData icon, Color color) {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
-      final subColor = isHover ? Colors.black.withOpacity(0.7) : Colors.white.withOpacity(0.7);
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
+      // The last of the _HoverPanel variables: the card's caption. Black on
+      // the cream hover fill, and the theme's secondary text at rest —
+      // white at rest left "Total Revenue" invisible under light mode while
+      // the figure beneath it read fine.
+      final subColor = isHover
+          ? Colors.black.withValues(alpha: 0.7)
+          : GlassLiquidTheme.textSecondary;
       final iconColor = isHover ? Colors.black : color;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -468,9 +479,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildDetailedReport() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -540,7 +554,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -561,7 +575,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -581,7 +595,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -631,13 +645,13 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -664,14 +678,14 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             child: Text(
               label,
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
           Text(
             '$value',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -703,14 +717,14 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                 Text(
                   customer.name.isNotEmpty ? customer.name : 'Unknown Customer',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   customer.email.isNotEmpty ? customer.email : 'No email',
                   style: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.7),
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -724,9 +738,12 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
   Widget _buildExportOptions() {
     return _HoverPanel(builder: (isHover) {
-      final panelBg = isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08);
-      final panelBr = isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25);
-      final headingColor = isHover ? Colors.black : Colors.white;
+      final panelBg =
+          isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.glassOverlay;
+      final panelBr =
+          isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassBorder;
+      final headingColor =
+          isHover ? Colors.black : GlassLiquidTheme.textPrimary;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -788,7 +805,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
       icon: FaIcon(icon, color: Colors.white),
       label: Text(
         title,
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
@@ -840,9 +857,9 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
 
       // Show loading indicator
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Generating Excel report...'),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
           duration: Duration(seconds: 2),
         ),
       );

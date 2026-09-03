@@ -1,4 +1,14 @@
-const products = [
+type Product = {
+  id: string;
+  icon: string;
+  name: string;
+  blurb: string;
+  features: string[];
+  /** Only Movie Box ships an APK; the tills are Windows/Linux only. */
+  androidApk?: boolean;
+};
+
+const products: Product[] = [
   {
     id: "car_sales_system",
     icon: "🚗",
@@ -50,6 +60,107 @@ const products = [
     ],
   },
   {
+    id: "movie_box",
+    icon: "\ud83c\udfac",
+    name: "Movie Box",
+    blurb:
+      "Your own media library on the TV, the phone and the desktop: a ten-foot interface with poster rails, resume-where-you-left-off, and a remote-friendly layout. Not a till \u2014 it sells nothing.",
+    features: [
+      "Android TV & Google TV APK, plus Windows and Linux",
+      "Navigable entirely with a remote's D-pad",
+      "Your catalogue, from a folder scan or your own manifest",
+      "Your name and logo \u2014 nothing is bundled",
+    ],
+    androidApk: true,
+  },
+  {
+    id: "school_manager",
+    icon: "\ud83c\udf93",
+    name: "School Management",
+    blurb:
+      "Fees, students, attendance and the books in one place. Fees are charged per class, so changing one moves every student in it at once.",
+    features: [
+      "Fee desk with balance, receipt and books in one step",
+      "Daily register — mark twice and it corrects, not duplicates",
+      "Gradebook and printable report cards, per term",
+      "Aggregate over the best four subjects, and a division \u2014 as PLE reports",
+      "Grading scale is rows you edit, not something fixed in the software",
+      "Timetable that catches a teacher booked in two rooms at once",
+    ],
+  },
+  {
+    id: "secondary_manager",
+    icon: "\ud83e\uddea",
+    name: "Secondary Management",
+    blurb:
+      "For secondary schools, which run O-level and A-level at the same time under two different assessment regimes. O-level is 20% school-based plus 80% UNEB with achievement levels; A-level is 100% examination with points. Neither carries an aggregate or a division \u2014 UNEB removed both.",
+    features: [
+      "O-level and A-level side by side, level set per class",
+      "Assessment weights are rows you edit \u2014 ready for the 2028 A-level change",
+      "Marks per paper, and the paper count is per subject",
+      "Result 1 or Result 2 with the reason named, and Project Work as its own component",
+      "UACE points over the best three principals plus subsidiaries",
+      "Timetable drafted as a table, printed by class and by teacher",
+      "Photographs on students and teachers \u2014 optional, initials otherwise",
+    ],
+  },
+  {
+    id: "campus_manager",
+    icon: "\ud83c\udfdb\ufe0f",
+    name: "Campus Management",
+    blurb:
+      "For universities and tertiary institutions. Students enrol in courses each semester rather than sitting in a class, and the GPA is weighted by credit units \u2014 so a four-credit course counts four times a one-credit one.",
+    features: [
+      "Faculties, departments, programmes and courses",
+      "Coursework and examination as separate weighted components",
+      "Credit-weighted GPA and CGPA, and a printable transcript",
+      "Normal, probation or discontinued \u2014 with the reason named",
+      "Retake rules: warning at the second failure, discontinuation at the third",
+      "Intakes and day, evening, weekend or distance study",
+      "Certificate to PhD \u2014 and higher degrees carry no class",
+      "Fees billed per semester, straight into the books",
+    ],
+  },
+  {
+    id: "property_manager",
+    icon: "\ud83c\udfe2",
+    name: "Property Management",
+    blurb:
+      "Properties, units, tenants and arrears. Rent follows the lease, so raising an advertised rent never rewrites what a sitting tenant owes.",
+    features: [
+      "Rent desk with arrears per lease",
+      "Month-end is idempotent — run it twice, owe the same",
+      "One live lease per unit, enforced",
+      "Maintenance tickets, urgent first",
+    ],
+  },
+  {
+    id: "membership_manager",
+    icon: "\ud83c\udfcb\ufe0f",
+    name: "Membership Management",
+    blurb:
+      "Members, plans and renewals for gyms, clubs and associations. Membership is a dated window, not a flag somebody has to remember to switch off.",
+    features: [
+      "Front desk check-in that refuses lapsed members",
+      "Renew early and keep the days you already paid for",
+      "Chase list of who lapses this week",
+      "Sell a plan and take the money in one step",
+    ],
+  },
+  {
+    id: "restaurant_manager",
+    icon: "\ud83c\udf7d\ufe0f",
+    name: "Restaurant Management",
+    blurb:
+      "Order terminal, kitchen display and the books. An order line keeps the price it was sold at, so editing the menu never rewrites yesterday's bills.",
+    features: [
+      "Kitchen screen readable from across the pass",
+      "Tickets go ready on their own when every line is done",
+      "A settled bill cannot be settled twice",
+      "Cash, mobile money and bank each to their own account",
+    ],
+  },
+  {
     id: "produce_system",
     icon: "🚛",
     name: "Produce System",
@@ -60,6 +171,19 @@ const products = [
       "Worker pay auto-computed per bag weight",
       "Every truck saved & printable",
       "Owner-only or manager + staff mode",
+    ],
+  },
+  {
+    id: "social_manager",
+    icon: "\ud83d\udce3",
+    name: "Social Manager",
+    blurb:
+      "Plan and write for Facebook, Instagram, YouTube and TikTok in one place. It knows what each platform will refuse and says so while you are writing, not at six in the morning.",
+    features: [
+      "One post, four platforms, each with its own caption",
+      "Live counters against the real limits — 2,200 for Instagram, 63,206 for Facebook",
+      "Refuses a PNG for Instagram before it is ever scheduled",
+      "Warns which connection dies this weekend",
     ],
   },
 ];
@@ -101,6 +225,17 @@ export default function Home() {
               >
                 Linux
               </a>
+              {/* Only Movie Box ships on Android; the tills are desktop-only.
+                  arm64 is what Android TV boxes and modern phones run — the
+                  other ABIs are on the release page for older hardware. */}
+              {p.androidApk && (
+                <a
+                  className="btn secondary"
+                  href={`/downloads/${p.id}_android_arm64.apk`}
+                >
+                  Android TV
+                </a>
+              )}
             </div>
           </div>
         ))}

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
-import 'dart:convert';
 import 'dart:typed_data';
 import '../models/ura_vehicle.dart';
-import 'glass_liquid_theme.dart';
 
 class SimplePdfSearch extends StatefulWidget {
   final Function(UraVehicle) onVehicleSelected;
@@ -33,7 +32,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
+          colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
         ),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -54,7 +53,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                 Text(
                   'Simple PDF Search',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -107,7 +106,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           '1. Select PDF File',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -128,7 +127,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                     ? _selectedPdfPath!.split('/').last
                     : 'No PDF selected',
                   style: GoogleFonts.poppins(
-                    color: _selectedPdfPath != null ? Colors.white : Colors.white70,
+                    color: _selectedPdfPath != null ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -161,7 +160,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           '2. Search for Vehicle',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -184,13 +183,13 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                   }
                 },
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 14,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Type vehicle name (e.g., RAV4, Toyota, BMW)',
                   hintStyle: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 14,
                   ),
                   filled: true,
@@ -213,7 +212,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
             ),
             const SizedBox(width: 12),
             if (_isSearching)
-              const SizedBox(
+              SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
@@ -240,7 +239,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Text(
           'Search Results (${_searchResults.length})',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -285,7 +284,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                   child: Text(
                     result['description'] ?? 'Unknown Vehicle',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),

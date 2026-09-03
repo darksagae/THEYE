@@ -13,6 +13,7 @@ import '../models/invoice.dart';
 import '../providers/invoice_provider.dart';
 import '../services/pdf/pdf_service.dart';
 import '../models/standard_items.dart';
+import 'package:theye_ui/theme.dart';
 
 enum _DesignVariant {
   current,
@@ -108,63 +109,6 @@ class _PdfDesignLabScreenState extends State<PdfDesignLabScreen> {
 
   String _money(num value) => NumberFormat('#,##0.00').format(value);
 
-  Future<Uint8List> _generateMinimalPdf(Invoice invoice) async {
-    final pdf = pw.Document();
-    final dateFmt = DateFormat('dd/MM/yyyy');
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
-        build: (context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                'INVOICE',
-                style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text('Invoice No: ${invoice.invoiceNumber}'),
-              pw.Text('Invoice Date: ${dateFmt.format(invoice.invoiceDate)}'),
-              pw.Text('Due Date: ${dateFmt.format(invoice.dueDate)}'),
-              pw.SizedBox(height: 16),
-              pw.Text('Customer', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.Text(invoice.customer?.name ?? 'Unknown'),
-              pw.Text(invoice.customer?.phone ?? ''),
-              pw.SizedBox(height: 16),
-              pw.Text('Vehicle', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.Text('${invoice.vehicleMake} ${invoice.vehicleModel} (${invoice.vehicleYear})'),
-              pw.Text('Color: ${invoice.color}'),
-              pw.SizedBox(height: 16),
-              pw.Text('Amounts', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.Text('Phase 1: UGX ${_money(invoice.firstInstallmentUGX)}'),
-              pw.Text('Phase 2: UGX ${_money(invoice.secondInstallmentUGX)}'),
-              pw.SizedBox(height: 8),
-              pw.Divider(),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text('Grand Total', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                  pw.Text(
-                    'UGX ${_money(invoice.totalAmount)}',
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                  ),
-                ],
-              ),
-              pw.Spacer(),
-              pw.Text(
-                'Design Lab Template: MINIMAL',
-                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-
-    return pdf.save();
-  }
 
   Future<Uint8List> _generateCompactPdf(Invoice invoice) async {
     final pdf = pw.Document();
@@ -288,9 +232,9 @@ class _PdfDesignLabScreenState extends State<PdfDesignLabScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Test multiple invoice PDF designs using the same invoice data.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary),
             ),
             const SizedBox(height: 16),
             Row(
@@ -394,13 +338,13 @@ class _PdfDesignLabScreenState extends State<PdfDesignLabScreen> {
             const SizedBox(height: 8),
             Text(
               'Invoices loaded: ${invoices.length}',
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary),
             ),
             if (selectedInvoice != null) ...[
               const SizedBox(height: 8),
               Text(
                 'Selected: ${selectedInvoice.invoiceNumber} | Total UGX ${_money(selectedInvoice.totalAmount)}',
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: GlassLiquidTheme.textPrimary),
               ),
             ],
           ],

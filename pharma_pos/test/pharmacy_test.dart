@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:pharma_pos/config/countries.dart';
@@ -11,11 +13,28 @@ import 'package:pharma_pos/models/models.dart';
 import 'package:pharma_pos/services/drug_catalog.dart';
 import 'package:pharma_pos/services/ledger.dart';
 
-/// These tests write into the Theye folder resolved from HOME, so run them
-/// with a throwaway HOME:  HOME=$(mktemp -d) flutter test
+/// Points path_provider at a throwaway directory, so this never opens the
+/// shop's real database.
+class _FakePathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _FakePathProvider(this.dir);
+  final String dir;
+  @override
+  Future<String?> getApplicationSupportPath() async => dir;
+}
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+
+  // Without this these tests open the shop's real database — and 'sales are
+  // numbered per day' then asserts against whatever it happens to hold. It
+  // read RCP-…-0001 only for as long as nobody had recorded a sale today,
+  // which is a property of the developer's machine rather than of the code.
+  setUpAll(() async {
+    final tmp = await Directory.systemTemp.createTemp('pharma_test');
+    PathProviderPlatform.instance = _FakePathProvider(tmp.path);
+    TheyeStorage.overrideRootForTesting(tmp);
+  });
 
   group('medicine rules', () {
     Product med({String batch = 'B-1', DateTime? expiry}) => Product(

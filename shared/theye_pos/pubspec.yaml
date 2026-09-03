@@ -1,0 +1,41 @@
+name: theye_pos
+description: "Shared point-of-sale skeleton for THEYE products: profile, sign-in, shell, audit trail and double-entry books."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  theye_ui:
+    path: ../theye_ui
+
+  # The twenty selectable receipt designs.
+  theye_receipts:
+    path: ../theye_receipts
+  # sqflite_common only — the API types, no factory. Each product brings its own
+  # (sqflite on mobile, sqflite_common_ffi on desktop) and hands this package a
+  # ready Database.
+  sqflite_common: ^2.5.4
+  provider: ^6.1.2      # PosSettingsScreen watches ThemeProvider
+  crypto: ^3.0.3
+  # The cloud mirror's transport. A till speaks HTTPS to its company's portal
+  # and holds no database credential — it used to open Postgres directly, with
+  # a connection string that could drop the company's database sitting in plain
+  # text in pos_profile.json.
+  http: ^1.2.0
+  intl: ^0.19.0
+  path: ^1.9.0
+  google_fonts: ^6.2.1
+  font_awesome_flutter: ^10.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  sqflite_common_ffi: ^2.3.3
+
+flutter:
+  uses-material-design: true

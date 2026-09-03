@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { SESSION_COOKIE, signWebSession, verifyPassword } from "@/lib/auth";
-import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { audit, companyRefusal, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
 import { sessionCookie } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -45,11 +45,12 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    if (account.company.status !== "active") {
-      return NextResponse.json(
-        { error: "This company's portal is suspended. Contact 7VoidLabs." },
-        { status: 403 },
-      );
+    // Suspended, or the subscription lapsed. One function for all three
+    // doors: a company refused at the web and served at the till is worse
+    // than one refused everywhere, because the owner concludes the web broke.
+    const refused = companyRefusal(account.company);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 403 });
     }
 
     const token = signWebSession({
@@ -57,11 +58,17 @@ export async function POST(req: NextRequest) {
       aid: account.id,
       cid: account.company.id,
       company: account.company.name,
+      slug: account.company.slug,
       db: account.company.db_name,
       role: account.role,
+      product: account.company.product,
     });
 
-    await recordLogin(account.id);
+    // "web", not nothing. Without the surface this set `last_login_at` and
+    // left `web_last_seen_at` null forever, so the browser — the one caller
+    // that is unambiguously the web — was the only sign-in that never marked
+    // the web presence it exists to demonstrate.
+    await recordLogin(account.id, "web");
     await audit(account.username, "web_login", account.company.name);
 
     const res = NextResponse.json({

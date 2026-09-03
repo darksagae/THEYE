@@ -4,15 +4,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:theye_receipts/theye_receipts.dart';
+import 'package:theye_ui/theye_ui.dart';
+
 import '../config/pos_config.dart';
 import '../config/theye_storage.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
-import '../services/cloud_sync.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
+import 'package:theye_pos/cloud.dart';
 import 'staff_shifts_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 /// Settings = theme (the one thing shared with the Car Sales frame) +
 /// change my credentials + company profile basics.
@@ -59,10 +60,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true),
               Text(
                 'Forgot the Theye password? Nobody in your company can reset '
-                'it. Contact 7VoidLabs at portal.7void.uk or '
+                'it. Contact 7VoidLabs at portal.theye.7void.uk or '
                 'support@7void.uk and prove ownership of this installation.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -123,7 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Note: the manager can always view current staff credentials '
                 'under Settings → Staff & Shifts.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -184,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Give each shop a different id. Keep it stable — changing it '
                 'starts a new branch in the cloud.',
                 style: GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                    fontSize: 11, color: GlassLiquidTheme.textTertiary),
               ),
             ]),
         actions: [
@@ -247,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Mode: ${p.mode.name}'
                     '${CloudSync.instance.lastSyncAt != null ? '  ·  last sync ${date.format(CloudSync.instance.lastSyncAt!)}' : ''}',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary),
                   ),
                   if (CloudSync.instance.lastError != null)
                     Padding(
@@ -349,8 +350,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         controller: fromName, label: 'From name (optional)'),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Use SSL (port 465)',
-                          style: TextStyle(color: Colors.white)),
+                      title: Text('Use SSL (port 465)',
+                          style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                       value: ssl,
                       onChanged: (v) => setD(() => ssl = v),
                     ),
@@ -406,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Text(
           text,
           style: GoogleFonts.poppins(
-              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+              fontSize: 16, fontWeight: FontWeight.w600, color: GlassLiquidTheme.textPrimary),
         ),
       );
 
@@ -419,13 +420,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: 150,
               child: Text(label,
                   style: GoogleFonts.poppins(
-                      fontSize: 14, color: Colors.white.withOpacity(0.6))),
+                      fontSize: 14, color: GlassLiquidTheme.textTertiary)),
             ),
             Expanded(
               child: Text(value,
                   style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w500)),
             ),
           ],
@@ -463,7 +464,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         GlassPanel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _sectionTitle('Receipt design'),
+            Text(
+              'Twenty designs across four paper sizes. Pick the one that suits your '
+              'printer: the roll sizes are for a thermal till printer, A5 and A4 for '
+              'an office printer or an emailed copy.',
+              style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            for (final paper in ReceiptPaper.values) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6, top: 4),
+                child: Text(
+                  ReceiptFormatCatalog.onPaper(paper).first.paperLabel.toUpperCase(),
+                  style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: GlassLiquidTheme.textTertiary,
+                      letterSpacing: 1),
+                ),
+              ),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final f in ReceiptFormatCatalog.onPaper(paper))
+                  _ThemeChip(
+                    label: f.title,
+                    selected: PosConfig.instance.profile.receiptFormat == f.id.name,
+                    onTap: () async {
+                      PosConfig.instance.profile.receiptFormat = f.id.name;
+                      await PosConfig.instance.save();
+                      if (!mounted) return;
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Receipts now print as "${f.title}"')),
+                      );
+                    },
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 10),
+            Text(
+              ReceiptFormatCatalog.infoFor(ReceiptFormatCatalog
+                      .byName(PosConfig.instance.profile.receiptFormat))
+                  .description,
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: Colors.white60, fontStyle: FontStyle.italic),
+            ),
+          ]),
+        ),
+        GlassPanel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sectionTitle('Theme'),
+            GlassSegmented<ThemeMode>(
+              selected: theme.mode,
+              options: const [
+                (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+                (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                (ThemeMode.system, 'System', Icons.contrast),
+              ],
+              onChanged: theme.setThemeMode,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              child: Text(
+                theme.mode == ThemeMode.system
+                    ? 'Following this computer \u2014 currently '
+                          '${theme.isDark ? 'dark' : 'light'}.'
+                    : 'Fixed, whatever the computer is set to.',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: GlassLiquidTheme.textDisabled,
+                ),
+              ),
+            ),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final name in theme.availableThemes)
                 _ThemeChip(
@@ -472,6 +544,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => theme.setTheme(name),
                 ),
             ]),
+          ]),
+        ),
+        GlassPanel(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _sectionTitle('Help'),
+            Text(
+              'For a problem with the software itself \u2014 something not '
+              'working, or a question this screen cannot answer.',
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: GlassLiquidTheme.textTertiary),
+            ),
+            const SizedBox(height: 8),
+            // Selectable because the likely next step is typing it into a
+            // phone, and an address you cannot copy is barely an address.
+            SelectableText(
+              TheyeSupport.email,
+              style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: GlassLiquidTheme.accentBlue),
+            ),
           ]),
         ),
         if (Session.instance.isManager)
@@ -546,7 +640,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Re-run details are editable by 7VoidLabs support; barcode '
               'answers can be flipped here in a future update.',
               style: GoogleFonts.poppins(
-                  fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                  fontSize: 11, color: GlassLiquidTheme.textTertiary),
             ),
           ]),
         ),
@@ -634,7 +728,7 @@ class _ThemeChipState extends State<_ThemeChip> {
             children: [
               if (active) ...[
                 Icon(Icons.check,
-                    size: 14, color: _hover ? Colors.black : Colors.white),
+                    size: 14, color: _hover ? Colors.black : GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -642,7 +736,7 @@ class _ThemeChipState extends State<_ThemeChip> {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                  color: _hover ? Colors.black : Colors.white,
+                  color: _hover ? Colors.black : GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],

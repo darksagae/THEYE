@@ -9,6 +9,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # The shared THEYE design system: one definition of the glass theme and the
+  # widgets, replacing the copies this product used to carry.
+  # The cloud mirror only — package:theye_pos/cloud.dart, not the barrel. The
+  # full barrel would collide with this product's own PosConfig and Ledger.
+  theye_pos:
+    path: ../shared/theye_pos
+  theye_ui:
+    path: ../shared/theye_ui
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   sqflite: ^2.3.3+1
@@ -28,6 +37,10 @@ dependencies:
   window_manager: ^0.3.9
 
 dev_dependencies:
+  # For tool/seed_demo.dart: this product resolves its paths through
+  # path_provider, which has no implementation in a test binding.
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

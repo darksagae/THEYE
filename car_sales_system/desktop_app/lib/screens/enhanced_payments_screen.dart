@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:ui';
 import '../services/payment_service.dart';
 import '../services/invoice_service.dart';
@@ -11,7 +12,6 @@ import '../models/invoice.dart';
 import '../models/customer.dart';
 import 'payment_form_screen.dart';
 import 'dart:async';
-import '../providers/theme_provider.dart';
 import '../providers/payment_provider.dart';
 
 class EnhancedPaymentsScreen extends StatefulWidget {
@@ -145,7 +145,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -270,14 +270,14 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         Text(
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
       ],
@@ -305,11 +305,11 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                 _searchQuery = value;
               });
             },
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search payments...',
-              hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
-              prefixIcon: const Icon(Icons.search, color: Color(0xFFFFFAF0)),
+              hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
+              prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -383,7 +383,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         child: Text(
           label,
           style: GoogleFonts.poppins(
-            color: isSelected ? Colors.black : Colors.white.withOpacity(0.8),
+            color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
@@ -421,7 +421,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             Text(
               label,
               style: GoogleFonts.poppins(
-                color: isSelected ? Colors.black : Colors.white.withOpacity(0.8),
+                color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
@@ -433,9 +433,9 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
 
   Widget _buildPaymentsList() {
     if (_isLoading) {
-      return const Expanded(
+      return Expanded(
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFFFFFAF0)),
+          child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
         ),
       );
     }
@@ -458,7 +458,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                 _payments.isEmpty ? 'No payments found' : 'No payments match your filters',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
-                  color: Colors.white.withOpacity(0.7),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
               if (_payments.isNotEmpty)
@@ -550,7 +550,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -558,7 +558,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                       'Invoice: ${invoice.invoiceNumber}',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                        color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -566,7 +566,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                       'Payment: ${_formatDate(payment.paymentDate)}',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: isHover ? Colors.black54 : Colors.white.withOpacity(0.5),
+                        color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                       ),
                     ),
                     if (invoice.id != null && invoice.balanceAmount > 0)
@@ -576,7 +576,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                           fontSize: 11,
                           color: invoice.dueDate.isBefore(DateTime.now()) 
                               ? Colors.red 
-                              : (isHover ? Colors.black54 : Colors.white.withOpacity(0.4)),
+                              : (isHover ? Colors.black54 : GlassLiquidTheme.textTertiary),
                           fontWeight: invoice.dueDate.isBefore(DateTime.now()) 
                               ? FontWeight.w600 
                               : FontWeight.normal,
@@ -593,7 +593,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isHover ? Colors.black : Colors.white,
+                      color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -676,7 +676,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         backgroundColor: const Color(0xFF1A1F3A),
         title: Text(
           'Payment Details',
-          style: GoogleFonts.poppins(color: Colors.white),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -704,7 +704,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Close',
-              style: GoogleFonts.poppins(color: const Color(0xFFFFFAF0)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             ),
           ),
           TextButton(
@@ -733,14 +733,14 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         title: Text(
           'Delete Payment',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
           'Are you sure you want to delete this payment of UGX ${_formatNumber(payment.amount)}? This action cannot be undone.',
           style: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.8),
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
         actions: [
@@ -749,7 +749,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -851,7 +851,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
             child: Text(
               'Delete',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -870,13 +870,13 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           Text(
             '$label:',
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: color ?? Colors.white,
+              color: color ?? GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -1,7 +1,7 @@
 ; Generic Inno Setup script for THEYE's Flutter Windows builds. All the
 ; per-product specifics (display name, exe name, source folder, output
 ; filename) are passed in from the CI workflow via /D command-line defines
-; -- one script covers all five products.
+; -- one script covers all eighteen apps in the Windows build matrix.
 #ifndef AppName
   #define AppName "THEYE App"
 #endif

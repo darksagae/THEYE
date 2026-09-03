@@ -32,6 +32,31 @@ class ProduceProfile {
   double payAtOrAboveThreshold;
   String currency;
   String neonDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential.
+  ///
+  /// `neonDatabaseUrl` above is what this replaces: a Postgres connection
+  /// string embedding a password that could read and drop the whole cloud
+  /// database, kept in plain text on a machine in a yard office. It is still
+  /// parsed so an older profile loads, and deliberately never written back —
+  /// the first save after an update is what gets rid of it.
+  String portalUrl;
+
+  /// What this machine got when it bound, and who it says it is.
+  String cloudToken;
+  String machineId;
+
+  /// Which yard this install is, inside the company's cloud database.
+  ///
+  /// Every mirrored row carries it, so two yards sharing one cloud database sit
+  /// side by side without colliding. Empty is read as `main`, which is what a
+  /// single-yard company gets without being asked.
+  String branchId;
+  String branchName;
+
+  /// Whether this install mirrors to the cloud at all.
+  bool get usesCloud => mode != OperationMode.offlineOnly;
+
   bool setupComplete;
 
   ProduceProfile({
@@ -51,6 +76,11 @@ class ProduceProfile {
     this.payAtOrAboveThreshold = 1500,
     this.currency = 'UGX',
     this.neonDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
+    this.branchId = 'main',
+    this.branchName = 'Main Yard',
     this.setupComplete = false,
   });
 
@@ -74,7 +104,11 @@ class ProduceProfile {
         'payBelowThreshold': payBelowThreshold,
         'payAtOrAboveThreshold': payAtOrAboveThreshold,
         'currency': currency,
-        'neonDatabaseUrl': neonDatabaseUrl,
+        'portalUrl': portalUrl,
+        'cloudToken': cloudToken,
+        'machineId': machineId,
+        'branchId': branchId,
+        'branchName': branchName,
         'setupComplete': setupComplete,
       };
 
@@ -100,7 +134,18 @@ class ProduceProfile {
         payAtOrAboveThreshold:
             (j['payAtOrAboveThreshold'] ?? 1500).toDouble(),
         currency: j['currency'] ?? 'UGX',
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        portalUrl: j['portalUrl'] ?? '',
+        cloudToken: j['cloudToken'] ?? '',
+        machineId: j['machineId'] ?? '',
+        // `??` on the emptiness check rather than on the value: a profile
+        // written before this field existed has no key at all, and a
+        // non-nullable String cannot take the null a plain `j[...] ?? 'main'`
+        // would let through when the key is present and empty.
+        branchId: switch ((j['branchId'] ?? '').toString().trim()) {
+          '' => 'main',
+          final b => b,
+        },
+        branchName: j['branchName'] ?? 'Main Yard',
         setupComplete: j['setupComplete'] ?? false,
       );
 }
@@ -195,4 +240,19 @@ class ProduceConfig {
     }
     return null;
   }
+}
+
+/// How to reach 7VoidLabs when the software itself is the problem.
+///
+/// A deliberate copy of `TheyeSupport` in `shared/theye_pos`. This product
+/// predates that package and does not depend on it; pulling the whole shared
+/// till skeleton into a trading system to import one string would be a far
+/// bigger change than the string is worth. If this product is ever migrated,
+/// delete this and import the shared one.
+class TheyeSupport {
+  TheyeSupport._();
+
+  static const String email = 'support@7void.uk';
+  static const String whatsApp = '+256704440740';
+  static const String storeUrl = 'https://theye.7void.uk';
 }

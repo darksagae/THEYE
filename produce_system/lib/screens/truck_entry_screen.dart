@@ -3,14 +3,13 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 import '../services/truck_sheet_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
+import 'package:theye_ui/theme.dart';
 
 /// One truck's weighing table. Weights are typed exactly as read off the
 /// scale; the screen groups them into blocks of 5 lines with a balance under
@@ -185,7 +184,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                       style: GoogleFonts.poppins(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white),
+                          color: GlassLiquidTheme.textPrimary),
                       textAlign: TextAlign.center,
                       onSubmitted: _addWeight,
                       decoration:
@@ -203,7 +202,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                     controller: _price,
                     enabled: !registered,
                     keyboardType: TextInputType.number,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _savePrice(),
                     decoration: _fieldDecoration(
@@ -225,7 +224,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                     '${_money.format(p.bagThresholdKg)} kg and above '
                     '= ${_money.format(p.payAtOrAboveThreshold)} each',
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: Colors.white.withOpacity(0.5)),
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary),
                   ),
                 ]),
           ),
@@ -267,7 +266,7 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
                               child: Text(_money.format(w),
                                   textAlign: TextAlign.right,
                                   style: GoogleFonts.poppins(
-                                      fontSize: 13, color: Colors.white)),
+                                      fontSize: 13, color: GlassLiquidTheme.textPrimary)),
                             ),
                           Container(
                             width: double.infinity,
@@ -293,13 +292,13 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
 
   InputDecoration _fieldDecoration(String label) => InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: Colors.white.withOpacity(0.25)),
           borderRadius: BorderRadius.circular(12),
         ),
         focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: GlassLiquidTheme.accentBlue),
+          borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
           borderRadius: BorderRadius.circular(12),
         ),
         disabledBorder: OutlineInputBorder(
@@ -314,14 +313,14 @@ class _TruckEntryScreenState extends State<TruckEntryScreen> {
             children: [
               Text(k,
                   style: GoogleFonts.poppins(
-                      fontSize: 13, color: Colors.white70)),
+                      fontSize: 13, color: GlassLiquidTheme.textSecondary)),
               Text(v,
                   style: GoogleFonts.poppins(
                       fontWeight: FontWeight.bold,
                       fontSize: highlight ? 16 : 14,
                       color: highlight
                           ? GlassLiquidTheme.accentGreen
-                          : Colors.white)),
+                          : GlassLiquidTheme.textPrimary)),
             ]),
       );
 }

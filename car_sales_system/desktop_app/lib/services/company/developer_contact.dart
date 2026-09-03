@@ -13,7 +13,7 @@ class DeveloperContact {
   DeveloperContact._();
   static final DeveloperContact instance = DeveloperContact._();
 
-  static const String storeUrl = 'https://software.7void.uk';
+  static const String storeUrl = 'https://theye.7void.uk';
   static const String notifyEndpoint = '$storeUrl/api/notify';
   static const String developerEmail = 'support@7void.uk';
   static const String developerWhatsApp = '+256704440740';

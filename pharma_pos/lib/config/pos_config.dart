@@ -41,7 +41,7 @@ class PosProfile {
   DateTime? financialYearGenesis;
   DateTime? booksYearGenesis;
   // Security centre — the Theye password guards company settings. If the
-  // owner forgets it, only 7VoidLabs can reset it (portal.7void.uk).
+  // owner forgets it, only 7VoidLabs can reset it (portal.theye.7void.uk).
   String theyePasswordHash;
   // Tax
   bool taxEnabled;
@@ -56,6 +56,11 @@ class PosProfile {
   bool barcodeLabelPrinter;
   bool barcodeScanner;
   String receiptFooter;
+  /// Which of the twenty receipt designs this shop prints.
+  ///
+  /// Stored by name rather than by index so that adding a design, or removing
+  /// one, cannot silently change what an existing shop prints.
+  String receiptFormat;
   String currency;
   int defaultLowStockThreshold;
   // Receipt delivery — SMTP for e-mail, Africa's Talking for SMS. Left blank
@@ -77,6 +82,19 @@ class PosProfile {
   String branchName;
   // Cloud (per-client Neon database, provisioned by 7VoidLabs)
   String neonDatabaseUrl;
+  /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
+  /// credential.
+  ///
+  /// `neonDatabaseUrl` above is what this replaces: a Postgres connection
+  /// string embedding a password that could read and drop the whole cloud
+  /// database, kept in plain text on a machine on a shop counter. It is still
+  /// parsed so an older profile loads, and deliberately never written back —
+  /// the first save after an update is what gets rid of it.
+  String portalUrl;
+
+  /// What this machine got when it bound, and who it says it is.
+  String cloudToken;
+  String machineId;
   bool setupComplete;
 
   PosProfile({
@@ -108,6 +126,7 @@ class PosProfile {
     this.barcodeLabelPrinter = false,
     this.barcodeScanner = false,
     this.receiptFooter = 'Thank you! Goods once sold are not returnable.',
+    this.receiptFormat = 'classicRoll',
     this.currency = 'UGX',
     this.defaultLowStockThreshold = 5,
     this.smtpHost = '',
@@ -123,6 +142,9 @@ class PosProfile {
     this.branchId = 'main',
     this.branchName = 'Main Branch',
     this.neonDatabaseUrl = '',
+    this.portalUrl = '',
+    this.cloudToken = '',
+    this.machineId = '',
     this.setupComplete = false,
   });
 
@@ -180,6 +202,7 @@ class PosProfile {
         'barcodeLabelPrinter': barcodeLabelPrinter,
         'barcodeScanner': barcodeScanner,
         'receiptFooter': receiptFooter,
+        'receiptFormat': receiptFormat,
         'currency': currency,
         'defaultLowStockThreshold': defaultLowStockThreshold,
         'smtpHost': smtpHost,
@@ -194,7 +217,9 @@ class PosProfile {
         'smsSenderId': smsSenderId,
         'branchId': branchId,
         'branchName': branchName,
-        'neonDatabaseUrl': neonDatabaseUrl,
+        'portalUrl': portalUrl,
+    'cloudToken': cloudToken,
+    'machineId': machineId,
         'setupComplete': setupComplete,
       };
 
@@ -232,6 +257,7 @@ class PosProfile {
         barcodeScanner: j['barcodeScanner'] ?? false,
         receiptFooter:
             j['receiptFooter'] ?? 'Thank you! Goods once sold are not returnable.',
+        receiptFormat: (j['receiptFormat'] ?? 'classicRoll') as String,
         currency: j['currency'] ?? 'UGX',
         defaultLowStockThreshold: j['defaultLowStockThreshold'] ?? 5,
         smtpHost: j['smtpHost'] ?? '',
@@ -244,11 +270,20 @@ class PosProfile {
         smsUsername: j['smsUsername'] ?? '',
         smsApiKey: j['smsApiKey'] ?? '',
         smsSenderId: j['smsSenderId'] ?? '',
-        branchId: (j['branchId'] ?? 'main').toString().trim().isEmpty
-            ? 'main'
-            : j['branchId'],
+        // The ?? only guarded the emptiness *check*, not the value taken: with
+        // no branchId in the JSON the test came out false and the else branch
+        // handed back the null it had just defaulted away from, which is a
+        // TypeError into a non-nullable String. Any profile written before
+        // this field existed therefore threw on load, and PosConfig.load
+        // catches only FormatException, so it threw all the way out.
+        branchId: switch ((j['branchId'] ?? '').toString().trim()) {
+          '' => 'main',
+          final b => b,
+        },
         branchName: j['branchName'] ?? 'Main Branch',
-        neonDatabaseUrl: j['neonDatabaseUrl'] ?? '',
+        portalUrl: j['portalUrl'] ?? '',
+    cloudToken: j['cloudToken'] ?? '',
+    machineId: j['machineId'] ?? '',
         setupComplete: j['setupComplete'] ?? false,
       );
 }
@@ -367,4 +402,19 @@ class PosConfig {
     }
     return null;
   }
+}
+
+/// How to reach 7VoidLabs when the software itself is the problem.
+///
+/// A deliberate copy of `TheyeSupport` in `shared/theye_pos`. This product
+/// predates that package and does not depend on it; pulling the whole shared
+/// till skeleton into a trading system to import one string would be a far
+/// bigger change than the string is worth. If this product is ever migrated,
+/// delete this and import the shared one.
+class TheyeSupport {
+  TheyeSupport._();
+
+  static const String email = 'support@7void.uk';
+  static const String whatsApp = '+256704440740';
+  static const String storeUrl = 'https://theye.7void.uk';
 }

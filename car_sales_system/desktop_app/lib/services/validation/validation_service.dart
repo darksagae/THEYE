@@ -38,7 +38,7 @@ class ValidationService {
     if (name.length > 50) return false;
     
     // Check if name contains only letters, spaces, and common punctuation
-    final nameRegex = RegExp(r'^[a-zA-Z\s\'-]+$');
+    final nameRegex = RegExp(r"^[a-zA-Z\s'-]+$");
     return nameRegex.hasMatch(name);
   }
 

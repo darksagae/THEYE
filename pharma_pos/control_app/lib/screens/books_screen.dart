@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+
+import 'package:control_core/control_core.dart';
 import 'package:intl/intl.dart';
 
-import '../services/cloud_api.dart' show BooksSummary, BooksAccount;
-import '../services/neon_api.dart';
 import '../theme/leon_theme.dart';
 import '../widgets/branch_selector.dart';
 import '../widgets/control_states.dart';
@@ -37,7 +37,7 @@ class _BooksScreenState extends State<BooksScreen> {
       _error = null;
     });
     try {
-      final b = await NeonApi.instance.books();
+      final b = await CloudApi.instance.books();
       if (mounted) setState(() => _books = b);
     } catch (e) {
       if (mounted) {

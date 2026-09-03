@@ -1,25 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:control_core/control_core.dart';
 
-import 'config/app_branding.dart';
-import 'screens/login_screen.dart';
-import 'theme/leon_theme.dart';
+import 'screens/home_screen.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await AppBranding.load();
-  runApp(const ControlCenterApp());
-}
-
-class ControlCenterApp extends StatelessWidget {
-  const ControlCenterApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '${AppBranding.companyName} Control',
-      debugShowCheckedModeBanner: false,
-      theme: buildLeonTheme(),
-      home: const LoginScreen(),
+void main() => runControlApp(
+      product: 'Pharmacy',
+      // The one control app on the light treatment. Named rather than
+      // inherited so it survives somebody tidying the estate into line.
+      theme: ControlTheme.paper,
+      home: (_) => const HomeScreen(),
     );
-  }
-}

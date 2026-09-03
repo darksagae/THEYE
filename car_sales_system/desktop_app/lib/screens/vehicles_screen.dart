@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/vehicle_provider.dart';
 import '../models/vehicle.dart';
-import '../utils/uganda_formatters.dart';
 import '../widgets/glass_container.dart';
 import 'vehicles/vehicle_form_screen.dart';
 import 'vehicles/vehicle_detail_screen.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class VehiclesScreen extends StatefulWidget {
   const VehiclesScreen({super.key});
@@ -33,8 +31,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: Padding(
@@ -86,7 +84,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           style: GoogleFonts.poppins(
             fontSize: 28,
                 fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         const Spacer(),
@@ -101,7 +99,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               child: Text(
                 '${vehicleProvider.vehicles.length} vehicles',
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -126,11 +124,11 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               ),
               child: TextField(
                 onChanged: (value) => vehicleProvider.searchVehicles(value),
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search vehicles...',
                   hintStyle: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                   border: InputBorder.none,
                   prefixIcon: FaIcon(
@@ -157,11 +155,11 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         hint: Text(
                           'All Status',
                           style: GoogleFonts.poppins(
-                            color: Colors.white.withOpacity(0.6),
+                            color: GlassLiquidTheme.textTertiary,
                           ),
                         ),
                         dropdownColor: Colors.grey[800],
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         items: [
                           DropdownMenuItem<VehicleStatus>(
                             value: null,
@@ -224,7 +222,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -232,7 +230,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   'Add your first vehicle to get started',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],
@@ -294,7 +292,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -303,7 +301,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                         '${vehicle.make} ${vehicle.model} (${vehicle.year})',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.white70,
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -313,7 +311,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                           'Color: ${vehicle.color}',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: Colors.white60,
+                            color: GlassLiquidTheme.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -345,7 +343,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -353,7 +351,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                       'Mileage: ${vehicle.mileage} km',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white60,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],

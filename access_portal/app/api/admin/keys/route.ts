@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 /**
  * License-key issuance for 7VoidLabs. Keys are what a buyer types into the
- * sign-up form at accesstheye.7void.uk, and they carry the product so the
+ * sign-up form at portal.theye.7void.uk, and they carry the product so the
  * portal knows which system that company runs.
  *
  *   POST /api/admin/keys  { product, issuedTo?, count?, expiresAt? } -> { keys }

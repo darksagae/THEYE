@@ -2,24 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:io';
-import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../models/invoice.dart';
 import '../utils/uganda_formatters.dart';
 import '../utils/email_display.dart';
-import '../services/whatsapp_service.dart';
 import '../services/whatsapp_auto_service.dart';
 import '../services/email_service.dart';
-import 'whatsapp_setup_screen.dart';
 import '../services/pdf/pdf_service.dart';
-import '../providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 import '../providers/invoice_provider.dart';
 import '../services/invoice_service.dart';
 import '../services/invoice_pdf_sync.dart';
+import '../services/company/company_config.dart';
+import '../services/company/invoice_format_catalog.dart';
 import 'invoice_form_screen.dart';
 import '../models/standard_items.dart';
-import '../services/company/company_config.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
+import 'package:theye_ui/theme.dart';
 
 class InvoiceDetailScreen extends StatefulWidget {
   final Invoice invoice;
@@ -181,14 +180,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 Text(
                   'Invoice ${CompanyConfig.instance.fileSlug}_${_invoice.invoiceNumber}',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -260,7 +259,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Registration Process (Total)', style: GoogleFonts.poppins(color: Colors.white70, fontWeight: FontWeight.w600)),
+                Text('Registration Process (Total)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 Text(
                   UgandaFormatters.formatCurrency(regProcess),
@@ -285,7 +284,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Grand Total (Phase 1 + Phase 2)', style: GoogleFonts.poppins(color: Colors.white70, fontWeight: FontWeight.w600)),
+                Text('Grand Total (Phase 1 + Phase 2)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 Text(
                   UgandaFormatters.formatCurrency(grandTotal),
@@ -318,7 +317,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -338,7 +337,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               ? _invoice.customer!.name[0].toUpperCase()
                               : '?',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 24,
                           ),
@@ -355,14 +354,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       Text(
                         displayEmailOrNa(_invoice.customer!.email),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -375,7 +374,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Row(
             children: [
               Expanded(
-                child: _buildInfoItem('Name', (_invoice.customer?.name?.isNotEmpty == true) ? _invoice.customer!.name : 'N/A'),
+                child: _buildInfoItem('Name', (_invoice.customer?.name.isNotEmpty == true) ? _invoice.customer!.name : 'N/A'),
               ),
               Expanded(
                 child: _buildInfoItem('Email', displayEmailOrNa(_invoice.customer?.email)),
@@ -386,15 +385,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Row(
             children: [
             Expanded(
-                child: _buildInfoItem('Phone', (_invoice.customer?.phone?.isNotEmpty == true) ? _invoice.customer!.phone : 'N/A'),
+                child: _buildInfoItem('Phone', (_invoice.customer?.phone.isNotEmpty == true) ? _invoice.customer!.phone : 'N/A'),
               ),
               Expanded(
-                child: _buildInfoItem('Company', (_invoice.customer?.company?.isNotEmpty == true) ? _invoice.customer!.company : 'N/A'),
+                child: _buildInfoItem('Company', (_invoice.customer?.company.isNotEmpty == true) ? _invoice.customer!.company : 'N/A'),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          _buildInfoItem('Address', (_invoice.customer?.address?.isNotEmpty == true) ? _invoice.customer!.address! : 'N/A'),
+          _buildInfoItem('Address', (_invoice.customer?.address.isNotEmpty == true) ? _invoice.customer!.address : 'N/A'),
         ],
       ),
     );
@@ -419,7 +418,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -448,7 +447,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               item.productName,
                             style: GoogleFonts.poppins(
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -458,7 +457,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               '${item.quantity}',
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
               textAlign: TextAlign.center,
                           ),
@@ -468,7 +467,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               UgandaFormatters.formatCurrency(item.price),
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.8),
+                color: GlassLiquidTheme.textSecondary,
               ),
               textAlign: TextAlign.center,
                           ),
@@ -478,7 +477,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                           child: Text(
               UgandaFormatters.formatCurrency(item.quantity * item.price),
                             style: GoogleFonts.poppins(
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               fontWeight: FontWeight.w600,
                             ),
               textAlign: TextAlign.right,
@@ -530,7 +529,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -562,14 +561,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
           ),
           Text(
             UgandaFormatters.formatCurrency(amount),
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -616,7 +615,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -646,14 +645,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           Text(
             label, 
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
           Text(
             isCurrency ? UgandaFormatters.formatCurrency(value) : value.toStringAsFixed(2),
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
@@ -668,8 +667,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Text('$label: ', style: GoogleFonts.poppins(color: Colors.white)),
-          Text(value, style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)),
+          Text('$label: ', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
+          Text(value, style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -685,7 +684,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textTertiary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -693,7 +692,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             value,
             style: GoogleFonts.poppins(
               fontSize: 16,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -722,7 +721,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           if (fin) ...[
@@ -731,11 +730,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               'This invoice is finalized (shared or printed). Editing is disabled.',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ],
           const SizedBox(height: 20),
+          Text(
+            'PDF layout: ${InvoiceFormatCatalog.info(CompanyConfig.instance.profile.invoiceFormat).title}',
+            style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               if (!fin) ...[
@@ -763,7 +767,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: _buildActionButton(
                   'Send Email',
                   FontAwesomeIcons.envelope,
-                  Colors.blue,
+                  GlassLiquidTheme.accentBlue,
                   () => _sendEmailInvoice(context, _invoice),
                 ),
               ),
@@ -865,7 +869,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               Text(
                 isLoading ? 'Processing...' : title,
                 style: GoogleFonts.poppins(
-                  color: isLoading ? Colors.white70 : Colors.white,
+                  color: isLoading ? GlassLiquidTheme.textSecondary : GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                   fontSize: 12,
                 ),
@@ -898,7 +902,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       case InvoiceStatus.draft:
         return Colors.grey;
       case InvoiceStatus.sent:
-        return Colors.blue;
+        return GlassLiquidTheme.accentBlue;
       case InvoiceStatus.pending:
         return Colors.orange;
       case InvoiceStatus.paid:
@@ -910,9 +914,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
 
   Future<void> _sendWhatsAppInvoice(BuildContext context, Invoice invoice) async {
     // Prevent multiple simultaneous sends
@@ -958,7 +959,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 Text(
                   'Processing WhatsApp message...',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 16,
                   ),
                   textAlign: TextAlign.center,
@@ -967,7 +968,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 Text(
                   'Please wait while we queue your message',
                   style: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 12,
                   ),
                   textAlign: TextAlign.center,
@@ -1051,41 +1052,80 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Future<void> _generatePDF(BuildContext context, Invoice invoice) async {
     if (_isGeneratingPDF) return;
     setState(() => _isGeneratingPDF = true);
+    final usesCloud = CompanyConfig.instance.profile.hasOwnCloud;
+    final formatTitle =
+        InvoiceFormatCatalog.info(CompanyConfig.instance.profile.invoiceFormat).title;
     try {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Uploading PDF to cloud...'),
-            backgroundColor: Colors.blue,
+          SnackBar(
+            content: Text(usesCloud
+                ? 'Building $formatTitle PDF and uploading...'
+                : 'Building $formatTitle PDF...'),
+            backgroundColor: GlassLiquidTheme.glassAccent,
           ),
         );
       }
 
-      var filePath = await InvoicePdfSync.resolveCanonicalPath(invoice);
-      final usedExisting = filePath != null;
-      filePath ??= await InvoicePdfSync.saveAndRecord(invoice);
+      // Always rebuild so a newly selected company format is used.
+      final filePath = await InvoicePdfSync.saveAndRecord(invoice);
+      final bytes = await File(filePath).readAsBytes();
 
-      final uploadError = await InvoicePdfSync.uploadForInvoice(
-        invoice,
-        path: filePath,
-      );
+      final uploadError = usesCloud
+          ? await InvoicePdfSync.uploadForInvoice(invoice, path: filePath)
+          : null;
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               uploadError == null
-                  ? usedExisting
-                      ? 'Uploaded existing PDF from Downloads:\n$filePath'
-                      : 'PDF saved and uploaded to cloud:\n$filePath'
-                  : 'Cloud upload failed:\n$uploadError',
+                  ? (usesCloud
+                      ? '$formatTitle PDF saved and uploaded:\n$filePath'
+                      : '$formatTitle PDF saved:\n$filePath')
+                  : '$formatTitle PDF saved, cloud upload skipped:\n$uploadError',
             ),
-            backgroundColor: uploadError == null ? Colors.green : Colors.red,
-            duration: const Duration(seconds: 6),
+            backgroundColor: uploadError == null
+                ? GlassLiquidTheme.accentGreen
+                : GlassLiquidTheme.accentOrange,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => Dialog(
+            insetPadding: const EdgeInsets.all(24),
+            child: SizedBox(
+              width: 920,
+              height: MediaQuery.of(ctx).size.height * 0.88,
+              child: Column(
+                children: [
+                  ListTile(
+                    title: Text('${invoice.invoiceNumber}  ·  $formatTitle'),
+                    subtitle: Text(filePath),
+                    trailing: TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ),
+                  Expanded(
+                    child: PdfPreview(
+                      build: (_) async => bytes,
+                      pdfFileName: '${invoice.invoiceNumber}.pdf',
+                      canChangePageFormat: false,
+                      canChangeOrientation: false,
+                      allowPrinting: true,
+                      allowSharing: true,
+                      initialPageFormat: PdfPageFormat.a4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       }
-      if (uploadError == null) await _markInvoiceFinalizedIfNeeded();
+      await _markInvoiceFinalizedIfNeeded();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1108,7 +1148,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Opening print dialog...'),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
         ),
       );
       
@@ -1154,7 +1194,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Generating PDF and sending email...',
             style: GoogleFonts.poppins(),
           ),
-          backgroundColor: Colors.blue,
+          backgroundColor: GlassLiquidTheme.accentBlue,
           duration: Duration(seconds: 2),
         ),
       );
@@ -1220,9 +1260,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         children: [
           Row(
             children: [
-              const FaIcon(
+              FaIcon(
                 FontAwesomeIcons.fileImage,
-                color: Colors.blue,
+                color: GlassLiquidTheme.accentBlue,
                 size: 20,
               ),
               const SizedBox(width: 12),
@@ -1231,7 +1271,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -1241,7 +1281,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Documents uploaded for this customer:',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -1316,7 +1356,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     Text(
                       'Document Preview',
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1351,7 +1391,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                             Text(
                               'Failed to load image',
                               style: GoogleFonts.poppins(
-                                color: Colors.white70,
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 16,
                               ),
                             ),
@@ -1372,7 +1412,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Widget _buildModelWithSuffixField() {
     final inputDecoration = InputDecoration(
       hintText: 'Model',
-      hintStyle: GoogleFonts.poppins(fontSize: 12, color: Colors.white38),
+      hintStyle: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textTertiary),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       border: OutlineInputBorder(
@@ -1397,7 +1437,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Model',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.6),
+              color: GlassLiquidTheme.textTertiary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1408,7 +1448,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 flex: 2,
                 child: TextField(
                   controller: _modelController,
-                  style: GoogleFonts.poppins(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w500),
+                  style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w500),
                   decoration: inputDecoration.copyWith(hintText: 'e.g. 120i'),
                 ),
               ),
@@ -1418,7 +1458,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   ' / ',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.7),
+                    color: GlassLiquidTheme.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1426,7 +1466,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               Expanded(
                 child: TextField(
                   controller: _modelSuffixController,
-                  style: GoogleFonts.poppins(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w500),
+                  style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w500),
                   decoration: inputDecoration.copyWith(hintText: 'Optional'),
                 ),
               ),
@@ -1483,7 +1523,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -1542,7 +1582,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -1702,7 +1742,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -1718,7 +1758,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.9),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -1813,7 +1853,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: isSelected ? Colors.white : Colors.white.withOpacity(0.6),
+              color: isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textTertiary,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
@@ -1831,92 +1871,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     );
   }
   
-  // Helper methods to parse Phase 1 details from notes
-  String? _parsePhase1Mode() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return null;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('Phase 1 Mode:')) {
-        final mode = trimmedLine.substring(14).trim();
-        if (mode.isNotEmpty) {
-          return mode;
-        }
-      }
-    }
-    return null;
-  }
   
-  double _parsePhase1Rate() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('Phase 1 Rate:')) {
-        final valueStr = trimmedLine.substring(14).trim(); // "Phase 1 Rate:" is 14 characters
-        // Remove any commas or formatting characters
-        final cleanRateStr = valueStr.replaceAll(',', '').replaceAll(' ', '');
-        final rate = double.tryParse(cleanRateStr);
-        if (rate != null && rate > 0) {
-          return rate;
-        }
-      }
-    }
-    return 0.0;
-  }
   
-  double _parseTTCharges() {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      if (line.startsWith('TT Charges:')) {
-        final valueStr = line.substring(11).trim();
-        if (valueStr.isEmpty || valueStr == '0') return 40.0; // Default
-        return double.tryParse(valueStr) ?? 40.0;
-      }
-    }
-    return 40.0; // Default to 40 if not found
-  }
   
-  double _parseCFValue(String label) {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return 0.0;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('$label:')) {
-        final valueStr = trimmedLine.substring(label.length + 1).trim();
-        if (valueStr == 'Not selected' || valueStr.isEmpty) return 0.0;
-        // Parse the value - it might be a number
-        final parsed = double.tryParse(valueStr);
-        return parsed ?? 0.0;
-      }
-    }
-    return 0.0;
-  }
   
-  // Helper to check if a C&F option is selected (not "Not selected")
-  bool _isCFOptionSelected(String label) {
-    final notes = _invoice.notes;
-    if (notes.isEmpty) return false;
-    
-    final lines = notes.split('\n');
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.startsWith('$label:')) {
-        final valueStr = trimmedLine.substring(label.length + 1).trim();
-        return valueStr != 'Not selected' && valueStr.isNotEmpty;
-      }
-    }
-    return false;
-  }
 
   Widget _buildPhaseTwoSettlementSection() {
     return Container(
@@ -1937,7 +1895,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 12),

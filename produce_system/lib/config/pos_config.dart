@@ -9,7 +9,7 @@ enum OperationMode { offlineOnly, onlineOnly, both }
 
 enum ControlCenterChoice { phoneApp, desktopApp, both }
 
-/// Everything the Agri POS setup questionnaire collects.
+/// Everything the Produce System setup questionnaire collects.
 /// Same shell as the Car Sales System, but a POS terminal prints RECEIPTS,
 /// not invoices — plus the barcode questions.
 class PosProfile {

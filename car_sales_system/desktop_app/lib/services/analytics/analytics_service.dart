@@ -253,19 +253,6 @@ class AnalyticsService {
       ..sort((a, b) => a['month'].toString().compareTo(b['month'].toString()));
   }
 
-  List<Map<String, dynamic>> _calculateMonthlyPayments(List<Payment> payments) {
-    final monthlyData = <String, double>{};
-    for (final payment in payments) {
-      final month = '${payment.paymentDate.year}-${payment.paymentDate.month.toString().padLeft(2, '0')}';
-      monthlyData[month] = (monthlyData[month] ?? 0.0) + payment.amount;
-    }
-
-    return monthlyData.entries.map((entry) => {
-      'month': entry.key,
-      'payments': entry.value,
-    }).toList()
-      ..sort((a, b) => a['month'].toString().compareTo(b['month'].toString()));
-  }
 
   List<Map<String, dynamic>> _calculateTopCustomers(List<Invoice> invoices, List<Customer> customers) {
     final customerRevenue = <int, double>{};
@@ -289,10 +276,6 @@ class AnalyticsService {
     }).toList();
   }
 
-  double _calculateAveragePaymentTime(List<Invoice> invoices, List<Payment> payments) {
-    // Implementation for calculating average payment time
-    return 0.0; // Placeholder
-  }
 
   List<Map<String, dynamic>> _calculateMonthlyGrowth(List<Invoice> invoices, List<Payment> payments, List<Customer> customers) {
     // Implementation for calculating monthly growth

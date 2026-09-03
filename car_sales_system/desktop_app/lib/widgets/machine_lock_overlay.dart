@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/machine_lock_service.dart';
-import 'glass_liquid_theme.dart';
 
 /// Blocks all interaction when the machine is admin-locked or banned.
 class MachineLockOverlay extends StatelessWidget {
@@ -39,7 +39,7 @@ class MachineLockOverlay extends StatelessWidget {
                               MachineLockService.instance.message,
                               textAlign: TextAlign.center,
                               style: GlassLiquidTheme.bodyMedium.copyWith(
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -49,7 +49,7 @@ class MachineLockOverlay extends StatelessWidget {
                               'This system has been locked by the administrator.',
                               textAlign: TextAlign.center,
                               style: GlassLiquidTheme.bodyMedium.copyWith(
-                                color: Colors.white70,
+                                color: GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],

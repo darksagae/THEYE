@@ -1,0 +1,49 @@
+name: movie_box
+description: "THEYE Movie Box — the operator's own media catalogue, on TV, phone and desktop."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # The shared glass/liquid design system. Same theme, colours and cards as
+  # every other THEYE product.
+  theye_ui:
+    path: ../shared/theye_ui
+
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  intl: ^0.19.0
+  http: ^1.5.0            # TMDB metadata + Internet Archive
+  google_fonts: ^6.2.1
+  font_awesome_flutter: ^10.6.0
+
+  # sqflite for Android/iOS, sqflite_common_ffi for Windows/Linux. Both are
+  # needed: this product ships on all four, and the POS products' unconditional
+  # databaseFactoryFfi is desktop-only.
+  sqflite: ^2.3.3+1
+  sqflite_common_ffi: ^2.3.3
+
+  # Playback. Not video_player — it has no Linux implementation and Linux is a
+  # required target here.
+  media_kit: ^1.1.10
+  media_kit_video: ^1.2.4
+  media_kit_libs_video: ^1.0.4
+
+  # Desktop-only; guarded by Platform checks at every call site.
+  window_manager: ^0.3.9
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

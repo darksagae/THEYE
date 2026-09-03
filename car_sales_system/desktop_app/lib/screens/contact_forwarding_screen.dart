@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../services/whatsapp_auto_service.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/glass_liquid_theme.dart';
-import '../providers/theme_provider.dart';
 import 'dart:async';
 
 class ContactForwardingScreen extends StatefulWidget {
@@ -145,7 +144,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
               'Forwarded Contacts',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             leading: IconButton(
@@ -205,7 +204,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -214,7 +213,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
         ],
@@ -261,7 +260,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -277,7 +276,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                             clientPhone,
                             style: GoogleFonts.poppins(
                               fontSize: 14,
-                              color: Colors.white70,
+                              color: GlassLiquidTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -296,7 +295,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                       'New',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -309,7 +308,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                 'Forwarded: ${_formatDate(forwardedAt)}',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: Colors.white60,
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
             ],

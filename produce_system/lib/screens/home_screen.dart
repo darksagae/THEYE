@@ -8,16 +8,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
 import 'history_screen.dart';
 import 'login_screen.dart';
 import 'settings_screen.dart';
 import 'trucks_tab.dart';
+import 'package:theye_ui/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -113,8 +113,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? FileImage(File(_profileImagePath!))
                         : null,
                     child: _profileImagePath == null
-                        ? const FaIcon(FontAwesomeIcons.user,
-                            color: Colors.white, size: 40)
+                        ? FaIcon(FontAwesomeIcons.user,
+                            color: GlassLiquidTheme.textPrimary, size: 40)
                         : null,
                   ),
                   Positioned(
@@ -126,8 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.blue,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.camera_alt,
-                          color: Colors.white, size: 20),
+                      child: Icon(Icons.camera_alt,
+                          color: GlassLiquidTheme.textPrimary, size: 20),
                     ),
                   ),
                 ],
@@ -271,14 +271,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
                       'Produce Weighing & Payouts',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -359,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon,
                   color: isHovered
                       ? Colors.black
-                      : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                      : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: GoogleFonts.poppins(
                       color: isHovered
                           ? Colors.black
-                          : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                          : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                       fontWeight: (isSelected || isHovered)
                           ? FontWeight.w600
                           : FontWeight.normal,
@@ -411,8 +411,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? FileImage(File(_profileImagePath!))
                           : null,
                       child: _profileImagePath == null
-                          ? const FaIcon(FontAwesomeIcons.user,
-                              color: Colors.white, size: 20)
+                          ? FaIcon(FontAwesomeIcons.user,
+                              color: GlassLiquidTheme.textPrimary, size: 20)
                           : null,
                     ),
                     Positioned(
@@ -424,7 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.blue,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.edit, color: Colors.white, size: 12),
+                        child: Icon(Icons.edit, color: GlassLiquidTheme.textPrimary, size: 12),
                       ),
                     ),
                   ],
@@ -437,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userName,
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -446,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -461,7 +461,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -471,8 +471,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const FaIcon(FontAwesomeIcons.pencil,
-                    color: Colors.white70, size: 14),
+                FaIcon(FontAwesomeIcons.pencil,
+                    color: GlassLiquidTheme.textSecondary, size: 14),
               ],
             ),
           ),

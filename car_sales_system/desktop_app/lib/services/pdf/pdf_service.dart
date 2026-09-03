@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'invoice_format_pdfs.dart';
 import '../../models/invoice.dart';
 import '../../models/customer.dart';
 import '../../models/demand_letter.dart';
@@ -262,7 +263,13 @@ class PDFService {
     try {
       // The invoice format is chosen by the company in the setup wizard.
       // "classic" is the frame's original default; the other three are the
-      // built-in alternatives. Custom formats are added by 7VoidLabs.
+      // built-in alternatives, each with its own hand-written renderer here.
+      //
+      // The sixteen after them are drawn by `InvoiceFormatPdfs.render`, which
+      // is why the default arm is not an error: a format added to the enum
+      // and to the catalogue is rendered without touching this switch. Making
+      // it exhaustive instead would mean a compile error every time a layout
+      // is added, in a file that has nothing to do with the layout.
       switch (CompanyConfig.instance.profile.invoiceFormat) {
         case InvoiceFormatId.classic:
           return await generateInvoiceDesignLabSummary(invoice);
@@ -272,6 +279,11 @@ class PDFService {
           return await generateInvoiceDesignLabThird(invoice);
         case InvoiceFormatId.elegant:
           return await _generateInvoicePDFLegacy(invoice);
+        default:
+          return await InvoiceFormatPdfs.render(
+            CompanyConfig.instance.profile.invoiceFormat,
+            invoice,
+          );
       }
     } finally {
       _isGenerating = false;

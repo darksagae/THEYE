@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:async';
-import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 
@@ -96,12 +95,13 @@ class WhatsAppServiceManager {
     if (_serviceProcess != null && _isRunning) {
       // Check if process is still alive
       try {
-        final exitCode = await _serviceProcess!.exitCode.timeout(
-          const Duration(milliseconds: 100),
-          onTimeout: () => -1,
-        );
+        final exitCode = await _serviceProcess!.exitCode
+            .then<int?>((code) => code)
+            .timeout(const Duration(milliseconds: 100), onTimeout: () => null);
         if (exitCode != null) {
-          // Process has exited
+          // Process has exited. A timeout means it is still running, and only
+          // that case leaves exitCode null — a process killed by a signal
+          // exits negative, so -1 could not have served as the sentinel.
           _isRunning = false;
           _serviceProcess = null;
           return false;

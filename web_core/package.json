@@ -1,0 +1,31 @@
+{
+  "name": "@theye/web-core",
+  "private": true,
+  "version": "1.0.0",
+  "description": "What every THEYE product web shares: the glass design language ported from theye_ui, and the plumbing behind sign-in, sync and recovery.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./nav": "./src/nav.ts",
+    "./portal": "./src/portal.ts",
+    "./session": "./src/session.ts",
+    "./palette": "./src/palette.ts",
+    "./css": "./src/css.ts",
+    "./styles/glass.css": "./styles/glass.css",
+    "./control-routes": "./src/control-routes.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  },
+  "peerDependencies": {
+    "next": "^15.3.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.6",
+    "@types/react": "19.2.17",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "typescript": "5.8.2"
+  }
+}

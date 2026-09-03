@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../config/app_branding.dart';
+import 'package:control_core/control_core.dart';
 import '../../theme/leon_theme.dart';
 
 /// Company mark + screen title on every control screen. The company name comes

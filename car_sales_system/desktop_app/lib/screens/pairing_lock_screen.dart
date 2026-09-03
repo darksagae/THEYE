@@ -6,7 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../services/pairing_service.dart';
 import '../services/remote_command_service.dart';
-import '../widgets/glass_liquid_theme.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/remote_command_executor.dart';
 import '../widgets/company_logo.dart';
 import '../models/standard_items.dart';
@@ -37,9 +37,16 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
   Future<void> _loadPayload() async {
     final data = await _pairingService.buildPairingPayload();
     
-    // Check if we have internet connectivity before initializing remote service
-    final connectivityResult = await (Connectivity().checkConnectivity());
-    bool hasInternet = connectivityResult != ConnectivityResult.none;
+    // Check if we have internet connectivity before initializing remote service.
+    //
+    // `checkConnectivity` returns a *list* in connectivity_plus 6 — a machine
+    // can be on Wi-Fi and Ethernet at once. Comparing that list to
+    // `ConnectivityResult.none` is never equal, so `hasInternet` was
+    // unconditionally true and this screen started remote services and polling
+    // on a machine with no connection at all.
+    final connectivityResult = await Connectivity().checkConnectivity();
+    final bool hasInternet = connectivityResult
+        .any((r) => r != ConnectivityResult.none);
     
     // Even if we don't have internet, we should still show the UI
     // But we won't initialize remote services or start polling

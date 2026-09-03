@@ -9,13 +9,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_pos/cloud.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/shortcuts.dart';
-import '../theme/theme_provider.dart';
-import '../widgets/glass_ui.dart';
 import '../widgets/shortcut_bar.dart';
 import 'audit_screen.dart';
 import 'books_screen.dart';
@@ -27,6 +27,7 @@ import 'manager_stats_screen.dart';
 import 'pos_terminal_screen.dart';
 import 'sales_ledger_screen.dart';
 import 'settings_screen.dart';
+import 'package:theye_ui/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -133,8 +134,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? FileImage(File(_profileImagePath!))
                         : null,
                     child: _profileImagePath == null
-                        ? const FaIcon(FontAwesomeIcons.user,
-                            color: Colors.white, size: 40)
+                        ? FaIcon(FontAwesomeIcons.user,
+                            color: GlassLiquidTheme.textPrimary, size: 40)
                         : null,
                   ),
                   Positioned(
@@ -146,8 +147,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.blue,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.camera_alt,
-                          color: Colors.white, size: 20),
+                      child: Icon(Icons.camera_alt,
+                          color: GlassLiquidTheme.textPrimary, size: 20),
                     ),
                   ),
                 ],
@@ -297,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'This closes your shift on this till. Any sale you have not '
           'completed will be lost.',
           style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.75), fontSize: 13),
+              color: GlassLiquidTheme.textSecondary, fontSize: 13),
         ),
         actions: [
           GlassDialogButton(
@@ -412,6 +413,23 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   Future<void> _logout() async {
+    // A visitor's session ends before anything else, and before the host's
+    // database is opened. `GuestSession.end()` deletes the scratch file and
+    // flips `TheyeStorage.databaseFile()` back to this shop's own; leaving it
+    // active would hand the *next* person to sign in the visitor's records.
+    //
+    // Their audit line and shift close are deliberately skipped: a guest has
+    // no shift row here, and writing their name into this shop's audit log
+    // would leave behind the one trace guest mode exists to avoid.
+    if (GuestSession.isActive) {
+      await GuestSession.end();
+      Session.instance.clear();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginScreen()));
+      return;
+    }
+
     final s = Session.instance;
     final d = await PosDatabase.instance.db;
     if (s.shiftId != null) {
@@ -531,14 +549,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
                       'Supermarket Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -634,14 +652,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     Text(
                       'Supermarket Point of Sale',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.7),
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -726,7 +744,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon,
                   color: isHovered
                       ? Colors.black
-                      : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                      : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -736,7 +754,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: GoogleFonts.poppins(
                       color: isHovered
                           ? Colors.black
-                          : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                          : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                       fontWeight: (isSelected || isHovered)
                           ? FontWeight.w600
                           : FontWeight.normal,
@@ -784,8 +802,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? FileImage(File(_profileImagePath!))
                           : null,
                       child: _profileImagePath == null
-                          ? const FaIcon(FontAwesomeIcons.user,
-                              color: Colors.white, size: 20)
+                          ? FaIcon(FontAwesomeIcons.user,
+                              color: GlassLiquidTheme.textPrimary, size: 20)
                           : null,
                     ),
                     Positioned(
@@ -797,7 +815,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.blue,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.edit, color: Colors.white, size: 12),
+                        child: Icon(Icons.edit, color: GlassLiquidTheme.textPrimary, size: 12),
                       ),
                     ),
                   ],
@@ -810,7 +828,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userName,
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -819,7 +837,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -834,7 +852,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -844,8 +862,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const FaIcon(FontAwesomeIcons.pencil,
-                    color: Colors.white70, size: 14),
+                FaIcon(FontAwesomeIcons.pencil,
+                    color: GlassLiquidTheme.textSecondary, size: 14),
               ],
             ),
           ),

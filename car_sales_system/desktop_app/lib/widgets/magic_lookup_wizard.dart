@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../models/ura_vehicle.dart';
 import '../services/ura_lookup_service.dart';
-import 'glass_liquid_theme.dart';
 
 class MagicLookupWizard extends StatefulWidget {
   final Function(String make, String model, int year, int engineCC, double cifUSD, String? serialNumber) onVehicleSelected;
@@ -171,21 +171,21 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                   '✅ Vehicle Auto-Filled Successfully!',
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${vehicle.make} ${vehicle.model} (${vehicle.year})',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 14,
                   ),
                 ),
                 Text(
                   'CIF: \$${vehicle.cifUsd.toStringAsFixed(2)}${vehicle.serialNumber != null ? ' | S/N: ${vehicle.serialNumber}' : ''}',
                   style: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -341,7 +341,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A2E),
+        color: const Color(0xFF1C1C1C),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -358,7 +358,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -382,7 +382,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                         child: Text(
                           'Cascading',
                           style: GoogleFonts.poppins(
-                            color: _cascadingMode ? Colors.white : Colors.white70,
+                            color: _cascadingMode ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -400,7 +400,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                         child: Text(
                           'Magic',
                           style: GoogleFonts.poppins(
-                            color: !_cascadingMode ? Colors.white : Colors.white70,
+                            color: !_cascadingMode ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -498,7 +498,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         Text(
           _getStepDescription(),
           style: GoogleFonts.poppins(
-            color: Colors.white70,
+            color: GlassLiquidTheme.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -522,7 +522,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         child: Text(
           step.toString(),
           style: GoogleFonts.poppins(
-            color: isActive ? Colors.white : Colors.white70,
+            color: isActive ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
             fontWeight: FontWeight.bold,
             fontSize: 12,
           ),
@@ -563,7 +563,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         Text(
           '1. Select Make',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -586,7 +586,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         Text(
           '2. Select Model',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -605,13 +605,13 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 ? 'No models available for $_selectedMake'
                 : 'Select model for $_selectedMake',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
             ),
             decoration: const InputDecoration(
@@ -624,7 +624,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 child: Text(
                   model,
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 14,
                   ),
                 ),
@@ -659,7 +659,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         Text(
           '3. Select Year',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -678,13 +678,13 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 ? 'No years available for $_selectedMake $_selectedModel'
                 : 'Select year for $_selectedMake $_selectedModel',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
             ),
             decoration: const InputDecoration(
@@ -697,7 +697,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 child: Text(
                   year.toString(),
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 14,
                   ),
                 ),
@@ -732,7 +732,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         Text(
           '4. Select Engine Size',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -751,13 +751,13 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 ? 'No engine sizes available for $_selectedMake $_selectedModel ($_selectedYear)'
                 : 'Select engine size for $_selectedMake $_selectedModel ($_selectedYear)',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 14,
               ),
             ),
-            dropdownColor: const Color(0xFF2A2A3E),
+            dropdownColor: const Color(0xFF3A3A3A),
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
             ),
             decoration: const InputDecoration(
@@ -770,7 +770,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
                 child: Text(
                   '${engineSize}cc',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 14,
                   ),
                 ),
@@ -870,7 +870,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
             child: Text(
               'All fields have been automatically populated in the invoice form.',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
@@ -891,7 +891,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
             child: Text(
               '$label:',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -899,7 +899,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -925,15 +925,15 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         value: selectedItem,
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: GoogleFonts.poppins(color: Colors.white70),
+          hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         dropdownColor: const Color(0xFF2D2D44),
         items: items.map((item) => DropdownMenuItem<String>(
           value: item,
-          child: Text(item, style: GoogleFonts.poppins(color: Colors.white)),
+          child: Text(item, style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
         )).toList(),
         onChanged: (value) {
           if (value != null) {
@@ -953,10 +953,10 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
       ),
       child: TextField(
         controller: _searchController,
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         decoration: InputDecoration(
           hintText: 'Search by make, model, description, or S/N...',
-          hintStyle: GoogleFonts.poppins(color: Colors.white70),
+          hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.accentBlue),
           suffixIcon: _isLoading 
               ? const Padding(
@@ -1074,20 +1074,20 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         value: value,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.poppins(color: Colors.white70),
+          labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         dropdownColor: const Color(0xFF2D2D44),
         items: [
           DropdownMenuItem<String>(
             value: null,
-            child: Text('All', style: GoogleFonts.poppins(color: Colors.white70)),
+            child: Text('All', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
           ),
           ...options.map((option) => DropdownMenuItem<String>(
             value: option,
-            child: Text(option, style: GoogleFonts.poppins(color: Colors.white)),
+            child: Text(option, style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
           )),
         ],
         onChanged: onChanged,
@@ -1104,14 +1104,14 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
       ),
       child: TextField(
         keyboardType: TextInputType.number,
-        style: GoogleFonts.poppins(color: Colors.white),
+        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.poppins(color: Colors.white70),
+          labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
           hintText: '\$0.00',
-          hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+          hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
           prefixText: '\$',
-          prefixStyle: GoogleFonts.poppins(color: Colors.white),
+          prefixStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
@@ -1184,7 +1184,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         title: Text(
           '${vehicle.make} ${vehicle.model} (${vehicle.year})',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1194,7 +1194,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
             Text(
               vehicle.description,
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
                 fontSize: 12,
               ),
               maxLines: 2,

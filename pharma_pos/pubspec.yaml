@@ -9,6 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # The shared THEYE design system: one definition of the glass theme and the
+  # widgets, replacing the copies this product used to carry.
+  theye_ui:
+    path: ../shared/theye_ui
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   sqflite: ^2.3.3+1
@@ -18,12 +23,20 @@ dependencies:
   shared_preferences: ^2.3.2
   intl: ^0.19.0
   pdf: ^3.11.1
+
+  # The twenty selectable receipt designs, shared with every other till.
+  # The cloud mirror only — package:theye_pos/cloud.dart, not the barrel. The
+  # full barrel would collide with this product's own PosConfig, Session and
+  # Ledger, which it keeps.
+  theye_pos:
+    path: ../shared/theye_pos
+  theye_receipts:
+    path: ../shared/theye_receipts
   printing: ^5.13.2
   file_picker: ^8.1.2
   http: ^1.5.0
   url_launcher: ^6.3.1
   crypto: ^3.0.3
-  postgres: ^3.4.0
   mailer: ^6.1.2
   google_fonts: ^6.2.1
   font_awesome_flutter: ^10.6.0

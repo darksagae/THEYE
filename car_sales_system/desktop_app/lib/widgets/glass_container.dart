@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'glass_liquid_theme.dart';
+import 'package:theye_ui/theme.dart';
 
 class GlassContainer extends StatelessWidget {
   final Widget child;

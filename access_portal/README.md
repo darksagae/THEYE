@@ -1,4 +1,4 @@
-# THEYE Access Portal (`accesstheye.7void.uk`)
+# THEYE Access Portal (`portal.theye.7void.uk`)
 
 The cloud control centre for THEYE products — both a **website people sign in
 to** and the **API the products' control apps read**. A buyer creates an account
@@ -7,7 +7,7 @@ then work in the control app.
 
 > This is THEYE's own portal. It is **not** `access.7void.uk` — that host
 > serves the car sales system's control API. The four POS control apps default
-> to `https://accesstheye.7void.uk`.
+> to `https://portal.theye.7void.uk`.
 
 ## Stack
 
@@ -123,11 +123,11 @@ rather than falling back to a guessable development secret.
 
 ```bash
 # 1. create / refresh the control plane
-curl -X POST https://accesstheye.7void.uk/api/admin/migrate \
+curl -X POST https://portal.theye.7void.uk/api/admin/migrate \
   -H "Authorization: Bearer $ADMIN_SECRET"
 
 # 2. issue a license key when a client buys a product
-curl -X POST https://accesstheye.7void.uk/api/admin/keys \
+curl -X POST https://portal.theye.7void.uk/api/admin/keys \
   -H "Authorization: Bearer $ADMIN_SECRET" -H 'Content-Type: application/json' \
   -d '{"product":"agri_pos","issuedTo":"Kampala Agri Ltd","count":1}'
 # -> { "keys": ["THEYE-XXXXX-XXXXX-XXXXX"] }
@@ -164,15 +164,56 @@ treat a missing relation (SQLSTATE `42P01`) as "no data yet" — `/api/control/*
 record lists return `[]` and the overview returns zeros, so the control centre
 shows a clean empty state instead of an error.
 
+## How a till reaches this
+
+It does **not** open Postgres. It binds once and pushes over HTTPS:
+
+```
+POST /api/sync/bind-machine   manager credentials + machineId -> token
+POST /api/sync/tables         the shapes it intends to push
+POST /api/sync/rows           one batch, one table
+GET  /api/sync/commands       anything the owner wants done to it
+POST /api/sync/commands       what it has actually carried out
+```
+
+This replaced a design where every till held the company's Postgres connection
+string — in plain text, in `pos_profile.json`, beside the SMTP password, on a
+machine sitting on a shop counter. That credential could read and drop the whole
+database, and there was no way to revoke one till without changing it for all of
+them.
+
+A token is scoped to one machine, recorded in `machines`, and revocable. Which
+database it writes to comes from its own claims and never from the request, so
+the same rule now covers reads and writes: **the caller never names the database**.
+
+`lib/mirror.ts` is where every decision that can be got wrong is made — the
+conflict target, the DDL, the batch size, whether a table may be stored at all.
+It is a port of the sync's own `cloud_mirror.dart` and carries its 30 cases,
+each one a failure the first design had and could not see.
+
+### Credentials are refused twice
+
+The till will not send `produce_system.accounts` — a staff table with
+`password_plain` under a name that belongs on any sane allowlist — and the
+portal will not store it. Both checks exist because either alone is one mistaken
+build away from being the only one.
+
 ## Sync coverage across the products
 
-| Product | Cloud sync |
-|---|---|
-| `pharma_pos` | ✅ `lib/services/cloud_sync.dart` |
-| `agri_pos` | ❌ has `neonDatabaseUrl` in config, nothing writes to it |
-| `supermarket_pos` | ❌ same |
-| `produce_system` | ❌ same |
+All twelve business products push through the shared `CloudSync` in
+`shared/theye_pos`. `movie_box` has no cloud replica by design.
 
-Only Pharma POS actually pushes to the cloud today. For the other three the
-portal will authenticate a manager and then show zeros, because nothing uploads.
-Porting `cloud_sync.dart` into them is the remaining work on the till side.
+### Still holding a database credential
+
+Out of scope for the sync rewrite, recorded so it is not mistaken for finished:
+
+| Where | What |
+|---|---|
+| `car_sales_system/desktop_app` | `services/postgres_service.dart`, reached by three WhatsApp relay services |
+| `car_sales_system/mobile_app` | `services/supabase_service.dart`, same subsystem |
+| `pharma_pos/control_app` | opens Neon from the phone through `neon_api.dart` |
+
+The first two are a WhatsApp relay that predates the sync and is independent of
+it. The third is the last reader that has not moved onto `/api/control/*`, and
+it is the only one with branch-aware reads and a `books()` — so moving it means
+carrying those across, not dropping them.

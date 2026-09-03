@@ -3,14 +3,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
-
+import 'package:theye_pos/cloud.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import 'config/pos_config.dart';
+import 'db/cloud_tables.dart';
+import 'db/pos_database.dart';
 import 'config/theye_storage.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
-import 'theme/glass_liquid_theme.dart';
-import 'theme/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,13 +33,51 @@ void main() async {
   // Bring forward any data left in the old hidden app-support folder before
   // anything reads from C:\Users\Public\Theye (or ~/Theye).
   await TheyeStorage.adoptLegacyData('agri_pos.db');
+  // Like pharma, this product draws its primary action and focus rings in
+  // plain glass rather than the accent - "neutral, matching the home cards
+  // (no blue)", in its own words. The palette carries that now; it used to
+  // live in this product's own copy of the widget library.
+  GlassLiquidTheme.configure(
+    dark: GlassPalettes.navyDark.withNeutralPrimaryAction(),
+    light: GlassPalettes.navyLight.withNeutralPrimaryAction(),
+  );
+
+  // The online replica. The allowlist lives in db/cloud_tables.dart,
+  // next to the schema it describes and where a test can read it.
+  CloudSync.configure(
+    database: () => PosDatabase.instance.db,
+    tables: cloudTables,
+    portalUrl: () => PosConfig.instance.profile.portalUrl,
+    token: () => PosConfig.instance.profile.cloudToken,
+    machineId: () => PosConfig.instance.profile.machineId,
+    enabled: () => PosConfig.instance.profile.usesCloud,
+    siteId: () => PosConfig.instance.profile.branchId,
+    siteName: () => PosConfig.instance.profile.branchName,
+  );
+
   final setupDone = await PosConfig.instance.load();
+
+  // A push on a timer as well as after a sale, so a day of expenses and
+  // shifts with no sale in it still reaches the cloud.
+  CloudSync.instance.startPeriodic();
   runApp(AgriPosApp(setupComplete: setupDone));
 }
 
 class AgriPosApp extends StatelessWidget {
   final bool setupComplete;
   const AgriPosApp({super.key, required this.setupComplete});
+
+  /// The shared theme, plus this product's own Poppins text theme.
+  ThemeData _material(Brightness brightness) {
+    final base = GlassLiquidTheme.materialTheme(brightness);
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(
+        brightness == Brightness.dark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,15 +89,12 @@ class AgriPosApp extends StatelessWidget {
               ? 'THEYE Agri POS'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-            textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: GlassLiquidTheme.accentBlue,
-              brightness: Brightness.dark,
-            ),
-            useMaterial3: true,
-          ),
+          theme: _material(Brightness.light),
+          darkTheme: _material(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
           home: setupComplete ? const LoginScreen() : const SetupWizardScreen(),
         ),
       ),

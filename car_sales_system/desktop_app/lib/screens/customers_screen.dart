@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:io';
 import '../providers/customer_provider.dart';
-import '../providers/theme_provider.dart';
 import '../models/customer.dart';
 import '../utils/uganda_formatters.dart';
 import '../utils/email_display.dart';
-import '../widgets/glass_container.dart';
 import 'customer_form_screen.dart';
 import 'customer_detail_screen.dart';
-import '../services/auth_service.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -110,7 +108,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             const Spacer(),
@@ -126,7 +124,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   child: Text(
                     '${customerProvider.customers.length} customers',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontWeight: FontWeight.w500,
                       fontSize: 12,
                     ),
@@ -156,11 +154,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextField(
             onChanged: (value) => customerProvider.searchCustomers(value),
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search customers...',
               hintStyle: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.6),
+                color: GlassLiquidTheme.textTertiary,
               ),
               border: InputBorder.none,
               prefixIcon: FaIcon(
@@ -203,7 +201,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withOpacity(0.8),
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -211,7 +209,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   'Add your first customer to get started',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textTertiary,
                   ),
                 ),
               ],
@@ -267,9 +265,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     borderRadius: BorderRadius.circular(25),
                   ),
                   child: ClipOval(
-                    child: customer.profileImage != null && customer.profileImage!.isNotEmpty
+                    child: customer.profileImage.isNotEmpty
                         ? Image.file(
-                            File(customer.profileImage!),
+                            File(customer.profileImage),
                             width: 50,
                             height: 50,
                             fit: BoxFit.cover,
@@ -314,7 +312,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isHover ? Colors.black : Colors.white,
+                          color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -323,7 +321,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         displayEmailOrNa(customer.email),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : Colors.white70,
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -342,7 +340,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 customer.phone,
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
-                                  color: isHover ? Colors.black54 : Colors.white60,
+                                  color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -356,7 +354,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           customer.company,
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                              color: isHover ? Colors.black54 : Colors.white60,
+                              color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -411,7 +409,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     if (customer.totalInvoices > 0) ...[
@@ -420,7 +418,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         '${customer.totalInvoices} invoice${customer.totalInvoices == 1 ? '' : 's'}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -447,7 +445,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
           'Delete Customer',
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         content: Column(
@@ -457,7 +455,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             Text(
               'Are you sure you want to delete "${customer.name}"?',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
             if (hasInvoices) ...[
@@ -506,7 +504,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             child: Text(
               'Cancel',
               style: GoogleFonts.poppins(
-                color: Colors.white70,
+                color: GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -539,7 +537,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 'Deleting customer...',
                 style: GoogleFonts.poppins(),
               ),
-              backgroundColor: Colors.blue,
+              backgroundColor: GlassLiquidTheme.accentBlue,
               duration: const Duration(seconds: 1),
             ),
           );

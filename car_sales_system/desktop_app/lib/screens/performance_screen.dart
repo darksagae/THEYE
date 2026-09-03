@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../services/performance/performance_service.dart';
 import '../services/performance/cache_service.dart';
 import '../services/performance/optimized_database_service.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({super.key});
@@ -75,14 +74,14 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         title: Text(
           'Performance Monitor',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: Column(
@@ -129,7 +128,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const Spacer(),
@@ -156,7 +155,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -184,7 +183,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -192,7 +191,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Text(
               'No performance data available',
               style: GoogleFonts.poppins(
-                color: Colors.white.withOpacity(0.7),
+                color: GlassLiquidTheme.textSecondary,
               ),
             )
           else
@@ -225,7 +224,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
               if (isSlow) ...[
@@ -278,7 +277,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.7),
+            color: GlassLiquidTheme.textSecondary,
           ),
         ),
         Text(
@@ -286,7 +285,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
       ],
@@ -304,7 +303,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -327,7 +326,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -360,7 +359,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     child: Text(
                       operation,
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -384,7 +383,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -463,7 +462,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontWeight: FontWeight.w500,
                   fontSize: 12,
                 ),
@@ -485,14 +484,14 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import type { NextRequest } from "next/server";
 
-import { assertDbName } from "./db";
+import { assertDbName } from "./db.ts";
 
 /**
  * Portal authentication. Two shapes of the same signed token:
@@ -9,7 +9,7 @@ import { assertDbName } from "./db";
  *   - the **bearer token** the products' control apps hold after
  *     `POST /api/control/login`
  *   - the **session cookie** a person holds after signing in at
- *     accesstheye.7void.uk
+ *     portal.theye.7void.uk
  *
  * Both are HMAC-SHA256 over a base64url payload — no server-side session store
  * and no external JWT dependency. The payload carries `db`, the company's own
@@ -37,8 +37,24 @@ export interface Claims {
   aid: number; // account id
   cid: number; // company id
   company: string; // company display name
+  /// The company's URL slug, which is also its subdomain. Compared against the
+  /// Host header so a token only works at its own company's address.
+  slug: string;
   db: string; // the company's own database
   role: string;
+  /**
+   * Which of the thirteen products this company runs.
+   *
+   * Optional because tokens minted before this field existed are still valid
+   * and must keep working until they expire. A caller that needs it treats
+   * absent as unknown and reads `companies.product` instead.
+   *
+   * It exists so a product web can refuse an account belonging to a different
+   * product. Without it, signing in to the pharmacy's web with a school's
+   * account renders every page empty, which reads as broken rather than as
+   * wrong door.
+   */
+  product?: string;
   iat: number;
   exp: number;
 }

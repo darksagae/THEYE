@@ -3,13 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
-
+import 'package:theye_pos/cloud.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import 'config/produce_config.dart';
+import 'db/cloud_tables.dart';
+import 'db/produce_database.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_wizard_screen.dart';
-import 'theme/glass_liquid_theme.dart';
-import 'theme/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,13 +29,43 @@ void main() async {
       await windowManager.focus();
     },
   );
+
+  // The online replica. The allowlist lives in db/cloud_tables.dart,
+  // next to the schema it describes and where a test can read it.
+  CloudSync.configure(
+    database: () => ProduceDatabase.instance.db,
+    tables: cloudTables,
+    portalUrl: () => ProduceConfig.instance.profile.portalUrl,
+    token: () => ProduceConfig.instance.profile.cloudToken,
+    machineId: () => ProduceConfig.instance.profile.machineId,
+    enabled: () => ProduceConfig.instance.profile.usesCloud,
+    siteId: () => ProduceConfig.instance.profile.branchId,
+    siteName: () => ProduceConfig.instance.profile.branchName,
+  );
+
   final setupDone = await ProduceConfig.instance.load();
+
+  // A push on a timer as well as after a sale, so a day of expenses and
+  // shifts with no sale in it still reaches the cloud.
+  CloudSync.instance.startPeriodic();
   runApp(ProduceSystemApp(setupComplete: setupDone));
 }
 
 class ProduceSystemApp extends StatelessWidget {
   final bool setupComplete;
   const ProduceSystemApp({super.key, required this.setupComplete});
+
+  /// The shared theme plus this product's own Poppins text theme.
+  ThemeData _material(Brightness brightness) {
+    final base = GlassLiquidTheme.materialTheme(brightness);
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(
+        brightness == Brightness.dark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,18 +77,13 @@ class ProduceSystemApp extends StatelessWidget {
               ? 'THEYE Produce System'
               : ProduceConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-            textTheme:
-                GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
-            colorScheme: ColorScheme.fromSeed(
-                seedColor: GlassLiquidTheme.accentBlue,
-                brightness: Brightness.dark),
-            useMaterial3: true,
-          ),
-          home: setupComplete
-              ? const LoginScreen()
-              : const SetupWizardScreen(),
+          theme: _material(Brightness.light),
+          darkTheme: _material(Brightness.dark),
+          // Resolved here rather than handed ThemeMode.system, which Flutter
+          // would resolve for itself: two answers to one question shows up as
+          // Material widgets in one brightness and glass panels in the other.
+          themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
+          home: setupComplete ? const LoginScreen() : const SetupWizardScreen(),
         ),
       ),
     );

@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import 'dart:ui';
-import '../services/demand_letter/demand_letter_service.dart';
 import '../services/invoice_service.dart';
 import '../services/customer_service.dart';
 import '../models/invoice.dart';
 import '../models/customer.dart';
 import 'dart:async';
-import '../providers/theme_provider.dart';
 
 class EnhancedDemandLettersScreen extends StatefulWidget {
   const EnhancedDemandLettersScreen({Key? key}) : super(key: key);
@@ -19,7 +18,6 @@ class EnhancedDemandLettersScreen extends StatefulWidget {
 }
 
 class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScreen> {
-  final DemandLetterService _demandLetterService = DemandLetterService();
   final InvoiceService _invoiceService = InvoiceService();
   final CustomerService _customerService = CustomerService();
   
@@ -104,7 +102,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
@@ -135,7 +133,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
         label: Text(
           'Send All',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -220,14 +218,14 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
         Text(
           label,
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
+            color: GlassLiquidTheme.textSecondary,
           ),
           textAlign: TextAlign.center,
         ),
@@ -254,10 +252,10 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                 _searchQuery = value;
               });
             },
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search overdue invoices...',
-              hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5)),
+              hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
               prefixIcon: const Icon(Icons.search, color: Color(0xFF667EEA)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -309,7 +307,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                     : 'No invoices match your search',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
-                  color: Colors.white.withOpacity(0.7),
+                  color: GlassLiquidTheme.textSecondary,
                 ),
               ),
               if (_overdueInvoices.isNotEmpty)
@@ -396,7 +394,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: isHover ? Colors.black : Colors.white,
+                          color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -404,7 +402,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                         'Invoice: ${invoice.invoiceNumber}',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : Colors.white.withOpacity(0.7),
+                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -412,7 +410,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                         'Due: ${_formatDate(invoice.dueDate)}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: isHover ? Colors.black54 : Colors.white.withOpacity(0.5),
+                          color: isHover ? Colors.black54 : GlassLiquidTheme.textTertiary,
                         ),
                       ),
                     ],
@@ -426,7 +424,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isHover ? Colors.black : Colors.white,
+                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -453,33 +451,33 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                   color: const Color(0xFF1A1F3A),
                   onSelected: (value) => _handleMenuAction(value, invoice, customer),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'send',
                       child: Row(
                         children: [
                           Icon(Icons.send, color: Color(0xFF667EEA)),
                           SizedBox(width: 8),
-                          Text('Send Demand Letter', style: TextStyle(color: Colors.white)),
+                          Text('Send Demand Letter', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'view',
                       child: Row(
                         children: [
                           Icon(Icons.visibility, color: Color(0xFF4CAF50)),
                           SizedBox(width: 8),
-                          Text('View Details', style: TextStyle(color: Colors.white)),
+                          Text('View Details', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'call',
                       child: Row(
                         children: [
                           Icon(Icons.phone, color: Color(0xFF2196F3)),
                           SizedBox(width: 8),
-                          Text('Call Customer', style: TextStyle(color: Colors.white)),
+                          Text('Call Customer', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
                         ],
                       ),
                     ),
@@ -506,7 +504,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
         backgroundColor: const Color(0xFF1A1F3A),
         title: Text(
           'Invoice Details',
-          style: GoogleFonts.poppins(color: Colors.white),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -540,7 +538,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
             ),
             child: Text(
               'Send Demand Letter',
-              style: GoogleFonts.poppins(color: Colors.white),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             ),
           ),
         ],
@@ -557,13 +555,13 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           Text(
             '$label:',
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.7),
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -614,18 +612,18 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
         backgroundColor: const Color(0xFF1A1F3A),
         title: Text(
           'Send Bulk Demand Letters',
-          style: GoogleFonts.poppins(color: Colors.white),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
         ),
         content: Text(
           'Are you sure you want to send demand letters to all ${_overdueInvoices.length} overdue customers?',
-          style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8)),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ),
           ElevatedButton(
@@ -635,7 +633,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
             ),
             child: Text(
               'Send All',
-              style: GoogleFonts.poppins(color: Colors.white),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             ),
           ),
         ],

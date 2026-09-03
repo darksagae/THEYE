@@ -1,7 +1,7 @@
 # THEYE
 
 THEYE is 7VoidLabs' multi-product business software container. A buyer visits
-**software.7void.uk**, picks the system they need, downloads only that product,
+**theye.7void.uk**, picks the system they need, downloads only that product,
 and answers a first‑run questionnaire that fully brands and configures the
 system for their company — no rebuild by the developer needed.
 
@@ -14,9 +14,23 @@ system for their company — no rebuild by the developer needed.
 | 3 | Pharma POS | `pharma_pos/` | POS shell, expiry‑critical |
 | 4 | Supermarket POS | `supermarket_pos/` | POS shell, barcode‑first |
 | 5 | Produce System | `produce_system/` | Offloading/onloading truck ledgers |
+| 6 | Movie Box | `movie_box/` | Media app for Android TV, iOS, Windows, Linux — not a till |
+| 7 | School Management | `school_manager/` | Primary schools — fees, attendance, grid marks entry, class ranking, report cards with aggregate and division, timetable |
+| 8 | Secondary Management | `secondary_manager/` | O-level and A-level together — 20/80 and 100% exam, papers per subject, Result 1/2, UACE points, timetable |
+| 9 | Campus Management | `campus_manager/` | Universities — coursework/exam split, credit-weighted GPA, progression and retake rules, intakes and study modes, transcripts |
+| 10 | Property Management | `property_manager/` | Units, leases, rent arrears, maintenance |
+| 11 | Membership Management | `membership_manager/` | Members, plans, renewals, check-in |
+| 12 | Restaurant Management | `restaurant_manager/` | Orders, kitchen display, bills |
+| 13 | Social Manager | `social_manager/` + `social_worker/` | Facebook, Instagram, YouTube and TikTok — one composer, per-platform captions, validation against what each will actually accept. Not a till: Facebook and Instagram publish through a Cloudflare Worker the operator deploys themselves, which is also the only place a platform token is ever stored. YouTube and TikTok are still clipboard hand-off |
 
 Each product is an **independent, downloadable, customizable** project.
-They share only the glass/liquid **theme** (`shared/themes`).
+
+They share the glass/liquid **theme**, but note *how*. The five original
+products each carry their own copy under `lib/theme/` and `lib/widgets/`, and
+those copies have drifted.
+
+New products use **`shared/theye_ui/`**, a real package they depend on by path.
+See `build/POS_SYSTEMS/TEMPLATE_REUSE.md` before scaffolding anything.
 
 ## Platform matrix
 
@@ -34,11 +48,11 @@ mode in the main system.
 
 ## Store & distribution
 
-- `store_website/` — the software.7void.uk site (Next.js): product downloads
+- `store_website/` — the theye.7void.uk site (Next.js): product downloads
   plus `POST /api/notify`, which receives domain-registration and
   custom-invoice-format requests from installed apps (webhook/e-mail
   delivery, see its README).
-- `access_portal/` — the accesstheye.7void.uk portal (Next.js): the sign-in
+- `access_portal/` — the portal.theye.7void.uk portal (Next.js): the sign-in
   website buyers create an account on, and the `/api/control/*` API the control
   apps read. See its README for the tenancy and isolation model.
 
@@ -46,8 +60,8 @@ mode in the main system.
 
 | Host | Vercel project | Purpose |
 |---|---|---|
-| `accesstheye.7void.uk` | `theye-access-portal` | accounts + control-centre API |
-| `software.7void.uk` | `store_website` | product downloads |
+| `portal.theye.7void.uk` | `theye-access-portal` | accounts + control-centre API |
+| `theye.7void.uk` | `store_website` | product downloads |
 
 DNS for `7void.uk` is on **Cloudflare**; both hosts are CNAMEd to Vercel and
 must be **DNS-only (grey cloud)** — proxying blocks Vercel's certificate
@@ -58,7 +72,7 @@ issuance.
 Cloud mode is one **Neon Postgres project** holding a `theye_control` database
 (companies, accounts, license keys) plus **one database per client company**,
 each with its own scoped Postgres login. A buyer signs up at
-accesstheye.7void.uk with the license key 7VoidLabs issues on purchase; that
+portal.theye.7void.uk with the license key 7VoidLabs issues on purchase; that
 provisions their database and the credentials their till syncs with. The same
 account signs in to the control app.
 - `scripts/build_linux_releases.sh` — packages Linux release zips into
@@ -196,6 +210,13 @@ which code is checked out and built.
 ## Excel front-ends
 
 `excel_pos/` holds Excel/VBA front-ends that read and write the *same*
-SQLite databases as the desktop apps — see each one's README:
-`excel_pos/car_sales_system/` and `excel_pos/produce_system/`.
+SQLite databases as the desktop apps — not exports, the same files. Eight
+pilots; see [`excel_pos/README.md`](excel_pos/README.md) for the index and the
+two check tools.
+
+The three school ones are built around **bulk mark entry**: a class of
+forty-five in a grid rather than a dialog per pupil, which is the one thing
+Excel is genuinely better at than the app. Secondary carries a column per
+paper per assessment component; campus computes the course total by weight and
+writes it back the way the app does.
 # THEYE

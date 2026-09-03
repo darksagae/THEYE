@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/customer_provider.dart';
 import '../providers/vehicle_provider.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/payment_provider.dart';
-import '../providers/theme_provider.dart';
 import '../models/customer.dart';
 import '../models/vehicle.dart';
 import '../models/invoice.dart';
 import '../models/payment.dart';
-import '../widgets/glass_liquid_theme.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/glass_dashboard_cards.dart';
 import '../services/cloud_api_service.dart';
@@ -49,7 +46,9 @@ class _ActivityItem {
 }
 
 class GlassDashboardScreen extends StatefulWidget {
-  const GlassDashboardScreen({super.key});
+  final Future<void> Function(int tabIndex)? onOpenTab;
+
+  const GlassDashboardScreen({super.key, this.onOpenTab});
 
   @override
   State<GlassDashboardScreen> createState() => _GlassDashboardScreenState();
@@ -283,9 +282,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.users,
                             color: GlassLiquidTheme.accentBlue,
                             animationDelay: 0,
-                            onTap: () {
-                              // Navigate to customers screen
-                            },
+                            onTap: () => widget.onOpenTab?.call(1),
                           ),
                         ),
                         const SizedBox(width: GlassLiquidTheme.spacingMedium),
@@ -296,6 +293,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.car,
                             color: GlassLiquidTheme.accentGreen,
                             animationDelay: 100,
+                            onTap: () => widget.onOpenTab?.call(8),
                           ),
                         ),
                       ],
@@ -310,6 +308,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.fileInvoice,
                             color: GlassLiquidTheme.accentOrange,
                             animationDelay: 200,
+                            onTap: () => widget.onOpenTab?.call(2),
                           ),
                         ),
                         const SizedBox(width: GlassLiquidTheme.spacingMedium),
@@ -320,6 +319,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             icon: FontAwesomeIcons.creditCard,
                             color: GlassLiquidTheme.accentPurple,
                             animationDelay: 300,
+                            onTap: () => widget.onOpenTab?.call(3),
                           ),
                         ),
                       ],

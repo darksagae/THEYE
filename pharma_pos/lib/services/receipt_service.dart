@@ -5,15 +5,71 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'package:theye_receipts/theye_receipts.dart';
+
 import '../config/pos_config.dart';
 import '../models/models.dart';
+import 'receipt_doc_builder.dart';
 
 /// Simple, REAL receipt format — 80 mm thermal-roll style, nothing like the
 /// car-sales invoice. Header carries the company profile from the wizard.
 class ReceiptService {
   static final _money = NumberFormat('#,##0');
 
+  /// The sale receipt, in whichever of the twenty designs the shop chose.
+  ///
+  /// The choice lives in `profile.receiptFormat` and is set under Settings.
+  /// Everything below this method is the original single layout, kept because
+  /// it is what the shop gets if its stored choice is one this release does
+  /// not have — a design removed in an upgrade must not stop a till printing.
   static Future<Uint8List> build({
+    required String receiptNo,
+    required DateTime at,
+    required String operator,
+    required String channel,
+    required List<CartItem> items,
+    required double total,
+    required double cashReceived,
+    required double changeDue,
+    double? subtotal,
+    double discount = 0,
+    String payMethod = '',
+    List<({String channel, double amount})> splitLines = const [],
+    String? loanCustomer,
+    double loanBalance = 0,
+    String pharmacist = '',
+    String prescriptionNo = '',
+    bool reprint = false,
+  }) async {
+    final doc = await ReceiptDocBuilder.sale(
+      receiptNo: receiptNo,
+      at: at,
+      operator: operator,
+      channel: channel,
+      items: items,
+      total: total,
+      cashReceived: cashReceived,
+      changeDue: changeDue,
+      subtotal: subtotal,
+      discount: discount,
+      splitLines: splitLines,
+      loanCustomer: loanCustomer,
+      loanBalance: loanBalance,
+      pharmacist: pharmacist,
+      prescriptionNo: prescriptionNo,
+      reprint: reprint,
+    );
+    return ReceiptPdfs.render(
+      ReceiptFormatCatalog.byName(PosConfig.instance.profile.receiptFormat),
+      doc,
+    );
+  }
+
+  /// The original single layout. Unused while a shop's chosen design resolves,
+  /// and deliberately kept rather than deleted: a credit note and a purchase
+  /// order in this file still share its helpers.
+  // ignore: unused_element
+  static Future<Uint8List> _legacyBuild({
     required String receiptNo,
     required DateTime at,
     required String operator,
@@ -149,7 +205,7 @@ class ReceiptService {
                   textAlign: pw.TextAlign.center)),
           pw.SizedBox(height: 4),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 6, color: PdfColors.grey600))),
         ],
@@ -239,7 +295,7 @@ class ReceiptService {
           ],
           lineRule(),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 6, color: PdfColors.grey600))),
         ],
@@ -370,7 +426,7 @@ class ReceiptService {
               style: const pw.TextStyle(fontSize: 10)),
           pw.Spacer(),
           pw.Center(
-              child: pw.Text('Powered by THEYE · software.7void.uk',
+              child: pw.Text('Powered by THEYE · theye.7void.uk',
                   style: const pw.TextStyle(
                       fontSize: 7, color: PdfColors.grey600))),
         ],

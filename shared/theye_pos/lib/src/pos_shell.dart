@@ -1,0 +1,528 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:sqflite_common/sqlite_api.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theye_ui.dart';
+
+import 'pos_config.dart';
+import 'guest_session.dart';
+import 'session.dart';
+
+/// One destination in the sidebar.
+typedef PosTab = ({String label, IconData icon, Widget screen, bool managerOnly});
+
+/// A headed run of destinations — "Academic", "Finance", "Operations".
+///
+/// A till with six screens is a list. A school with a dozen is a filing
+/// problem: Fee Desk, Books and the ledger belong together and Curriculum
+/// does not, and a flat list says none of that. An empty [title] draws no
+/// heading, which is what the one or two screens above the first section
+/// want.
+typedef PosTabGroup = ({String title, List<PosTab> tabs});
+
+/// The frame every THEYE till sits in: a 280px frosted sidebar on the left,
+/// the selected screen filling the rest.
+///
+/// The five original products each hand-rolled this as private methods on their
+/// own `home_screen.dart` — `_buildSidebar`, `_buildLogo`, `_navItem`,
+/// `_buildUserInfo` — with the glass values written out longhand each time.
+/// Same layout, same measurements (280 wide, radius 20, blur 16, white@8% fill,
+/// white@25% border), defined once.
+///
+/// Adding a screen to a product stays what it was: one file, one entry in the
+/// list handed to [tabs].
+class PosShell extends StatefulWidget {
+  const PosShell({
+    super.key,
+    this.tabs = const [],
+    this.groups = const [],
+    required this.subtitle,
+    this.onLogout,
+    this.database,
+  }) : assert(
+         tabs.length + groups.length > 0,
+         'A shell with no destinations has nothing to show',
+       );
+
+  /// Destinations, in sidebar order. Entries marked `managerOnly` are hidden
+  /// from staff — filtered here rather than at each call site, so a product
+  /// cannot forget.
+  ///
+  /// Products that want section headings pass [groups] instead. Both are
+  /// accepted so the products that are genuinely a flat list of six stay a
+  /// flat list of six.
+  final List<PosTab> tabs;
+
+  /// Destinations arranged under headings. Rendered after [tabs].
+  ///
+  /// A group whose every entry is `managerOnly` disappears **heading and all**
+  /// when a staff member signs in, rather than leaving a title with nothing
+  /// under it.
+  final List<PosTabGroup> groups;
+
+  /// Sits under the company name, e.g. 'School Management'.
+  final String subtitle;
+
+  /// What the product does after a successful sign-out — in practice, showing
+  /// its login screen again.
+  ///
+  /// Closing the shift is not this callback's job and never was: see
+  /// [database].
+  final VoidCallback? onLogout;
+
+  /// The product's database, so signing out can close the shift.
+  ///
+  /// Every product that shows a Log out item should pass this. Without it the
+  /// shell can only clear the session, which leaves the shift row open for
+  /// ever and quietly corrupts the drawer reconciliation and every
+  /// per-operator figure. It is optional only so that adding it did not break
+  /// the call sites in one commit; a shell with [onLogout] and no [database]
+  /// is a bug worth fixing at the call site rather than here.
+  final Future<Database> Function()? database;
+
+  @override
+  State<PosShell> createState() => _PosShellState();
+}
+
+/// One line in the sidebar: a heading, or a destination.
+///
+/// Flattening groups to this here is what keeps [_Sidebar] a plain list and
+/// the selected index a plain int, whether or not a product uses headings.
+typedef _Entry = ({String? heading, PosTab? tab, int index});
+
+class _PosShellState extends State<PosShell> {
+  int _index = 0;
+
+  /// Close the shift and record the sign-out, then hand back to the product.
+  ///
+  /// Lives here rather than in each product's `onLogout` because seven
+  /// products each wrote that callback and all seven forgot the shift, which
+  /// is exactly the kind of thing one definition is for.
+  Future<void> _signOut() async {
+    // A visitor's records go with them. `GuestSession.end()` deletes the
+    // scratch database and its journal, so the machine's owner does not find
+    // somebody else's takings in temp tomorrow.
+    //
+    // It runs before the shift is closed, because a guest has no shift in this
+    // machine's table to close — `staffId` is -1 — and asking the database to
+    // close one would write to the scratch file we are about to delete.
+    if (GuestSession.isActive) {
+      await GuestSession.end();
+      Session.instance.clear();
+      widget.onLogout?.call();
+      return;
+    }
+
+    final database = widget.database;
+    if (database != null) {
+      await Session.instance.signOut(await database());
+    } else {
+      // No database was passed, so the shift cannot be closed. Still clear the
+      // session: leaving the operator signed in would be worse than an
+      // unclosed shift.
+      Session.instance.clear();
+    }
+    widget.onLogout?.call();
+  }
+
+  ({List<PosTab> tabs, List<_Entry> entries}) get _visible {
+    final manager = Session.instance.isManager;
+    bool shown(PosTab t) => manager || !t.managerOnly;
+
+    final tabs = <PosTab>[];
+    final entries = <_Entry>[];
+
+    void add(PosTab tab) {
+      entries.add((heading: null, tab: tab, index: tabs.length));
+      tabs.add(tab);
+    }
+
+    for (final tab in widget.tabs.where(shown)) {
+      add(tab);
+    }
+    for (final group in widget.groups) {
+      final mine = group.tabs.where(shown).toList();
+      // A heading over nothing is worse than no heading.
+      if (mine.isEmpty) continue;
+      if (group.title.isNotEmpty) {
+        entries.add((heading: group.title, tab: null, index: -1));
+      }
+      mine.forEach(add);
+    }
+    return (tabs: tabs, entries: entries);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    final tabs = visible.tabs;
+    // A role change (or a shorter tab list than last build) must not leave the
+    // index pointing past the end.
+    final index = _index.clamp(0, tabs.isEmpty ? 0 : tabs.length - 1);
+
+    return Scaffold(
+      backgroundColor: GlassLiquidTheme.currentBackground,
+      body: Container(
+        decoration: BoxDecoration(gradient: GlassLiquidTheme.glassGradient),
+        child: SafeArea(
+          child: Row(
+            children: [
+              _Sidebar(
+                entries: visible.entries,
+                selectedIndex: index,
+                subtitle: widget.subtitle,
+                onSelected: (i) => setState(() => _index = i),
+                onLogout: widget.onLogout == null ? null : _signOut,
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    // Says out loud whose records are on screen.
+                    //
+                    // For the visitor, so they do not think they are looking
+                    // at the host's takings. For the owner walking past, so
+                    // they know somebody else is signed in at their counter.
+                    // Neither can tell from the data alone — that is the
+                    // point of the scratch database.
+                    if (GuestSession.isActive) const _GuestBanner(),
+                    Expanded(
+                      child: tabs.isEmpty
+                          ? const SizedBox.shrink()
+                          : tabs[index].screen,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.entries,
+    required this.selectedIndex,
+    required this.subtitle,
+    required this.onSelected,
+    this.onLogout,
+  });
+
+  final List<_Entry> entries;
+  final int selectedIndex;
+  final String subtitle;
+  final ValueChanged<int> onSelected;
+  final VoidCallback? onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 280,
+      padding: const EdgeInsets.all(20),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: GlassLiquidTheme.surfacePanel,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: GlassLiquidTheme.borderStandard,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: GlassLiquidTheme.scrim,
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _Brand(subtitle: subtitle),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final entry in entries)
+                        if (entry.heading case final heading?)
+                          _SectionHeading(title: heading)
+                        else
+                          _NavItem(
+                            label: entry.tab!.label,
+                            icon: entry.tab!.icon,
+                            selected: entry.index == selectedIndex,
+                            onTap: () => onSelected(entry.index),
+                          ),
+                    ],
+                  ),
+                ),
+                if (onLogout != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _NavItem(
+                      label: 'Log out',
+                      icon: FontAwesomeIcons.rightFromBracket,
+                      selected: false,
+                      onTap: onLogout!,
+                    ),
+                  ),
+                _UserInfo(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Brand extends StatelessWidget {
+  const _Brand({required this.subtitle});
+
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = PosConfig.instance.profile;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+      child: Row(
+        children: [
+          ValueListenableBuilder<int>(
+            valueListenable: PosConfig.instance.logoRevision,
+            builder: (context, revision, _) => CompanyLogo(
+              // The key forces the FutureBuilder inside to re-read the bytes;
+              // without it the old image stays cached on screen.
+              key: ValueKey(revision),
+              loadBytes: PosConfig.instance.logoBytes,
+              initials: profile.initials,
+              fallbackIcon: Icons.storefront_rounded,
+              width: 40,
+              height: 40,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  profile.companyName.isEmpty ? 'THEYE' : profile.companyName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: GlassLiquidTheme.textPrimary,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "ACADEMIC", "FINANCE", "OPERATIONS" — small, quiet, and never tappable.
+///
+/// A heading that looked clickable would be the first thing anybody clicked,
+/// and it goes nowhere.
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      child: Text(
+        title.toUpperCase(),
+        style: GoogleFonts.poppins(
+          fontSize: 10,
+          letterSpacing: 1.2,
+          fontWeight: FontWeight.w600,
+          color: GlassLiquidTheme.textTertiary,
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // Tighter than it was, by six pixels a row. Three section headings cost
+    // about a hundred pixels, and a sidebar where Settings and Audit fall off
+    // the bottom of a laptop screen has traded one problem for a worse one.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? GlassLiquidTheme.surfaceSelected
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                FaIcon(
+                  icon,
+                  size: 15,
+                  color: selected
+                      ? GlassLiquidTheme.textPrimary
+                      : GlassLiquidTheme.textTertiary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? GlassLiquidTheme.textPrimary
+                          : GlassLiquidTheme.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserInfo extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final session = Session.instance;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: GlassLiquidTheme.borderFaint),
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: GlassLiquidTheme.accentBlue.withValues(alpha: 0.2),
+            child: Text(
+              session.username.isEmpty
+                  ? '?'
+                  : session.username[0].toUpperCase(),
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: GlassLiquidTheme.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  session.username,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    color: GlassLiquidTheme.textPrimary,
+                  ),
+                ),
+                Text(
+                  session.role,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: GlassLiquidTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// The strip across the top of a borrowed counter.
+class _GuestBanner extends StatelessWidget {
+  const _GuestBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: GlassLiquidTheme.spacingMedium,
+        vertical: GlassLiquidTheme.spacingSmall,
+      ),
+      color: GlassLiquidTheme.warning.withValues(alpha: 0.16),
+      child: Row(
+        children: [
+          Icon(Icons.person_pin_circle_outlined,
+              size: 18, color: GlassLiquidTheme.warning),
+          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+          Expanded(
+            child: Text(
+              'Visitor: ${GuestSession.username ?? ''} — these are your own '
+              'records, fetched to this computer. Signing out deletes them '
+              "from here. This computer's own records are untouched.",
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: GlassLiquidTheme.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

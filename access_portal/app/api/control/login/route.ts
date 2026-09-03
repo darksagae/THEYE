@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { signToken, verifyPassword } from "@/lib/auth";
-import { audit, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { audit, companyRefusal, findAccountByIdentifier, recordLogin } from "@/lib/accounts";
+import { controlDb } from "@/lib/db";
+import { companySlugFromHost } from "@/lib/host";
 
 export const runtime = "nodejs";
 
@@ -9,7 +11,7 @@ export const runtime = "nodejs";
  * POST /api/control/login  { username, password }  ->  { token, companyName }
  *
  * The products' control apps sign in here. Credentials are the portal account
- * created at accesstheye.7void.uk — **not** the till's local `staff` table.
+ * created at portal.theye.7void.uk — **not** the till's local `staff` table.
  * That distinction matters: the local table keeps `password_plain` so a manager
  * can read staff credentials back in-app, which is fine on a counter PC but
  * must never be what an internet-facing login checks against.
@@ -48,9 +50,26 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    if (account.company.status !== "active") {
+    // Suspended, or the subscription lapsed. One function for all three
+    // doors: a company refused at the web and served at the till is worse
+    // than one refused everywhere, because the owner concludes the web broke.
+    const refused = companyRefusal(account.company);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 403 });
+    }
+    // Signing in at another company's address is refused rather than quietly
+    // succeeding. Without this the subdomain is a label: the same credentials
+    // would work identically at every company's address, and a control app
+    // pointed at the wrong one would sign in and show the right data under the
+    // wrong name.
+    const addressed = companySlugFromHost(req.headers.get("host"));
+    if (addressed !== null && addressed !== account.company.slug) {
       return NextResponse.json(
-        { error: "This company's portal is suspended" },
+        {
+          error:
+            "That account does not belong to this address. Check the web " +
+            "address the app is pointed at.",
+        },
         { status: 403 },
       );
     }
@@ -67,17 +86,39 @@ export async function POST(req: NextRequest) {
       aid: account.id,
       cid: account.company.id,
       company: account.company.name,
+      slug: account.company.slug,
       db: account.company.db_name,
       role: account.role,
+      product: account.company.product,
     });
 
-    await recordLogin(account.id);
+    await recordLogin(account.id, "web");
     await audit(account.username, "control_login", account.company.name);
+
+    // Where this person's own records live.
+    //
+    // A guest signing in at somebody else's counter must pull *their* site,
+    // not the host machine's — the pull route defaults to the caller's own
+    // machine, and for a guest that is the borrowed one. Without this a guest
+    // would be seeded with the host's takings, which is the exact thing guest
+    // mode exists to prevent.
+    //
+    // "main" when they have no machine assigned yet: a single-site company
+    // never sets one, and that is the default every till binds under.
+    const home = (await controlDb()`
+      SELECT m.site
+      FROM accounts a
+      JOIN machines m
+        ON m.company_id = a.company_id AND m.machine_id = a.assigned_machine_id
+      WHERE a.id = ${account.id}
+      LIMIT 1
+    `) as { site: string }[];
 
     return NextResponse.json({
       token,
       companyName: account.company.name,
       product: account.company.product,
+      site: home[0]?.site || "main",
     });
   } catch (e) {
     console.error("control/login failed", e);

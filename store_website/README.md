@@ -1,4 +1,4 @@
-# THEYE Store — software.7void.uk
+# THEYE Store — theye.7void.uk
 
 Next.js site that lists the 5 THEYE products for download and receives
 notifications from installed apps at `POST /api/notify`.
@@ -15,7 +15,7 @@ npm run dev        # http://localhost:3000
 
 ```bash
 vercel             # preview
-vercel --prod      # production, then point software.7void.uk at the project
+vercel --prod      # production, then point theye.7void.uk at the project
 ```
 
 ### Environment variables (all optional)

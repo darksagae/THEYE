@@ -4,15 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_ui/theye_ui.dart';
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../theme/glass_liquid_theme.dart';
-import '../widgets/glass_ui.dart';
 import '../widgets/send_receipt_sheet.dart';
+import 'package:theye_ui/theme.dart';
 
 class SalesLedgerScreen extends StatefulWidget {
   const SalesLedgerScreen({super.key});
@@ -167,7 +167,7 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
                   const SizedBox(height: 12),
                   Text('Refund to',
                       style: GoogleFonts.poppins(
-                          color: Colors.white, fontWeight: FontWeight.w600)),
+                          color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   SegmentedButton<String>(
                     segments: const [
@@ -187,7 +187,7 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
                     children: [
                       Text('Refund total',
                           style: GoogleFonts.poppins(
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               fontWeight: FontWeight.w600)),
                       Text('$currency ${_money.format(refundTotal)}',
                           style: GoogleFonts.poppins(
@@ -241,18 +241,18 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(it['name'] as String,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w500)),
+                style: TextStyle(
+                    color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w500)),
             Text(
                 'sold ${_money.format(sold)}'
                 '${already > 0 ? ' · returned ${_money.format(already)}' : ''} · '
                 '$currency ${_money.format(unit * ratio)} ea',
-                style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 11)),
           ]),
         ),
         IconButton(
           icon: const Icon(Icons.remove_circle_outline, size: 20),
-          color: Colors.white70,
+          color: GlassLiquidTheme.textSecondary,
           onPressed: ret[id]! <= 0
               ? null
               : () => setD(() => ret[id] = ret[id]! - 1),
@@ -261,12 +261,12 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
           width: 28,
           child: Text(_money.format(ret[id]!),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold)),
+              style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold)),
         ),
         IconButton(
           icon: const Icon(Icons.add_circle_outline, size: 20),
-          color: Colors.white70,
+          color: GlassLiquidTheme.textSecondary,
           onPressed: ret[id]! >= max
               ? null
               : () => setD(() => ret[id] = ret[id]! + 1),
@@ -454,7 +454,9 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
         add(ch, (s['total'] as num).toDouble(), 1);
       }
     }
-    const meta = {
+    // Not const: the theme's colours are resolved at run time now, so that a
+    // light mode can exist at all.
+    final meta = {
       'cash': ('Cash', FontAwesomeIcons.moneyBill, GlassLiquidTheme.accentGreen),
       'card': ('Card', FontAwesomeIcons.creditCard, GlassLiquidTheme.accentBlue),
       'mobile':
@@ -495,19 +497,19 @@ class _SalesLedgerScreenState extends State<SalesLedgerScreen> {
             FaIcon(icon, size: 13, color: color),
             const SizedBox(width: 6),
             Text(label,
-                style: const TextStyle(
-                    color: Colors.white70,
+                style: TextStyle(
+                    color: GlassLiquidTheme.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600)),
           ]),
           const SizedBox(height: 6),
           Text(amount,
-              style: const TextStyle(
-                  color: Colors.white,
+              style: TextStyle(
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.bold)),
           Text('$count ${count == 1 ? 'sale' : 'sales'}',
-              style: const TextStyle(color: Colors.white38, fontSize: 11)),
+              style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 11)),
         ]),
       );
 

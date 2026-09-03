@@ -10,7 +10,7 @@ import 'data_management_screen.dart';
 import 'performance_screen.dart';
 import 'performance/performance_metrics_screen.dart';
 import 'background/background_settings_screen.dart';
-import '../widgets/glass_liquid_theme.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/machine_relay_service.dart';
 
 class SettingsScreen extends StatelessWidget {

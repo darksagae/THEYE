@@ -1,6 +1,6 @@
 name: Build Windows Release
 
-# Manually triggered: builds every one of THEYE's five Flutter products
+# Manually triggered: builds every one of THEYE's Flutter products
 # into a real Windows installer on GitHub-hosted windows-latest runners
 # (Flutter Windows desktop apps must be built ON Windows -- there's no
 # cross-compiling this from Linux/Codespaces). Pinned to Flutter 3.38.3,
@@ -20,7 +20,7 @@ jobs:
         include:
           - name: car_sales_system
             path: car_sales_system/desktop_app
-            exe: nsb_motors_ug
+            exe: car_sales_system
             display: "Car Sales System"
           - name: agri_pos
             path: agri_pos
@@ -38,6 +38,110 @@ jobs:
             path: produce_system
             exe: produce_system
             display: "Produce System"
+          - name: movie_box
+            path: movie_box
+            exe: movie_box
+            display: "Movie Box"
+          - name: school_manager
+            path: school_manager
+            exe: school_manager
+            display: "School Management"
+          - name: secondary_manager
+            path: secondary_manager
+            exe: secondary_manager
+            display: "Secondary Management"
+          - name: campus_manager
+            path: campus_manager
+            exe: campus_manager
+            display: "Campus Management"
+          - name: property_manager
+            path: property_manager
+            exe: property_manager
+            display: "Property Management"
+          - name: membership_manager
+            path: membership_manager
+            exe: membership_manager
+            display: "Membership Management"
+          - name: restaurant_manager
+            path: restaurant_manager
+            exe: restaurant_manager
+            display: "Restaurant Management"
+          - name: social_manager
+            path: social_manager
+            exe: social_manager
+            display: "Social Manager"
+          # ---- the control apps -----------------------------------------
+          #
+          # One per product that syncs, which is twelve: `movie_box` has no
+          # cloud replica and so has nothing to control.
+          #
+          # This list had four on it for a long time while twelve existed. The
+          # eight built in #43 were never added, so every run since produced a
+          # release that silently shipped a third of the control centres and
+          # looked complete. `control_core`'s test now fails if a control app
+          # exists and is not named here.
+          #
+          # `exe` is the BINARY_NAME from each windows/CMakeLists.txt, not the
+          # pubspec name — they differ for nine of the twelve (`campus_control`
+          # against `campus_manager_control`), and a wrong one builds fine and
+          # produces an installer that starts nothing.
+          - name: agri_pos_control
+            path: agri_pos/control_app
+            exe: agri_pos_control
+            display: "Agri POS Control"
+          - name: pharma_pos_control
+            path: pharma_pos/control_app
+            exe: pharma_pos_control
+            display: "Pharma POS Control"
+          - name: supermarket_pos_control
+            path: supermarket_pos/control_app
+            exe: supermarket_pos_control
+            display: "Supermarket POS Control"
+          - name: produce_system_control
+            path: produce_system/control_app
+            exe: produce_system_control
+            display: "Produce System Control"
+          - name: school_manager_control
+            path: school_manager/control_app
+            exe: school_control
+            display: "School Management Control"
+          - name: secondary_manager_control
+            path: secondary_manager/control_app
+            exe: secondary_control
+            display: "Secondary Management Control"
+          - name: campus_manager_control
+            path: campus_manager/control_app
+            exe: campus_control
+            display: "Campus Management Control"
+          - name: property_manager_control
+            path: property_manager/control_app
+            exe: property_control
+            display: "Property Management Control"
+          - name: membership_manager_control
+            path: membership_manager/control_app
+            exe: membership_control
+            display: "Membership Management Control"
+          - name: restaurant_manager_control
+            path: restaurant_manager/control_app
+            exe: restaurant_control
+            display: "Restaurant Management Control"
+          - name: social_manager_control
+            path: social_manager/control_app
+            exe: social_control
+            display: "Social Manager Control"
+          - name: car_sales_system_control
+            path: car_sales_system/control_app
+            exe: carsales_control
+            display: "Car Sales Control"
+
+          # The older Control Center phone app, which predates `control_core`
+          # and reads its own cloud service rather than the portal. Kept
+          # because it is a shipped artifact somebody may still be running;
+          # `car_sales_system/control_app` above is what replaces it.
+          - name: car_sales_mobile
+            path: car_sales_system/mobile_app
+            exe: car_sales_control
+            display: "Car Sales Mobile"
     steps:
       - uses: actions/checkout@v4
 

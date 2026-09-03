@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 import '../services/enhanced_ura_lookup_service.dart';
 import '../models/ura_vehicle.dart';
-import 'glass_liquid_theme.dart';
 
 class EnhancedUraLookupWidget extends StatefulWidget {
   final Function(String make, String model, int year, int engineCC, double cifUSD, String? serialNumber) onVehicleSelected;
@@ -211,7 +211,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A2E),
+        color: const Color(0xFF1C1C1C),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -227,7 +227,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -261,7 +261,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                         controller: _serialNumberController,
                         decoration: InputDecoration(
                           hintText: 'Enter S/N (e.g., 1.0, 2.0, 149)',
-                          hintStyle: GoogleFonts.poppins(color: Colors.white70),
+                          hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                           prefixIcon: Icon(Icons.tag, color: GlassLiquidTheme.accentBlue),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
@@ -276,7 +276,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                             borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                           ),
                         ),
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -312,7 +312,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
             'Vehicle Details',
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
               fontSize: 16,
             ),
           ),
@@ -338,9 +338,9 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     ),
-                    labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                    labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   ),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ),
               const SizedBox(width: 12),
@@ -362,9 +362,9 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     ),
-                    labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                    labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   ),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ),
             ],
@@ -392,9 +392,9 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     ),
-                    labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                    labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   ),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   keyboardType: TextInputType.number,
                 ),
               ),
@@ -417,9 +417,9 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
                     ),
-                    labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                    labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   ),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   keyboardType: TextInputType.number,
                 ),
               ),
@@ -445,9 +445,9 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: GlassLiquidTheme.accentBlue),
               ),
-              labelStyle: GoogleFonts.poppins(color: Colors.white70),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             keyboardType: TextInputType.number,
           ),
           
@@ -558,7 +558,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
               'Issues Found:',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 14,
               ),
             ),
@@ -574,7 +574,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                     child: Text(
                       issue,
                       style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                         fontSize: 13,
                       ),
                     ),

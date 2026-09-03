@@ -1,0 +1,184 @@
+name: Analyze and test
+
+# What this replaced was the unedited stock Dart template. It ran
+# `dart pub get`, `dart analyze` and `dart test` at the repository root — which
+# has no `pubspec.yaml`, because this is a monorepo of twenty-odd packages — so
+# it failed on every single push to main and had done since the day it was
+# added. A workflow that is always red tells you nothing when it goes red.
+#
+# This runs the checks that matter, per package, and lets one product fail
+# without hiding the others.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  flutter:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      # A break in one product should not hide the state of the other twelve.
+      fail-fast: false
+      matrix:
+        package:
+          - shared/theye_ui
+          - shared/theye_pos
+          - shared/theye_receipts
+          - agri_pos
+          - pharma_pos
+          - supermarket_pos
+          - produce_system
+          - movie_box
+          - school_manager
+          - secondary_manager
+          - campus_manager
+          - property_manager
+          - membership_manager
+          - restaurant_manager
+          - social_manager
+          - car_sales_system/desktop_app
+          # `car_sales_system/mobile_app` is deliberately absent. It is the
+          # older Control Center app, superseded by
+          # `car_sales_system/control_app`, and it carries 15 warnings — dead
+          # private methods, unused imports and an unread field — so
+          # `--no-fatal-infos` fails it. Adding it would make this workflow red
+          # from the day it landed, which is the exact failure the note at the
+          # top of this file describes. It is still built for Windows, because
+          # somebody may be running it. Clear the warnings and it belongs here.
+          # `control_core` is the package all twelve control apps share, and it
+          # holds the test that fails when one of them is not in the Windows
+          # build matrix. It was absent from this list, which would have made
+          # that test the second thing in this repository written and never
+          # run.
+          - shared/control_core
+          - agri_pos/control_app
+          - pharma_pos/control_app
+          - supermarket_pos/control_app
+          - produce_system/control_app
+          # The eight added in #43. Analysed and tested locally from the day
+          # they were written, and by CI never.
+          - school_manager/control_app
+          - secondary_manager/control_app
+          - campus_manager/control_app
+          - property_manager/control_app
+          - membership_manager/control_app
+          - restaurant_manager/control_app
+          - social_manager/control_app
+          - car_sales_system/control_app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Pinned to the revision in `.metadata`. A floating channel means a
+          # Flutter release can turn every product red overnight, on a day
+          # nobody changed anything.
+          flutter-version: 3.38.3
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        working-directory: ${{ matrix.package }}
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: ${{ matrix.package }}
+        # Errors and warnings fail the build; the pre-existing `withOpacity`
+        # deprecation infos do not. TEMPLATE_REUSE.md records why those are out
+        # of scope, and there are several hundred of them.
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        working-directory: ${{ matrix.package }}
+        # Not every package has tests, and a package without them is not a
+        # failure — `flutter test` exits non-zero on an absent test/ directory.
+        #
+        # The condition is "has a test file", not "has a test directory". Those
+        # are different: `flutter create` leaves a `test/` behind whose only
+        # file has since been deleted, and `flutter test` then fails with
+        # "Test directory does not appear to contain any test files" — red for
+        # a package that simply has no tests. Eight of the control apps are in
+        # exactly that state locally; git does not track an empty directory, so
+        # a fresh checkout hides it, which makes it the kind of failure that
+        # only ever appears on somebody's machine.
+        run: |
+          if find test -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
+            flutter test
+          else
+            echo "no tests in this package"
+          fi
+
+  portal:
+    name: access_portal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: access_portal/package-lock.json
+      - name: Dependencies
+        working-directory: access_portal
+        run: npm ci
+      - name: Typecheck
+        working-directory: access_portal
+        run: npx tsc --noEmit
+      - name: Test
+        working-directory: access_portal
+        run: npm test
+      - name: Build
+        working-directory: access_portal
+        run: npm run build
+
+  webs:
+    name: web_core and the twelve product webs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # One `npm ci` at the root: these are npm workspaces, and installing per
+      # package would resolve `@theye/web-core` from the registry, where it
+      # does not exist.
+      - name: Dependencies
+        run: npm ci
+
+      # 314 tests across web_core and the twelve webs, none of which CI has
+      # ever run. `access_portal` had a job of its own from the start; the
+      # webs were added later and nothing was added here with them, so every
+      # one of them has been green only on somebody's laptop.
+      - name: Test
+        run: npm run test --workspaces --if-present
+
+      # A type error inside a page is not a test failure — it is a build
+      # failure, and `next build` is the only thing that finds it. So is a
+      # server component handing a function to a client one, which throws at
+      # render and which `tsc` passes clean.
+      - name: Build every web
+        run: npm run build --workspaces --if-present
+
+  excel:
+    name: excel_pos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencies
+        run: pip install -r excel_pos/tools/requirements.txt
+      - name: Static checks over the VBA
+        # The database-backed checkers (check_sql_against_db.py,
+        # check_grid_shapes.py) need a seeded database per product, which CI
+        # does not have — they are a local gate. This one needs nothing.
+        run: python3 excel_pos/tools/check_modules.py

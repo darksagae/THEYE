@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'migration_helper.dart';
@@ -31,7 +30,7 @@ class DatabaseHelper {
     _agentDebugLog('H2', 'repairInvoicesIsFinalizedIfNeeded_called', {});
     // #endregion
     final db = await database;
-    await _ensureInvoicesIsFinalizedColumn(db);
+    await _ensureInvoicesSchema(db);
   }
 
   Future<Database> _initDatabase() async {
@@ -93,16 +92,14 @@ class DatabaseHelper {
     }
   }
 
-  /// Ensures [isFinalized] exists even if [onUpgrade] did not run (e.g. user_version already 10).
+  /// Ensures invoice columns exist even if [onUpgrade] did not run
+  /// (version already at 12, or a hot-reload kept a stale connection).
   Future<void> _onDatabaseOpen(Database db) async {
-    await _ensureInvoicesIsFinalizedColumn(db);
+    await _ensureInvoicesSchema(db);
   }
 
-  /// Idempotent: adds [isFinalized] when missing (repairs partial migrations).
-  Future<void> _ensureInvoicesIsFinalizedColumn(Database db) async {
-    // #region agent log
-    _agentDebugLog('H1', 'onOpen_pragma_invoices', {'stage': 'before_check'});
-    // #endregion
+  /// Idempotent: adds missing invoice columns (repairs partial migrations).
+  Future<void> _ensureInvoicesSchema(Database db) async {
     try {
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='invoices'",
@@ -110,30 +107,24 @@ class DatabaseHelper {
       if (tables.isEmpty) return;
 
       final cols = await db.rawQuery('PRAGMA table_info(invoices)');
-      final has = cols.any((r) => r['name'] == 'isFinalized');
-      // #region agent log
-      _agentDebugLog('H1', 'onOpen_isFinalized_column', {
-        'hasColumn': has,
-        'columnCount': cols.length,
-      });
-      // #endregion
-      if (has) return;
+      final names = cols.map((r) => r['name'] as String).toSet();
 
-      await db.execute(
-        'ALTER TABLE invoices ADD COLUMN isFinalized INTEGER DEFAULT 0',
-      );
-      print('✅ Repaired invoices: added isFinalized (onOpen lazy migration)');
-      // #region agent log
-      _agentDebugLog('H1', 'onOpen_alter_success', {'repaired': true});
-      // #endregion
+      Future<void> add(String column, String sql) async {
+        if (names.contains(column)) return;
+        await db.execute(sql);
+        names.add(column);
+        print('✅ Repaired invoices: added $column');
+      }
+
+      await add('isFinalized', 'ALTER TABLE invoices ADD COLUMN isFinalized INTEGER DEFAULT 0');
+      await add('localPdfPath', 'ALTER TABLE invoices ADD COLUMN localPdfPath TEXT');
+      await add('dutyFree', 'ALTER TABLE invoices ADD COLUMN dutyFree INTEGER DEFAULT 0');
     } catch (e, st) {
-      print('❌ onOpen isFinalized repair failed: $e');
-      // #region agent log
+      print('❌ onOpen invoices schema repair failed: $e');
       _agentDebugLog('H1', 'onOpen_alter_failed', {
         'error': e.toString(),
         'stack': st.toString().split('\n').take(4).join('|'),
       });
-      // #endregion
     }
   }
 
@@ -237,6 +228,8 @@ class DatabaseHelper {
         terms TEXT,
         images TEXT,
         isFinalized INTEGER NOT NULL DEFAULT 0,
+        dutyFree INTEGER NOT NULL DEFAULT 0,
+        localPdfPath TEXT,
         createdAt TEXT NOT NULL,
         updatedAt TEXT NOT NULL,
         FOREIGN KEY (customerId) REFERENCES customers (id) ON DELETE CASCADE
@@ -996,7 +989,7 @@ class DatabaseHelper {
     if (oldVersion < 12) {
       try {
         await db.execute(
-          'ALTER TABLE invoices ADD COLUMN dutyFree INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE invoices ADD COLUMN dutyFree INTEGER DEFAULT 0',
         );
         print('✅ Added dutyFree column to invoices (v12)');
       } catch (e) {

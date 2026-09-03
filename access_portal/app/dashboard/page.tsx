@@ -24,6 +24,7 @@ export default async function Dashboard() {
   const product = String(company?.product ?? "");
   const dbRole = company?.db_role ? String(company.db_role) : "";
   const dbPassword = company?.db_password ? String(company.db_password) : "";
+  const slug = String(company?.slug ?? "");
 
   // The database is empty until the till first syncs; `overview` reports zeros
   // for tables that don't exist yet rather than throwing.
@@ -101,7 +102,14 @@ export default async function Dashboard() {
         )}
         <dl className="kv">
           <dt>Control app portal URL</dt>
-          <dd>https://accesstheye.7void.uk</dd>
+          {/*
+            Your company's own address. One portal serves every company behind
+            a wildcard record, and the subdomain is what says which company —
+            so a sign-in only works here, not at anybody else's address. If you
+            buy your own domain later, it points at the same place and this
+            line changes; nothing else does.
+          */}
+          <dd>https://{slug}.7void.uk</dd>
           <dt>Manager username</dt>
           <dd>{session.sub}</dd>
           <dt>Workspace</dt>
@@ -113,7 +121,7 @@ export default async function Dashboard() {
       <div className="panel">
         <p className="muted">
           Installers for {PRODUCT_LABELS[product] ?? product} and its control
-          app are on <a href="https://software.7void.uk">software.7void.uk</a>.
+          app are on <a href="https://theye.7void.uk">theye.7void.uk</a>.
         </p>
       </div>
     </main>

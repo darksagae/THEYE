@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:theye_ui/theme.dart';
 import '../providers/customer_provider.dart';
 import '../providers/vehicle_provider.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/payment_provider.dart';
 import '../providers/demand_letter_provider.dart';
 import '../providers/payment_reminder_provider.dart';
-import '../widgets/glass_container.dart';
 import '../services/reports_service.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/glass_liquid_theme.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -53,7 +51,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             title: Text(
               'Reports',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -114,14 +112,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 Text(
                   'Generate comprehensive reports for your business',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.white70,
+                    color: GlassLiquidTheme.textSecondary,
                   ),
                 ),
               ],
@@ -191,7 +189,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -250,7 +248,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -519,14 +517,14 @@ class _ReportCardState extends State<_ReportCard> {
                               style: GoogleFonts.poppins(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: _isHovering ? Colors.black : Colors.white,
+                                color: _isHovering ? Colors.black : GlassLiquidTheme.textPrimary,
                               ),
                             ),
                             Text(
                               widget.description,
                               style: GoogleFonts.poppins(
                                 fontSize: 14,
-                                color: _isHovering ? Colors.black87 : Colors.white.withOpacity(0.7),
+                                color: _isHovering ? Colors.black87 : GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],
