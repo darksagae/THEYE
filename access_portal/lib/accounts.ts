@@ -15,24 +15,10 @@ import { CONTROL_DDL, applyDdl } from "./schema.ts";
 import { createCompanyProject, neonConfigured } from "./neon.ts";
 import { seal } from "./secrets.ts";
 
-/** The products a license key can be issued against. */
-export const PRODUCTS = [
-  "agri_pos",
-  "pharma_pos",
-  "supermarket_pos",
-  "produce_system",
-  "car_sales",
-] as const;
-
-export type Product = (typeof PRODUCTS)[number];
-
-export const PRODUCT_LABELS: Record<string, string> = {
-  agri_pos: "Agri POS",
-  pharma_pos: "Pharma POS",
-  supermarket_pos: "Supermarket POS",
-  produce_system: "Produce System",
-  car_sales: "Car Sales System",
-};
+// The catalogue lives in `products.ts` — see the note there for why. Re-exported
+// so the routes and pages that have always imported it from here still can.
+export { PRODUCTS, PRODUCT_LABELS } from "./products.ts";
+export type { Product } from "./products.ts";
 
 export interface Company {
   id: number;
