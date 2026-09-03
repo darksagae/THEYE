@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=@DISPLAY@
+Exec=@BINARY@
+Icon=@BINARY@
+Categories=Office;
+Terminal=false

@@ -28,6 +28,8 @@ void main() {
 
   final workflow =
       File('${root.path}/.github/workflows/build-windows.yml').readAsStringSync();
+  final linuxWorkflow =
+      File('${root.path}/.github/workflows/build-linux.yml').readAsStringSync();
 
   /// A path as the workflow writes it: relative to the repository root.
   String repoPath(Directory d) =>
@@ -42,27 +44,30 @@ void main() {
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
-  /// Every app in the build matrix, as `path` -> declared `exe`.
+  /// Every app in a build matrix, as `path` -> declared `exe`.
   ///
   /// Only the matrix rows: `path:` also appears under `upload-artifact`, but
   /// those interpolate `${{ matrix.path }}` and so are the ones carrying a
   /// `$`.
-  Map<String, String> matrixApps() {
+  Map<String, String> appsIn(String yaml) {
     final entries = <String, String>{};
     final rows = RegExp(
       r'^\s+- name: \S+\s*\n\s+path: ([^\s$]+)\s*\n\s+exe: (\S+)',
       multiLine: true,
     );
-    for (final m in rows.allMatches(workflow)) {
+    for (final m in rows.allMatches(yaml)) {
       entries[m.group(1)!] = m.group(2)!;
     }
     return entries;
   }
 
-  /// The BINARY_NAME CMake actually builds, which is what the installer needs.
-  /// Empty when there is no Windows project to read it from.
-  String binaryName(String path) {
-    final cmake = File('${root.path}/$path/windows/CMakeLists.txt');
+  Map<String, String> matrixApps() => appsIn(workflow);
+  Map<String, String> linuxApps() => appsIn(linuxWorkflow);
+
+  /// The BINARY_NAME CMake actually builds, which is what the packaging step
+  /// needs. Empty when there is no project for that platform to read it from.
+  String binaryName(String path, String platform) {
+    final cmake = File('${root.path}/$path/$platform/CMakeLists.txt');
     if (!cmake.existsSync()) return '';
     final match = RegExp(r'set\(BINARY_NAME\s+"([^"]+)"')
         .firstMatch(cmake.readAsStringSync());
@@ -116,10 +121,59 @@ void main() {
     // control apps differ — `campus_control`, not `campus_manager_control` —
     // and a wrong one builds clean, installs, and starts nothing.
     matrixApps().forEach((path, exe) {
-      expect(binaryName(path), exe,
-          reason: '$path builds "${binaryName(path)}", '
+      expect(binaryName(path, 'windows'), exe,
+          reason: '$path builds "${binaryName(path, 'windows')}", '
               'the matrix installs "$exe"');
     });
+  });
+
+  // ---- the Linux matrix ----------------------------------------------------
+  //
+  // Added once the Linux build was proven end to end on a real machine: the
+  // bundle builds, the AppImage packs without FUSE, and AppRun inside it
+  // resolves to a real executable with no unresolved libraries. These hold
+  // the two platforms to each other from here on.
+
+  test('the Linux matrix parses', () {
+    expect(linuxApps(), hasLength(greaterThanOrEqualTo(25)),
+        reason: 'parsed ${linuxApps().length} rows out of build-linux.yml');
+  });
+
+  test('Windows and Linux build the same set of apps', () {
+    // An app added to one matrix and not the other ships on one platform and
+    // silently not the other, which is this file's whole subject.
+    final onlyWindows = matrixApps().keys.toSet().difference(linuxApps().keys.toSet());
+    final onlyLinux = linuxApps().keys.toSet().difference(matrixApps().keys.toSet());
+    expect(onlyWindows, isEmpty, reason: 'built for Windows only: $onlyWindows');
+    expect(onlyLinux, isEmpty, reason: 'built for Linux only: $onlyLinux');
+  });
+
+  test('every app in the Linux matrix has a real Linux project', () {
+    linuxApps().forEach((path, _) {
+      expect(File('${root.path}/$path/linux/CMakeLists.txt').existsSync(), isTrue,
+          reason: '$path has no linux/CMakeLists.txt — '
+              '`flutter build linux` there has nothing to build');
+    });
+  });
+
+  test('the Linux matrix names the binary CMake actually produces', () {
+    // The AppImage's AppRun execs this name. A wrong one packs cleanly and
+    // produces a file that is executable, downloads, and starts nothing.
+    linuxApps().forEach((path, exe) {
+      expect(binaryName(path, 'linux'), exe,
+          reason: '$path builds "${binaryName(path, 'linux')}", '
+              'the matrix packages "$exe"');
+    });
+  });
+
+  test('publishing Linux builds is restricted to main', () {
+    final publish = RegExp(
+      r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
+    ).firstMatch(linuxWorkflow);
+    expect(publish, isNotNull,
+        reason: 'the Linux publish step is gone -- builds would go stale');
+    expect(publish!.group(1)!.trim(), "github.ref == 'refs/heads/main'",
+        reason: 'the Linux publish step would run off main');
   });
 
   test('publishing to the download bucket is restricted to main', () {

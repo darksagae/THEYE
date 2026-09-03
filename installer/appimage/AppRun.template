@@ -1,0 +1,14 @@
+#!/bin/sh
+# Generic AppImage launcher for a Flutter Linux bundle.
+#
+# One template for all of THEYE's apps: the workflow substitutes @BINARY@ and
+# nothing else differs between them. Same idea as installer/app.iss, which is
+# one Inno Setup script driven by /D defines for every Windows product.
+#
+# A Flutter Linux release is a directory, not a file: the executable sits
+# beside a lib/ of shared objects and a data/ of assets, and it will not start
+# without them. LD_LIBRARY_PATH is what lets the bundled lib/ be found from
+# wherever the AppImage happens to be mounted.
+HERE="$(dirname "$(readlink -f "$0")")"
+export LD_LIBRARY_PATH="${HERE}/usr/bin/lib:${LD_LIBRARY_PATH}"
+exec "${HERE}/usr/bin/@BINARY@" "$@"
