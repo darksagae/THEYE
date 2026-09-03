@@ -1,0 +1,159 @@
+name: Build Linux Release
+
+# The Linux half of the release, and the reason it did not exist until now is
+# only that nobody wrote it. Every product and control app has had
+# `linux/CMakeLists.txt` checked in all along, every one calls
+# `sqfliteFfiInit()` -- the same FFI path the Windows build uses, which works
+# identically here -- and the Linux BINARY_NAME matches the Windows one in all
+# 25 apps, so the matrix's `exe` column is the same list.
+#
+# Meanwhile theye.7void.uk has been telling customers "Linux AppImages are in
+# progress". They were not in progress. Nothing was.
+#
+# Two artefacts per app, mirroring Windows:
+#   <name>-x86_64.AppImage    one file, chmod +x, run it -- like the installer
+#   <name>-linux-x64.tar.gz   the whole bundle -- like the portable zip
+#
+# A Flutter Linux release is a *directory*: the executable needs its sibling
+# lib/ and data/. Shipping the binary alone would produce a download that
+# cannot start, so both artefacts carry the whole bundle.
+#
+# ---------------------------------------------------------------------------
+# STARTING WITH ONE APP ON PURPOSE.
+#
+# This matrix has a single row. Nothing here has ever run on a GitHub runner,
+# and three things are guesses until it does: the apt list, whether the pinned
+# Flutter 3.38.3 builds Linux cleanly, and whether appimagetool works without
+# FUSE. Writing 25 rows first would spend 25 runners finding that out.
+#
+# Once this is green the matrix grows to the same 25 apps as build-windows.yml
+# and `control_core`'s ships_test starts holding the two lists to each other.
+# ---------------------------------------------------------------------------
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pharma_pos
+            path: pharma_pos
+            exe: pharma_pos
+            display: "Pharma POS"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Flutter's own documented Linux desktop prerequisites, plus imagemagick
+      # (every app ships a .ico for Windows and no .png, and AppImage needs a
+      # png) and the AppImage runtime.
+      - name: Install the Linux desktop toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libsecret-1-dev libglu1-mesa \
+            imagemagick file desktop-file-utils
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.3"
+          channel: "stable"
+
+      - name: Enable Linux desktop target
+        run: flutter config --enable-linux-desktop --no-analytics
+
+      - name: Prove the toolchain is there
+        continue-on-error: true
+        run: flutter doctor -v
+
+      # Same shape as the Windows scaffold step, and the same lesson behind it:
+      # test the CMakeLists, not the folder. A linux/ directory can exist
+      # holding nothing buildable.
+      - name: Ensure Linux platform files exist
+        working-directory: ${{ matrix.path }}
+        run: |
+          if [ ! -f linux/CMakeLists.txt ]; then
+            flutter create --platforms=linux .
+          fi
+
+      - name: Get dependencies
+        working-directory: ${{ matrix.path }}
+        run: |
+          git checkout -- pubspec.lock
+          flutter pub get
+
+      - name: Build Linux release
+        working-directory: ${{ matrix.path }}
+        run: flutter build linux --release
+
+      # Fail loudly if CMake produced a different name than the matrix claims.
+      # On Windows a wrong `exe` builds clean and installs something that never
+      # starts; here it would produce an AppImage whose AppRun points at
+      # nothing. Cheaper to catch in the job than in a customer's hands.
+      - name: Check the binary is the one the matrix names
+        working-directory: ${{ matrix.path }}
+        run: |
+          BUNDLE=build/linux/x64/release/bundle
+          if [ ! -x "$BUNDLE/${{ matrix.exe }}" ]; then
+            echo "expected $BUNDLE/${{ matrix.exe }}; the bundle holds:" >&2
+            ls -la "$BUNDLE" >&2
+            exit 1
+          fi
+          file "$BUNDLE/${{ matrix.exe }}"
+
+      - name: Pack the portable tarball
+        working-directory: ${{ matrix.path }}
+        run: |
+          tar -czf "${{ matrix.name }}-linux-x64.tar.gz" \
+            -C build/linux/x64/release/bundle .
+          ls -la "${{ matrix.name }}-linux-x64.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-portable-${{ matrix.name }}
+          path: ${{ matrix.path }}/${{ matrix.name }}-linux-x64.tar.gz
+          retention-days: 14
+
+      - name: Build the AppImage
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          APPDIR="$RUNNER_TEMP/AppDir"
+          rm -rf "$APPDIR"; mkdir -p "$APPDIR/usr/bin"
+          cp -r build/linux/x64/release/bundle/. "$APPDIR/usr/bin/"
+
+          TPL="$GITHUB_WORKSPACE/installer/appimage"
+          sed "s/@BINARY@/${{ matrix.exe }}/g" "$TPL/AppRun.template" > "$APPDIR/AppRun"
+          chmod +x "$APPDIR/AppRun"
+          sed -e "s/@BINARY@/${{ matrix.exe }}/g" \
+              -e "s/@DISPLAY@/${{ matrix.display }}/g" \
+              "$TPL/app.desktop.template" > "$APPDIR/${{ matrix.exe }}.desktop"
+          desktop-file-validate "$APPDIR/${{ matrix.exe }}.desktop"
+
+          # Every app carries a Windows .ico and no .png. Converting on the
+          # runner beats committing 25 more images; [0] takes the largest
+          # frame rather than whichever one is first.
+          ICO=windows/runner/resources/app_icon.ico
+          if [ -f "$ICO" ]; then
+            convert "$ICO[0]" -resize 256x256 "$APPDIR/${{ matrix.exe }}.png"
+          else
+            convert -size 256x256 xc:'#1f2937' "$APPDIR/${{ matrix.exe }}.png"
+          fi
+
+          # GitHub runners have no FUSE, so both appimagetool itself and the
+          # runtime it embeds must be told not to need it.
+          wget -q -O "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          ARCH=x86_64 "$RUNNER_TEMP/appimagetool" --appimage-extract-and-run \
+            "$APPDIR" "${{ matrix.name }}-x86_64.AppImage"
+          ls -la "${{ matrix.name }}-x86_64.AppImage"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage-${{ matrix.name }}
+          path: ${{ matrix.path }}/${{ matrix.name }}-x86_64.AppImage
+          retention-days: 14
