@@ -261,6 +261,63 @@ class ArchiveUploader {
     }
   }
 
+  /// Puts a poster into an item that already exists.
+  ///
+  /// The Archive derives its own thumbnail from a video frame, which for most
+  /// films is a black frame from the opening seconds. An uploaded image is
+  /// used instead, and it is what Movie Box shows on the card, so this is the
+  /// difference between a wall of black rectangles and a shelf that looks like
+  /// a shelf.
+  ///
+  /// Separate from [upload] because the item must exist first, and because a
+  /// failed poster is not a failed film — the title is already published and
+  /// playable, and saying otherwise would be untrue.
+  Future<bool> uploadPoster({
+    required File poster,
+    required String identifier,
+    required String accessKey,
+    required String secretKey,
+    void Function(UploadProgress)? onProgress,
+  }) async {
+    final ext = p.extension(poster.path).toLowerCase();
+    final type = switch (ext) {
+      '.png' => 'image/png',
+      '.gif' => 'image/gif',
+      '.webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    // A predictable name so a re-upload replaces the poster rather than
+    // littering the item with several.
+    final name = 'poster$ext';
+    final bytes = poster.lengthSync();
+
+    try {
+      final response = await _http.put(
+        Uri.parse('$endpoint/$identifier/$name'),
+        headers: {
+          'authorization': authHeader(accessKey, secretKey),
+          'content-type': type,
+          'content-length': '$bytes',
+        },
+        body: await poster.readAsBytes(),
+      );
+      final ok = response.statusCode >= 200 && response.statusCode < 300;
+      onProgress?.call(
+        ok
+            ? const UploadProgress('Poster', 1, 'poster uploaded')
+            : UploadProgress(
+                'Poster',
+                null,
+                _readableError(response.statusCode, response.body),
+              ),
+      );
+      return ok;
+    } catch (e) {
+      onProgress?.call(UploadProgress('Poster', null, '$e'));
+      return false;
+    }
+  }
+
   /// Turns the Archive's XML error into something an operator can act on.
   ///
   /// The raw body is an XML blob; the two failures worth naming are the ones

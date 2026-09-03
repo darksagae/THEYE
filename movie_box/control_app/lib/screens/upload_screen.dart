@@ -14,6 +14,7 @@ class _Job {
   final FilmProbe probe;
   String title;
   String year = '';
+  String? posterPath;
 
   String stage = 'Ready';
   double? fraction;
@@ -81,6 +82,16 @@ class _UploadScreenState extends State<UploadScreen> {
         );
       });
     }
+  }
+
+  Future<void> _pickPoster(_Job job) async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+    );
+    final path = picked?.files.single.path;
+    if (path == null) return;
+    setState(() => job.posterPath = path);
   }
 
   /// Convert if needed, then publish.
@@ -166,6 +177,32 @@ class _UploadScreenState extends State<UploadScreen> {
             'to appear in search, and so on your players.';
       }
     });
+
+    // The film is already published and playable at this point. A poster that
+    // fails is worth saying, but it is not a failed upload, and reporting it
+    // as one would send the operator chasing a film that is fine.
+    if (result != null && job.posterPath != null) {
+      setState(() {
+        job.stage = 'Poster';
+        job.fraction = null;
+        job.detail = 'uploading poster';
+      });
+      final ok = await _uploader.uploadPoster(
+        poster: File(job.posterPath!),
+        identifier: result,
+        accessKey: _config.accessKey,
+        secretKey: _config.secretKey,
+      );
+      if (!mounted) return;
+      setState(() {
+        job.stage = 'Published';
+        job.fraction = 1;
+        job.detail = ok
+            ? 'Live at archive.org/details/$result, poster and all.'
+            : 'Live at archive.org/details/$result — the film is fine, but '
+                  'the poster did not upload. You can add it on archive.org.';
+      });
+    }
   }
 
   @override
@@ -313,6 +350,12 @@ class _UploadScreenState extends State<UploadScreen> {
                 decoration: const InputDecoration(labelText: 'Year'),
                 onChanged: (v) => job.year = v,
               ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              onPressed: _working ? null : () => _pickPoster(job),
+              icon: const Icon(Icons.image_outlined),
+              label: Text(job.posterPath == null ? 'Poster' : 'Poster ✓'),
             ),
             const SizedBox(width: 12),
             FilledButton(
