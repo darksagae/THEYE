@@ -1,37 +1,49 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// That every app the Windows matrix promises is actually buildable.
+/// That every app the build workflows promise is actually buildable.
 ///
 /// `control_core` is the package all twelve control apps share, so the
-/// question "does each one reach a customer" belongs here. The matrix carries
-/// more than the control apps, and the checks below now walk all of it,
-/// because the two failures this file exists to prevent were both in rows
-/// nobody was looking at.
+/// question "does each one reach a customer" belongs here.
 ///
-/// The first: the matrix listed four control apps for months while twelve
-/// existed. The eight added in #43 were written, analysed, tested and never
-/// named in the workflow. Every release since produced a set of installers
-/// that looked complete and shipped a third of the control centres.
+/// It exists because of three failures, each of which looked like success:
 ///
-/// The second: `car_sales_system/mobile_app` had a `windows/` folder holding
-/// nothing but five committed `.plugin_symlinks` — no CMakeLists, no runner.
-/// The workflow scaffolds a *missing* folder, so it skipped this one and the
-/// build died on "No Windows desktop project configured". The guard here
-/// asked the same wrong question, `Directory('windows').existsSync()`, and so
-/// agreed with it. A folder is not a project; the CMakeLists is.
+///  * the Windows matrix listed four control apps for months while twelve
+///    existed, so every release shipped a third of them and nothing was red;
+///  * `car_sales_system/mobile_app` had a `windows/` folder holding nothing
+///    but committed plugin symlinks, so the scaffold step skipped it and the
+///    build died -- and the guard here asked the same wrong question, whether
+///    the *directory* was present rather than the *project*;
+///  * a publish step went green across 26 jobs having uploaded nothing,
+///    because one of its four secrets was empty.
+///
+/// The through-line is that a thing can be absent and still look fine. So
+/// these read the catalogue and check it against the filesystem, rather than
+/// checking the catalogue against itself.
 void main() {
   final root = Directory.current.path.endsWith('shared/control_core')
       ? Directory('../..')
       : Directory('.');
 
-  final workflow =
+  final windows =
       File('${root.path}/.github/workflows/build-windows.yml').readAsStringSync();
-  final linuxWorkflow =
+  final linux =
       File('${root.path}/.github/workflows/build-linux.yml').readAsStringSync();
 
-  /// A path as the workflow writes it: relative to the repository root.
+  /// The one list both workflows build from.
+  ///
+  /// This used to be written out twice, once per workflow, and a test here
+  /// checked the two copies still agreed. They are one copy now, so there is
+  /// nothing left to disagree -- but everything below still has to hold.
+  List<Map<String, dynamic>> apps() {
+    final f = File('${root.path}/.github/apps.json');
+    final decoded = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    return (decoded['apps'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// A path as the catalogue writes it: relative to the repository root.
   String repoPath(Directory d) =>
       d.path.substring(root.path.length).replaceFirst(RegExp(r'^[/\\]'), '');
 
@@ -44,28 +56,8 @@ void main() {
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
-  /// Every app in a build matrix, as `path` -> declared `exe`.
-  ///
-  /// Only the matrix rows: `path:` also appears under `upload-artifact`, but
-  /// those interpolate `${{ matrix.path }}` and so are the ones carrying a
-  /// `$`.
-  Map<String, String> appsIn(String yaml) {
-    final entries = <String, String>{};
-    final rows = RegExp(
-      r'^\s+- name: \S+\s*\n\s+path: ([^\s$]+)\s*\n\s+exe: (\S+)',
-      multiLine: true,
-    );
-    for (final m in rows.allMatches(yaml)) {
-      entries[m.group(1)!] = m.group(2)!;
-    }
-    return entries;
-  }
-
-  Map<String, String> matrixApps() => appsIn(workflow);
-  Map<String, String> linuxApps() => appsIn(linuxWorkflow);
-
-  /// The BINARY_NAME CMake actually builds, which is what the packaging step
-  /// needs. Empty when there is no project for that platform to read it from.
+  /// The BINARY_NAME CMake actually builds for a platform, which is what the
+  /// packaging step needs. Empty when there is no project to read it from.
   String binaryName(String path, String platform) {
     final cmake = File('${root.path}/$path/$platform/CMakeLists.txt');
     if (!cmake.existsSync()) return '';
@@ -74,11 +66,11 @@ void main() {
     return match?.group(1) ?? '';
   }
 
-  test('the Windows matrix parses', () {
-    // If this drops to nothing the rest of the file passes vacuously, which
-    // is the failure mode a matrix guard can least afford.
-    expect(matrixApps(), hasLength(greaterThanOrEqualTo(25)),
-        reason: 'parsed ${matrixApps().length} rows out of build-windows.yml');
+  test('the catalogue parses and is not empty', () {
+    // A parse that silently yielded nothing would make every test below pass
+    // vacuously, which is the one failure a catalogue guard cannot afford.
+    expect(apps(), hasLength(greaterThanOrEqualTo(25)),
+        reason: 'read ${apps().length} apps out of .github/apps.json');
   });
 
   test('there are twelve control apps, one per product that syncs', () {
@@ -87,116 +79,87 @@ void main() {
         reason: controlApps().map(repoPath).join(', '));
   });
 
-  test('every control app is in the Windows build matrix', () {
+  test('every control app is in the catalogue', () {
+    final paths = apps().map((a) => a['path']).toSet();
     for (final app in controlApps()) {
-      expect(matrixApps().keys, contains(repoPath(app)),
+      expect(paths, contains(repoPath(app)),
           reason: '${repoPath(app)} is built by nobody — '
               'it would never reach a customer');
     }
   });
 
-  test('every app in the matrix is a Flutter package', () {
-    matrixApps().forEach((path, _) {
-      expect(File('${root.path}/$path/pubspec.yaml').existsSync(), isTrue,
-          reason: 'the matrix builds $path, which is not a package');
-    });
+  test('every app in the catalogue is a Flutter package', () {
+    for (final a in apps()) {
+      expect(File('${root.path}/${a['path']}/pubspec.yaml').existsSync(), isTrue,
+          reason: 'the catalogue builds ${a['path']}, which is not a package');
+    }
   });
 
-  test('every app in the matrix has a real Windows project', () {
-    // Not `Directory('windows').exists` — that is what let
-    // car_sales_system/mobile_app through, where the folder held only
-    // committed ephemeral symlinks. The workflow's scaffold step tests the
-    // same file, so the two agree about what "missing" means.
-    matrixApps().forEach((path, _) {
-      expect(
-          File('${root.path}/$path/windows/CMakeLists.txt').existsSync(), isTrue,
-          reason: '$path has no windows/CMakeLists.txt — '
-              '`flutter build windows` there fails with '
-              '"No Windows desktop project configured"');
-    });
+  test('every app has a real project for both platforms', () {
+    // Not `Directory(...).exists` — that is what let car_sales_system/mobile_app
+    // through, where the folder held only committed ephemeral symlinks. The
+    // workflows' scaffold steps test the same file, so all three agree about
+    // what "missing" means.
+    for (final a in apps()) {
+      for (final platform in ['windows', 'linux']) {
+        expect(
+            File('${root.path}/${a['path']}/$platform/CMakeLists.txt')
+                .existsSync(),
+            isTrue,
+            reason: '${a['path']} has no $platform/CMakeLists.txt — '
+                '`flutter build $platform` there has nothing to build');
+      }
+    }
   });
 
-  test('the matrix names the binary CMake actually produces', () {
-    // `exe` is the BINARY_NAME, not the pubspec name. Nine of the twelve
+  test('the catalogue names the binary CMake actually produces', () {
+    // `exe` is the BINARY_NAME, not the pubspec name. Eight of the twelve
     // control apps differ — `campus_control`, not `campus_manager_control` —
-    // and a wrong one builds clean, installs, and starts nothing.
-    matrixApps().forEach((path, exe) {
-      expect(binaryName(path, 'windows'), exe,
-          reason: '$path builds "${binaryName(path, 'windows')}", '
-              'the matrix installs "$exe"');
-    });
+    // and a wrong one builds clean, installs, and starts nothing. The Windows
+    // installer and the AppImage's AppRun both point at this name.
+    for (final a in apps()) {
+      for (final platform in ['windows', 'linux']) {
+        expect(binaryName(a['path'], platform), a['exe'],
+            reason: '${a['path']} builds '
+                '"${binaryName(a['path'], platform)}" on $platform, '
+                'the catalogue packages "${a['exe']}"');
+      }
+    }
   });
 
-  // ---- the Linux matrix ----------------------------------------------------
-  //
-  // Added once the Linux build was proven end to end on a real machine: the
-  // bundle builds, the AppImage packs without FUSE, and AppRun inside it
-  // resolves to a real executable with no unresolved libraries. These hold
-  // the two platforms to each other from here on.
-
-  test('the Linux matrix parses', () {
-    expect(linuxApps(), hasLength(greaterThanOrEqualTo(25)),
-        reason: 'parsed ${linuxApps().length} rows out of build-linux.yml');
-  });
-
-  test('Windows and Linux build the same set of apps', () {
-    // An app added to one matrix and not the other ships on one platform and
-    // silently not the other, which is this file's whole subject.
-    final onlyWindows = matrixApps().keys.toSet().difference(linuxApps().keys.toSet());
-    final onlyLinux = linuxApps().keys.toSet().difference(matrixApps().keys.toSet());
-    expect(onlyWindows, isEmpty, reason: 'built for Windows only: $onlyWindows');
-    expect(onlyLinux, isEmpty, reason: 'built for Linux only: $onlyLinux');
-  });
-
-  test('every app in the Linux matrix has a real Linux project', () {
-    linuxApps().forEach((path, _) {
-      expect(File('${root.path}/$path/linux/CMakeLists.txt').existsSync(), isTrue,
-          reason: '$path has no linux/CMakeLists.txt — '
-              '`flutter build linux` there has nothing to build');
-    });
-  });
-
-  test('the Linux matrix names the binary CMake actually produces', () {
-    // The AppImage's AppRun execs this name. A wrong one packs cleanly and
-    // produces a file that is executable, downloads, and starts nothing.
-    linuxApps().forEach((path, exe) {
-      expect(binaryName(path, 'linux'), exe,
-          reason: '$path builds "${binaryName(path, 'linux')}", '
-              'the matrix packages "$exe"');
-    });
-  });
-
-  test('publishing Linux builds is restricted to main', () {
-    final publish = RegExp(
-      r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
-    ).firstMatch(linuxWorkflow);
-    expect(publish, isNotNull,
-        reason: 'the Linux publish step is gone -- builds would go stale');
-    expect(publish!.group(1)!.trim(), "github.ref == 'refs/heads/main'",
-        reason: 'the Linux publish step would run off main');
+  test('both workflows build from the catalogue, not their own list', () {
+    // The duplication this file used to police: two hand-written matrices
+    // that had to be kept in step. If one grows its own `include:` list again
+    // the drift comes back, and so does the failure mode.
+    for (final w in [windows, linux]) {
+      expect(w, contains('.github/scripts/pick_apps.py'),
+          reason: 'a workflow no longer chooses from the catalogue');
+      expect(w, contains('fromJSON(needs.choose.outputs.matrix)'),
+          reason: 'a workflow no longer takes its matrix from `choose`');
+    }
   });
 
   test('publishing to the download bucket is restricted to main', () {
-    // This step overwrites the files customers download from
-    // theye.7void.uk. Dispatching the workflow on a branch is a normal thing
-    // to do while working on it, and without this guard doing so would put an
-    // untested build in front of every buyer with no announcement and no
-    // rollback. The `if:` is the whole safety property, so it is asserted
-    // rather than trusted.
-    final publish = RegExp(
-      r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
-    ).firstMatch(workflow);
-    expect(publish, isNotNull,
-        reason: 'the publish step is gone -- installers would go stale again');
-    expect(publish!.group(1)!.trim(), "github.ref == 'refs/heads/main'",
-        reason: 'the publish step would run off main');
+    // These steps overwrite what customers download. Dispatching a workflow on
+    // a branch is a normal thing to do while working on it, and without the
+    // `if:` that would put an untested build in front of every buyer with no
+    // announcement and no rollback.
+    for (final entry in {'windows': windows, 'linux': linux}.entries) {
+      final publish = RegExp(
+        r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
+      ).firstMatch(entry.value);
+      expect(publish, isNotNull,
+          reason: 'the ${entry.key} publish step is gone — '
+              'builds would go stale again');
+      expect(publish!.group(1)!.trim(), "github.ref == 'refs/heads/main'",
+          reason: 'the ${entry.key} publish step would run off main');
+    }
   });
 
-  test('the workflow only scaffolds when the project is really absent', () {
-    // A `windows/` folder can exist and hold nothing buildable. If this guard
-    // goes back to testing the directory, the test above stops matching what
-    // CI does and the next such row fails on the runner instead of here.
-    expect(workflow, contains('Test-Path "windows/CMakeLists.txt"'),
-        reason: 'the scaffold step must test the project, not the folder');
+  test('the workflows only scaffold when the project is really absent', () {
+    expect(windows, contains('Test-Path "windows/CMakeLists.txt"'),
+        reason: 'the Windows scaffold step must test the project, not the folder');
+    expect(linux, contains('if [ ! -f linux/CMakeLists.txt ]'),
+        reason: 'the Linux scaffold step must test the project, not the folder');
   });
 }

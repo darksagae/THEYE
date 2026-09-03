@@ -1,0 +1,167 @@
+{
+  "_comment": [
+    "The apps both build workflows build. One list, because there used to be",
+    "two -- one per workflow -- and part of shared/control_core/test/ships_test.dart",
+    "existed to check the copies still agreed. There is now nothing to disagree.",
+    "",
+    "name    the artefact prefix: <name>-Setup.exe, <name>-x86_64.AppImage",
+    "path    the Flutter package, relative to the repository root",
+    "exe     the BINARY_NAME both windows/ and linux/ CMakeLists.txt produce.",
+    "        It is NOT the pubspec name -- nine of the twelve control apps",
+    "        differ (campus_control, not campus_manager_control) -- and a wrong",
+    "        one builds clean and ships something that starts nothing.",
+    "display the human name, used for the installer title and .desktop entry"
+  ],
+  "apps": [
+    {
+      "name": "agri_pos",
+      "path": "agri_pos",
+      "exe": "agri_pos",
+      "display": "Agri POS"
+    },
+    {
+      "name": "agri_pos_control",
+      "path": "agri_pos/control_app",
+      "exe": "agri_pos_control",
+      "display": "Agri POS Control"
+    },
+    {
+      "name": "campus_manager",
+      "path": "campus_manager",
+      "exe": "campus_manager",
+      "display": "Campus Management"
+    },
+    {
+      "name": "campus_manager_control",
+      "path": "campus_manager/control_app",
+      "exe": "campus_control",
+      "display": "Campus Management Control"
+    },
+    {
+      "name": "car_sales_system",
+      "path": "car_sales_system/desktop_app",
+      "exe": "car_sales_system",
+      "display": "Car Sales System"
+    },
+    {
+      "name": "car_sales_system_control",
+      "path": "car_sales_system/control_app",
+      "exe": "carsales_control",
+      "display": "Car Sales Control"
+    },
+    {
+      "name": "membership_manager",
+      "path": "membership_manager",
+      "exe": "membership_manager",
+      "display": "Membership Management"
+    },
+    {
+      "name": "membership_manager_control",
+      "path": "membership_manager/control_app",
+      "exe": "membership_control",
+      "display": "Membership Management Control"
+    },
+    {
+      "name": "movie_box",
+      "path": "movie_box",
+      "exe": "movie_box",
+      "display": "Movie Box"
+    },
+    {
+      "name": "pharma_pos",
+      "path": "pharma_pos",
+      "exe": "pharma_pos",
+      "display": "Pharma POS"
+    },
+    {
+      "name": "pharma_pos_control",
+      "path": "pharma_pos/control_app",
+      "exe": "pharma_pos_control",
+      "display": "Pharma POS Control"
+    },
+    {
+      "name": "produce_system",
+      "path": "produce_system",
+      "exe": "produce_system",
+      "display": "Produce System"
+    },
+    {
+      "name": "produce_system_control",
+      "path": "produce_system/control_app",
+      "exe": "produce_system_control",
+      "display": "Produce System Control"
+    },
+    {
+      "name": "property_manager",
+      "path": "property_manager",
+      "exe": "property_manager",
+      "display": "Property Management"
+    },
+    {
+      "name": "property_manager_control",
+      "path": "property_manager/control_app",
+      "exe": "property_control",
+      "display": "Property Management Control"
+    },
+    {
+      "name": "restaurant_manager",
+      "path": "restaurant_manager",
+      "exe": "restaurant_manager",
+      "display": "Restaurant Management"
+    },
+    {
+      "name": "restaurant_manager_control",
+      "path": "restaurant_manager/control_app",
+      "exe": "restaurant_control",
+      "display": "Restaurant Management Control"
+    },
+    {
+      "name": "school_manager",
+      "path": "school_manager",
+      "exe": "school_manager",
+      "display": "School Management"
+    },
+    {
+      "name": "school_manager_control",
+      "path": "school_manager/control_app",
+      "exe": "school_control",
+      "display": "School Management Control"
+    },
+    {
+      "name": "secondary_manager",
+      "path": "secondary_manager",
+      "exe": "secondary_manager",
+      "display": "Secondary Management"
+    },
+    {
+      "name": "secondary_manager_control",
+      "path": "secondary_manager/control_app",
+      "exe": "secondary_control",
+      "display": "Secondary Management Control"
+    },
+    {
+      "name": "social_manager",
+      "path": "social_manager",
+      "exe": "social_manager",
+      "display": "Social Manager"
+    },
+    {
+      "name": "social_manager_control",
+      "path": "social_manager/control_app",
+      "exe": "social_control",
+      "display": "Social Manager Control"
+    },
+    {
+      "name": "supermarket_pos",
+      "path": "supermarket_pos",
+      "exe": "supermarket_pos",
+      "display": "Supermarket POS"
+    },
+    {
+      "name": "supermarket_pos_control",
+      "path": "supermarket_pos/control_app",
+      "exe": "supermarket_pos_control",
+      "display": "Supermarket POS Control"
+    }
+  ]
+}
