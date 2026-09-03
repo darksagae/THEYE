@@ -306,3 +306,63 @@ jobs:
             "${{ github.workspace }}\${{ matrix.path }}\windows-portable.zip" `
             "${{ matrix.name }}-windows-portable.zip" `
             "application/zip"
+
+  # ---------------------------------------------------------------------------
+  # The Excel companions.
+  #
+  # These are checked into excel_pos/<product>/ rather than built, so they were
+  # never part of any release step -- and the five in the bucket got there the
+  # same way the installers did, by hand in August. Seven products have a
+  # workbook the download site cannot offer because nobody uploaded it.
+  #
+  # Publishing them here keeps one dispatch responsible for everything
+  # theye.7void.uk serves. Linux runner: this copies files, it does not build.
+  # ---------------------------------------------------------------------------
+  publish-workbooks:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish the workbooks to the download bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "R2 credentials are not set -- skipping workbook publish."
+            exit 0
+          fi
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+          # The site asks for the bare filename, so the workbooks sit at the
+          # bucket root next to the installers rather than under excel_pos/.
+          found=0
+          for f in excel_pos/*/*.xlsx; do
+            key="$(basename "$f")"
+            local_size="$(stat -c %s "$f")"
+            echo "-> $key ($local_size bytes)"
+            aws s3 cp "$f" "s3://${R2_BUCKET}/${key}" \
+              --endpoint-url "$endpoint" --content-type "$type" --only-show-errors
+            remote_size="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+              --endpoint-url "$endpoint" --query ContentLength --output text)"
+            if [ "$remote_size" != "$local_size" ]; then
+              echo "$key is $remote_size bytes in the bucket, $local_size on disk" >&2
+              exit 1
+            fi
+            echo "   verified $remote_size bytes"
+            found=$((found + 1))
+          done
+
+          # excel_pos/ is where these live; an empty glob means the directory
+          # moved and this job would otherwise pass having published nothing.
+          if [ "$found" -eq 0 ]; then
+            echo "no workbooks found under excel_pos/*/*.xlsx" >&2
+            exit 1
+          fi
+          echo "published $found workbooks"
