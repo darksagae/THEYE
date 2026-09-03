@@ -162,4 +162,49 @@ void main() {
     expect(linux, contains('if [ ! -f linux/CMakeLists.txt ]'),
         reason: 'the Linux scaffold step must test the project, not the folder');
   });
+
+  test('an app that needs system mpv gets it, and takes a copy with it', () {
+    // media_kit's Linux plugin does `pkg_check_modules(mpv ...)` and then
+    // links `PkgConfig::mpv`, and media_kit_libs_linux ships mimalloc rather
+    // than libmpv, so mpv has to come from the runner. Without libmpv-dev
+    // CMake stops at configure:
+    //
+    //     Package 'mpv', required by 'virtual:world', not found
+    //
+    // Only movie_box depends on it today. This asks the question by reading
+    // the pubspecs rather than naming movie_box, so a second product picking
+    // up media_kit is caught here instead of in a 25-job dispatch.
+    final needsMpv = apps().where((a) {
+      final p = File('${root.path}/${a['path']}/pubspec.yaml');
+      return p.existsSync() &&
+          RegExp(r'^\s{2}media_kit:', multiLine: true).hasMatch(p.readAsStringSync());
+    }).toList();
+
+    if (needsMpv.isEmpty) return;
+    final who = needsMpv.map((a) => a['name']).join(', ');
+
+    // Read the apt command itself, not the file. The comment above that step
+    // explains why libmpv-dev is there and so contains the string too, and a
+    // guard satisfied by its own documentation is not a guard -- delete the
+    // package from the install line and it would still have passed.
+    final aptLine = RegExp(
+      r'apt-get install -y --no-install-recommends((?:[^\n]*\\\n)*[^\n]*)',
+    ).firstMatch(linux);
+    expect(aptLine, isNotNull,
+        reason: 'the Linux toolchain step no longer installs anything');
+    expect(aptLine!.group(1), contains('libmpv-dev'),
+        reason: '$who depends on media_kit, so the Linux job needs libmpv-dev '
+            'on the apt line; without it CMake fails at configure on '
+            'PkgConfig::mpv');
+
+    // Installing it only fixes the build. `flutter build linux` links the
+    // system libmpv and copies nothing, so the bundle would resolve
+    // libmpv.so.2 from the runner's /lib and find nothing on a customer's
+    // machine -- an AppImage that runs only where it was built, which is the
+    // same shape as an installer that starts nothing.
+    expect(linux, contains('Bundle the libraries the host will not have'),
+        reason: 'libmpv is installed for $who but never copied into the '
+            'bundle, so the AppImage would only start on a machine that '
+            'already has mpv');
+  });
 }

@@ -77,12 +77,29 @@ jobs:
       # Flutter's own documented Linux desktop prerequisites, plus imagemagick
       # (every app ships a .ico for Windows and no .png, and AppImage needs a
       # png) and the AppImage runtime.
+      #
+      # libmpv-dev is movie_box's, and only movie_box's. It depends on
+      # media_kit, whose Linux plugin does
+      #
+      #     pkg_check_modules(mpv IMPORTED_TARGET mpv)
+      #     target_link_libraries(... PkgConfig::mpv ...)
+      #
+      # and media_kit_libs_linux ships mimalloc, not libmpv, so mpv has to come
+      # from the system. Without it CMake stops at configure with
+      #
+      #     Package 'mpv', required by 'virtual:world', not found
+      #     CMake Error ... target_link_libraries: PkgConfig::mpv
+      #
+      # libepoxy, which the same file also links, needs no entry here:
+      # libgtk-3-dev depends on libepoxy-dev, so it arrives regardless of
+      # --no-install-recommends.
       - name: Install the Linux desktop toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config \
             libgtk-3-dev liblzma-dev libsecret-1-dev libglu1-mesa \
+            libmpv-dev \
             imagemagick file desktop-file-utils
 
       - uses: subosito/flutter-action@v2
@@ -131,6 +148,32 @@ jobs:
             exit 1
           fi
           file "$BUNDLE/${{ matrix.exe }}"
+
+      # Installing libmpv-dev makes movie_box *build*. It does not make the
+      # download *run*: `flutter build linux` links against the system libmpv
+      # and copies nothing, so the bundle would resolve libmpv.so.2 from the
+      # runner's /lib and find nothing on a customer's machine. Same shape as
+      # an installer that starts nothing, which this repository has shipped
+      # once already.
+      #
+      # The list is explicit rather than "copy every library ldd resolves
+      # outside the bundle": that would drag in glibc, GTK and the graphics
+      # stack, and an AppImage carrying its own glibc is a worse bug than the
+      # one being fixed. Anything a Flutter Linux app is entitled to expect
+      # from the host stays on the host; libmpv is not one of those things.
+      - name: Bundle the libraries the host will not have
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          BUNDLE=build/linux/x64/release/bundle
+          for NEEDED in libmpv; do
+            SRC=$(ldd "$BUNDLE"/lib/*.so "$BUNDLE/${{ matrix.exe }}" 2>/dev/null \
+                  | awk -v n="$NEEDED" '$1 ~ "^"n"\\." && $3 ~ /^\// {print $3; exit}')
+            if [ -n "$SRC" ]; then
+              echo "bundling $NEEDED from $SRC"
+              cp -L "$SRC" "$BUNDLE/lib/$(basename "$SRC")"
+            fi
+          done
 
       - name: Pack the portable tarball
         working-directory: ${{ matrix.path }}
