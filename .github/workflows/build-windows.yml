@@ -134,14 +134,12 @@ jobs:
             exe: carsales_control
             display: "Car Sales Control"
 
-          # The older Control Center phone app, which predates `control_core`
-          # and reads its own cloud service rather than the portal. Kept
-          # because it is a shipped artifact somebody may still be running;
-          # `car_sales_system/control_app` above is what replaces it.
-          - name: car_sales_mobile
-            path: car_sales_system/mobile_app
-            exe: car_sales_control
-            display: "Car Sales Mobile"
+          # `car_sales_system/mobile_app` is deliberately NOT here. Its pubspec
+          # name is `nsb_motors_mobile` -- it is the NSB reference phone app,
+          # an Android/iOS build that predates `control_core` and talks to its
+          # own cloud service rather than the portal. It has no Windows
+          # project, and `car_sales_system/control_app` above is what replaces
+          # it. It was listed once and failed every run.
     steps:
       - uses: actions/checkout@v4
 
@@ -161,13 +159,18 @@ jobs:
         continue-on-error: true
         run: flutter doctor -v
 
-      # car_sales_system/desktop_app doesn't have a windows/ platform
-      # folder checked in yet (only linux/) -- scaffold it if missing.
+      # Scaffold a Windows project for any app that has not got one checked
+      # in. This tests the CMakeLists, not the folder: a `windows/` directory
+      # can exist holding nothing but ephemeral plugin symlinks somebody
+      # committed, and then this step used to skip and `flutter build windows`
+      # died on "No Windows desktop project configured" -- with the folder
+      # sitting right there. `control_core`'s ships_test asserts this step
+      # tests the same file it does.
       - name: Ensure Windows platform files exist
         working-directory: ${{ matrix.path }}
         shell: pwsh
         run: |
-          if (!(Test-Path "windows")) {
+          if (!(Test-Path "windows/CMakeLists.txt")) {
             flutter create --platforms=windows .
           }
 
