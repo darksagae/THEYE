@@ -166,6 +166,63 @@ void main() {
     });
   });
 
+  group('ArchiveOrgSource.browse scope', () {
+    // The scope decides which corner of the Archive is searched. Getting it
+    // wrong is invisible in the UI -- a rail that quietly shows the wrong
+    // library, or the operator's own uploads never appearing at all -- so
+    // these assert on the URL that actually goes out.
+    const emptyResult = '{"response":{"docs":[]}}';
+
+    Future<Uri> urlFor({String query = '', String? scope}) async {
+      final recorder = _Recorder({'advancedsearch': emptyResult});
+      final source = ArchiveOrgSource(httpClient: recorder.client);
+      await (scope == null
+          ? source.browse(query: query)
+          : source.browse(query: query, scope: scope));
+      return recorder.requests.single;
+    }
+
+    test('defaults to the public-domain feature films', () async {
+      final url = Uri.decodeFull((await urlFor()).toString());
+      expect(url, contains('collection:(feature_films)'));
+      expect(url, contains('mediatype:(movies)'));
+    });
+
+    test('a custom scope replaces the collection, keeping mediatype', () async {
+      final url = Uri.decodeFull(
+        (await urlFor(scope: 'subject:("theyemoviebox")')).toString(),
+      );
+      expect(url, contains('subject:("theyemoviebox")'));
+      expect(url, contains('mediatype:(movies)'));
+      expect(
+        url,
+        isNot(contains('feature_films')),
+        reason: 'the operator asked for their own uploads, not the '
+            'public-domain collection',
+      );
+    });
+
+    test('a blank scope falls back rather than searching everything', () async {
+      // An operator who clears the Settings field, or types only spaces,
+      // would otherwise get `AND mediatype:(movies)` with no collection at
+      // all -- every film on the Archive, most of which this cannot play.
+      final url = Uri.decodeFull((await urlFor(scope: '   ')).toString());
+      expect(url, contains('collection:(feature_films)'));
+    });
+
+    test('a search term narrows the custom scope, not the default', () async {
+      final url = Uri.decodeFull(
+        (await urlFor(
+          query: 'nosferatu',
+          scope: 'uploader:("films@example.com")',
+        )).toString(),
+      );
+      expect(url, contains('uploader:("films@example.com")'));
+      expect(url, contains('title:(nosferatu)'));
+      expect(url, isNot(contains('feature_films')));
+    });
+  });
+
   group('ArchiveOrgSource.resolve', () {
     test('picks the h.264 derivative and builds a download URL', () async {
       final recorder = _Recorder({

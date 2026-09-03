@@ -56,6 +56,11 @@ class ArchiveOrgSource {
 
   static const _timeout = Duration(seconds: 20);
 
+  /// The Archive's curated public-domain feature films. Not a collection
+  /// anyone can upload into -- an operator's own items live under their
+  /// account, which is why [browse] takes a scope at all.
+  static const defaultScope = 'collection:(feature_films)';
+
   /// Formats the Archive derives, best first. `h.264` is the one a television
   /// decodes in hardware; the others are fallbacks for older items that were
   /// never re-derived.
@@ -72,15 +77,23 @@ class ArchiveOrgSource {
   /// [query] is optional — an empty one browses the collection by popularity,
   /// which is what an operator wants when they open the screen with nothing in
   /// mind. Returns an empty list rather than throwing on any failure.
+  ///
+  /// [scope] selects which corner of the Archive to look in. It defaults to
+  /// the public-domain feature-film collection; an operator who has uploaded
+  /// their own openly-licensed films passes their own query instead --
+  /// `subject:("theyemoviebox")` or `uploader:("films@example.com")`, both of
+  /// which advancedsearch.php accepts. `mediatype:(movies)` is added either
+  /// way, because an account's uploads are rarely all film.
   Future<List<ArchiveItem>> browse({
     String query = '',
+    String scope = defaultScope,
     int page = 1,
     int rows = 40,
   }) async {
+    final base = scope.trim().isEmpty ? defaultScope : scope.trim();
     final q = query.trim().isEmpty
-        ? 'collection:(feature_films) AND mediatype:(movies)'
-        : 'collection:(feature_films) AND mediatype:(movies) '
-              'AND title:(${_escape(query)})';
+        ? '$base AND mediatype:(movies)'
+        : '$base AND mediatype:(movies) AND title:(${_escape(query)})';
 
     final uri = Uri.https('archive.org', '/advancedsearch.php', {
       'q': q,

@@ -23,16 +23,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final _tmdbController = TextEditingController(
     text: _config.profile.tmdbApiKey,
   );
+  late final _archiveController = TextEditingController(
+    text: _config.profile.archiveQuery,
+  );
 
   bool _scanning = false;
   bool _keyVisible = false;
   String? _lastResult;
   String? _cacheResult;
+  String? _archiveResult;
 
   @override
   void dispose() {
     _pathController.dispose();
     _tmdbController.dispose();
+    _archiveController.dispose();
     super.dispose();
   }
 
@@ -60,6 +65,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       () => _cacheResult = _config.profile.tmdbApiKey.isEmpty
           ? 'Key cleared. Scans will use only the artwork on your disk.'
           : 'Key saved. Rescan your library to pull artwork in.',
+    );
+  }
+
+  Future<void> _saveArchiveQuery() async {
+    _config.profile.archiveQuery = _archiveController.text.trim();
+    await _config.save();
+    if (!mounted) return;
+    setState(
+      () => _archiveResult = _config.profile.archiveQuery.isEmpty
+          ? 'Cleared. Discover shows public-domain films only.'
+          : 'Saved. Your uploads appear on the Discover screen.',
     );
   }
 
@@ -201,6 +217,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (_cacheResult != null) ...[
                           const SizedBox(height: GlassLiquidTheme.spacingSmall),
                           _hint(_cacheResult!),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                  GlassPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _sectionTitle('Your own uploads'),
+                        _hint(
+                          'If you have uploaded films to the Internet Archive '
+                          'yourself, name them here and they get their own row '
+                          'on Discover. Two forms work:\n\n'
+                          '    subject:("yourtag")\n'
+                          '    uploader:("you@example.com")\n\n'
+                          'The tag is usually better: it keeps your email out '
+                          'of the app, and lets you choose which uploads '
+                          'belong in the catalogue.',
+                        ),
+                        const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                        _hint(
+                          'The Archive is a public library, not private '
+                          'storage. Anything you upload is world-readable and '
+                          'effectively permanent, so upload only what you may '
+                          'lawfully redistribute — your own films, or works '
+                          'out of copyright.',
+                        ),
+                        const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                        TextField(
+                          controller: _archiveController,
+                          decoration: const InputDecoration(
+                            labelText: 'Archive query',
+                            hintText: 'subject:("yourtag")',
+                          ),
+                          onSubmitted: (_) => _saveArchiveQuery(),
+                        ),
+                        const SizedBox(height: GlassLiquidTheme.spacingMedium),
+                        GlassButton(
+                          onPressed: _saveArchiveQuery,
+                          child: const Text('Save query'),
+                        ),
+                        if (_archiveResult != null) ...[
+                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                          _hint(_archiveResult!),
                         ],
                       ],
                     ),

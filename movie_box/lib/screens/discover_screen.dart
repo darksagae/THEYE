@@ -40,11 +40,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   );
   final _searchController = TextEditingController();
 
+  /// The operator's own Archive query, blank unless they set one in Settings.
+  String get _ownScope => MovieBoxConfig.instance.profile.archiveQuery.trim();
+  bool get _ownConfigured => _ownScope.isNotEmpty;
+
   List<TmdbMatch> _trending = const [];
   List<ArchiveItem> _free = const [];
+  List<ArchiveItem> _own = const [];
   final Set<String> _addedIdentifiers = {};
 
   bool _loadingFree = true;
+  bool _loadingOwn = true;
   String? _busyIdentifier;
   String? _status;
 
@@ -68,23 +74,75 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final results = await Future.wait([
       _tmdb.trending(),
       _archive.browse(query: _searchController.text),
+      if (_ownConfigured)
+        _archive.browse(query: _searchController.text, scope: _ownScope),
     ]);
     if (!mounted) return;
     setState(() {
       _trending = results[0] as List<TmdbMatch>;
       _free = results[1] as List<ArchiveItem>;
+      if (_ownConfigured) _own = results[2] as List<ArchiveItem>;
       _loadingFree = false;
+      _loadingOwn = false;
     });
   }
 
   Future<void> _search() async {
-    setState(() => _loadingFree = true);
+    setState(() {
+      _loadingFree = true;
+      _loadingOwn = true;
+    });
     final found = await _archive.browse(query: _searchController.text);
+    final mine = _ownConfigured
+        ? await _archive.browse(query: _searchController.text, scope: _ownScope)
+        : const <ArchiveItem>[];
     if (!mounted) return;
     setState(() {
       _free = found;
+      _own = mine;
       _loadingFree = false;
+      _loadingOwn = false;
     });
+  }
+
+  /// One rail of Archive results.
+  ///
+  /// Both rails behave identically -- same cards, same add button, same
+  /// "In your library" state -- because they differ only in where the items
+  /// came from. Sharing the widget is what keeps them from drifting apart.
+  Widget _archiveRail({
+    required bool loading,
+    required List<ArchiveItem> items,
+    required String heading,
+    required String emptyMessage,
+  }) {
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.all(GlassLiquidTheme.spacingXLarge),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (items.isEmpty) return _empty(emptyMessage);
+    return ContentRail(
+      heading: heading,
+      height: 320,
+      children: [
+        for (final item in items)
+          PosterCard(
+            title: _asTitle(item),
+            subtitle: _addedIdentifiers.contains(item.identifier)
+                ? 'In your library'
+                : _busyIdentifier == item.identifier
+                ? 'Adding\u2026'
+                : 'Add to library',
+            onPressed:
+                _busyIdentifier != null ||
+                    _addedIdentifiers.contains(item.identifier)
+                ? null
+                : () => _add(item),
+          ),
+      ],
+    );
   }
 
   Future<void> _add(ArchiveItem item) async {
@@ -133,47 +191,36 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     children: [
                       _searchBar(),
                       const SizedBox(height: GlassLiquidTheme.spacingLarge),
+                      if (_ownConfigured) ...[
+                        _note(
+                          'Your uploads — Internet Archive',
+                          'Films you have uploaded yourself. Public-domain or '
+                              'openly licensed only: the Archive is a public '
+                              'library, so anything here is world-readable.',
+                        ),
+                        _archiveRail(
+                          loading: _loadingOwn,
+                          items: _own,
+                          heading: 'Your uploads',
+                          emptyMessage:
+                              'Nothing matched your query yet. Uploads can '
+                              'take a few minutes to appear in search.',
+                        ),
+                        const SizedBox(height: GlassLiquidTheme.spacingXLarge),
+                      ],
                       _note(
                         'Free to watch — Internet Archive',
                         'Public-domain and openly licensed films. These stream '
                             'directly and are yours to show.',
                       ),
-                      if (_loadingFree)
-                        const Padding(
-                          padding: EdgeInsets.all(
-                            GlassLiquidTheme.spacingXLarge,
-                          ),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (_free.isEmpty)
-                        _empty(
-                          'Nothing came back. Check the connection, or try '
-                          'a different search.',
-                        )
-                      else
-                        ContentRail(
-                          heading: 'Free to watch',
-                          height: 320,
-                          children: [
-                            for (final item in _free)
-                              PosterCard(
-                                title: _asTitle(item),
-                                subtitle:
-                                    _addedIdentifiers.contains(item.identifier)
-                                    ? 'In your library'
-                                    : _busyIdentifier == item.identifier
-                                    ? 'Adding\u2026'
-                                    : 'Add to library',
-                                onPressed:
-                                    _busyIdentifier != null ||
-                                        _addedIdentifiers.contains(
-                                          item.identifier,
-                                        )
-                                    ? null
-                                    : () => _add(item),
-                              ),
-                          ],
-                        ),
+                      _archiveRail(
+                        loading: _loadingFree,
+                        items: _free,
+                        heading: 'Free to watch',
+                        emptyMessage:
+                            'Nothing came back. Check the connection, or try '
+                            'a different search.',
+                      ),
                       if (_status != null)
                         Padding(
                           padding: const EdgeInsets.symmetric(
