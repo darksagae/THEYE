@@ -5,8 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// That every app the build workflows promise is actually buildable.
 ///
-/// `control_core` is the package all twelve control apps share, so the
-/// question "does each one reach a customer" belongs here.
+/// `control_core` is the package twelve of the thirteen control apps share,
+/// so the question "does each one reach a customer" belongs here. Movie Box
+/// Control is the exception: it writes to the Internet Archive rather than
+/// reading a Neon replica, so it depends on none of this package -- but it
+/// still has to build and still has to reach a customer, which is what these
+/// check.
 ///
 /// It exists because of three failures, each of which looked like success:
 ///
@@ -77,9 +81,13 @@ void main() {
         reason: 'read ${apps().length} apps out of .github/apps.json');
   });
 
-  test('there are twelve control apps, one per product that syncs', () {
-    // movie_box has no cloud replica, so it has nothing to control.
-    expect(controlApps(), hasLength(12),
+  test('there are thirteen control apps, one per product', () {
+    // Twelve for a long time: movie_box had no cloud replica, so there was
+    // nothing to control. It has one now, and it is not the same shape as the
+    // others -- the twelve read a Neon replica through the portal, while
+    // Movie Box Control writes films to the operator's own Internet Archive
+    // account. Same name, same place in the catalogue, different plumbing.
+    expect(controlApps(), hasLength(13),
         reason: controlApps().map(repoPath).join(', '));
   });
 
@@ -117,7 +125,7 @@ void main() {
   });
 
   test('the catalogue names the binary CMake actually produces', () {
-    // `exe` is the BINARY_NAME, not the pubspec name. Eight of the twelve
+    // `exe` is the BINARY_NAME, not the pubspec name. Eight of the thirteen
     // control apps differ — `campus_control`, not `campus_manager_control` —
     // and a wrong one builds clean, installs, and starts nothing. The Windows
     // installer and the AppImage's AppRun both point at this name.

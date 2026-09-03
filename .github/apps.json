@@ -68,6 +68,12 @@
       "display": "Movie Box"
     },
     {
+      "name": "movie_box_control",
+      "path": "movie_box/control_app",
+      "exe": "movie_box_control",
+      "display": "Movie Box Control"
+    },
+    {
       "name": "pharma_pos",
       "path": "pharma_pos",
       "exe": "pharma_pos",
