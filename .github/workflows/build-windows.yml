@@ -134,14 +134,12 @@ jobs:
             exe: carsales_control
             display: "Car Sales Control"
 
-          # The older Control Center phone app, which predates `control_core`
-          # and reads its own cloud service rather than the portal. Kept
-          # because it is a shipped artifact somebody may still be running;
-          # `car_sales_system/control_app` above is what replaces it.
-          - name: car_sales_mobile
-            path: car_sales_system/mobile_app
-            exe: car_sales_control
-            display: "Car Sales Mobile"
+          # `car_sales_system/mobile_app` is deliberately NOT here. Its pubspec
+          # name is `nsb_motors_mobile` -- it is the NSB reference phone app,
+          # an Android/iOS build that predates `control_core` and talks to its
+          # own cloud service rather than the portal. It has no Windows
+          # project, and `car_sales_system/control_app` above is what replaces
+          # it. It was listed once and failed every run.
     steps:
       - uses: actions/checkout@v4
 
@@ -161,13 +159,18 @@ jobs:
         continue-on-error: true
         run: flutter doctor -v
 
-      # car_sales_system/desktop_app doesn't have a windows/ platform
-      # folder checked in yet (only linux/) -- scaffold it if missing.
+      # Scaffold a Windows project for any app that has not got one checked
+      # in. This tests the CMakeLists, not the folder: a `windows/` directory
+      # can exist holding nothing but ephemeral plugin symlinks somebody
+      # committed, and then this step used to skip and `flutter build windows`
+      # died on "No Windows desktop project configured" -- with the folder
+      # sitting right there. `control_core`'s ships_test asserts this step
+      # tests the same file it does.
       - name: Ensure Windows platform files exist
         working-directory: ${{ matrix.path }}
         shell: pwsh
         run: |
-          if (!(Test-Path "windows")) {
+          if (!(Test-Path "windows/CMakeLists.txt")) {
             flutter create --platforms=windows .
           }
 
@@ -218,3 +221,148 @@ jobs:
           name: windows-installer-${{ matrix.name }}
           path: installer-output/${{ matrix.name }}/*.exe
           retention-days: 14
+
+      # ---- publish to the download bucket ---------------------------------
+      #
+      # Until now this workflow's only output was a GitHub Actions artifact,
+      # which expires after 14 days. The files customers actually download
+      # were put into R2 by hand -- once, on 14 August 2026 -- so
+      # theye.7void.uk served builds predating the theme migration, the cloud
+      # sync, guest mode and the Excel siblings for three weeks, and nothing
+      # anywhere looked wrong. A release step that a person has to remember
+      # is a release step that stops happening.
+      #
+      # The names written here are the ones `src/data/downloads.js` in the
+      # `software` repo asks for:
+      #   <name>-Setup.exe             the Inno Setup installer
+      #   <name>-windows-portable.zip  the no-install zip
+      #
+      # Content types are set explicitly to match what the bucket already
+      # serves; R2 otherwise stores application/octet-stream and some
+      # browsers treat that as a file to inspect rather than to save.
+      #
+      # Two guards, because this writes to a public shop front:
+      #   * main only -- dispatching this workflow on a branch must never
+      #     put an untested build in front of a customer;
+      #   * credentials optional -- without them the step says so and exits
+      #     clean, so the artifacts above are still produced for anyone
+      #     building without publish rights.
+      #
+      # Required repository secrets: R2_ACCOUNT_ID, R2_BUCKET,
+      # R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (an R2 API token with Object
+      # Read & Write on that bucket alone).
+      - name: Publish to the download bucket
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          $missing = @()
+          if (-not $env:AWS_ACCESS_KEY_ID)     { $missing += "R2_ACCESS_KEY_ID" }
+          if (-not $env:AWS_SECRET_ACCESS_KEY) { $missing += "R2_SECRET_ACCESS_KEY" }
+          if (-not $env:R2_ACCOUNT_ID)         { $missing += "R2_ACCOUNT_ID" }
+          if (-not $env:R2_BUCKET)             { $missing += "R2_BUCKET" }
+          if ($missing.Count -gt 0) {
+            Write-Host "Not publishing: $($missing -join ', ') not set."
+            Write-Host "The portable zip and installer are still uploaded as artifacts above."
+            exit 0
+          }
+
+          $endpoint = "https://$($env:R2_ACCOUNT_ID).r2.cloudflarestorage.com"
+          $bucket   = $env:R2_BUCKET
+
+          # Upload one file and then read it back, because `aws s3 cp` can
+          # report success on a truncated PUT and a half-written installer is
+          # worse than none: it downloads, runs, and fails on somebody's till.
+          function Publish($local, $key, $type) {
+            if (!(Test-Path $local)) {
+              throw "$local was not produced by this job -- nothing to publish"
+            }
+            $localSize = (Get-Item $local).Length
+            Write-Host "-> $key ($localSize bytes)"
+
+            aws s3 cp $local "s3://$bucket/$key" `
+              --endpoint-url $endpoint --content-type $type --only-show-errors
+            if ($LASTEXITCODE -ne 0) { throw "upload of $key failed" }
+
+            $head = aws s3api head-object --bucket $bucket --key $key `
+              --endpoint-url $endpoint | ConvertFrom-Json
+            if ($head.ContentLength -ne $localSize) {
+              throw "$key is $($head.ContentLength) bytes in the bucket, $localSize on disk"
+            }
+            Write-Host "   verified $($head.ContentLength) bytes"
+          }
+
+          Publish `
+            "${{ github.workspace }}\installer-output\${{ matrix.name }}\${{ matrix.name }}-Setup.exe" `
+            "${{ matrix.name }}-Setup.exe" `
+            "application/vnd.microsoft.portable-executable"
+
+          Publish `
+            "${{ github.workspace }}\${{ matrix.path }}\windows-portable.zip" `
+            "${{ matrix.name }}-windows-portable.zip" `
+            "application/zip"
+
+  # ---------------------------------------------------------------------------
+  # The Excel companions.
+  #
+  # These are checked into excel_pos/<product>/ rather than built, so they were
+  # never part of any release step -- and the five in the bucket got there the
+  # same way the installers did, by hand in August. Seven products have a
+  # workbook the download site cannot offer because nobody uploaded it.
+  #
+  # Publishing them here keeps one dispatch responsible for everything
+  # theye.7void.uk serves. Linux runner: this copies files, it does not build.
+  # ---------------------------------------------------------------------------
+  publish-workbooks:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish the workbooks to the download bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "R2 credentials are not set -- skipping workbook publish."
+            exit 0
+          fi
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+          # The site asks for the bare filename, so the workbooks sit at the
+          # bucket root next to the installers rather than under excel_pos/.
+          found=0
+          for f in excel_pos/*/*.xlsx; do
+            key="$(basename "$f")"
+            local_size="$(stat -c %s "$f")"
+            echo "-> $key ($local_size bytes)"
+            aws s3 cp "$f" "s3://${R2_BUCKET}/${key}" \
+              --endpoint-url "$endpoint" --content-type "$type" --only-show-errors
+            remote_size="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+              --endpoint-url "$endpoint" --query ContentLength --output text)"
+            if [ "$remote_size" != "$local_size" ]; then
+              echo "$key is $remote_size bytes in the bucket, $local_size on disk" >&2
+              exit 1
+            fi
+            echo "   verified $remote_size bytes"
+            found=$((found + 1))
+          done
+
+          # excel_pos/ is where these live; an empty glob means the directory
+          # moved and this job would otherwise pass having published nothing.
+          if [ "$found" -eq 0 ]; then
+            echo "no workbooks found under excel_pos/*/*.xlsx" >&2
+            exit 1
+          fi
+          echo "published $found workbooks"

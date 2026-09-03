@@ -41,14 +41,15 @@ jobs:
           - restaurant_manager
           - social_manager
           - car_sales_system/desktop_app
-          # `car_sales_system/mobile_app` is deliberately absent. It is the
-          # older Control Center app, superseded by
-          # `car_sales_system/control_app`, and it carries 15 warnings — dead
-          # private methods, unused imports and an unread field — so
-          # `--no-fatal-infos` fails it. Adding it would make this workflow red
-          # from the day it landed, which is the exact failure the note at the
-          # top of this file describes. It is still built for Windows, because
-          # somebody may be running it. Clear the warnings and it belongs here.
+          # `car_sales_system/mobile_app` is deliberately absent. Its pubspec
+          # name is `nsb_motors_mobile`: it is the older Control Center phone
+          # app, superseded by `car_sales_system/control_app`, and it carries
+          # 15 warnings — dead private methods, unused imports and an unread
+          # field — so `--no-fatal-infos` fails it. Adding it would make this
+          # workflow red from the day it landed, which is the exact failure the
+          # note at the top of this file describes. It is not in the Windows
+          # matrix either: it is an Android/iOS app with no Windows project.
+          # Clear the warnings and it belongs here.
           # `control_core` is the package all twelve control apps share, and it
           # holds the test that fails when one of them is not in the Windows
           # build matrix. It was absent from this list, which would have made
