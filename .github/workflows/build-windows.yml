@@ -333,8 +333,19 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           set -euo pipefail
-          if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
-            echo "R2 credentials are not set -- skipping workbook publish."
+
+          # Name the ones that are missing, exactly as the Windows step does.
+          # The first real run of this had three of the four set and R2_BUCKET
+          # empty; every job went green having published nothing, and this
+          # message said only "credentials are not set", so which one was
+          # missing had to be read out of the env dump above it.
+          missing=""
+          [ -n "${AWS_ACCESS_KEY_ID:-}" ]     || missing="$missing R2_ACCESS_KEY_ID"
+          [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] || missing="$missing R2_SECRET_ACCESS_KEY"
+          [ -n "${R2_ACCOUNT_ID:-}" ]         || missing="$missing R2_ACCOUNT_ID"
+          [ -n "${R2_BUCKET:-}" ]             || missing="$missing R2_BUCKET"
+          if [ -n "$missing" ]; then
+            echo "Not publishing:${missing} not set."
             exit 0
           fi
           endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
