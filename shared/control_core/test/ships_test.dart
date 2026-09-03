@@ -33,6 +33,8 @@ void main() {
       File('${root.path}/.github/workflows/build-linux.yml').readAsStringSync();
   final macos =
       File('${root.path}/.github/workflows/build-macos.yml').readAsStringSync();
+  final codemagic =
+      File('${root.path}/codemagic.yaml').readAsStringSync();
 
   /// The one list both workflows build from.
   ///
@@ -259,5 +261,60 @@ void main() {
     expect(macos, contains('ditto -c -k'),
         reason: 'the app must be packed with ditto — a plain zip can produce '
             'an .app that unpacks broken');
+  });
+
+  test('codemagic.yaml carries the catalogue, exactly', () {
+    // macOS cannot be cross-compiled, so unlike Linux it cannot be built in
+    // the container that builds everything else. Codemagic's free tier gives
+    // 500 macOS minutes a month, which covers all 25 at roughly 10 each;
+    // GitHub's macOS runners bill at 10x and would cost more than a month's
+    // entire allowance for the same set.
+    //
+    // The file is generated from apps.json by _dist/gen_codemagic.py. This is
+    // what stops it drifting after someone edits it by hand.
+    // Only the workflows section: `definitions:` above it holds the shared
+    // script anchors, whose keys are indented identically and are not apps.
+    final section = codemagic.substring(codemagic.indexOf('\nworkflows:'));
+    final declared = RegExp(r'^  ([a-z0-9_]+):$', multiLine: true)
+        .allMatches(section)
+        .map((m) => m.group(1)!)
+        .toSet();
+    final wanted = apps().map((a) => a['name'] as String).toSet();
+
+    expect(declared.difference(wanted), isEmpty,
+        reason: 'codemagic.yaml builds apps the catalogue does not list: '
+            '${declared.difference(wanted).join(', ')}');
+    expect(wanted.difference(declared), isEmpty,
+        reason: 'no macOS workflow for: '
+            '${wanted.difference(declared).join(', ')} — those products would '
+            'have no macOS download while the rest did');
+  });
+
+  test('every macOS workflow packages the binary the catalogue names', () {
+    // Eight control apps build a binary named differently from their package,
+    // and APP_EXE is what the bundle check and the ditto pack both use.
+    for (final a in apps()) {
+      final block = RegExp(
+        '^  ${a['name']}:\$.*?APP_EXE: "([^"]+)"',
+        multiLine: true, dotAll: true,
+      ).firstMatch(codemagic);
+      expect(block, isNotNull,
+          reason: '${a['name']} has no APP_EXE in codemagic.yaml');
+      expect(block!.group(1), a['exe'],
+          reason: '${a['name']} packages "${block.group(1)}.app" on Codemagic, '
+              'the catalogue says "${a['exe']}"');
+    }
+  });
+
+  test('the Codemagic build ad-hoc signs and packs with ditto', () {
+    // Same two things that matter on the GitHub macOS workflow. They live in
+    // YAML anchors here, so one occurrence covers all 25 workflows -- but if
+    // either disappears, all 25 downloads break the same way.
+    expect(codemagic, contains('codesign --force --deep --sign -'),
+        reason: 'codemagic.yaml no longer ad-hoc signs; every macOS download '
+            'would refuse to launch on Apple Silicon');
+    expect(codemagic, contains('ditto -c -k'),
+        reason: 'codemagic.yaml must pack with ditto — a plain zip can '
+            'produce an .app that unpacks broken');
   });
 }
