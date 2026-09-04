@@ -7,8 +7,11 @@ import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../brokers/broker.dart';
+import '../db/forex_terminal_database.dart';
+import '../instruments.dart';
 import '../trading/desk.dart';
 import '../widgets/candle_chart.dart';
+import '../widgets/watchlist_panel.dart';
 
 /// Where the trading happens: what to watch, what it is doing, and the ticket.
 class TerminalScreen extends StatefulWidget {
@@ -19,21 +22,17 @@ class TerminalScreen extends StatefulWidget {
 }
 
 class _TerminalScreenState extends State<TerminalScreen> {
-  /// The pairs a Ugandan desk is most likely to want, and the ones the probe
-  /// confirmed Deriv answers for. Replaced by the broker's own offering the
-  /// moment an authorised account arrives.
-  static const _default = <String, String>{
-    'frxEURUSD': 'EUR/USD',
-    'frxGBPUSD': 'GBP/USD',
-    'frxUSDJPY': 'USD/JPY',
-    'frxUSDCHF': 'USD/CHF',
-    'frxAUDUSD': 'AUD/USD',
-  };
-
   final _size = TextEditingController(text: '1');
   final _money = NumberFormat('#,##0.00');
 
-  String _symbol = 'frxEURUSD';
+  /// The broker's offering, read from the instruments table rather than
+  /// compiled in. The screen used to render a hardcoded map of five pairs
+  /// while this table held everything the account could trade and nothing ever
+  /// read it — so an account offering eighty symbols still showed five.
+  List<InstrumentInfo> _instruments = const [];
+  Set<String> _watched = const {};
+
+  String _symbol = '';
   Granularity _granularity = Granularity.m5;
   List<Candle> _candles = const [];
   Tick? _last;
@@ -45,7 +44,57 @@ class _TerminalScreenState extends State<TerminalScreen> {
   @override
   void initState() {
     super.initState();
-    _open(_symbol);
+    _loadInstruments();
+  }
+
+  /// Read the offering, then open whatever the desk is watching.
+  Future<void> _loadInstruments() async {
+    final db = ForexDatabase.instance;
+    var all = await db.allInstruments();
+
+    // Nothing stored yet -- a fresh install that has never connected. Ask the
+    // broker directly rather than showing an empty terminal; a broker with no
+    // account attached refuses, which is the empty state's whole point.
+    if (all.isEmpty && TradingDesk.isConfigured) {
+      try {
+        final offered = await TradingDesk.instance.broker.instruments();
+        if (offered.isNotEmpty) {
+          await db.saveInstruments(offered);
+          for (final i in offered) {
+            await db.watch(i.symbol);
+          }
+          all = await db.allInstruments();
+        }
+      } on BrokerException {
+        // Expected with no account. The panel says how to fix it.
+      }
+    }
+
+    final watched = (await db.watchlist()).map((i) => i.symbol).toSet();
+    if (!mounted) return;
+    setState(() {
+      _instruments = all;
+      _watched = watched;
+    });
+
+    if (all.isEmpty) {
+      setState(() => _loading = false);
+      return;
+    }
+    // Open the first thing being watched, or the first thing offered.
+    final first = all.firstWhere(
+      (i) => watched.contains(i.symbol),
+      orElse: () => all.first,
+    );
+    await _open(first.symbol);
+  }
+
+  Future<void> _star(String symbol, bool watch) async {
+    await ForexDatabase.instance.watch(symbol, watched: watch);
+    final watched = (await ForexDatabase.instance.watchlist())
+        .map((i) => i.symbol)
+        .toSet();
+    if (mounted) setState(() => _watched = watched);
   }
 
   @override
@@ -55,7 +104,14 @@ class _TerminalScreenState extends State<TerminalScreen> {
     super.dispose();
   }
 
-  int get _digits => _symbol.contains('JPY') ? 3 : 5;
+  int get _digits => digitsFor(_symbol, info: _info);
+
+  InstrumentInfo? get _info {
+    for (final i in _instruments) {
+      if (i.symbol == _symbol) return i;
+    }
+    return null;
+  }
 
   Future<void> _open(String symbol) async {
     await _ticks?.cancel();
@@ -181,7 +237,19 @@ class _TerminalScreenState extends State<TerminalScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 210, child: _watchlist()),
+            SizedBox(
+              width: 232,
+              child: WatchlistPanel(
+                instruments: _instruments,
+                watched: _watched,
+                selected: _symbol,
+                onPick: _open,
+                onStar: _star,
+                priceFor: (s) => s == _symbol && _last != null
+                    ? _last!.quote.toStringAsFixed(_digits)
+                    : null,
+              ),
+            ),
             const SizedBox(width: GlassLiquidTheme.spacingMedium),
             Expanded(child: _chart()),
             const SizedBox(width: GlassLiquidTheme.spacingMedium),
@@ -192,52 +260,27 @@ class _TerminalScreenState extends State<TerminalScreen> {
     );
   }
 
-  Widget _watchlist() => GlassPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Watchlist',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: GlassLiquidTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final e in _default.entries)
-                _WatchRow(
-                  label: e.value,
-                  price: e.key == _symbol && _last != null
-                      ? _last!.quote.toStringAsFixed(_digits)
-                      : null,
-                  selected: e.key == _symbol,
-                  onTap: () => _open(e.key),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget _chart() => GlassPanel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // A Wrap, not a Row. As a Row this was symbol + price + Spacer + six
+        // chips with no bound on its width, so at 1280px the 4h and 1d chips
+        // overflowed the panel and painted on top of the order ticket next to
+        // it. Wrapping puts them on a second line instead.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 6,
           children: [
             Text(
-              _default[_symbol] ?? _symbol,
+              symbolLabel(_symbol, brokerName: _info?.displayName),
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
                 color: GlassLiquidTheme.textPrimary,
               ),
             ),
-            const SizedBox(width: 12),
             if (_last != null)
               Text(
                 _last!.quote.toStringAsFixed(_digits),
@@ -247,19 +290,20 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-            const Spacer(),
-            for (final g in Granularity.values)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: _Chip(
-                  label: g.label,
-                  selected: g == _granularity,
-                  onTap: () {
-                    setState(() => _granularity = g);
-                    _open(_symbol);
-                  },
-                ),
-              ),
+            Wrap(
+              spacing: 4,
+              children: [
+                for (final g in Granularity.values)
+                  _Chip(
+                    label: g.label,
+                    selected: g == _granularity,
+                    onTap: () {
+                      setState(() => _granularity = g);
+                      _open(_symbol);
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
         if (_trouble != null)
@@ -387,58 +431,6 @@ class _TerminalScreenState extends State<TerminalScreen> {
   Future<void> _panic() async {
     final closed = await TradingDesk.instance.closeEverything();
     if (mounted) _say('Closed $closed position${closed == 1 ? '' : 's'}.');
-  }
-}
-
-class _WatchRow extends StatelessWidget {
-  const _WatchRow({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.price,
-  });
-
-  final String label;
-  final String? price;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected
-              ? GlassLiquidTheme.accentBlue.withValues(alpha: 0.14)
-              : null,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                  color: GlassLiquidTheme.textPrimary,
-                ),
-              ),
-            ),
-            Text(
-              price ?? '·',
-              style: TextStyle(
-                fontSize: 12,
-                color: GlassLiquidTheme.textTertiary,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

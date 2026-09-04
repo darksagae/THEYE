@@ -220,6 +220,18 @@ class ForexDatabase {
     await batch.commit(noResult: true);
   }
 
+  /// Everything the broker offers, watched or not.
+  ///
+  /// The watchlist screen needs both: the watched set is what it shows, and
+  /// the full offering is what it lets you search to add to it. Before this
+  /// existed the screen had no way to know an account offered anything beyond
+  /// the five pairs compiled into it.
+  Future<List<InstrumentInfo>> allInstruments() async {
+    final d = await db;
+    final rows = await d.query('instruments', orderBy: 'symbol');
+    return rows.map(InstrumentInfo.fromRow).toList();
+  }
+
   Future<List<InstrumentInfo>> watchlist() async {
     final d = await db;
     final rows = await d.query(

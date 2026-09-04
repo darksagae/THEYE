@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../instruments.dart';
 import 'broker.dart';
 
 /// A broker that trades nothing and invents its prices from a fixed seed.
@@ -23,15 +24,31 @@ class ReplayBroker implements Broker {
     this.seed = 20260904,
     this.tickInterval = const Duration(milliseconds: 700),
     Map<String, double>? startingPrices,
-  }) : _start =
-           startingPrices ??
-           const {
-             'frxEURUSD': 1.16153,
-             'frxGBPUSD': 1.35197,
-             'frxUSDJPY': 156.239,
-             'frxUSDCHF': 0.79412,
-             'frxAUDUSD': 0.63985,
-           };
+  }) : _start = startingPrices ?? _offering;
+
+  /// A desk's worth of instruments, not a sample of five.
+  ///
+  /// The five it used to carry were the reason the product looked like a
+  /// five-pair terminal in every screenshot: the demo, the tests and the
+  /// screenshot sweep all run on this broker, so this list *is* what the
+  /// product appears to offer. Seven majors, six crosses and gold — which is
+  /// the most-traded instrument in retail FX and was missing entirely.
+  static const _offering = {
+    'frxEURUSD': 1.16153,
+    'frxGBPUSD': 1.35197,
+    'frxUSDJPY': 156.239,
+    'frxUSDCHF': 0.79412,
+    'frxUSDCAD': 1.38104,
+    'frxAUDUSD': 0.63985,
+    'frxNZDUSD': 0.58712,
+    'frxEURGBP': 0.85913,
+    'frxEURJPY': 181.523,
+    'frxGBPJPY': 211.294,
+    'frxAUDJPY': 99.961,
+    'frxEURAUD': 1.81531,
+    'frxCADJPY': 113.132,
+    'frxXAUUSD': 3184.50,
+  };
 
   final int seed;
   final Duration tickInterval;
@@ -130,12 +147,17 @@ class ReplayBroker implements Broker {
     for (final s in _start.keys)
       InstrumentInfo(
         symbol: s,
-        displayName: '${s.substring(3, 6)}/${s.substring(6)}'.replaceAll(
-          '/',
-          '/',
-        ),
-        market: 'forex',
-        pipSize: s.contains('JPY') ? 0.001 : 0.00001,
+        // Named by the one helper every screen uses, rather than by a
+        // substring here. Two spellings of one instrument in one window is
+        // exactly the bug this replaced.
+        displayName: symbolLabel(s),
+        market: s.contains('XAU') ? 'commodities' : 'forex',
+        pipSize: s.contains('XAU')
+            ? 0.01
+            : s.contains('JPY')
+            ? 0.001
+            : 0.00001,
+        digits: digitsFor(s),
       ),
   ];
 

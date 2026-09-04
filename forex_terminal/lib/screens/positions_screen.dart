@@ -6,6 +6,7 @@ import 'package:theye_ui/theye_ui.dart';
 
 import '../brokers/broker.dart';
 import '../db/forex_terminal_database.dart';
+import '../instruments.dart';
 import '../trading/desk.dart';
 
 /// What is open now, and every order that was ever attempted.
@@ -66,7 +67,9 @@ class _PositionsScreenState extends State<PositionsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ack.accepted ? 'Closed ${p.symbol}.' : ack.error!),
+        content: Text(
+          ack.accepted ? 'Closed ${symbolLabel(p.symbol)}.' : ack.error!,
+        ),
         backgroundColor: ack.accepted ? null : GlassLiquidTheme.accentRed,
       ),
     );
@@ -105,7 +108,9 @@ class _PositionsScreenState extends State<PositionsScreen> {
                         final p = _open[i];
                         final profit = p.profit;
                         return GlassListCard(
-                          title: '${p.side.label} ${p.size} ${p.symbol}',
+                          title:
+                              '${p.side.label} ${p.size} '
+                              '${symbolLabel(p.symbol)}',
                           subtitle:
                               'in ${p.entry}  ·  ${_when.format(p.openedAt)}',
                           chips: [
@@ -166,7 +171,8 @@ class _PositionsScreenState extends State<PositionsScreen> {
                             : GlassLiquidTheme.accentGreen,
                       ),
                       title: Text(
-                        '${o['side']} ${o['size']} ${o['symbol']}'
+                        '${o['side']} ${o['size']} '
+                        '${symbolLabel('${o['symbol']}')}'
                         '${o['is_demo'] == 1 ? '' : '  [LIVE]'}',
                         style: const TextStyle(fontSize: 13),
                       ),

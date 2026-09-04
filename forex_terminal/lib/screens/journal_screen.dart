@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/forex_terminal_database.dart';
+import '../instruments.dart';
 
 /// Closed trades, and what they added up to.
 ///
@@ -123,7 +124,8 @@ class _JournalScreenState extends State<JournalScreen> {
                         return ListTile(
                           dense: true,
                           title: Text(
-                            '${t['side']} ${t['size']} ${t['symbol']}',
+                            '${t['side']} ${t['size']} '
+                            '${symbolLabel('${t['symbol']}')}',
                             style: const TextStyle(fontSize: 13),
                           ),
                           subtitle: Text(
