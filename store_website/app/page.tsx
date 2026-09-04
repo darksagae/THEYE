@@ -74,6 +74,19 @@ const products: Product[] = [
     androidApk: true,
   },
   {
+    id: "forex_terminal",
+    icon: "\ud83d\udcc8",
+    name: "Forex Terminal",
+    blurb:
+      "Live charts and an order ticket against your own broker account, with the limits that stop a bad day becoming a worse one. Demo by default \u2014 a live account sends nothing until you deliberately arm it.",
+    features: [
+      "Candlestick charts on live prices, cached so they still draw offline",
+      "Position size, open-position and daily loss limits, enforced below the screen",
+      "Every order written down, refusals and their reasons included",
+      "Closed trades post straight into the double-entry books",
+    ],
+  },
+  {
     id: "school_manager",
     icon: "\ud83c\udf93",
     name: "School Management",

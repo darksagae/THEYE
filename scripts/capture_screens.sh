@@ -67,6 +67,7 @@ PRODUCTS=(
   "secondary_manager|secondary_manager/build/linux/x64/release/bundle/secondary_manager|Theye/SecondaryManager|secondary_manager|shell|uk.void7.secondary_manager"
   "campus_manager|campus_manager/build/linux/x64/release/bundle/campus_manager|Theye/CampusManager|campus_manager|shell|uk.void7.campus_manager"
   "movie_box|movie_box/build/linux/x64/release/bundle/movie_box|Theye/MovieBox|movie_box|shell|uk.void7.movie_box"
+  "forex_terminal|forex_terminal/build/linux/x64/release/bundle/forex_terminal|Theye/ForexTerminal|forex_terminal|shell|uk.void7.forex_terminal"
   "agri_pos|agri_pos/build/linux/x64/release/bundle/agri_pos|Theye/data/agri_pos.db;Theye/photos/agri_pos|agri_pos|till|uk.sevenvoid.agri_pos"
   "pharma_pos|pharma_pos/build/linux/x64/release/bundle/pharma_pos|Theye/data/pharma_pos.db;Theye/photos/pharma_pos|pharma_pos|till|uk.sevenvoid.pharma_pos"
   "supermarket_pos|supermarket_pos/build/linux/x64/release/bundle/supermarket_pos|Theye/data/supermarket_pos.db;Theye/photos/supermarket_pos|supermarket_pos|till|uk.sevenvoid.supermarket_pos"

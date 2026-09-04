@@ -69,6 +69,22 @@
       "control": true
     },
     {
+      "name": "forex_terminal",
+      "path": "forex_terminal",
+      "exe": "forex_terminal",
+      "display": "Forex Terminal",
+      "accent": "#334155",
+      "control": false
+    },
+    {
+      "name": "forex_terminal_control",
+      "path": "forex_terminal/control_app",
+      "exe": "forex_control",
+      "display": "Forex Terminal Control",
+      "accent": "#334155",
+      "control": true
+    },
+    {
       "name": "membership_manager",
       "path": "membership_manager",
       "exe": "membership_manager",

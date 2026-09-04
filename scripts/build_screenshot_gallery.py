@@ -38,6 +38,7 @@ PRODUCTS = [
     ('supermarket_pos', 'Supermarket till', 'Barcode counter, shelves and the day’s reconciliation'),
     ('produce_system', 'Produce yard', 'Truck weighing, bag registers and worker payouts'),
     ('car_sales_system', 'Car sales', 'Stock, buyers, quotations, invoices and demand letters'),
+    ('forex_terminal', 'Forex terminal', 'Live charts, an order ticket, the risk limits and the trade journal'),
 ]
 
 THUMB_WIDTH = 760

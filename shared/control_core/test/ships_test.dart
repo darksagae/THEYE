@@ -84,13 +84,20 @@ void main() {
         reason: 'read ${apps().length} apps out of .github/apps.json');
   });
 
-  test('there are thirteen control apps, one per product', () {
+  test('there are fourteen control apps, one per product', () {
     // Twelve for a long time: movie_box had no cloud replica, so there was
     // nothing to control. It has one now, and it is not the same shape as the
     // others -- the twelve read a Neon replica through the portal, while
     // Movie Box Control writes films to the operator's own Internet Archive
     // account. Same name, same place in the catalogue, different plumbing.
-    expect(controlApps(), hasLength(13),
+    //
+    // Fourteen since Forex Terminal. Its control app is a third shape again:
+    // read-only on purpose, because a "close position" button on a phone with
+    // an intermittent signal is a way to send an instruction twice and see
+    // neither answer.
+    expect(
+      controlApps(),
+      hasLength(14),
         reason: controlApps().map(repoPath).join(', '));
   });
 

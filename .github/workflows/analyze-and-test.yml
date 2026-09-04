@@ -77,6 +77,8 @@ jobs:
           # to `.github/apps.json`, so the next one cannot slip through the
           # same way.
           - movie_box/control_app
+          - forex_terminal
+          - forex_terminal/control_app
 
     steps:
       - uses: actions/checkout@v4

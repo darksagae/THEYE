@@ -22,6 +22,7 @@ system for their company — no rebuild by the developer needed.
 | 11 | Membership Management | `membership_manager/` | Members, plans, renewals, check-in |
 | 12 | Restaurant Management | `restaurant_manager/` | Orders, kitchen display, bills |
 | 13 | Social Manager | `social_manager/` + `social_worker/` | Facebook, Instagram, YouTube and TikTok — one composer, per-platform captions, validation against what each will actually accept. Not a till: Facebook and Instagram publish through a Cloudflare Worker the operator deploys themselves, which is also the only place a platform token is ever stored. YouTube and TikTok are still clipboard hand-off |
+| 14 | Forex Terminal | `forex_terminal/` | Live charts, an order ticket and the trade journal, against the trader's own broker account. The one product that needs a connection: it degrades to cached candles and the books rather than dying. Risk limits are enforced in the trading desk rather than the order ticket, and a live account sends nothing until live is deliberately armed |
 
 Each product is an **independent, downloadable, customizable** project.
 
