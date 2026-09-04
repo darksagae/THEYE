@@ -30,11 +30,15 @@ class MovieBoxProfile {
     this.logoPath,
     this.catalogueSource = CatalogueSource.folderScan,
     this.cataloguePath = '',
-    this.tmdbApiKey = '',
+    this.omdbApiKey = defaultOmdbApiKey,
     this.resumeThresholdPercent = 95,
     this.autoplayNextEpisode = true,
-    this.setupComplete = false,
+    this.setupComplete = true,
   });
+
+  /// Temporary OMDb key until a TMDB key is provisioned. Overridable in
+  /// Settings.
+  static const defaultOmdbApiKey = '4ae7b057';
 
   String operatorName;
   String tagline;

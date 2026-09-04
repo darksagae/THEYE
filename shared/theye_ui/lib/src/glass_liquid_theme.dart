@@ -11,9 +11,9 @@ class GlassLiquidTheme {
   
   // Background Colors (Dynamic - updated by ThemeProvider)
   static Color _currentBackground = const Color(0xFF0A0A0A);
-  static Color _glassPrimary = const Color(0xFF1A1A2E);
-  static Color _glassSecondary = const Color(0xFF16213E);
-  static Color _glassAccent = const Color(0xFF2A2A3E);
+  static Color _glassPrimary = const Color(0xFF1C1C1C);
+  static Color _glassSecondary = const Color(0xFF2A2A2A);
+  static Color _glassAccent = const Color(0xFF3A3A3A);
 
   // Glass Effect Colors
   static const Color glassBorder = Color(0xFF4A5568);
@@ -25,7 +25,8 @@ class GlassLiquidTheme {
   static ImageFilter get backdropBlur => ImageFilter.blur(sigmaX: 16, sigmaY: 16);
 
   // Accent Colors
-  static const Color accentBlue = Color(0xFF3B82F6);
+  // Kept as `accentBlue` for call-site compatibility; the colour is silver, not blue.
+  static const Color accentBlue = Color(0xFFD4D4D8);
   static const Color accentGreen = Color(0xFF10B981);
   static const Color accentPurple = Color(0xFF8B5CF6);
   static const Color accentOrange = Color(0xFFF59E0B);
@@ -44,7 +45,7 @@ class GlassLiquidTheme {
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  static const Color info = Color(0xFFA3A3A3);
 
   // ========== SPACING ==========
   static const double spacingXSmall = 4.0;
@@ -205,9 +206,9 @@ class GlassLiquidTheme {
   /// Resets to default theme colors
   static void resetToDefault() {
     _currentBackground = const Color(0xFF0A0A0A);
-    _glassPrimary = const Color(0xFF1A1A2E);
-    _glassSecondary = const Color(0xFF16213E);
-    _glassAccent = const Color(0xFF2A2A3E);
+    _glassPrimary = const Color(0xFF1C1C1C);
+    _glassSecondary = const Color(0xFF2A2A2A);
+    _glassAccent = const Color(0xFF3A3A3A);
   }
 }
 

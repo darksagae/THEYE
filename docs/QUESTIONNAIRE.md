@@ -66,4 +66,4 @@ Flagged for the owner to confirm (all have sensible defaults):
 On "online" or "both": 7VoidLabs provisions a dedicated Neon Postgres database
 per client (Car Sales also gets client-owned AWS). Credentials are written into
 the client's company profile — never shared between companies, never taken
-from NSB.
+
