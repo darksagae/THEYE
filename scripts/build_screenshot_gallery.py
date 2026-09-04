@@ -317,6 +317,15 @@ def main():
         'rather than a live database. Each one is filed under its own product '
         'so an app and its web sit together \u2014 they paint from the same '
         'palette file, and this is where that either holds or does not.</p>',
+        '<p class="lede">The food, the drug boxes, the groceries and the cars '
+        'are real photographs, and they are demo data — public-domain '
+        'pictures committed under <code>docs/demo_photos/</code>, copied in by '
+        'each product’s seeder so the catalogues look like a business is '
+        'running on them. No customer’s data appears anywhere in this '
+        'sheet. People records keep their initials on purpose: strangers’ '
+        'faces standing in for a school’s pupils or a gym’s members '
+        'is not something to publish, and initials are what a real school sees '
+        'on day one anyway.</p>',
         '<p class="lede">Every screen appears in light and dark. The pair is '
         'the point: a screen that reads correctly in one brightness and not the '
         'other is the failure this sweep exists to catch, and it found six.</p>',
