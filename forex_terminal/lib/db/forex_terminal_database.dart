@@ -340,6 +340,31 @@ class ForexDatabase {
     });
   }
 
+  /// What the mirror currently holds.
+  ///
+  /// The Positions screen reads this on open rather than waiting for the
+  /// broker to publish. Without it the screen said "Nothing open" over a
+  /// table with rows in it, because a broadcast stream has nothing to replay
+  /// to a listener that arrives after the event -- which is every listener,
+  /// on every tab switch.
+  Future<List<Position>> openPositions() async {
+    final d = await db;
+    final rows = await d.query('positions', orderBy: 'opened_at DESC');
+    return [
+      for (final r in rows)
+        Position(
+          brokerId: r['broker_id'] as String,
+          symbol: r['symbol'] as String,
+          side: (r['side'] as String) == Side.sell.label ? Side.sell : Side.buy,
+          size: (r['size'] as num).toDouble(),
+          entry: (r['entry'] as num).toDouble(),
+          current: (r['current'] as num?)?.toDouble(),
+          profit: (r['profit'] as num?)?.toDouble(),
+          openedAt: DateTime.parse(r['opened_at'] as String),
+        ),
+    ];
+  }
+
   Future<int> openPositionCount() async {
     final d = await db;
     final r = await d.rawQuery('SELECT COUNT(*) AS n FROM positions');

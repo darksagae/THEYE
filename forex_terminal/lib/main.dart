@@ -45,7 +45,11 @@ Future<void> main() async {
 
   await windowManager.ensureInitialized();
   await windowManager.waitUntilReadyToShow(
-    const WindowOptions(size: Size(1440, 900), minimumSize: Size(1100, 720)),
+    // The same window every other shell product asks for. A terminal wants
+    // width, but 1440 is wider than the 1400px display the screenshot sweep
+    // runs on, so the window could not fit and was placed off its own
+    // origin -- which put the login card somewhere the sweep does not click.
+    const WindowOptions(size: Size(1280, 820), minimumSize: Size(1024, 680)),
     () async {
       await windowManager.show();
       await windowManager.focus();

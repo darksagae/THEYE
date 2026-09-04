@@ -47,8 +47,18 @@ class _PositionsScreenState extends State<PositionsScreen> {
   }
 
   Future<void> _load() async {
-    final orders = await ForexDatabase.instance.recentOrders(limit: 60);
-    if (mounted) setState(() => _orders = orders);
+    final db = ForexDatabase.instance;
+    final orders = await db.recentOrders(limit: 60);
+    // Read the mirror, do not wait to be told. The broker's positions stream
+    // is a broadcast with nothing to replay, so a screen that only listened
+    // showed an empty panel over a full table every time it was opened.
+    final open = await db.openPositions();
+    if (mounted) {
+      setState(() {
+        _orders = orders;
+        _open = open;
+      });
+    }
   }
 
   Future<void> _close(Position p) async {
