@@ -97,13 +97,155 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 
   double get _outstanding => _total - _paid;
 
+  /// Start a ticket, having first asked what kind of service it is.
+  ///
+  /// It used to open one without asking, so every ticket ever written was a
+  /// dine-in: the column allowed takeaway and delivery from the first schema
+  /// and nothing could set it. A house doing deliveries had no way to say so,
+  /// and no way to record where any of them were going.
   Future<void> _newOrder() async {
+    final kind = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('What kind of order?'),
+        children: [
+          for (final k in const ['dine_in', 'takeaway', 'delivery'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, k),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(RestaurantDatabase.kindLabel(k)),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (kind == null) return;
+
     final result = await _db.openOrder(
+      kind: kind,
       operator: Session.instance.username,
     );
     await _load();
     await _select(result.orderId);
     if (mounted) setState(() => _ticketNo = result.ticketNo);
+
+    // Asked straight away rather than at settlement. The address is what the
+    // kitchen ticket needs, and a rider cannot be sent to an address nobody
+    // wrote down while the customer was still on the telephone.
+    if (kind == 'delivery' && mounted) await _editDelivery(result.orderId);
+  }
+
+  /// Where a delivery is going, who is taking it, and what it costs.
+  Future<void> _editDelivery(int orderId) async {
+    final order = _orders.where((o) => o['id'] == orderId).firstOrNull;
+    final agents = await _db.deliveryAgents();
+    if (!mounted) return;
+
+    final address = TextEditingController(
+      text: (order?['delivery_address'] ?? '') as String,
+    );
+    final phone = TextEditingController(
+      text: (order?['customer_phone'] ?? '') as String,
+    );
+    final fee = TextEditingController(
+      text: order == null || ((order['delivery_fee'] ?? 0) as num) == 0
+          ? ''
+          : '${((order['delivery_fee'] ?? 0) as num).toDouble().round()}',
+    );
+    int? agentId;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Delivery'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: address,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Address',
+                    hintText: 'Where the rider is going',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Customer phone',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: fee,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Delivery fee',
+                    helperText: 'Added to the bill, kept out of food sales',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (agents.isEmpty)
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'No delivery agents yet. You can add them under Menu → '
+                      'Delivery agents, or leave this and set it when the '
+                      'rider takes it.',
+                    ),
+                  )
+                else
+                  DropdownButtonFormField<int?>(
+                    initialValue: agentId,
+                    decoration: const InputDecoration(labelText: 'Agent'),
+                    items: [
+                      const DropdownMenuItem(
+                        child: Text('Not assigned yet'),
+                      ),
+                      for (final a in agents)
+                        DropdownMenuItem(
+                          value: a['id'] as int,
+                          child: Text((a['name'] ?? '') as String),
+                        ),
+                    ],
+                    onChanged: (v) => setLocal(() => agentId = v),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved != true) return;
+    try {
+      await _db.setDelivery(
+        orderId: orderId,
+        agentId: agentId,
+        fee: double.tryParse(fee.text.trim()) ?? 0,
+        address: address.text,
+        phone: phone.text,
+      );
+      await _load();
+    } on ArgumentError catch (e) {
+      _toast(e.message.toString());
+    }
   }
 
   Future<void> _add(Map<String, Object?> item) async {
@@ -429,6 +571,25 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                     _ => GlassLiquidTheme.textTertiary,
                                   },
                                 ),
+                                // Only on deliveries, and only to say the one
+                                // thing that stops the order going out: that
+                                // nobody has written down where it goes.
+                                if (o['kind'] == 'delivery')
+                                  GlassChip(
+                                    label: ((o['delivery_address'] ?? '')
+                                            as String)
+                                        .trim()
+                                        .isEmpty
+                                        ? 'No address'
+                                        : (o['delivery_agent'] ?? 'Unassigned')
+                                            as String,
+                                    color: ((o['delivery_address'] ?? '')
+                                            as String)
+                                        .trim()
+                                        .isEmpty
+                                        ? GlassLiquidTheme.warning
+                                        : GlassLiquidTheme.textTertiary,
+                                  ),
                               ],
                               onTap: () => _select(o['id'] as int),
                             );

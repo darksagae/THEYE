@@ -17,6 +17,9 @@ const List<CloudTable> cloudTables = [
   ...CloudSync.coreTables,
   CloudTable('tables_'),
   CloudTable('menu_items'),
+  // Riders are reference data the owner sets up, like tables and the menu.
+  // Names and phone numbers, no credential -- see cloud_tables_test.
+  CloudTable('delivery_agents'),
   CloudTable('orders'),
   CloudTable('order_items'),
   CloudTable('order_payments', appendOnly: true),

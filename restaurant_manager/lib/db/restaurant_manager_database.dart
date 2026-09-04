@@ -23,8 +23,9 @@ class RestaurantDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('restaurant.db'),
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: _create,
+        onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
@@ -84,6 +85,51 @@ class RestaurantDatabase {
 
     await d.execute('CREATE INDEX idx_order_items_order ON order_items(order_id)');
     await d.execute('CREATE INDEX idx_orders_status ON orders(status)');
+
+    await _createDelivery(d);
+  }
+
+  /// The delivery half, kept apart from [_create] so the migration and a fresh
+  /// install run the same statements. Two copies of a schema drift, and the
+  /// one that drifts is always the migration, because only new installs get
+  /// exercised in development.
+  static Future<void> _createDelivery(Database d) async {
+    await d.execute('''
+      CREATE TABLE delivery_agents(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1)
+    ''');
+
+    // On `orders` rather than a table of their own: a delivery has exactly one
+    // address and one fee, and a joined table would allow an order to have two
+    // of either.
+    //
+    // The fee is a column and not a menu item on purpose. As a line it would
+    // land in food sales, so every report of what the kitchen sold would be
+    // overstated by the delivery takings.
+    await d.execute(
+      "ALTER TABLE orders ADD COLUMN delivery_fee REAL NOT NULL DEFAULT 0",
+    );
+    await d.execute(
+      "ALTER TABLE orders ADD COLUMN delivery_address TEXT NOT NULL DEFAULT ''",
+    );
+    await d.execute(
+      "ALTER TABLE orders ADD COLUMN customer_phone TEXT NOT NULL DEFAULT ''",
+    );
+    // No REFERENCES clause: SQLite cannot add a column with a foreign key to
+    // an existing table, and the migration and the fresh install have to run
+    // the same statement or they produce different schemas.
+    await d.execute(
+      'ALTER TABLE orders ADD COLUMN delivery_agent_id INTEGER',
+    );
+  }
+
+  /// Version 1 shipped `kind IN ('dine_in','takeaway','delivery')` and no way
+  /// to set it, and nowhere to put an address, a fee or who is carrying it.
+  static Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 2) await _createDelivery(d);
   }
 
   /// How an order kind should read on screen.
@@ -234,13 +280,107 @@ class RestaurantDatabase {
     });
   }
 
+  /// What the ticket comes to, delivery included.
+  ///
+  /// The fee is part of the total rather than something added at the door: it
+  /// feeds [amountOutstanding], so leaving it out would let a delivery settle
+  /// and close with the fee never collected, and the ticket would look
+  /// perfectly paid.
   Future<double> orderTotal(int orderId) async {
+    final rows = await (await db).rawQuery(
+      'SELECT COALESCE(SUM(i.unit_price * i.quantity), 0) AS t '
+      'FROM order_items i WHERE i.order_id = ?',
+      [orderId],
+    );
+    final food = ((rows.first['t'] ?? 0) as num).toDouble();
+    return food + await deliveryFee(orderId);
+  }
+
+  /// What the food alone came to, with no delivery in it.
+  ///
+  /// Reports of what the kitchen sold have to use this. The fee is money the
+  /// house took, but it is not a dish.
+  Future<double> foodTotal(int orderId) async {
     final rows = await (await db).rawQuery(
       'SELECT COALESCE(SUM(unit_price * quantity), 0) AS t '
       'FROM order_items WHERE order_id = ?',
       [orderId],
     );
     return ((rows.first['t'] ?? 0) as num).toDouble();
+  }
+
+  Future<double> deliveryFee(int orderId) async {
+    final rows = await (await db).query(
+      'orders',
+      columns: ['delivery_fee'],
+      where: 'id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 0;
+    return ((rows.first['delivery_fee'] ?? 0) as num).toDouble();
+  }
+
+  /// Who is carrying orders today.
+  Future<List<Map<String, Object?>>> deliveryAgents() async => (await db).query(
+        'delivery_agents',
+        where: 'active = 1',
+        orderBy: 'name',
+      );
+
+  Future<int> addDeliveryAgent({
+    required String name,
+    String phone = '',
+  }) async {
+    if (name.trim().isEmpty) {
+      throw ArgumentError('A delivery agent needs a name');
+    }
+    return (await db).insert('delivery_agents', {
+      'name': name.trim(),
+      'phone': phone.trim(),
+      'active': 1,
+    });
+  }
+
+  /// Records where a delivery is going, who is taking it and what it costs.
+  ///
+  /// Refuses on anything that is not a delivery. An address quietly attached
+  /// to a dine-in ticket is how a waiter ends up looking at a table number and
+  /// a street address on the same bill.
+  Future<void> setDelivery({
+    required int orderId,
+    int? agentId,
+    double fee = 0,
+    String address = '',
+    String phone = '',
+  }) async {
+    if (fee < 0) throw ArgumentError('A delivery fee cannot be negative');
+    final d = await db;
+    final order = await d.query(
+      'orders',
+      columns: ['kind', 'status'],
+      where: 'id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (order.isEmpty) throw ArgumentError('No such order');
+    if (order.first['kind'] != 'delivery') {
+      throw ArgumentError('That ticket is not a delivery');
+    }
+    if (order.first['status'] == 'paid') {
+      throw ArgumentError('That order is already paid');
+    }
+    await d.update(
+      'orders',
+      {
+        'delivery_agent_id': agentId,
+        'delivery_fee': fee,
+        'delivery_address': address.trim(),
+        'customer_phone': phone.trim(),
+      },
+      where: 'id = ?',
+      whereArgs: [orderId],
+    );
   }
 
   /// Sends the order to the kitchen. This is the moment the ticket becomes the
@@ -351,10 +491,14 @@ class RestaurantDatabase {
     final d = await db;
     return d.rawQuery('''
       SELECT o.id, o.ticket_no, o.kind, o.status, t.label AS table_label,
+             o.delivery_fee, o.delivery_address, o.customer_phone,
+             a.name AS delivery_agent,
              (SELECT COALESCE(SUM(unit_price * quantity), 0)
-                FROM order_items i WHERE i.order_id = o.id) AS total
+                FROM order_items i WHERE i.order_id = o.id)
+               + o.delivery_fee AS total
       FROM orders o
       LEFT JOIN tables_ t ON t.id = o.table_id
+      LEFT JOIN delivery_agents a ON a.id = o.delivery_agent_id
       WHERE o.status != 'paid' AND o.status != 'void'
       ORDER BY o.opened_at
     ''');

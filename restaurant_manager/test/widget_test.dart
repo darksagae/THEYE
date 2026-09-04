@@ -628,4 +628,143 @@ void main() {
     });
   });
 
+
+
+  group('takeaway and delivery', () {
+    test('every kind the schema allows can actually be opened', () async {
+      // The column has permitted these three since the first schema and the
+      // terminal never passed one, so every ticket ever written was a dine-in
+      // and the other two were unreachable.
+      for (final kind in const ['dine_in', 'takeaway', 'delivery']) {
+        final opened = await db.openOrder(kind: kind, operator: 'waiter');
+        final rows = await db.openOrders();
+        final row = rows.firstWhere((o) => o['id'] == opened.orderId);
+        expect(row['kind'], kind);
+      }
+    });
+
+    test('the delivery fee is charged, not just recorded', () async {
+      // The fee has to reach amountOutstanding. If it only sat in its own
+      // column the ticket would settle on the food alone and close looking
+      // fully paid, with the delivery never collected.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(kind: 'delivery', operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+      await db.setDelivery(
+        orderId: opened.orderId,
+        fee: 5000,
+        address: '12 Ntinda Road',
+      );
+
+      expect(await db.foodTotal(opened.orderId), 15000);
+      expect(await db.orderTotal(opened.orderId), 20000);
+      expect(await db.amountOutstanding(opened.orderId), 20000);
+
+      await db.settle(
+        orderId: opened.orderId,
+        amount: 15000,
+        method: 'cash',
+        operator: 'waiter',
+      );
+      expect(await db.amountOutstanding(opened.orderId), 5000,
+          reason: 'paying for the food alone must not close a delivery');
+    });
+
+    test('food sales exclude the delivery fee', () async {
+      // Otherwise every report of what the kitchen sold is overstated by the
+      // delivery takings, which is why the fee is a column and not a line.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(kind: 'delivery', operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+      await db.setDelivery(orderId: opened.orderId, fee: 9000);
+
+      expect(await db.foodTotal(opened.orderId), 15000);
+      final lines = await db.linesOf(opened.orderId);
+      expect(lines, hasLength(1),
+          reason: 'the fee must not appear as something the kitchen cooked');
+    });
+
+    test('an address cannot be attached to a ticket that is not a delivery',
+        () async {
+      // A dine-in bill carrying a street address is how a waiter ends up
+      // reading a table number and a delivery address off the same ticket.
+      final opened = await db.openOrder(kind: 'dine_in', operator: 'waiter');
+      await expectLater(
+        db.setDelivery(orderId: opened.orderId, address: '12 Ntinda Road'),
+        throwsArgumentError,
+      );
+    });
+
+    test('a negative delivery fee is refused', () async {
+      final opened = await db.openOrder(kind: 'delivery', operator: 'waiter');
+      await expectLater(
+        db.setDelivery(orderId: opened.orderId, fee: -1),
+        throwsArgumentError,
+      );
+    });
+
+    test('the open ticket list carries the address and the rider', () async {
+      // The terminal shows "No address" from these, and that warning is the
+      // only thing standing between a rider and an order they cannot deliver.
+      final rider = await db.addDeliveryAgent(name: 'Musa', phone: '0700');
+      final opened = await db.openOrder(kind: 'delivery', operator: 'waiter');
+      await db.setDelivery(
+        orderId: opened.orderId,
+        agentId: rider,
+        fee: 4000,
+        address: '12 Ntinda Road',
+        phone: '0772',
+      );
+
+      final row = (await db.openOrders())
+          .firstWhere((o) => o['id'] == opened.orderId);
+      expect(row['delivery_address'], '12 Ntinda Road');
+      expect(row['delivery_agent'], 'Musa');
+      expect(row['customer_phone'], '0772');
+      expect((row['total'] as num).toDouble(), 4000);
+    });
+
+    test('an existing version 1 database gains delivery without losing data',
+        () async {
+      // The product shipped at version 1 with no _upgrade at all, so this is
+      // the path every existing install takes. A migration that only ever runs
+      // on a developer's fresh database is not a migration.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(kind: 'dine_in', operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+
+      // Wind the schema back to exactly what version 1 shipped.
+      final raw = await db.db;
+      await raw.execute('DROP TABLE delivery_agents');
+      for (final column in const [
+        'delivery_fee',
+        'delivery_address',
+        'customer_phone',
+        'delivery_agent_id',
+      ]) {
+        await raw.execute('ALTER TABLE orders DROP COLUMN $column');
+      }
+      await raw.execute('PRAGMA user_version = 1');
+      await db.close();
+
+      // Reopening runs _upgrade.
+      final rows = await db.openOrders();
+      final row = rows.firstWhere((o) => o['id'] == opened.orderId);
+      expect(row['delivery_fee'], 0,
+          reason: 'an existing dine-in must migrate to a zero fee, not null');
+      expect((row['total'] as num).toDouble(), 15000,
+          reason: 'the order that already existed must survive the migration');
+
+      // And the new machinery has to work on the migrated database, not just
+      // exist in it.
+      final delivery =
+          await db.openOrder(kind: 'delivery', operator: 'waiter');
+      await db.setDelivery(
+        orderId: delivery.orderId,
+        fee: 3000,
+        address: '12 Ntinda Road',
+      );
+      expect(await db.orderTotal(delivery.orderId), 3000);
+    });
+  });
 }

@@ -48,6 +48,10 @@ class BillBuilder {
   }) async {
     final kind = (order['kind'] ?? '') as String;
     final table = (order['table_label'] ?? '') as String;
+    final address = ((order['delivery_address'] ?? '') as String).trim();
+    final phone = ((order['customer_phone'] ?? '') as String).trim();
+    final agent = ((order['delivery_agent'] ?? '') as String).trim();
+    final fee = ((order['delivery_fee'] ?? 0) as num).toDouble();
 
     return ReceiptDoc(
       company: await company(),
@@ -86,6 +90,21 @@ class BillBuilder {
           if (table.isNotEmpty) (label: 'Table', value: table),
           (label: 'Service', value: RestaurantDatabase.kindLabel(kind)),
         ]),
+        // A delivery's total is more than its dishes add up to, and a customer
+        // checking the arithmetic on their own bill has to be able to find the
+        // difference. Shown as its own section rather than smuggled into the
+        // line items, where it would read as something the kitchen cooked.
+        if (kind == 'delivery')
+          ReceiptSection(title: 'Delivery', rows: [
+            if (address.isNotEmpty) (label: 'To', value: address),
+            if (phone.isNotEmpty) (label: 'Phone', value: phone),
+            if (agent.isNotEmpty) (label: 'Rider', value: agent),
+            (
+              label: 'Delivery fee',
+              value: '${PosConfig.instance.profile.currency} '
+                  '${NumberFormat('#,##0').format(fee)}',
+            ),
+          ]),
         if (outstanding > 0)
           ReceiptSection(
             title: 'Still to pay',
