@@ -13,6 +13,7 @@ import '../services/drug_catalog.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
 import 'package:theye_ui/theme.dart';
+import 'package:theye_pos/theye_pos.dart' show PhotoStore, PictureTile;
 
 /// Inventory vouchers: the medicine catalogue and the replenishment ledger
 /// (manager only). Every voucher carries a batch number and an expiry date —
@@ -486,6 +487,44 @@ class _InventoryScreenState extends State<InventoryScreen>
     );
   }
 
+  /// Puts a picture on a product, or takes it off.
+  ///
+  /// Optional throughout: nothing requires one, nothing nags for one, and a
+  /// product without one shows its initials -- which tells one row from the
+  /// next, where a repeated grey placeholder does not.
+  Future<void> _setPicture(Product product) async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    // Copied into this product's own folder rather than referenced where it
+    // was picked from: a path into somebody's Downloads stops working the
+    // moment the file is tidied away, and a catalogue of broken images is
+    // worse than one with none.
+    final stored = await PhotoStore.import(
+      sourcePath: path,
+      basename: 'product_${product.id}',
+    );
+    if (!mounted) return;
+    if (stored == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('That is not a picture this can show. '
+              'Use a JPG, PNG or WebP.'),
+        ),
+      );
+      return;
+    }
+    await PosDatabase.instance.setProductImage(product.id!, stored);
+    await _load();
+  }
+
+  Future<void> _clearPicture(Product product) async {
+    await PhotoStore.removeFor('product_${product.id}');
+    await PosDatabase.instance.setProductImage(product.id!, null);
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasPrinter = PosConfig.instance.profile.barcodeLabelPrinter;
@@ -553,12 +592,15 @@ class _InventoryScreenState extends State<InventoryScreen>
                     itemBuilder: (_, i) {
                       final p = _products[i];
                       return GlassListCard(
-                        icon: FontAwesomeIcons.boxesStacked,
-                        iconColor: p.expired
-                            ? GlassLiquidTheme.accentRed
-                            : (p.lowStock
-                                ? GlassLiquidTheme.accentOrange
-                                : GlassLiquidTheme.accentTeal),
+                        // Tapping the picture sets or changes it; holding clears it.
+                        // A separate button per row would crowd a list that already
+                        // carries the stock, the price and the warnings.
+                        leading: InkWell(
+                          onTap: () => _setPicture(p),
+                          onLongPress:
+                              p.imagePath == null ? null : () => _clearPicture(p),
+                          child: PictureTile(name: p.name, path: p.imagePath),
+                        ),
                         title: p.name,
                         chips: [
                           // Batch and expiry ride at the front of every card.

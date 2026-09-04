@@ -1,19 +1,24 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:theye_pos/theye_pos.dart';
+import 'theye_storage.dart';
 
-/// Where student and teacher photographs live.
+/// Where pictures live: a student's photograph, a product's picture, a dish.
 ///
-/// Copied into the school's own folder rather than referenced where they were
+/// Copied into the product's own folder rather than referenced where they were
 /// picked from, for the same reason the company logo is: a path into someone's
 /// Downloads folder stops working the moment the file is tidied away or the
-/// machine is re-imaged, and a register full of broken images is worse than
+/// machine is re-imaged, and a catalogue full of broken images is worse than
 /// one with no images at all.
 ///
-/// Photos are **optional throughout**. Nothing requires one, nothing nags for
-/// one, and a person without one shows their initials — never a bundled
-/// silhouette.
+/// Pictures are **optional throughout**. Nothing requires one, nothing nags
+/// for one, and anything without one shows its initials — never a bundled
+/// silhouette or a grey camera icon.
+///
+/// It began as a school-only class for student photographs. It is shared
+/// because "a picture of the thing, copied in, optional, initials otherwise"
+/// is the same problem for a dish, a drug and a bag of maize, and five copies
+/// of it would drift.
 class PhotoStore {
   PhotoStore._();
 

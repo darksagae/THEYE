@@ -23,7 +23,7 @@ class RestaurantDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('restaurant.db'),
       options: OpenDatabaseOptions(
-        version: 5,
+        version: 6,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -90,6 +90,7 @@ class RestaurantDatabase {
     await _createDepartments(d);
     await _createRooms(d);
     await _createFolios(d);
+    await _createPictures(d);
   }
 
   /// The four kinds of place this product runs, and what each one is called
@@ -249,6 +250,16 @@ class RestaurantDatabase {
     ''');
   }
 
+  /// An optional picture of a dish.
+  ///
+  /// Nullable and never required. A menu of items with no pictures has to keep
+  /// working exactly as it does now, and a dish without one shows its initials
+  /// rather than a bundled placeholder -- the same rule the school's student
+  /// photographs follow, and the reason PhotoStore is shared.
+  static Future<void> _createPictures(Database d) async {
+    await d.execute('ALTER TABLE menu_items ADD COLUMN image_path TEXT');
+  }
+
   /// Version 1 shipped `kind IN ('dine_in','takeaway','delivery')` and no way
   /// to set it, and nowhere to put an address, a fee or who is carrying it.
   static Future<void> _upgrade(Database d, int from, int to) async {
@@ -256,6 +267,7 @@ class RestaurantDatabase {
     if (from < 3) await _createDepartments(d);
     if (from < 4) await _createRooms(d);
     if (from < 5) await _createFolios(d);
+    if (from < 6) await _createPictures(d);
   }
 
   /// How an order kind should read on screen.
@@ -826,6 +838,15 @@ class RestaurantDatabase {
         'house_settings',
         {'key': key, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+  /// Puts a picture on a dish, or takes it off with null.
+  Future<void> setMenuItemImage(int menuItemId, String? path) async =>
+      (await db).update(
+        'menu_items',
+        {'image_path': path},
+        where: 'id = ?',
+        whereArgs: [menuItemId],
       );
 
   /// "86" an item — the kitchen's word for having run out of it.

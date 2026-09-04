@@ -25,6 +25,9 @@ bool _netsToZero(List<LedgerBalance> trial) {
 /// So the knowledge lives here once, newest version first. Adding version 5
 /// means adding one block at the top and nothing else.
 Future<void> windBackTo(int version, Database raw) async {
+  if (version < 6) {
+    await raw.execute('ALTER TABLE menu_items DROP COLUMN image_path');
+  }
   if (version < 5) {
     await raw.execute('DROP TABLE reservation_payments');
     await raw.execute('ALTER TABLE orders DROP COLUMN reservation_id');
@@ -1333,6 +1336,34 @@ void main() {
       final ticket = await barTicket();
       await db.chargeToRoom(orderId: ticket, reservationId: stay);
       expect(await db.folioTotal(stay), 165000);
+    });
+  });
+
+  group('pictures', () {
+    test('a dish can be given a picture, and have it taken away', () async {
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      expect((await db.menu()).single['image_path'], isNull,
+          reason: 'a dish starts with no picture, and that is normal');
+
+      await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
+      expect((await db.menu()).single['image_path'], '/somewhere/pilau.png');
+
+      await db.setMenuItemImage(pilau, null);
+      expect((await db.menu()).single['image_path'], isNull);
+    });
+
+    test('a version 5 database gains pictures without losing its menu',
+        () async {
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      await windBackTo(5, await db.db);
+      await db.close();
+
+      final menu = await db.menu();
+      expect(menu.single['name'], 'Pilau',
+          reason: 'the menu that existed before the upgrade must survive');
+      expect(menu.single['image_path'], isNull);
+      await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
+      expect((await db.menu()).single['image_path'], '/somewhere/pilau.png');
     });
   });
 }

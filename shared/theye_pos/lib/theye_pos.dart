@@ -25,6 +25,8 @@ export 'src/guest_sign_in.dart';
 export 'src/guest_sheet.dart';
 export 'src/ledger.dart';
 export 'src/login_screen.dart';
+export 'src/photo_store.dart';
+export 'src/picture_tile.dart';
 export 'src/pos_common_screens.dart';
 export 'src/pos_config.dart';
 export 'src/pos_settings_screen.dart';
