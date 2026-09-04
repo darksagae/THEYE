@@ -35,12 +35,6 @@
     "source": "https://www.flickr.com/photos/198128242@N04/54320894383",
     "title": "1991-1999 Toyota Previa"
   },
-  "pharma_pos/amoxicillin": {
-    "licence": "cc0",
-    "query": "capsules medicine",
-    "source": "https://stocksnap.io/photo/pills-capsules-KB4HNNXYGX",
-    "title": "Pills Capsules"
-  },
   "pharma_pos/gloves": {
     "licence": "pdm",
     "query": "latex examination gloves",
@@ -138,12 +132,6 @@
     "query": "cooking oil bottle",
     "source": "https://www.rawpixel.com/image/5927777/photo-image-background-public-domain-black",
     "title": "Free olive oil bottle garlic"
-  },
-  "supermarket_pos/eggs": {
-    "licence": "pdm",
-    "query": "tray of eggs",
-    "source": "https://www.flickr.com/photos/54430347@N04/51765852872",
-    "title": "Tray where salmon fry are stored after hatching out of their eggs"
   },
   "supermarket_pos/milk": {
     "licence": "cc0",

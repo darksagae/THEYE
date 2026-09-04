@@ -321,7 +321,10 @@ Future<void> _photographStock(List<int> ids) async {
   const slugs = <String?>[
     'paracetamol', // 0  Paracetamol 500mg
     'ibuprofen', //    1  Ibuprofen 400mg
-    'amoxicillin', //  2  Amoxicillin 250mg
+    // Nothing in the public domain that reads as a box of amoxicillin at
+    // thumbnail size -- the best match was an unidentifiable pink blur,
+    // which is worse than the initials it would have replaced.
+    null, //           2  Amoxicillin 250mg
     null, //           3  Coartem
     null, //           4  ORS sachets
     null, //           5  Zinc

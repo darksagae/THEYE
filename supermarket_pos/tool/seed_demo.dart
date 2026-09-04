@@ -239,7 +239,9 @@ Future<void> _photographStock(List<int> ids) async {
     'beans',
     'bread',
     'milk',
-    'eggs',
+    // The only public-domain 'eggs' worth having read as a worker in a
+    // hatchery rather than as a tray of eggs on a shelf.
+    null,
     'soda',
     'bottled-water',
     'bar-soap',
