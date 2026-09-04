@@ -604,7 +604,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 // The key, printed where the operator is already looking
                 // when they pick the section with the mouse.
-                if (index < _sections.length)
+                // Both bounds. Log out is drawn by this same builder with
+                // index -1, because it is a row in the list rather than a
+                // section with a key of its own -- and -1 passes an
+                // upper-bound-only check straight into _sections[-1], which
+                // threw RangeError while the sidebar was building. The whole
+                // home screen failed to mount: signing in gave a blank window,
+                // not a missing keycap.
+                if (index >= 0 && index < _sections.length)
                   KeyCap(_sections[index].keyLabel, dim: !isSelected),
               ],
             ),
