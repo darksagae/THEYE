@@ -162,6 +162,7 @@ class OrderAck {
     required this.brokerOrderId,
     required this.price,
     this.positionId,
+    this.realised,
   }) : accepted = true,
        error = null;
 
@@ -169,12 +170,24 @@ class OrderAck {
     : accepted = false,
       brokerOrderId = null,
       price = null,
-      positionId = null;
+      positionId = null,
+      realised = null;
 
   final bool accepted;
   final String? brokerOrderId;
   final String? positionId;
   final double? price;
+
+  /// What the account actually gained or lost, when this ack closed a
+  /// position. Null on an opening order, and null when the broker did not
+  /// say.
+  ///
+  /// The adapter fills this in because only the adapter can: Deriv sells a
+  /// contract for a sum and the stake is what it cost, so realised is one
+  /// subtraction, while a spot broker's is a price difference multiplied by
+  /// a size and signed by the side. A desk that did that arithmetic itself
+  /// would be doing it right for one broker and wrong for the next.
+  final double? realised;
 
   /// Why not, in words a trader can act on. Never null when [accepted] is
   /// false; never non-null when it is true.

@@ -340,6 +340,17 @@ class ForexDatabase {
     });
   }
 
+  /// Take one position out of the mirror, because it has just been closed.
+  ///
+  /// The desk deletes the row itself rather than waiting for the broker to
+  /// publish a shorter list. The open-position limit is counted from this
+  /// table, so a close that left the row behind would keep a gone position
+  /// blocking the next order for as long as the broker took to say otherwise.
+  Future<void> forgetPosition(String brokerId) async {
+    final d = await db;
+    await d.delete('positions', where: 'broker_id = ?', whereArgs: [brokerId]);
+  }
+
   /// What the mirror currently holds.
   ///
   /// The Positions screen reads this on open rather than waiting for the

@@ -172,10 +172,15 @@ class ReplayBroker implements Broker {
     final p = _open.removeAt(i);
     _positions.add(List.unmodifiable(_open));
     final out = _priceAt(p.symbol, 100050);
+    // A price difference, sized and signed by the side. This is the spot-FX
+    // shape of the arithmetic; Deriv's is a subtraction of a stake, which is
+    // exactly why the number is computed by the adapter and not by the desk.
+    final realised = (out - p.entry) * p.size * (p.side == Side.buy ? 1 : -1);
     return OrderAck.filled(
       brokerOrderId: positionId,
       positionId: positionId,
       price: out,
+      realised: realised,
     );
   }
 }

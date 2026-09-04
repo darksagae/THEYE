@@ -258,13 +258,81 @@ class TradingDesk {
   }
 
   /// Close one position and, if it made or lost money, put it in the books.
+  ///
+  /// The journal row and its ledger postings are filed here rather than in
+  /// the Positions screen, for the same reason the risk rules are: a close is
+  /// a close whichever thing caused it, and the panic key has to reach the
+  /// books exactly as carefully as the button does.
   Future<OrderAck> close(String positionId) async {
     final operator = _operator;
+    final account = _account;
+
+    // Read the position *before* closing it. The broker's next publication
+    // empties the mirror, and the entry price, the size and the opening time
+    // that a journal row is made of exist nowhere else once it has.
+    Position? before;
+    for (final p in await db.openPositions()) {
+      if (p.brokerId == positionId) before = p;
+    }
+
     final ack = await broker.close(positionId);
+
+    if (!ack.accepted) {
+      await _audit(
+        operator,
+        'position-close-refused',
+        '$positionId: ${ack.error}',
+      );
+      return ack;
+    }
+
+    if (before == null) {
+      // Sold at the broker, but this desk never held it: another terminal, an
+      // expiry, or a close that raced the mirror. Say so and file no trade.
+      // An invented entry price is a number in the owner's books that never
+      // happened, which is worse than a gap somebody can ask about.
+      await _audit(
+        operator,
+        'position-closed',
+        '$positionId at ${ack.price} — not in this desk\'s positions, '
+            'so no journal row was written',
+      );
+      return ack;
+    }
+
+    final exit = ack.price ?? before.entry;
+    // The broker's own figure where there is one. The fallback is the
+    // spot-FX arithmetic, which is right for an adapter that quotes prices
+    // and would be wrong for one that quotes a stake -- hence the preference.
+    final net =
+        ack.realised ??
+        (exit - before.entry) *
+            before.size *
+            (before.side == Side.buy ? 1 : -1);
+    final isDemo = account?.isDemo ?? true;
+
+    await db.recordTrade(
+      brokerId: positionId,
+      symbol: before.symbol,
+      side: before.side,
+      size: before.size,
+      entry: before.entry,
+      exit: exit,
+      net: net,
+      // Straight from the broker, never from anything typed. This one flag
+      // decides whether real money reaches the owner's profit and loss.
+      isDemo: isDemo,
+      openedAt: before.openedAt,
+      operator: operator,
+      currency: account?.currency ?? 'USD',
+    );
+    await db.forgetPosition(positionId);
+
     await _audit(
       operator,
-      ack.accepted ? 'position-closed' : 'position-close-refused',
-      '$positionId${ack.accepted ? ' at ${ack.price}' : ': ${ack.error}'}',
+      'position-closed',
+      '$positionId ${before.side.label} ${before.size} ${before.symbol} '
+          'at $exit, net ${net.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
     );
     return ack;
   }

@@ -377,12 +377,34 @@ class DerivBroker implements Broker {
   @override
   Future<OrderAck> close(String positionId) async {
     try {
-      final reply = await _ask({'sell': int.parse(positionId), 'price': 0});
+      final contractId = int.parse(positionId);
+
+      // What the contract cost, asked before it is sold. Deriv's `sell` reply
+      // says what it sold for and not what it was bought for, so without this
+      // the realised figure could only be inferred from a balance delta --
+      // which is a race against every other fill on the account.
+      double? paid;
+      try {
+        final open = await _ask({
+          'proposal_open_contract': 1,
+          'contract_id': contractId,
+        });
+        paid = ((open['proposal_open_contract'] as Map?)?['buy_price'] as num?)
+            ?.toDouble();
+      } on BrokerException {
+        // Not a reason to refuse to sell. The desk falls back to the entry
+        // price it already mirrored, and a position that cannot be closed is
+        // far worse than one closed with a figure to reconcile.
+      }
+
+      final reply = await _ask({'sell': contractId, 'price': 0});
       final s = reply['sell'] as Map<String, Object?>;
+      final soldFor = (s['sold_for'] as num?)?.toDouble();
       return OrderAck.filled(
         brokerOrderId: '${s['transaction_id']}',
         positionId: positionId,
-        price: (s['sold_for'] as num?)?.toDouble(),
+        price: soldFor,
+        realised: (soldFor != null && paid != null) ? soldFor - paid : null,
       );
     } on BrokerException catch (e) {
       return OrderAck.refused(e.toString());
