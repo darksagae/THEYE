@@ -31,6 +31,7 @@
 
 import type { Sql } from "./db.ts";
 import type { Claims } from "./auth.ts";
+import { isManager } from "./auth.ts";
 
 /** A refusal with a sentence worth showing to whoever asked. */
 export class CommandRefused extends Error {
@@ -177,11 +178,6 @@ export const SPECS: Record<string, CommandSpec> = {
     describe: (p) => (p.reason ? `Sign out: ${p.reason}` : "Sign out"),
   },
 };
-
-/** The desktop's `Session.isManager`, as the portal sees it. */
-function isManager(role: string): boolean {
-  return role === "manager" || role === "owner" || role === "admin";
-}
 
 export interface Queued {
   id: number;

@@ -90,6 +90,40 @@ class CloudApi {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
+  /// Which features this company's tills may use.
+  ///
+  /// An empty map is a complete answer -- nothing restricted -- and must not
+  /// be shown as an error, or a company that has never set a switch looks
+  /// broken.
+  Future<Map<String, bool>> features() async {
+    final res = await http
+        .get(_u(_scoped('/api/control/features')), headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw Exception(_error(res.statusCode));
+    }
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final raw = (body['features'] as Map?) ?? const {};
+    return {
+      for (final e in raw.entries) '${e.key}': e.value == true,
+    };
+  }
+
+  /// Saves them. The tills pick them up on their next sync, which is also why
+  /// this cannot promise the change has taken effect yet.
+  Future<void> setFeatures(Map<String, bool> switches) async {
+    final res = await http
+        .post(
+          _u(_scoped('/api/control/features')),
+          headers: {..._headers, 'content-type': 'application/json'},
+          body: jsonEncode({'features': switches}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw Exception(_error(res.statusCode));
+    }
+  }
+
   /// The books: profit & loss, VAT owed, debtors and the trial balance,
   /// computed by the portal from the journal the main POS syncs up.
   ///

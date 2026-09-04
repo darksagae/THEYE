@@ -7,6 +7,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 
 import 'cloud_commands.dart';
 import 'cloud_mirror.dart';
+import 'features.dart';
 
 /// Mirrors a product's local SQLite database to the company's portal, where the
 /// control app and the dashboard read it.
@@ -361,6 +362,34 @@ class CloudSync extends ChangeNotifier {
     await drainQuietly();
     await pushQuietly();
     await pullQuietly();
+    await featuresQuietly();
+  }
+
+  /// Brings down which features this company may use.
+  ///
+  /// Last in the cycle on purpose: it is the least urgent of the four, and a
+  /// portal that is up enough to answer the other three has already proved
+  /// itself. Silent like the rest, because an offline till keeps the switches
+  /// it last heard -- see [Features] for why that is the safe direction.
+  Future<void> featuresQuietly() async {
+    if (!enabled || _syncing) return;
+    try {
+      await fetchFeatures();
+    } catch (_) {
+      // Offline is normal, and the cache is what makes that survivable.
+    }
+  }
+
+  /// Asks the portal which features are allowed, and caches the answer.
+  Future<void> fetchFeatures() async {
+    if (!configured) return;
+    if (portalUrl.isEmpty || _bearer.isEmpty) return;
+    final answer = await _get('/api/sync/features');
+    final raw = (answer['features'] as Map?) ?? const {};
+    await Features.instance.applyFromPortal({
+      for (final entry in raw.entries)
+        '${entry.key}': entry.value == true,
+    });
   }
 
   /// Fire-and-forget. Never throws, so a caller in a payment path cannot be

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite_common/sqlite_api.dart';
 
+import 'features.dart';
 import 'ledger.dart';
 
 /// The tables every THEYE point-of-sale product has, regardless of what it
@@ -140,6 +141,10 @@ class PosCoreSchema {
       'active': 1,
       'created_at': DateTime.now().toIso8601String(),
     });
+
+    // The feature switches the control app sets. Created here so every
+    // product has it whether or not it has ever synced.
+    await Features.createTable(d);
   }
 
   /// Appends to the audit trail. Every product should call this for anything a

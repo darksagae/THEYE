@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
+import 'package:restaurant_manager/screens/home.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
 
@@ -1364,6 +1365,37 @@ void main() {
       expect(menu.single['image_path'], isNull);
       await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
       expect((await db.menu()).single['image_path'], '/somewhere/pilau.png');
+    });
+  });
+
+  group('what the control app may switch off', () {
+    test('the catalogue names features the product actually has', () async {
+      // A name here that no screen checks is a switch the owner can flick with
+      // nothing happening, which is worse than not offering it.
+      expect(restaurantFeatures.keys,
+          containsAll(['rooms', 'kitchen', 'books', 'audit']));
+      for (final label in restaurantFeatures.values) {
+        expect(label.trim(), isNotEmpty,
+            reason: 'the owner reads these, not the identifiers');
+      }
+    });
+
+    test('a till with no switches has everything on', () async {
+      Features.configure(database: () => db.db);
+      await Features.instance.load();
+      for (final id in restaurantFeatures.keys) {
+        expect(Features.instance.isOn(id), isTrue,
+            reason: 'a shop that has never synced must not lose its screens');
+      }
+    });
+
+    test('switching one off is what hides the tab', () async {
+      Features.configure(database: () => db.db);
+      await Features.instance.applyFromPortal({'rooms': false});
+      expect(Features.instance.isOn('rooms'), isFalse);
+      expect(Features.instance.isOn('kitchen'), isTrue,
+          reason: 'restricting one thing must not restrict the rest');
+      Features.instance.forgetInMemory();
     });
   });
 }
