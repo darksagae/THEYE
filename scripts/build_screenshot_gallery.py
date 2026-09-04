@@ -17,7 +17,10 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
+# Overridable so the page can be built from a snapshot of the frames while a
+# capture sweep is still writing to the real folder -- reading a directory the
+# sweep is halfway through rewriting gives you half-written PNGs.
+SHOTS = os.environ.get('THEYE_SHOTS') or os.path.join(ROOT, 'docs', 'screenshots')
 
 # Product order, and what each one is, so the page reads as an estate rather
 # than as a directory listing.
