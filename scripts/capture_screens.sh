@@ -47,8 +47,7 @@ SCREEN="1400x900x24"
 # eight products keep one under ~/Theye/<Product>/data and the three tills share
 # ~/Theye/data, both through TheyeStorage; produce and car sales predate it and
 # go through path_provider instead, which on Linux means
-# ~/.local/share/<application id>. Car sales then puts its database somewhere
-# else again — ~/sales_system.db, outside both.
+# ~/.local/share/<application id>.
 #
 # The app id is the GTK application id from `linux/CMakeLists.txt`. It is
 # spelled out here rather than derived because it is both where the window's
@@ -72,7 +71,7 @@ PRODUCTS=(
   "pharma_pos|pharma_pos/build/linux/x64/release/bundle/pharma_pos|Theye/data/pharma_pos.db;Theye/photos/pharma_pos|pharma_pos|till|uk.sevenvoid.pharma_pos"
   "supermarket_pos|supermarket_pos/build/linux/x64/release/bundle/supermarket_pos|Theye/data/supermarket_pos.db;Theye/photos/supermarket_pos|supermarket_pos|till|uk.sevenvoid.supermarket_pos"
   "produce_system|produce_system/build/linux/x64/release/bundle/produce_system|.local/share/uk.sevenvoid.produce_system|produce_system|till|uk.sevenvoid.produce_system"
-  "car_sales_system|car_sales_system/desktop_app/build/linux/x64/release/bundle/car_sales_system|.local/share/uk.void7.car_sales_system;sales_system.db|car_sales_system/desktop_app|yard|uk.void7.car_sales_system"
+  "car_sales_system|car_sales_system/desktop_app/build/linux/x64/release/bundle/car_sales_system|.local/share/uk.sevenvoid.car_sales_system|car_sales_system/desktop_app|yard|uk.sevenvoid.car_sales_system"
 )
 
 start_display() {

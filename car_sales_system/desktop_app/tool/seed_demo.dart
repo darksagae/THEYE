@@ -39,7 +39,12 @@ import 'package:car_sales_system/services/vehicle_service.dart';
 /// from `linux/CMakeLists.txt`, so the seed has to land in exactly the same
 /// place — anywhere else and the app opens a fresh empty database beside it and
 /// nothing appears to have been seeded at all.
-const _applicationId = 'uk.void7.car_sales_system';
+// Must match APPLICATION_ID in linux/CMakeLists.txt exactly. It did not:
+// the app is `uk.sevenvoid.car_sales_system` and this said `uk.void7`, so
+// the company profile and the sign-in account were written to a folder the
+// app never reads, and it opened at "Setup New Device" with a yard's worth
+// of stock sitting in a database it could not get to.
+const _applicationId = 'uk.sevenvoid.car_sales_system';
 
 class _RealPathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
