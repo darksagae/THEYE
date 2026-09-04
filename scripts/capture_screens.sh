@@ -319,7 +319,16 @@ main() {
     # so a bundle older than the source photographs the *previous* version of
     # the product and reports success -- a whole sweep spent proving a change
     # that was never in the binary. Loud, and skipped, rather than silent.
-    newest_source=$(find "$ROOT/$seeddir/lib" -name '*.dart' -newer "$ROOT/$bin" \
+    #
+    # Compared against lib/libapp.so, NOT the executable beside it. The
+    # executable is the C++ launcher and CMake does not relink it when only
+    # Dart changed, so its mtime sits at whenever the runner last changed --
+    # months old on a settled product. Every Dart line ends up in libapp.so
+    # instead. Checking the wrong one of those two marks every product stale
+    # on every sweep, which is how this guard was first written.
+    stamp="$(dirname "$ROOT/$bin")/lib/libapp.so"
+    [ -f "$stamp" ] || stamp="$ROOT/$bin"
+    newest_source=$(find "$ROOT/$seeddir/lib" -name '*.dart' -newer "$stamp" \
       -print -quit 2>/dev/null)
     if [ -n "$newest_source" ]; then
       echo "  ! STALE BUILD — $(basename "$newest_source") is newer than the"
