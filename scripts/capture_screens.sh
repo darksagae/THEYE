@@ -107,7 +107,7 @@ type_login() {
 sign_in() {
   case "$1" in
     till) type_login 1049 483 1049 549 1136 417 ;;
-    yard) type_login  768 380  768 454 ;;
+    yard) type_login  959 393  959 488 ;;
     *)    type_login  960 451  960 537 1051 364 ;;
   esac
 }
@@ -156,12 +156,17 @@ sidebar_rows() {
   esac
 }
 
-# Car sales asks for a 1280x800 window and settles for its 1024x640 minimum,
-# because there is no window manager on this display to grant the request. At
-# that size its own sidebar does not fit: Reports, Settings and Log out sit
-# below the bottom edge. Resizing the window directly is what a window manager
-# would have done, and photographs what a real desktop actually shows rather
-# than an artefact of the capture rig.
+# Car sales asks for a 1280x800 window, and whether it gets one depends on the
+# display: there is no window manager here to grant the request, so it has
+# opened at both that and its 1024x640 minimum on different runs. At the
+# smaller size its own sidebar does not fit -- Reports, Settings and Log out
+# sit below the bottom edge -- and, worse, the login fields move, so a single
+# pair of click coordinates cannot describe both.
+#
+# So the window is squared up to 1280x800 BEFORE anything is typed into it,
+# which both fixes the sidebar and makes the login coordinates mean one thing.
+# Resizing directly is what a window manager would have done, and photographs
+# what a real desktop shows rather than an artefact of the capture rig.
 resize_window() {
   local family="$1" win="$2"
   [ "$family" = "yard" ] || return 0
@@ -304,11 +309,10 @@ main() {
       [ -n "$win" ] && import -window "$win" "$OUT/$name/00-login-$mode.png" \
         2>/dev/null
 
-      sign_in "$family"
-      # After signing in, not before: car sales' login is a two-pane layout
-      # with the form centred in the right half, so widening the window first
-      # would move every field out from under the coordinates above.
+      # Before signing in, not after: the login coordinates below are measured
+      # against a 1280x800 window, so the window has to be that size first.
       [ -n "$win" ] && resize_window "$family" "$win"
+      sign_in "$family"
       capture_product "$name" "$family" "$mode"
 
       pkill -x "$proc" 2>/dev/null || true
