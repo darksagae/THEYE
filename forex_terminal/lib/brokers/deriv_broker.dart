@@ -312,6 +312,24 @@ class DerivBroker implements Broker {
     ];
   }
 
+  /// What Deriv will actually trade on this symbol, in its own words.
+  ///
+  /// Deriv-specific and deliberately not on [Broker]: it answers a question
+  /// only this broker is asked, which is whether the thing being bought is a
+  /// contract with a duration or a position with a size. Each entry carries a
+  /// `contract_type`, a `contract_category`, the durations allowed and, where
+  /// Deriv states it, the minimum stake.
+  Future<List<Map<String, Object?>>> contractsFor(String symbol) async {
+    final reply = await _ask({
+      'contracts_for': symbol,
+      'currency': _account?.currency ?? 'USD',
+      'product_type': 'basic',
+    });
+    final available =
+        (reply['contracts_for'] as Map?)?['available'] as List? ?? const [];
+    return available.cast<Map<String, Object?>>();
+  }
+
   @override
   Stream<AccountSnapshot> account() => _accounts.stream;
 
