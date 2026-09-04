@@ -34,6 +34,8 @@ export 'src/pos_settings_screen.dart';
 export 'src/pos_core_schema.dart';
 export 'src/pos_shell.dart';
 export 'src/sale_tile.dart';
+export 'src/shortcut_bar.dart';
+export 'src/shortcuts.dart';
 export 'src/session.dart';
 export 'src/setup_wizard.dart';
 export 'src/support.dart';

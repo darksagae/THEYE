@@ -9,8 +9,11 @@ import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
-import '../services/shortcuts.dart';
 import 'package:theye_ui/theme.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show PosAction, ScreenShortcuts, kFindKey, kRefreshKey;
 
 /// Loans exist only because a customer bought on credit at the POS terminal.
 /// This screen tracks who has paid and what remains — loans are never

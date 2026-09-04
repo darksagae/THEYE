@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:theye_pos/theye_pos.dart';
 
@@ -31,6 +32,18 @@ class RestaurantHome extends StatelessWidget {
 
     return PosShell(
       subtitle: 'Restaurant Management',
+      // The same keys the four tills use, so a Ugandan bookkeeper who learns
+      // F8-is-sales at a counter finds it here too. Tally's assignments are
+      // the muscle memory that already exists: F8 sales, F9 purchase (the
+      // menu is what this house buys and stocks), F12 configure, F7 the
+      // audit trail, Alt+F10 the reports drawer. The rest count up from F2.
+      sectionKeys: const {
+        'Order Terminal': SingleActivator(LogicalKeyboardKey.f8),
+        'Menu': SingleActivator(LogicalKeyboardKey.f9),
+        'Books': SingleActivator(LogicalKeyboardKey.f10, alt: true),
+        'Audit': SingleActivator(LogicalKeyboardKey.f7),
+        'Settings': SingleActivator(LogicalKeyboardKey.f12),
+      },
       // So signing out can close the shift, not just forget who it was.
       database: () => db.db,
       tabs: [

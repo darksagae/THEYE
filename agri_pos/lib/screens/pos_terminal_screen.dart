@@ -15,9 +15,12 @@ import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/ledger.dart';
 import '../services/receipt_service.dart';
-import '../services/shortcuts.dart';
 import '../widgets/receipt_preview.dart';
 import 'package:theye_ui/theme.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show PosAction, ScreenShortcuts, describeActivator, kAcceptKey, kCancelKey, kFindKey, kPrintKey;
 
 /// Active checkout: search or scan products, take cash / mobile / loan.
 /// Change due is auto-calculated so workers never give back wrong change.

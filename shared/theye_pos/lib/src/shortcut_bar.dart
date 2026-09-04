@@ -6,7 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:theye_ui/theye_ui.dart';
 
-import '../services/shortcuts.dart';
+import 'shortcuts.dart';
 import 'package:theye_ui/theme.dart';
 
 /// Tally's button bar: the strip down the right edge listing every key that is

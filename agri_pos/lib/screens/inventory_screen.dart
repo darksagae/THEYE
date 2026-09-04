@@ -15,8 +15,11 @@ import '../services/commodity_catalog.dart';
 import '../services/item_master_import.dart';
 import '../services/inventory_transactions.dart';
 import '../services/receipt_service.dart';
-import '../services/shortcuts.dart';
 import 'package:theye_ui/theme.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show PosAction, ScreenShortcuts, kCreateKey, kDeleteKey, kFindKey, kRefreshKey;
 import 'package:theye_pos/theye_pos.dart' show PhotoStore, PictureTile;
 
 /// Commodity catalog + replenishment ledger (manager only). The imported

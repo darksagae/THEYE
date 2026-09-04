@@ -3,12 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show PosAction, ScreenShortcuts, kPeriodKey, kPrintKey, kRefreshKey;
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
 import '../services/receipt_service.dart';
-import '../services/shortcuts.dart';
 import '../widgets/receipt_preview.dart';
 
 class SalesLedgerScreen extends StatefulWidget {

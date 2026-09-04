@@ -15,8 +15,6 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
 import '../models/models.dart';
-import '../services/shortcuts.dart';
-import '../widgets/shortcut_bar.dart';
 import 'audit_screen.dart';
 import 'books_screen.dart';
 import 'expenses_screen.dart';
@@ -28,6 +26,10 @@ import 'pos_terminal_screen.dart';
 import 'sales_ledger_screen.dart';
 import 'settings_screen.dart';
 import 'package:theye_ui/theme.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show KeyCap, PosAction, PosSection, ShortcutBus, ShortcutButtonBar, describeActivator, kBackKey, kGoToKey, kHelpKey, kQuitKey, kToggleBarKey, showGoToPalette, showShortcutHelp;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
