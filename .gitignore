@@ -48,3 +48,4 @@ gallery.html
 # in the container when CI cannot run them, then uploaded straight to R2 --
 # they are output, not source, and each one is tens of megabytes.
 /_dist/
+__pycache__/

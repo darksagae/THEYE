@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -324,5 +325,74 @@ void main() {
     expect(codemagic, contains('ditto -c -k'),
         reason: 'codemagic.yaml must pack with ditto — a plain zip can '
             'produce an .app that unpacks broken');
+  });
+
+  test('every app has an accent, and each product owns one', () {
+    // The accent is what the icon generator paints; without one it cannot run
+    // at all, and two products sharing one puts two indistinguishable squares
+    // in the taskbar, which is the state this replaced.
+    final byProduct = <String, Set<String>>{};
+    for (final a in apps()) {
+      final accent = a['accent'] as String?;
+      expect(accent, matches(r'^#[0-9A-F]{6}$'),
+          reason: '${a['name']} has no usable accent in apps.json');
+      final name = a['name'] as String;
+      final product =
+          name.endsWith('_control') ? name.substring(0, name.length - 8) : name;
+      (byProduct[accent!] ??= <String>{}).add(product);
+    }
+    for (final entry in byProduct.entries) {
+      expect(entry.value, hasLength(1),
+          reason: 'products ${entry.value.toList()..sort()} all use '
+              '${entry.key}, so their icons are indistinguishable');
+    }
+  });
+
+  test('no app still ships the stock Flutter icon', () {
+    // Every one of the 26 shipped the same icon, byte for byte, until the
+    // generator existed. The check is that they now differ from each other:
+    // naming the old default's checksum would pass the moment someone
+    // regenerated one identical wrong icon for all of them.
+    final seen = <String, List<String>>{};
+    for (final a in apps()) {
+      final ico = File(
+          '${root.path}/${a['path']}/windows/runner/resources/app_icon.ico');
+      expect(ico.existsSync(), isTrue,
+          reason: '${a['name']} has no Windows icon');
+      (seen[base64Encode(ico.readAsBytesSync())] ??= [])
+          .add(a['name'] as String);
+    }
+    for (final entry in seen.entries) {
+      expect(entry.value, hasLength(1),
+          reason: 'these apps ship an identical icon and cannot be told '
+              'apart in a taskbar: ${entry.value}');
+    }
+  });
+
+  test('every macOS icon set is complete and the right size', () {
+    // Contents.json names all seven by filename, and a missing one builds an
+    // app with no icon rather than failing. The dimensions are read from the
+    // PNG header because a 512 that is really a 16 scaled up is the same
+    // silent kind of wrong.
+    for (final a in apps()) {
+      for (final size in const [16, 32, 64, 128, 256, 512, 1024]) {
+        final png = File('${root.path}/${a['path']}/macos/Runner/'
+            'Assets.xcassets/AppIcon.appiconset/app_icon_$size.png');
+        expect(png.existsSync(), isTrue,
+            reason: '${a['name']} is missing app_icon_$size.png, which '
+                'Contents.json names — it would build with no icon');
+
+        // IHDR is the first chunk: width and height are big-endian 32-bit
+        // integers at offsets 16 and 20. No image library needed for that.
+        final head = png.readAsBytesSync().sublist(0, 24);
+        final data = ByteData.view(Uint8List.fromList(head).buffer);
+        expect(data.getUint32(16), size,
+            reason: '${a['name']}\'s app_icon_$size.png is '
+                '${data.getUint32(16)}px wide');
+        expect(data.getUint32(20), size,
+            reason: '${a['name']}\'s app_icon_$size.png is '
+                '${data.getUint32(20)}px tall');
+      }
+    }
   });
 }
