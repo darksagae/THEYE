@@ -7,6 +7,7 @@ import 'departments_screen.dart';
 import 'kitchen_screen.dart';
 import 'menu_screen.dart';
 import 'order_terminal_screen.dart';
+import 'rooms_screen.dart';
 
 class RestaurantHome extends StatelessWidget {
   const RestaurantHome({super.key});
@@ -30,6 +31,12 @@ class RestaurantHome extends StatelessWidget {
           label: 'Kitchen',
           icon: FontAwesomeIcons.fire,
           screen: const KitchenScreen(),
+          managerOnly: false,
+        ),
+        (
+          label: 'Rooms',
+          icon: FontAwesomeIcons.bed,
+          screen: const RoomsScreen(),
           managerOnly: false,
         ),
         (

@@ -23,6 +23,10 @@ const List<CloudTable> cloudTables = [
   // Riders are reference data the owner sets up, like tables and the menu.
   // Names and phone numbers, no credential -- see cloud_tables_test.
   CloudTable('delivery_agents'),
+  // Rooms are reference data; reservations move through a status machine, so
+  // like orders they carry no watermark or every stay would freeze at booking.
+  CloudTable('rooms'),
+  CloudTable('reservations'),
   CloudTable('orders'),
   CloudTable('order_items'),
   CloudTable('order_payments', appendOnly: true),

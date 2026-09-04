@@ -14,6 +14,41 @@ bool _netsToZero(List<LedgerBalance> trial) {
   return (debits - credits).abs() < 0.01;
 }
 
+/// Wind a real database back to an older schema version.
+///
+/// Each migration test used to list what to drop by hand, and so only knew
+/// about the versions that existed when it was written. Adding version 3 broke
+/// the version 1 test; adding version 4 broke both. The failure looks alarming
+/// -- `table rooms already exists` -- but it is the upgrade chain running
+/// correctly against a database that was never really an old one.
+///
+/// So the knowledge lives here once, newest version first. Adding version 5
+/// means adding one block at the top and nothing else.
+Future<void> windBackTo(int version, Database raw) async {
+  if (version < 4) {
+    await raw.execute('DROP TABLE reservations');
+    await raw.execute('DROP TABLE rooms');
+  }
+  if (version < 3) {
+    await raw.execute('DROP TABLE departments');
+    await raw.execute('DROP TABLE house_settings');
+    await raw.execute('ALTER TABLE menu_items DROP COLUMN department_id');
+    await raw.execute('ALTER TABLE orders DROP COLUMN department_id');
+  }
+  if (version < 2) {
+    await raw.execute('DROP TABLE delivery_agents');
+    for (final column in const [
+      'delivery_fee',
+      'delivery_address',
+      'customer_phone',
+      'delivery_agent_id',
+    ]) {
+      await raw.execute('ALTER TABLE orders DROP COLUMN $column');
+    }
+  }
+  await raw.execute('PRAGMA user_version = $version');
+}
+
 void main() {
   late Directory tmp;
   final db = RestaurantDatabase.instance;
@@ -733,27 +768,8 @@ void main() {
       final opened = await db.openOrder(kind: 'dine_in', operator: 'waiter');
       await db.addLine(orderId: opened.orderId, menuItemId: pilau);
 
-      // Wind the schema back to exactly what version 1 shipped -- everything
-      // every later version added, not only the next one. Getting this wrong
-      // is how a migration test claims to start from a version that never
-      // existed: leaving the v3 tables in place made _upgrade fail on
-      // `table departments already exists`, which was the chain running
-      // correctly against a database that was not really a v1.
-      final raw = await db.db;
-      await raw.execute('DROP TABLE delivery_agents');
-      await raw.execute('DROP TABLE departments');
-      await raw.execute('DROP TABLE house_settings');
-      await raw.execute('ALTER TABLE menu_items DROP COLUMN department_id');
-      for (final column in const [
-        'delivery_fee',
-        'delivery_address',
-        'customer_phone',
-        'delivery_agent_id',
-        'department_id',
-      ]) {
-        await raw.execute('ALTER TABLE orders DROP COLUMN $column');
-      }
-      await raw.execute('PRAGMA user_version = 1');
+      // Every install that exists today takes this path.
+      await windBackTo(1, await db.db);
       await db.close();
 
       // Reopening runs _upgrade.
@@ -923,12 +939,7 @@ void main() {
       final opened = await db.openOrder(operator: 'waiter');
       await db.addLine(orderId: opened.orderId, menuItemId: pilau);
 
-      final raw = await db.db;
-      await raw.execute('DROP TABLE departments');
-      await raw.execute('DROP TABLE house_settings');
-      await raw.execute('ALTER TABLE menu_items DROP COLUMN department_id');
-      await raw.execute('ALTER TABLE orders DROP COLUMN department_id');
-      await raw.execute('PRAGMA user_version = 2');
+      await windBackTo(2, await db.db);
       await db.close();
 
       expect(await db.departmentsChosen(), isFalse,
@@ -938,6 +949,220 @@ void main() {
 
       await db.chooseDepartments(['restaurant']);
       expect((await db.departments()).map((d) => d['kind']), ['restaurant']);
+    });
+  });
+
+  group('rooms and reservations', () {
+    late int lodge;
+    late int room1;
+
+    setUp(() async {
+      await db.chooseDepartments(['lodge', 'restaurant']);
+      lodge = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'lodge')['id'] as int;
+      room1 = await db.addRoom(
+        departmentId: lodge,
+        number: '1',
+        ratePerNight: 80000,
+      );
+    });
+
+    test('a night is the gap between the dates, not the days touched',
+        () async {
+      // In on the 3rd, out on the 5th is two nights. Not three days, not one.
+      // Getting this wrong misprices every stay the business ever takes, so it
+      // is a pure function with its own test.
+      expect(RestaurantDatabase.nightsBetween('2026-09-03', '2026-09-05'), 2);
+      expect(RestaurantDatabase.nightsBetween('2026-09-03', '2026-09-04'), 1);
+      expect(RestaurantDatabase.nightsBetween('2026-09-30', '2026-10-02'), 2);
+    });
+
+    test('a stay is nights at the rate agreed, not the rate today', () async {
+      final booking = await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+      expect(await db.reservationTotal(booking), 240000);
+    });
+
+    test('the same room cannot be sold twice for the same night', () async {
+      await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+      await expectLater(
+        db.reserve(
+          roomId: room1,
+          guestName: 'Okot',
+          checkIn: '2026-09-05',
+          checkOut: '2026-09-08',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('the refusal names who already has the room', () async {
+      await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+      try {
+        await db.reserve(
+          roomId: room1,
+          guestName: 'Okot',
+          checkIn: '2026-09-04',
+          checkOut: '2026-09-05',
+        );
+        fail('should have refused');
+      } on ArgumentError catch (e) {
+        expect('${e.message}', contains('Achieng'));
+        expect('${e.message}', contains('2026-09-03'));
+      }
+    });
+
+    test('a guest leaving is not a clash with a guest arriving that day',
+        () async {
+      // The boundary case, and the expensive one to get wrong the other way:
+      // refusing this loses a night's takings on every single changeover.
+      await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-05',
+      );
+      final next = await db.reserve(
+        roomId: room1,
+        guestName: 'Okot',
+        checkIn: '2026-09-05',
+        checkOut: '2026-09-07',
+      );
+      expect(await db.reservationTotal(next), 160000);
+    });
+
+    test('a cancelled reservation holds nothing', () async {
+      final first = await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+      await db.setReservationStatus(first, 'cancelled');
+      final second = await db.reserve(
+        roomId: room1,
+        guestName: 'Okot',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+      expect(second, isNot(first));
+    });
+
+    test('a stay must be at least one night', () async {
+      await expectLater(
+        db.reserve(
+          roomId: room1,
+          guestName: 'Achieng',
+          checkIn: '2026-09-05',
+          checkOut: '2026-09-05',
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        db.reserve(
+          roomId: room1,
+          guestName: 'Achieng',
+          checkIn: '2026-09-05',
+          checkOut: '2026-09-04',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('only a hotel or a lodge lets rooms', () async {
+      // Easy to get wrong on a screen that lists every department.
+      final kitchen = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'restaurant')['id'] as int;
+      await expectLater(
+        db.addRoom(
+          departmentId: kitchen,
+          number: '1',
+          ratePerNight: 50000,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('two departments may each have a room 1', () async {
+      // A hotel and a lodge under one owner both numbering from 1 is normal.
+      await db.chooseDepartments(['lodge', 'hotel']);
+      final hotel = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'hotel')['id'] as int;
+      final other =
+          await db.addRoom(departmentId: hotel, number: '1', ratePerNight: 120000);
+      expect(other, isNot(room1));
+
+      // But not twice in the same one.
+      await expectLater(
+        db.addRoom(departmentId: hotel, number: '1', ratePerNight: 120000),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+
+    test('free rooms are the ones nobody has that night', () async {
+      final room2 = await db.addRoom(
+        departmentId: lodge,
+        number: '2',
+        ratePerNight: 90000,
+      );
+      await db.reserve(
+        roomId: room1,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-06',
+      );
+
+      final free = await db.freeRooms(
+        checkIn: '2026-09-04',
+        checkOut: '2026-09-05',
+      );
+      expect(free.map((r) => r['id']), [room2]);
+
+      final laterOn = await db.freeRooms(
+        checkIn: '2026-09-10',
+        checkOut: '2026-09-11',
+      );
+      expect(laterOn.map((r) => r['id']), containsAll([room1, room2]));
+    });
+
+    test('a version 3 database gains rooms without losing its departments',
+        () async {
+      await windBackTo(3, await db.db);
+      await db.close();
+
+      expect((await db.departments()).map((d) => d['kind']),
+          containsAll(['lodge', 'restaurant']),
+          reason: 'the departments chosen before the upgrade must survive');
+      expect(await db.rooms(), isEmpty);
+
+      final again = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'lodge')['id'] as int;
+      final room = await db.addRoom(
+        departmentId: again,
+        number: '1',
+        ratePerNight: 80000,
+      );
+      final booking = await db.reserve(
+        roomId: room,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-05',
+      );
+      expect(await db.reservationTotal(booking), 160000);
     });
   });
 }

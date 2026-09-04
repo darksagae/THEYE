@@ -23,7 +23,7 @@ class RestaurantDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('restaurant.db'),
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -88,6 +88,7 @@ class RestaurantDatabase {
 
     await _createDelivery(d);
     await _createDepartments(d);
+    await _createRooms(d);
   }
 
   /// The four kinds of place this product runs, and what each one is called
@@ -176,11 +177,58 @@ class RestaurantDatabase {
     );
   }
 
+  /// Rooms, and who is in them.
+  ///
+  /// What makes a lodge a lodge rather than a restaurant with beds: a room is
+  /// sold by the night, to one party at a time, and the whole business turns
+  /// on never selling the same night twice.
+  static Future<void> _createRooms(Database d) async {
+    await d.execute('''
+      CREATE TABLE rooms(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        department_id INTEGER NOT NULL REFERENCES departments(id),
+        number TEXT NOT NULL,
+        room_type TEXT NOT NULL DEFAULT 'standard',
+        rate_per_night REAL NOT NULL,
+        sleeps INTEGER NOT NULL DEFAULT 2,
+        active INTEGER NOT NULL DEFAULT 1)
+    ''');
+
+    // Unique per department, not globally. A hotel and a lodge under one owner
+    // both having a room 1 is normal, and a global constraint would force one
+    // of them to rename its rooms to suit the database.
+    await d.execute(
+      'CREATE UNIQUE INDEX idx_rooms_number ON rooms(department_id, number)',
+    );
+
+    // Dates are stored as plain yyyy-MM-dd. A stay is nights, not instants:
+    // storing a timestamp would make "checked in at 14:00, out at 10:00" look
+    // like less than a night and invite arithmetic nobody wants on a bill.
+    await d.execute('''
+      CREATE TABLE reservations(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id INTEGER NOT NULL REFERENCES rooms(id),
+        guest_name TEXT NOT NULL,
+        guest_phone TEXT NOT NULL DEFAULT '',
+        check_in TEXT NOT NULL,
+        check_out TEXT NOT NULL,
+        rate_per_night REAL NOT NULL,
+        status TEXT NOT NULL
+          CHECK(status IN ('booked','checked_in','checked_out','cancelled')),
+        created_at TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '')
+    ''');
+    await d.execute(
+      'CREATE INDEX idx_reservations_room ON reservations(room_id, check_in)',
+    );
+  }
+
   /// Version 1 shipped `kind IN ('dine_in','takeaway','delivery')` and no way
   /// to set it, and nowhere to put an address, a fee or who is carrying it.
   static Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) await _createDelivery(d);
     if (from < 3) await _createDepartments(d);
+    if (from < 4) await _createRooms(d);
   }
 
   /// How an order kind should read on screen.
@@ -372,6 +420,227 @@ class RestaurantDatabase {
     return {
       for (final r in rows) r['id'] as int: r['name'] as String,
     };
+  }
+
+  // ---------------------------------------------------- rooms and the night
+
+  /// Departments that let rooms, which is what a room may belong to.
+  static const lettingKinds = {'hotel', 'lodge'};
+
+  Future<List<Map<String, Object?>>> rooms({
+    int? departmentId,
+    bool activeOnly = true,
+  }) async {
+    final clauses = <String>[
+      if (activeOnly) 'r.active = 1',
+      if (departmentId != null) 'r.department_id = ?',
+    ];
+    return (await db).rawQuery('''
+      SELECT r.*, d.name AS department_name, d.kind AS department_kind
+      FROM rooms r JOIN departments d ON d.id = r.department_id
+      ${clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}'}
+      ORDER BY d.name, r.number
+    ''', departmentId == null ? null : [departmentId]);
+  }
+
+  Future<int> addRoom({
+    required int departmentId,
+    required String number,
+    required double ratePerNight,
+    String roomType = 'standard',
+    int sleeps = 2,
+  }) async {
+    if (number.trim().isEmpty) throw ArgumentError('A room needs a number');
+    if (ratePerNight < 0) throw ArgumentError('A rate cannot be negative');
+
+    // A room in the restaurant or the bar is nonsense, and the mistake is easy
+    // to make on a screen listing every department.
+    final dept = await (await db).query(
+      'departments',
+      columns: ['kind'],
+      where: 'id = ?',
+      whereArgs: [departmentId],
+      limit: 1,
+    );
+    if (dept.isEmpty) throw ArgumentError('No such department');
+    if (!lettingKinds.contains(dept.first['kind'])) {
+      throw ArgumentError(
+        'Only a hotel or a lodge lets rooms, and that department is a '
+        '${departmentKindLabel('${dept.first['kind']}')}.',
+      );
+    }
+
+    return (await db).insert('rooms', {
+      'department_id': departmentId,
+      'number': number.trim(),
+      'room_type': roomType.trim().isEmpty ? 'standard' : roomType.trim(),
+      'rate_per_night': ratePerNight,
+      'sleeps': sleeps,
+      'active': 1,
+    });
+  }
+
+  /// Nights between two dates, which is what a stay is charged in.
+  ///
+  /// Arriving on the 3rd and leaving on the 5th is two nights, not three days
+  /// and not one. Getting this wrong overcharges or undercharges every single
+  /// stay, so it is a pure function with its own test rather than arithmetic
+  /// inlined into a screen.
+  static int nightsBetween(String checkIn, String checkOut) {
+    final a = DateTime.parse(checkIn);
+    final b = DateTime.parse(checkOut);
+    return b.difference(a).inDays;
+  }
+
+  /// Reservations that would clash with a stay in this room.
+  ///
+  /// Two stays overlap when each starts before the other ends. The boundary
+  /// case is the one that matters and the one naive checks get wrong: a guest
+  /// leaving on the 5th and another arriving on the 5th do **not** clash, and
+  /// refusing that booking loses a night's takings on every changeover day.
+  ///
+  /// Cancelled reservations hold nothing.
+  Future<List<Map<String, Object?>>> clashingReservations({
+    required int roomId,
+    required String checkIn,
+    required String checkOut,
+    int? ignoreReservationId,
+  }) async =>
+      (await db).query(
+        'reservations',
+        where: 'room_id = ? AND status != ? AND check_in < ? AND check_out > ?'
+            '${ignoreReservationId == null ? '' : ' AND id != ?'}',
+        whereArgs: [
+          roomId,
+          'cancelled',
+          checkOut,
+          checkIn,
+          if (ignoreReservationId != null) ignoreReservationId,
+        ],
+        orderBy: 'check_in',
+      );
+
+  /// Books a room, or refuses and says who already has it.
+  Future<int> reserve({
+    required int roomId,
+    required String guestName,
+    required String checkIn,
+    required String checkOut,
+    String guestPhone = '',
+    String note = '',
+    double? ratePerNight,
+  }) async {
+    if (guestName.trim().isEmpty) {
+      throw ArgumentError('A reservation needs a guest name');
+    }
+    if (nightsBetween(checkIn, checkOut) < 1) {
+      throw ArgumentError(
+        'Check-out has to be at least one night after check-in.',
+      );
+    }
+
+    final room = await (await db).query(
+      'rooms',
+      where: 'id = ?',
+      whereArgs: [roomId],
+      limit: 1,
+    );
+    if (room.isEmpty) throw ArgumentError('No such room');
+
+    final clash = await clashingReservations(
+      roomId: roomId,
+      checkIn: checkIn,
+      checkOut: checkOut,
+    );
+    if (clash.isNotEmpty) {
+      final first = clash.first;
+      throw ArgumentError(
+        'Room ${room.first['number']} is already taken by '
+        '${first['guest_name']} from ${first['check_in']} to '
+        '${first['check_out']}.',
+      );
+    }
+
+    // The rate is copied onto the reservation, not referenced, for the same
+    // reason an order line copies its price: putting the rates up in March
+    // must not silently rewrite what a guest was quoted in February.
+    return (await db).insert('reservations', {
+      'room_id': roomId,
+      'guest_name': guestName.trim(),
+      'guest_phone': guestPhone.trim(),
+      'check_in': checkIn,
+      'check_out': checkOut,
+      'rate_per_night':
+          ratePerNight ?? ((room.first['rate_per_night'] ?? 0) as num).toDouble(),
+      'status': 'booked',
+      'created_at': DateTime.now().toIso8601String(),
+      'note': note.trim(),
+    });
+  }
+
+  /// What a stay comes to: nights at the rate that was agreed.
+  Future<double> reservationTotal(int reservationId) async {
+    final rows = await (await db).query(
+      'reservations',
+      where: 'id = ?',
+      whereArgs: [reservationId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 0;
+    final r = rows.first;
+    return nightsBetween('${r['check_in']}', '${r['check_out']}') *
+        ((r['rate_per_night'] ?? 0) as num).toDouble();
+  }
+
+  Future<void> setReservationStatus(int reservationId, String status) async {
+    const allowed = {'booked', 'checked_in', 'checked_out', 'cancelled'};
+    if (!allowed.contains(status)) {
+      throw ArgumentError('Not a reservation status: $status');
+    }
+    await (await db).update(
+      'reservations',
+      {'status': status},
+      where: 'id = ?',
+      whereArgs: [reservationId],
+    );
+  }
+
+  Future<List<Map<String, Object?>>> reservations({
+    int? departmentId,
+    bool currentOnly = true,
+  }) async {
+    final clauses = <String>[
+      if (currentOnly) "v.status IN ('booked','checked_in')",
+      if (departmentId != null) 'r.department_id = ?',
+    ];
+    return (await db).rawQuery('''
+      SELECT v.*, r.number AS room_number, r.department_id,
+             d.name AS department_name
+      FROM reservations v
+      JOIN rooms r ON r.id = v.room_id
+      JOIN departments d ON d.id = r.department_id
+      ${clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}'}
+      ORDER BY v.check_in, r.number
+    ''', departmentId == null ? null : [departmentId]);
+  }
+
+  /// Rooms with nobody in them across a range, for "what can I sell tonight".
+  Future<List<Map<String, Object?>>> freeRooms({
+    required String checkIn,
+    required String checkOut,
+    int? departmentId,
+  }) async {
+    final all = await rooms(departmentId: departmentId);
+    final free = <Map<String, Object?>>[];
+    for (final room in all) {
+      final clash = await clashingReservations(
+        roomId: room['id'] as int,
+        checkIn: checkIn,
+        checkOut: checkOut,
+      );
+      if (clash.isEmpty) free.add(room);
+    }
+    return free;
   }
 
   Future<String?> _setting(String key) async {
