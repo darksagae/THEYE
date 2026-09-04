@@ -83,7 +83,9 @@ class RestaurantDatabase {
         at TEXT NOT NULL)
     ''');
 
-    await d.execute('CREATE INDEX idx_order_items_order ON order_items(order_id)');
+    await d.execute(
+      'CREATE INDEX idx_order_items_order ON order_items(order_id)',
+    );
     await d.execute('CREATE INDEX idx_orders_status ON orders(status)');
 
     await _createDelivery(d);
@@ -174,9 +176,7 @@ class RestaurantDatabase {
     // No REFERENCES clause: SQLite cannot add a column with a foreign key to
     // an existing table, and the migration and the fresh install have to run
     // the same statement or they produce different schemas.
-    await d.execute(
-      'ALTER TABLE orders ADD COLUMN delivery_agent_id INTEGER',
-    );
+    await d.execute('ALTER TABLE orders ADD COLUMN delivery_agent_id INTEGER');
   }
 
   /// Rooms, and who is in them.
@@ -236,9 +236,7 @@ class RestaurantDatabase {
   /// Only the *settlement* moves. That is why this is a column on the order
   /// rather than a licence to mix items on one.
   static Future<void> _createFolios(Database d) async {
-    await d.execute(
-      'ALTER TABLE orders ADD COLUMN reservation_id INTEGER',
-    );
+    await d.execute('ALTER TABLE orders ADD COLUMN reservation_id INTEGER');
     await d.execute('''
       CREATE TABLE reservation_payments(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -363,12 +361,11 @@ class RestaurantDatabase {
 
   Future<List<Map<String, Object?>>> departments({
     bool activeOnly = true,
-  }) async =>
-      (await db).query(
-        'departments',
-        where: activeOnly ? 'active = 1' : null,
-        orderBy: 'kind, name',
-      );
+  }) async => (await db).query(
+    'departments',
+    where: activeOnly ? 'active = 1' : null,
+    orderBy: 'kind, name',
+  );
 
   Future<int> addDepartment({required String kind, String name = ''}) async {
     if (!departmentKinds.containsKey(kind)) {
@@ -435,11 +432,10 @@ class RestaurantDatabase {
           );
         }
       }
-      await txn.insert(
-        'house_settings',
-        {'key': 'departments_chosen', 'value': 'yes'},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('house_settings', {
+        'key': 'departments_chosen',
+        'value': 'yes',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 
@@ -456,9 +452,7 @@ class RestaurantDatabase {
       where: 'id IN (${List.filled(ids.length, '?').join(',')})',
       whereArgs: ids,
     );
-    return {
-      for (final r in rows) r['id'] as int: r['name'] as String,
-    };
+    return {for (final r in rows) r['id'] as int: r['name'] as String};
   }
 
   // ---------------------------------------------------- rooms and the night
@@ -544,20 +538,20 @@ class RestaurantDatabase {
     required String checkIn,
     required String checkOut,
     int? ignoreReservationId,
-  }) async =>
-      (await db).query(
-        'reservations',
-        where: 'room_id = ? AND status != ? AND check_in < ? AND check_out > ?'
-            '${ignoreReservationId == null ? '' : ' AND id != ?'}',
-        whereArgs: [
-          roomId,
-          'cancelled',
-          checkOut,
-          checkIn,
-          if (ignoreReservationId != null) ignoreReservationId,
-        ],
-        orderBy: 'check_in',
-      );
+  }) async => (await db).query(
+    'reservations',
+    where:
+        'room_id = ? AND status != ? AND check_in < ? AND check_out > ?'
+        '${ignoreReservationId == null ? '' : ' AND id != ?'}',
+    whereArgs: [
+      roomId,
+      'cancelled',
+      checkOut,
+      checkIn,
+      if (ignoreReservationId != null) ignoreReservationId,
+    ],
+    orderBy: 'check_in',
+  );
 
   /// Books a room, or refuses and says who already has it.
   Future<int> reserve({
@@ -610,7 +604,8 @@ class RestaurantDatabase {
       'check_in': checkIn,
       'check_out': checkOut,
       'rate_per_night':
-          ratePerNight ?? ((room.first['rate_per_night'] ?? 0) as num).toDouble(),
+          ratePerNight ??
+          ((room.first['rate_per_night'] ?? 0) as num).toDouble(),
       'status': 'booked',
       'created_at': DateTime.now().toIso8601String(),
       'note': note.trim(),
@@ -733,7 +728,8 @@ class RestaurantDatabase {
 
   /// Every ticket signed to a stay.
   Future<List<Map<String, Object?>>> folioCharges(int reservationId) async =>
-      (await db).rawQuery('''
+      (await db).rawQuery(
+        '''
         SELECT o.id, o.ticket_no, o.kind, o.status, o.opened_at,
                d.name AS department_name,
                (SELECT COALESCE(SUM(unit_price * quantity), 0)
@@ -743,7 +739,9 @@ class RestaurantDatabase {
         LEFT JOIN departments d ON d.id = o.department_id
         WHERE o.reservation_id = ? AND o.status != 'void'
         ORDER BY o.opened_at
-      ''', [reservationId]);
+      ''',
+        [reservationId],
+      );
 
   /// The whole bill for a stay: the nights, plus everything signed for.
   Future<double> folioTotal(int reservationId) async {
@@ -766,12 +764,15 @@ class RestaurantDatabase {
       'WHERE reservation_id = ?',
       [reservationId],
     );
-    final onTickets = await d.rawQuery('''
+    final onTickets = await d.rawQuery(
+      '''
       SELECT COALESCE(SUM(p.amount), 0) AS p
       FROM order_payments p
       JOIN orders o ON o.id = p.order_id
       WHERE o.reservation_id = ?
-    ''', [reservationId]);
+    ''',
+      [reservationId],
+    );
     return ((desk.first['p'] ?? 0) as num).toDouble() +
         ((onTickets.first['p'] ?? 0) as num).toDouble();
   }
@@ -833,12 +834,11 @@ class RestaurantDatabase {
     return rows.isEmpty ? null : rows.first['value'] as String;
   }
 
-  Future<void> _setSetting(String key, String value) async =>
-      (await db).insert(
-        'house_settings',
-        {'key': key, 'value': value},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+  Future<void> _setSetting(String key, String value) async => (await db).insert(
+    'house_settings',
+    {'key': key, 'value': value},
+    conflictAlgorithm: ConflictAlgorithm.replace,
+  );
 
   /// Puts a picture on a dish, or takes it off with null.
   Future<void> setMenuItemImage(int menuItemId, String? path) async =>
@@ -932,7 +932,7 @@ class RestaurantDatabase {
         final names = await _departmentNames([ticketDept, itemDept]);
         throw ArgumentError(
           '${item.first['name']} belongs to ${names[itemDept] ?? 'another '
-              'department'} and this ticket is ${names[ticketDept] ?? 'another'}'
+                  'department'} and this ticket is ${names[ticketDept] ?? 'another'}'
           '. Turn on mixed tickets in Settings if you serve them together.',
         );
       }
@@ -991,11 +991,8 @@ class RestaurantDatabase {
   }
 
   /// Who is carrying orders today.
-  Future<List<Map<String, Object?>>> deliveryAgents() async => (await db).query(
-        'delivery_agents',
-        where: 'active = 1',
-        orderBy: 'name',
-      );
+  Future<List<Map<String, Object?>>> deliveryAgents() async =>
+      (await db).query('delivery_agents', where: 'active = 1', orderBy: 'name');
 
   Future<int> addDeliveryAgent({
     required String name,

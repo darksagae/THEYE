@@ -37,11 +37,14 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   List<Map<String, Object?>> get _menuForTicket {
     if (_allowMixed || _ticketDepartment == null) return _menu;
     return _menu
-        .where((m) =>
-            m['department_id'] == null ||
-            m['department_id'] == _ticketDepartment)
+        .where(
+          (m) =>
+              m['department_id'] == null ||
+              m['department_id'] == _ticketDepartment,
+        )
         .toList();
   }
+
   List<Map<String, Object?>> _lines = const [];
   int? _orderId;
   String? _ticketNo;
@@ -118,8 +121,9 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
       _lines = lines;
       _total = total;
       _paid = paid;
-      _ticketDepartment =
-          match.isEmpty ? _ticketDepartment : match.first['department_id'] as int?;
+      _ticketDepartment = match.isEmpty
+          ? _ticketDepartment
+          : match.first['department_id'] as int?;
     });
   }
 
@@ -295,9 +299,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                     initialValue: agentId,
                     decoration: const InputDecoration(labelText: 'Agent'),
                     items: [
-                      const DropdownMenuItem(
-                        child: Text('Not assigned yet'),
-                      ),
+                      const DropdownMenuItem(child: Text('Not assigned yet')),
                       for (final a in agents)
                         DropdownMenuItem(
                           value: a['id'] as int,
@@ -402,7 +404,8 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
         operator: Session.instance.username,
         amount: amount,
       );
-      final closed = await _db.amountOutstanding(id) <=
+      final closed =
+          await _db.amountOutstanding(id) <=
           RestaurantDatabase.settlementEpsilon;
       if (closed) {
         setState(() {
@@ -666,17 +669,19 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                 // nobody has written down where it goes.
                                 if (o['kind'] == 'delivery')
                                   GlassChip(
-                                    label: ((o['delivery_address'] ?? '')
-                                            as String)
-                                        .trim()
-                                        .isEmpty
+                                    label:
+                                        ((o['delivery_address'] ?? '')
+                                                as String)
+                                            .trim()
+                                            .isEmpty
                                         ? 'No address'
                                         : (o['delivery_agent'] ?? 'Unassigned')
-                                            as String,
-                                    color: ((o['delivery_address'] ?? '')
-                                            as String)
-                                        .trim()
-                                        .isEmpty
+                                              as String,
+                                    color:
+                                        ((o['delivery_address'] ?? '')
+                                                as String)
+                                            .trim()
+                                            .isEmpty
                                         ? GlassLiquidTheme.warning
                                         : GlassLiquidTheme.textTertiary,
                                   ),
@@ -741,8 +746,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                               ),
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,
-                                          color:
-                                              GlassLiquidTheme.textTertiary,
+                                          color: GlassLiquidTheme.textTertiary,
                                         ),
                                       ),
                                       onTap: () => _add(m),
@@ -791,8 +795,9 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                               ((l['quantity'] ?? 1) as num)
                                                   .toDouble(),
                                         ),
-                                        selected:
-                                            _selected.contains(l['id'] as int),
+                                        selected: _selected.contains(
+                                          l['id'] as int,
+                                        ),
                                         onTap: () => setState(() {
                                           final id = l['id'] as int;
                                           if (!_selected.remove(id)) {
@@ -826,7 +831,8 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                       // Enabled only when some but not all
                                       // lines are ticked: moving everything is
                                       // a rename, not a split.
-                                      onPressed: _selected.isEmpty ||
+                                      onPressed:
+                                          _selected.isEmpty ||
                                               _selected.length == _lines.length
                                           ? null
                                           : _split,
@@ -865,8 +871,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                   ('mobile', 'Mobile', Icons.phone_android),
                                   ('bank', 'Bank', Icons.account_balance),
                                 ],
-                                onChanged: (v) =>
-                                    setState(() => _method = v),
+                                onChanged: (v) => setState(() => _method = v),
                               ),
                               const SizedBox(
                                 height: GlassLiquidTheme.spacingSmall,
