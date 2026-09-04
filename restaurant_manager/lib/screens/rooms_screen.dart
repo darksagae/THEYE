@@ -233,6 +233,100 @@ class _RoomsScreenState extends State<RoomsScreen> {
     }
   }
 
+  /// The whole bill for a stay, and the way out of it.
+  ///
+  /// Everything the guest signed for in the bar or the restaurant is here
+  /// beside the nights, because that is the one moment somebody has to see
+  /// the whole number.
+  Future<void> _folio(Map<String, Object?> stay) async {
+    final id = stay['id'] as int;
+    final charges = await _db.folioCharges(id);
+    final total = await _db.folioTotal(id);
+    final paid = await _db.folioPaid(id);
+    if (!mounted) return;
+
+    final money = NumberFormat.currency(
+      symbol: '${PosConfig.instance.profile.currency} ',
+      decimalDigits: 0,
+    );
+    final owed = total - paid;
+
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${stay['guest_name']} · Room ${stay['room_number']}'),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${stay['check_in']} to ${stay['check_out']} · '
+                  '${RestaurantDatabase.nightsBetween('${stay['check_in']}', '${stay['check_out']}')} night(s)'),
+              const Divider(),
+              if (charges.isEmpty)
+                const Text('Nothing signed to this room.')
+              else
+                for (final c in charges)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      '${c['department_name'] ?? 'House'} · '
+                      '${c['ticket_no']}   '
+                      '${money.format(((c['total'] ?? 0) as num).toDouble())}',
+                    ),
+                  ),
+              const Divider(),
+              Text('Total  ${money.format(total)}'),
+              Text('Paid   ${money.format(paid)}'),
+              Text(
+                'Owing  ${money.format(owed)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+          if (owed > 0)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'pay'),
+              child: Text('Take ${money.format(owed)}'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'checkout'),
+            child: const Text('Check out'),
+          ),
+        ],
+      ),
+    );
+
+    if (action == 'pay') {
+      await _db.payFolio(
+        reservationId: id,
+        amount: owed,
+        method: 'cash',
+        operator: Session.instance.username,
+      );
+      await _load();
+      if (mounted) _say('Taken. The stay is settled.');
+      return;
+    }
+    if (action == 'checkout') {
+      try {
+        await _db.checkOut(id);
+        await _load();
+        if (mounted) _say('Checked out.');
+      } on ArgumentError catch (e) {
+        // Names the figure, so the clerk can take it rather than guess.
+        if (mounted) _say(e.message.toString());
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final money = NumberFormat.currency(
@@ -315,6 +409,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                         for (final s in _stays)
                           ListTile(
                             dense: true,
+                            onTap: () => _folio(s),
                             title: Text('${s['guest_name']} · '
                                 'Room ${s['room_number']}'),
                             subtitle: Text(

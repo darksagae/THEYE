@@ -23,7 +23,7 @@ class RestaurantDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('restaurant.db'),
       options: OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -89,6 +89,7 @@ class RestaurantDatabase {
     await _createDelivery(d);
     await _createDepartments(d);
     await _createRooms(d);
+    await _createFolios(d);
   }
 
   /// The four kinds of place this product runs, and what each one is called
@@ -223,12 +224,38 @@ class RestaurantDatabase {
     );
   }
 
+  /// The folio: one bill for a stay, whatever the guest signed for.
+  ///
+  /// This is the case a hotel with a bar and a restaurant actually runs. The
+  /// guest does not pay at the counter; they say "put it on room 4" and settle
+  /// once, on the way out.
+  ///
+  /// It does not weaken the department rule. A bar ticket charged to a room is
+  /// still a bar ticket -- its items, its takings and its stock stay the bar's.
+  /// Only the *settlement* moves. That is why this is a column on the order
+  /// rather than a licence to mix items on one.
+  static Future<void> _createFolios(Database d) async {
+    await d.execute(
+      'ALTER TABLE orders ADD COLUMN reservation_id INTEGER',
+    );
+    await d.execute('''
+      CREATE TABLE reservation_payments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        reservation_id INTEGER NOT NULL REFERENCES reservations(id),
+        amount REAL NOT NULL,
+        method TEXT NOT NULL CHECK(method IN ('cash','mobile','bank')),
+        at TEXT NOT NULL,
+        operator TEXT NOT NULL DEFAULT '')
+    ''');
+  }
+
   /// Version 1 shipped `kind IN ('dine_in','takeaway','delivery')` and no way
   /// to set it, and nowhere to put an address, a fee or who is carrying it.
   static Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) await _createDelivery(d);
     if (from < 3) await _createDepartments(d);
     if (from < 4) await _createRooms(d);
+    if (from < 5) await _createFolios(d);
   }
 
   /// How an order kind should read on screen.
@@ -643,6 +670,147 @@ class RestaurantDatabase {
     return free;
   }
 
+  // ------------------------------------------------------------- the folio
+
+  /// Signs a ticket to a room instead of settling it at the counter.
+  ///
+  /// Refuses a stay that has ended, because a charge on a checked-out folio is
+  /// money nobody will ever collect -- the guest has gone and the bill is
+  /// closed. Refuses a ticket already paid for the opposite reason: it would
+  /// be billed to the room a second time.
+  Future<void> chargeToRoom({
+    required int orderId,
+    required int reservationId,
+  }) async {
+    final d = await db;
+
+    final stay = await d.query(
+      'reservations',
+      columns: ['status', 'guest_name'],
+      where: 'id = ?',
+      whereArgs: [reservationId],
+      limit: 1,
+    );
+    if (stay.isEmpty) throw ArgumentError('No such reservation');
+    if (!const ['booked', 'checked_in'].contains(stay.first['status'])) {
+      throw ArgumentError(
+        '${stay.first['guest_name']} has already checked out, so nothing more '
+        'can be charged to that stay.',
+      );
+    }
+
+    final order = await d.query(
+      'orders',
+      columns: ['status'],
+      where: 'id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    if (order.isEmpty) throw ArgumentError('No such order');
+    if (order.first['status'] == 'paid') {
+      throw ArgumentError('That ticket is already paid for.');
+    }
+
+    await d.update(
+      'orders',
+      {'reservation_id': reservationId},
+      where: 'id = ?',
+      whereArgs: [orderId],
+    );
+  }
+
+  /// Every ticket signed to a stay.
+  Future<List<Map<String, Object?>>> folioCharges(int reservationId) async =>
+      (await db).rawQuery('''
+        SELECT o.id, o.ticket_no, o.kind, o.status, o.opened_at,
+               d.name AS department_name,
+               (SELECT COALESCE(SUM(unit_price * quantity), 0)
+                  FROM order_items i WHERE i.order_id = o.id)
+                 + o.delivery_fee AS total
+        FROM orders o
+        LEFT JOIN departments d ON d.id = o.department_id
+        WHERE o.reservation_id = ? AND o.status != 'void'
+        ORDER BY o.opened_at
+      ''', [reservationId]);
+
+  /// The whole bill for a stay: the nights, plus everything signed for.
+  Future<double> folioTotal(int reservationId) async {
+    var total = await reservationTotal(reservationId);
+    for (final charge in await folioCharges(reservationId)) {
+      total += ((charge['total'] ?? 0) as num).toDouble();
+    }
+    return total;
+  }
+
+  /// What has been paid against a stay.
+  ///
+  /// Counts money taken on the signed tickets as well as money taken at the
+  /// desk. A guest who paid for one bar round in cash on the night should not
+  /// be asked for it again on the way out.
+  Future<double> folioPaid(int reservationId) async {
+    final d = await db;
+    final desk = await d.rawQuery(
+      'SELECT COALESCE(SUM(amount), 0) AS p FROM reservation_payments '
+      'WHERE reservation_id = ?',
+      [reservationId],
+    );
+    final onTickets = await d.rawQuery('''
+      SELECT COALESCE(SUM(p.amount), 0) AS p
+      FROM order_payments p
+      JOIN orders o ON o.id = p.order_id
+      WHERE o.reservation_id = ?
+    ''', [reservationId]);
+    return ((desk.first['p'] ?? 0) as num).toDouble() +
+        ((onTickets.first['p'] ?? 0) as num).toDouble();
+  }
+
+  Future<double> folioOutstanding(int reservationId) async =>
+      await folioTotal(reservationId) - await folioPaid(reservationId);
+
+  Future<int> payFolio({
+    required int reservationId,
+    required double amount,
+    required String method,
+    String operator = '',
+  }) async {
+    if (amount <= 0) throw ArgumentError('A payment has to be more than zero');
+    const methods = ['cash', 'mobile', 'bank'];
+    if (!methods.contains(method)) {
+      throw ArgumentError('Not a payment method: $method');
+    }
+    return (await db).insert('reservation_payments', {
+      'reservation_id': reservationId,
+      'amount': amount,
+      'method': method,
+      'at': DateTime.now().toIso8601String(),
+      'operator': operator,
+    });
+  }
+
+  /// Checks a guest out, and refuses while the folio is short.
+  ///
+  /// The whole reason to let people sign for drinks is that they settle at the
+  /// end. A check-out that closed a folio still owing money would turn the
+  /// feature into a way of losing it, quietly, one stay at a time.
+  Future<void> checkOut(int reservationId) async {
+    final owed = await folioOutstanding(reservationId);
+    if (owed > settlementEpsilon) {
+      throw ArgumentError(
+        'That stay still owes ${owed.round()}. Take the payment first.',
+      );
+    }
+    // Tickets signed to the stay close with it. Left open they would sit on
+    // the terminal for ever, since nobody is coming back to pay them.
+    final d = await db;
+    await d.update(
+      'orders',
+      {'status': 'paid', 'closed_at': DateTime.now().toIso8601String()},
+      where: 'reservation_id = ? AND status != ?',
+      whereArgs: [reservationId, 'void'],
+    );
+    await setReservationStatus(reservationId, 'checked_out');
+  }
+
   Future<String?> _setting(String key) async {
     final rows = await (await db).query(
       'house_settings',
@@ -972,6 +1140,12 @@ class RestaurantDatabase {
     return d.rawQuery('''
       SELECT o.id, o.ticket_no, o.kind, o.status, t.label AS table_label,
              o.delivery_fee, o.delivery_address, o.customer_phone,
+             -- The terminal narrows its menu to the ticket's department from
+             -- this. Left out, every ticket looked department-less and the bar
+             -- was offered the whole kitchen list. It never showed up in a
+             -- unit test, because addLine still refused the item -- only in
+             -- the running app, as a menu offering things nobody can order.
+             o.department_id, o.reservation_id,
              a.name AS delivery_agent,
              (SELECT COALESCE(SUM(unit_price * quantity), 0)
                 FROM order_items i WHERE i.order_id = o.id)

@@ -25,6 +25,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   List<Map<String, Object?>> _orders = const [];
   List<Map<String, Object?>> _menu = const [];
   List<Map<String, Object?>> _departments = const [];
+  List<Map<String, Object?>> _staying = const [];
   bool _allowMixed = false;
 
   /// The department of the ticket on screen, so the menu beside it shows what
@@ -87,11 +88,15 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     final menu = await _db.menu(availableOnly: false);
     final departments = await _db.departments();
     final allowMixed = await _db.allowMixedTickets();
+    // Only offered when somebody is actually in a room. A "Charge to room"
+    // button on a house with no rooms is a button that can only disappoint.
+    final staying = await _db.reservations();
     if (!mounted) return;
     setState(() {
       _orders = orders;
       _menu = menu;
       _departments = departments;
+      _staying = staying;
       _allowMixed = allowMixed;
       _loading = false;
     });
@@ -184,6 +189,41 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     // kitchen ticket needs, and a rider cannot be sent to an address nobody
     // wrote down while the customer was still on the telephone.
     if (kind == 'delivery' && mounted) await _editDelivery(result.orderId);
+  }
+
+  /// Signs this ticket to a guest's room instead of taking money now.
+  ///
+  /// The guest says "put it on room 4" and settles once, on the way out. The
+  /// ticket stays the bar's or the kitchen's -- only who pays it moves.
+  Future<void> _chargeToRoom() async {
+    final id = _orderId;
+    if (id == null) return;
+
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Charge to which room?'),
+        children: [
+          for (final s in _staying)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, s['id'] as int),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('Room ${s['room_number']} · ${s['guest_name']}'),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+
+    try {
+      await _db.chargeToRoom(orderId: id, reservationId: chosen);
+      await _load();
+      _toast('Signed to the room. It is settled at check-out.');
+    } on ArgumentError catch (e) {
+      _toast(e.message.toString());
+    }
   }
 
   /// Where a delivery is going, who is taking it, and what it costs.
@@ -861,6 +901,15 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                 onPressed: _printBill,
                                 child: const Text('Print bill'),
                               ),
+                              if (_staying.isNotEmpty) ...[
+                                const SizedBox(
+                                  height: GlassLiquidTheme.spacingSmall,
+                                ),
+                                GlassButton(
+                                  onPressed: _chargeToRoom,
+                                  child: const Text('Charge to a room'),
+                                ),
+                              ],
                             ],
                           ),
                         ),

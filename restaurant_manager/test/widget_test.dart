@@ -25,6 +25,10 @@ bool _netsToZero(List<LedgerBalance> trial) {
 /// So the knowledge lives here once, newest version first. Adding version 5
 /// means adding one block at the top and nothing else.
 Future<void> windBackTo(int version, Database raw) async {
+  if (version < 5) {
+    await raw.execute('DROP TABLE reservation_payments');
+    await raw.execute('ALTER TABLE orders DROP COLUMN reservation_id');
+  }
   if (version < 4) {
     await raw.execute('DROP TABLE reservations');
     await raw.execute('DROP TABLE rooms');
@@ -835,6 +839,24 @@ void main() {
       );
     });
 
+    test('the open ticket list says which department a ticket belongs to',
+        () async {
+      // The terminal narrows its menu from this. Without it every ticket looks
+      // department-less and the bar is offered the whole kitchen list. It does
+      // not show up in a unit test of addLine, because addLine still refuses
+      // the item -- only in the running app, as a menu offering things that
+      // cannot be ordered.
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final barId = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final ticket =
+          await db.openOrder(departmentId: barId, operator: 'barman');
+
+      final row = (await db.openOrders())
+          .firstWhere((o) => o['id'] == ticket.orderId);
+      expect(row['department_id'], barId);
+    });
+
     test('a bar drink cannot land on a restaurant ticket', () async {
       // The muddle departments exist to prevent. It is invisible on screen and
       // only shows up when somebody asks which half of the business is losing
@@ -1163,6 +1185,154 @@ void main() {
         checkOut: '2026-09-05',
       );
       expect(await db.reservationTotal(booking), 160000);
+    });
+  });
+
+  group('charging to a room', () {
+    late int lodge;
+    late int bar;
+    late int room;
+    late int stay;
+    late int beer;
+
+    setUp(() async {
+      await db.chooseDepartments(['lodge', 'bar']);
+      final all = await db.departments();
+      lodge = all.firstWhere((d) => d['kind'] == 'lodge')['id'] as int;
+      bar = all.firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      room = await db.addRoom(
+        departmentId: lodge,
+        number: '1',
+        ratePerNight: 80000,
+      );
+      stay = await db.reserve(
+        roomId: room,
+        guestName: 'Achieng',
+        checkIn: '2026-09-03',
+        checkOut: '2026-09-05',
+      );
+      beer = await db.addMenuItem('Nile Special', 5000, departmentId: bar);
+    });
+
+    Future<int> barTicket({int rounds = 1}) async {
+      final ticket = await db.openOrder(departmentId: bar, operator: 'barman');
+      await db.addLine(
+        orderId: ticket.orderId,
+        menuItemId: beer,
+        quantity: rounds.toDouble(),
+      );
+      return ticket.orderId;
+    }
+
+    test('a stay is billed for its nights plus what was signed for', () async {
+      final ticket = await barTicket(rounds: 3);
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+
+      expect(await db.reservationTotal(stay), 160000);
+      expect(await db.folioTotal(stay), 175000);
+      expect(await db.folioOutstanding(stay), 175000);
+    });
+
+    test('signing a bar ticket to a room does not make it a lodge sale',
+        () async {
+      // The department rule is about where takings belong; the folio is about
+      // who pays. Only the settlement moves.
+      final ticket = await barTicket();
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+      final charge = (await db.folioCharges(stay)).single;
+      expect(charge['department_name'], 'Bar');
+    });
+
+    test('a guest who already paid for a round is not asked twice', () async {
+      final ticket = await barTicket(rounds: 2);
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+      await db.settle(
+        orderId: ticket,
+        amount: 10000,
+        method: 'cash',
+        operator: 'barman',
+      );
+      expect(await db.folioOutstanding(stay), 160000);
+    });
+
+    test('nothing can be charged to a stay that has ended', () async {
+      // Money nobody will ever collect: the guest has gone and the bill is
+      // closed.
+      await db.payFolio(
+        reservationId: stay,
+        amount: 160000,
+        method: 'cash',
+      );
+      await db.checkOut(stay);
+
+      final ticket = await barTicket();
+      await expectLater(
+        db.chargeToRoom(orderId: ticket, reservationId: stay),
+        throwsArgumentError,
+      );
+    });
+
+    test('a ticket already paid cannot also be put on the room', () async {
+      final ticket = await barTicket();
+      await db.settle(
+        orderId: ticket,
+        amount: 5000,
+        method: 'cash',
+        operator: 'barman',
+      );
+      await expectLater(
+        db.chargeToRoom(orderId: ticket, reservationId: stay),
+        throwsArgumentError,
+      );
+    });
+
+    test('a guest cannot check out owing money', () async {
+      // Otherwise letting people sign for drinks becomes a way of losing the
+      // money, quietly, one stay at a time.
+      final ticket = await barTicket(rounds: 4);
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+      await db.payFolio(
+        reservationId: stay,
+        amount: 160000,
+        method: 'cash',
+      );
+
+      await expectLater(db.checkOut(stay), throwsArgumentError);
+
+      await db.payFolio(reservationId: stay, amount: 20000, method: 'cash');
+      await db.checkOut(stay);
+      final after = await db.reservations(currentOnly: false);
+      expect(after.firstWhere((r) => r['id'] == stay)['status'], 'checked_out');
+    });
+
+    test('checking out closes the tickets signed to the stay', () async {
+      // Left open they would sit on the terminal for ever, because nobody is
+      // coming back to pay them.
+      final ticket = await barTicket();
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+      await db.payFolio(
+        reservationId: stay,
+        amount: 165000,
+        method: 'cash',
+      );
+      await db.checkOut(stay);
+
+      final open = await db.openOrders();
+      expect(open.map((o) => o['id']), isNot(contains(ticket)));
+    });
+
+    test('a version 4 database gains folios without losing its bookings',
+        () async {
+      await windBackTo(4, await db.db);
+      await db.close();
+
+      expect(await db.reservationTotal(stay), 160000,
+          reason: 'the booking made before the upgrade must survive');
+      expect(await db.folioTotal(stay), 160000);
+
+      final ticket = await barTicket();
+      await db.chargeToRoom(orderId: ticket, reservationId: stay);
+      expect(await db.folioTotal(stay), 165000);
     });
   });
 }
