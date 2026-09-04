@@ -315,6 +315,19 @@ main() {
       continue
     fi
 
+    # This script does not build. It photographs whatever bundle is on disk,
+    # so a bundle older than the source photographs the *previous* version of
+    # the product and reports success -- a whole sweep spent proving a change
+    # that was never in the binary. Loud, and skipped, rather than silent.
+    newest_source=$(find "$ROOT/$seeddir/lib" -name '*.dart' -newer "$ROOT/$bin" \
+      -print -quit 2>/dev/null)
+    if [ -n "$newest_source" ]; then
+      echo "  ! STALE BUILD — $(basename "$newest_source") is newer than the"
+      echo "    bundle. Run: (cd $seeddir && flutter build linux --release)"
+      echo "    Skipped, because photographing it would prove nothing."
+      continue
+    fi
+
     IFS=';' read -ra paths <<<"$folder"
     for pth in "${paths[@]}"; do rm -rf "${HOME:?}/$pth"; done
     if [ -f "$ROOT/$seeddir/tool/seed_demo.dart" ]; then
