@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_pos/theye_pos.dart';
@@ -28,6 +29,43 @@ class _MembersScreenState extends State<MembersScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  // --------------------------------------------------------------- photographs
+
+  /// Puts a photograph on a member.
+  ///
+  /// The file is copied into the club's own folder rather than referenced
+  /// where it was picked from: a path into somebody's Downloads stops working
+  /// the moment the file is tidied away, and a desk full of broken images is
+  /// worse than one with none.
+  Future<void> _setPhoto(Map<String, Object?> member) async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    final id = member['id'] as int;
+    final stored = await PhotoStore.import(
+      sourcePath: path,
+      basename: 'member_$id',
+    );
+    if (stored == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not read that file.')),
+        );
+      }
+      return;
+    }
+    await _db.setMemberPhoto(id, stored);
+    await _load();
+  }
+
+  Future<void> _clearPhoto(Map<String, Object?> member) async {
+    final id = member['id'] as int;
+    await _db.setMemberPhoto(id, null);
+    await PhotoStore.removeFor('member_$id');
+    await _load();
   }
 
   Future<void> _load() async {
@@ -218,10 +256,10 @@ class _MembersScreenState extends State<MembersScreen> {
         icon: Icons.badge,
         title: 'Members',
         pill: _loading
-          ? null
-          : _holds.isEmpty
-          ? '${_members.length}'
-          : '${_members.length}  \u00b7  ${_holds.length} paused',
+            ? null
+            : _holds.isEmpty
+            ? '${_members.length}'
+            : '${_members.length}  \u00b7  ${_holds.length} paused',
         actions: [
           GlassActionButton(icon: Icons.add, label: 'Add', onPressed: _add),
         ],
@@ -252,7 +290,17 @@ class _MembersScreenState extends State<MembersScreen> {
     final name = (m['name'] ?? '') as String;
     return [
       Text((m['member_no'] ?? '') as String),
-      Text(name),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The photograph if there is one, the member's initials if not.
+          // Optional throughout: a club that photographs nobody sees the same
+          // list it has now.
+          PictureTile(name: name, path: m['photo_path'] as String?, size: 34),
+          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+          Text(name),
+        ],
+      ),
       Text((m['phone'] ?? '') as String),
       Text(
         m['expires_on'] == null
@@ -267,17 +315,47 @@ class _MembersScreenState extends State<MembersScreen> {
                   '${fmt.format(DateTime.parse(hold['ends_on'] as String))}',
               color: GlassLiquidTheme.accentOrange,
             ),
-      hold == null
-          ? GlassActionButton(
-              icon: Icons.pause_circle_outline,
-              label: 'Pause',
-              onPressed: () => _hold(m),
-            )
-          : GlassActionButton(
-              icon: Icons.play_circle_outline,
-              label: 'Resume',
-              onPressed: () => _lift(hold, name),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: m['photo_path'] == null
+                ? 'Add photograph'
+                : 'Change photograph',
+            icon: Icon(
+              m['photo_path'] == null
+                  ? Icons.add_a_photo_outlined
+                  : Icons.photo_camera_outlined,
+              size: 17,
+              color: GlassLiquidTheme.textSecondary,
             ),
+            onPressed: () => _setPhoto(m),
+          ),
+          if (m['photo_path'] != null)
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Remove photograph',
+              icon: Icon(
+                Icons.hide_image_outlined,
+                size: 17,
+                color: GlassLiquidTheme.textSecondary,
+              ),
+              onPressed: () => _clearPhoto(m),
+            ),
+          hold == null
+              ? GlassActionButton(
+                  icon: Icons.pause_circle_outline,
+                  label: 'Pause',
+                  onPressed: () => _hold(m),
+                )
+              : GlassActionButton(
+                  icon: Icons.play_circle_outline,
+                  label: 'Resume',
+                  onPressed: () => _lift(hold, name),
+                ),
+        ],
+      ),
     ];
   }
 }

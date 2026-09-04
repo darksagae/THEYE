@@ -130,10 +130,20 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
       operator: Session.instance.username,
     );
 
-    final planName = _plans
-        .firstWhere((p) => p['id'] == planId, orElse: () => const {})['name'] as String? ?? 'Plan';
-    final planPrice = _plans
-        .firstWhere((p) => p['id'] == planId, orElse: () => const {})['price'] as num? ?? 0;
+    final planName =
+        _plans.firstWhere(
+              (p) => p['id'] == planId,
+              orElse: () => const {},
+            )['name']
+            as String? ??
+        'Plan';
+    final planPrice =
+        _plans.firstWhere(
+              (p) => p['id'] == planId,
+              orElse: () => const {},
+            )['price']
+            as num? ??
+        0;
 
     if (mounted) {
       setState(() {
@@ -156,10 +166,7 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
           '${result.receiptNo} — good until '
           '${DateFormat('d MMM yyyy').format(result.endsOn)}',
         ),
-        action: SnackBarAction(
-          label: 'Print',
-          onPressed: _printReceipt,
-        ),
+        action: SnackBarAction(label: 'Print', onPressed: _printReceipt),
       ),
     );
   }
@@ -183,9 +190,9 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
       await ReceiptService.print(bytes);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to print receipt: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to print receipt: $e')));
     }
   }
 
@@ -230,6 +237,16 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
                                 expires != null &&
                                 !expires.isBefore(DateTime.now());
                             return GlassListCard(
+                              // The one that earns the photograph. Checking
+                              // somebody in is identity work: the desk is
+                              // deciding whether the person in front of them
+                              // is the person whose subscription is paid, and
+                              // a name on a screen does not settle that.
+                              leading: PictureTile(
+                                name: (m['name'] ?? '') as String,
+                                path: m['photo_path'] as String?,
+                                size: 40,
+                              ),
                               title: (m['name'] ?? '') as String,
                               subtitle: expires == null
                                   ? '${m['member_no']} · never subscribed'

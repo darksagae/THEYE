@@ -170,6 +170,14 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
                     itemBuilder: (context, i) {
                       final s = _students[i];
                       return GlassListCard(
+                        // A name and an admission number are what the register
+                        // holds; a face is what tells the bursar the right
+                        // child is standing at the desk.
+                        leading: PictureTile(
+                          name: (s['name'] ?? '') as String,
+                          path: s['photo_path'] as String?,
+                          size: 34,
+                        ),
                         title: (s['name'] ?? '') as String,
                         subtitle:
                             '${s['admission_no']}  ·  ${s['class_name'] ?? 'no class'}',
@@ -192,13 +200,27 @@ class _FeeDeskScreenState extends State<FeeDeskScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          (selected['name'] ?? '') as String,
-                          style: GoogleFonts.poppins(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            color: GlassLiquidTheme.textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            PictureTile(
+                              name: (selected['name'] ?? '') as String,
+                              path: selected['photo_path'] as String?,
+                              size: 52,
+                            ),
+                            const SizedBox(
+                              width: GlassLiquidTheme.spacingMedium,
+                            ),
+                            Expanded(
+                              child: Text(
+                                (selected['name'] ?? '') as String,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: GlassLiquidTheme.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: GlassLiquidTheme.spacingMedium),
                         _row('Charged', money.format(_due)),

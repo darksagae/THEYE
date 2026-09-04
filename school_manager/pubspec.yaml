@@ -21,6 +21,9 @@ dependencies:
     path: ../shared/theye_receipts
 
   provider: ^6.1.2
+  # Choosing a pupil's photograph off the machine. Same version the other
+  # products that take pictures already pin.
+  file_picker: ^8.1.2
   shared_preferences: ^2.3.2
   path: ^1.9.0
   intl: ^0.19.0

@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_pos/theye_pos.dart';
@@ -106,6 +107,37 @@ class _StudentsScreenState extends State<StudentsScreen> {
     } on ArgumentError catch (e) {
       _say(e.message.toString());
     }
+  }
+
+  // --------------------------------------------------------------- photographs
+
+  /// Puts a photograph on a pupil.
+  ///
+  /// The file is copied into the school's own folder rather than referenced
+  /// where it was picked from: a path into somebody's Downloads stops working
+  /// the moment the file is tidied away, and a register full of broken images
+  /// is worse than one with none.
+  Future<void> _setPhoto(SchoolStudentProfile profile) async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    final stored = await PhotoStore.import(
+      sourcePath: path,
+      basename: 'student_${profile.id}',
+    );
+    if (stored == null) {
+      if (mounted) _say('Could not read that file.');
+      return;
+    }
+    await _db.setStudentPhoto(profile.id, stored);
+    await _load();
+  }
+
+  Future<void> _clearPhoto(SchoolStudentProfile profile) async {
+    await _db.setStudentPhoto(profile.id, null);
+    await PhotoStore.removeFor('student_${profile.id}');
+    await _load();
   }
 
   Future<void> _edit(SchoolStudentProfile profile) async {
@@ -477,7 +509,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InitialsAvatar(name: profile.name, size: 34),
+          // The photograph if there is one, the same initials if not --
+          // PictureTile falls back to exactly what InitialsAvatar drew,
+          // so a school that photographs nobody sees no change at all.
+          PictureTile(name: profile.name, path: profile.photoPath, size: 34),
           const SizedBox(width: GlassLiquidTheme.spacingSmall),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +542,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
       Text(
         profile.lin.isEmpty ? '—' : profile.lin,
         style: TextStyle(
-          color: profile.lin.isEmpty ? GlassLiquidTheme.textTertiary : GlassLiquidTheme.textSecondary,
+          color: profile.lin.isEmpty
+              ? GlassLiquidTheme.textTertiary
+              : GlassLiquidTheme.textSecondary,
         ),
       ),
       Text(profile.className.isEmpty ? '—' : profile.className),
@@ -517,12 +554,21 @@ class _StudentsScreenState extends State<StudentsScreen> {
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _iconAction(
-            Icons.visibility_outlined,
-            'View',
-            () => _view(profile),
-          ),
+          _iconAction(Icons.visibility_outlined, 'View', () => _view(profile)),
           _iconAction(Icons.edit_outlined, 'Edit', () => _edit(profile)),
+          _iconAction(
+            profile.photoPath == null
+                ? Icons.add_a_photo_outlined
+                : Icons.photo_camera_outlined,
+            profile.photoPath == null ? 'Add photograph' : 'Change photograph',
+            () => _setPhoto(profile),
+          ),
+          if (profile.photoPath != null)
+            _iconAction(
+              Icons.hide_image_outlined,
+              'Remove photograph',
+              () => _clearPhoto(profile),
+            ),
           _iconAction(
             Icons.person_off_outlined,
             'Withdraw',
@@ -580,7 +626,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
       message: tooltip,
       child: IconButton(
         icon: Icon(icon, size: 17),
-        color: danger ? GlassLiquidTheme.accentRed : GlassLiquidTheme.textSecondary,
+        color: danger
+            ? GlassLiquidTheme.accentRed
+            : GlassLiquidTheme.textSecondary,
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
       ),

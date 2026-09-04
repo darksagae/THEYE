@@ -784,6 +784,59 @@ void main() {
 
 
   // ------------------------------------------------------------------------
+  group('photographs', () {
+    test('a pupil can be given a photograph, and have it taken away',
+        () async {
+      // Optional throughout, and blank is the normal case: a school that
+      // photographs nobody must work exactly as it does now.
+      final id = await db.addStudent(admissionNo: 'ADM001', name: 'Grace Nakato');
+      expect((await db.studentProfile(id))!.photoPath, isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.studentProfile(id))!.photoPath, '/photos/student_$id.png');
+
+      await db.setStudentPhoto(id, null);
+      expect((await db.studentProfile(id))!.photoPath, isNull);
+    });
+
+    test('the fee desk can see the face it is taking money for', () async {
+      // The bursar's half. A name and an admission number are what the
+      // register holds; a face is what tells them the right child is standing
+      // there, which is the whole reason a school takes photographs.
+      final id = await db.addStudent(admissionNo: 'ADM001', name: 'Grace Nakato');
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      final listed = (await db.students()).single;
+      expect(listed['photo_path'], '/photos/student_$id.png',
+          reason: 'the list the fee desk searches must carry the photograph, '
+              'or every row needs a second query to draw one tile');
+    });
+
+    test('a v4 school gains photographs without losing its pupils', () async {
+      final klass = await db.addClass('P7');
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+        guardianPhone: '0771111111',
+      );
+
+      final raw = await db.db;
+      await raw.execute('ALTER TABLE students DROP COLUMN photo_path');
+      await raw.execute('PRAGMA user_version = 4');
+      await db.close();
+
+      // Reopening runs the migration for real.
+      final profile = (await db.studentProfile(id))!;
+      expect(profile.name, 'Grace Nakato',
+          reason: 'the register that existed before the upgrade must survive');
+      expect(profile.guardianPhone, '0771111111');
+      expect(profile.photoPath, isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.studentProfile(id))!.photoPath, '/photos/student_$id.png');
+    });
+  });
+
   group('learner particulars', () {
     test('a date typed the way a certificate reads is stored sortably',
         () async {

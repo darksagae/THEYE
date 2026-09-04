@@ -215,6 +215,13 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
       itemBuilder: (context, i) {
         final s = _students[i];
         return GlassListCard(
+          // A registration number is what the register holds; a face is what
+          // tells the fees desk the right student is standing there.
+          leading: PictureTile(
+            name: (s['name'] ?? '') as String,
+            path: s['photo_path'] as String?,
+            size: 34,
+          ),
           title: (s['name'] ?? '') as String,
           subtitle:
               '${s['registration_no']}  ·  '
@@ -298,10 +305,7 @@ class _FeesDeskScreenState extends State<FeesDeskScreen> {
             Text(
               'Receipt $_lastReceipt',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: GlassLiquidTheme.success,
-              ),
+              style: TextStyle(fontSize: 12, color: GlassLiquidTheme.success),
             ),
             const SizedBox(height: GlassLiquidTheme.spacingSmall),
             GlassButton(

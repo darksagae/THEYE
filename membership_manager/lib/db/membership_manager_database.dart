@@ -11,7 +11,7 @@ class MembershipDatabase {
   /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create] — a club that upgrades and one installed
   /// fresh must end up with identical schemas.
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   Database? _db;
   static String? debugDatabasePath;
@@ -55,6 +55,7 @@ class MembershipDatabase {
         name TEXT NOT NULL,
         phone TEXT NOT NULL DEFAULT '',
         joined_at TEXT NOT NULL,
+        photo_path TEXT,
         active INTEGER NOT NULL DEFAULT 1)
     ''');
 
@@ -107,6 +108,17 @@ class MembershipDatabase {
   /// have paid for.
   Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) await _createHolds(d);
+    if (from < 3) await _addPhotographs(d);
+  }
+
+  /// v2 -> v3: an optional photograph of the member.
+  ///
+  /// Nullable and never required. A club that photographs nobody must work
+  /// exactly as it does now, and a member without one shows their initials
+  /// rather than a bundled silhouette -- a column of identical grey figures
+  /// is no help at all to the person on the desk.
+  static Future<void> _addPhotographs(Database d) async {
+    await d.execute('ALTER TABLE members ADD COLUMN photo_path TEXT');
   }
 
   /// A hold is its own row rather than a flag on the subscription, because a
@@ -176,6 +188,19 @@ class MembershipDatabase {
       'active': 1,
     });
   }
+
+  /// Puts a photograph on a member, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: `PhotoStore` has already copied the
+  /// file into the club's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  Future<void> setMemberPhoto(int memberId, String? path) async =>
+      (await db).update(
+        'members',
+        {'photo_path': path},
+        where: 'id = ?',
+        whereArgs: [memberId],
+      );
 
   Future<List<Map<String, Object?>>> members({String? query}) async {
     final d = await db;

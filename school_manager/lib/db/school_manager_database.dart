@@ -17,7 +17,7 @@ class SchoolDatabase {
   /// installed fresh must end up with identical schemas.
   ///  * **4** — the learner's own particulars: date of birth, gender,
   ///    nationality and the Learner Identification Number.
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   /// How many teaching periods a day has. Six is the common shape; changing it
   /// is safe because the timetable stores the period number rather than a
@@ -73,6 +73,7 @@ class SchoolDatabase {
         country TEXT NOT NULL DEFAULT '',
         guardian_name TEXT NOT NULL DEFAULT '',
         guardian_phone TEXT NOT NULL DEFAULT '',
+        photo_path TEXT,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL)
     ''');
@@ -145,6 +146,17 @@ class SchoolDatabase {
     if (from < 2) await _createTimetable(d);
     if (from < 3) await _createInstitution(d);
     if (from < 4) await _addLearnerParticulars(d);
+    if (from < 5) await _addPhotographs(d);
+  }
+
+  /// v4 -> v5: an optional photograph of the pupil.
+  ///
+  /// Nullable and never required. A school that photographs nobody must work
+  /// exactly as it does now, and a pupil without one shows their initials
+  /// rather than a bundled silhouette -- a column of identical grey figures
+  /// tells the bursar nothing and makes the register look broken.
+  static Future<void> _addPhotographs(Database d) async {
+    await d.execute('ALTER TABLE students ADD COLUMN photo_path TEXT');
   }
 
   /// v3 -> v4: four particulars a register has always been asked for.
@@ -333,6 +345,23 @@ class SchoolDatabase {
     });
   }
 
+  /// Puts a photograph on a pupil, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: `PhotoStore` has already copied the
+  /// file into the school's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  ///
+  /// Separate from [updateStudent] because it is set from a different gesture
+  /// -- a file picker, not a form -- and because clearing it means passing
+  /// null, which [updateStudent] deliberately reads as "leave alone".
+  Future<void> setStudentPhoto(int studentId, String? path) async =>
+      (await db).update(
+        'students',
+        {'photo_path': path},
+        where: 'id = ?',
+        whereArgs: [studentId],
+      );
+
   /// Edits a pupil in place.
   ///
   /// Only what is passed is written, so correcting a phone number cannot blank
@@ -463,6 +492,7 @@ class SchoolDatabase {
       active: row['active'] == 1,
       feesBilled: await feesDueFor(studentId),
       feesPaid: await feesPaidBy(studentId),
+      photoPath: row['photo_path'] as String?,
     );
   }
 
@@ -1226,11 +1256,15 @@ class SchoolStudentProfile {
     required this.active,
     required this.feesBilled,
     required this.feesPaid,
+    this.photoPath,
   });
 
   final int id;
   final String name;
   final String admissionNo;
+
+  /// Where the photograph was copied to, or null. Null is the normal case.
+  final String? photoPath;
 
   /// Learner Identification Number — the number the ministry's education
   /// management information system issues a learner, which follows them from

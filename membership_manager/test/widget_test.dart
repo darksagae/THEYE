@@ -566,6 +566,58 @@ void main() {
     });
   });
 
+  group('photographs', () {
+    test('a member can be given a photograph, and have it taken away',
+        () async {
+      // Optional throughout, and blank is the normal case: a club that
+      // photographs nobody must work exactly as it does now.
+      final id = await db.addMember(memberNo: 'M001', name: 'Grace Nakato');
+      expect((await db.members()).single['photo_path'], isNull);
+
+      await db.setMemberPhoto(id, '/photos/member_$id.png');
+      expect((await db.members()).single['photo_path'], '/photos/member_$id.png');
+
+      await db.setMemberPhoto(id, null);
+      expect((await db.members()).single['photo_path'], isNull);
+    });
+
+    test('the front desk gets the photograph in the list it searches',
+        () async {
+      // The one that earns the feature. Checking somebody in is identity work:
+      // the desk is deciding whether the person in front of them is the person
+      // whose subscription is paid, and a name on a screen does not settle it.
+      // If the search did not carry the column, every row would need a second
+      // query to draw one tile.
+      final id = await db.addMember(memberNo: 'M001', name: 'Grace Nakato');
+      await db.setMemberPhoto(id, '/photos/member_$id.png');
+      expect((await db.members(query: 'Grace')).single['photo_path'],
+          '/photos/member_$id.png');
+    });
+
+    test('a v2 club gains photographs without losing its members', () async {
+      final id = await db.addMember(
+        memberNo: 'M001',
+        name: 'Grace Nakato',
+        phone: '0771111111',
+      );
+
+      final raw = await db.db;
+      await raw.execute('ALTER TABLE members DROP COLUMN photo_path');
+      await raw.execute('PRAGMA user_version = 2');
+      await db.close();
+
+      // Reopening runs the migration for real.
+      final back = (await db.members()).single;
+      expect(back['name'], 'Grace Nakato',
+          reason: 'the membership that existed before the upgrade must survive');
+      expect(back['phone'], '0771111111');
+      expect(back['photo_path'], isNull);
+
+      await db.setMemberPhoto(id, '/photos/member_$id.png');
+      expect((await db.members()).single['photo_path'], '/photos/member_$id.png');
+    });
+  });
+
   group('schema migration', () {
     test('a v1 club keeps its subscriptions and gains holds', () async {
       final path = '${tmp.path}/legacy.db';
