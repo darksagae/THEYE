@@ -58,12 +58,26 @@ class PictureTile extends StatelessWidget {
     final radius = BorderRadius.circular(size * 0.22);
 
     if (_hasPicture) {
+      // Decoded at the size it is drawn, never at the size it was taken.
+      //
+      // A shopkeeper photographs stock with a phone, so a stored picture is
+      // routinely 4000x3000 -- about 48 MB of bitmap once decoded, for a
+      // square 44 pixels wide. One of those on an inventory row is
+      // survivable; a POS grid of thirty is how a cheap counter machine runs
+      // out of memory. cacheWidth hands the bound to the decoder, so the full
+      // image is never resident at all.
+      //
+      // Width only: forcing the height too would decode to a square and
+      // squash anything that was not one, and BoxFit.cover is already
+      // cropping to the tile.
+      final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(
         borderRadius: radius,
         child: Image.file(
           File(path!),
           width: size,
           height: size,
+          cacheWidth: pixels,
           fit: BoxFit.cover,
           // Even an existing file can fail to decode -- a renamed .txt, a
           // truncated copy. The initials are the answer to that too.

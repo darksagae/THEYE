@@ -1366,6 +1366,70 @@ void main() {
       await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
       expect((await db.menu()).single['image_path'], '/somewhere/pilau.png');
     });
+
+    test('a ticket line carries the dish\'s picture', () async {
+      // So the waiter can see, on the bill in front of them, that the line
+      // they added is the thing they meant. The picture is read from the menu
+      // rather than copied onto the line: it is what the dish looks like now,
+      // not what it looked like when the order was placed.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
+      final opened = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+
+      final line = (await db.linesOf(opened.orderId)).single;
+      expect(line['image_path'], '/somewhere/pilau.png');
+    });
+
+    test('a dish on a ticket cannot be deleted out from under it', () async {
+      // Where the bill is actually protected: not in the join, but in the
+      // foreign key. A dish somebody has ordered cannot be removed while the
+      // line referencing it exists, so no ticket can ever lose a line and
+      // come up short.
+      //
+      // Worth asserting rather than assuming, because it holds only while
+      // `PRAGMA foreign_keys = ON` is set on open -- SQLite's default is off,
+      // and a build that dropped that line would fail here rather than in a
+      // restaurant.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+
+      final d = await db.db;
+      await expectLater(
+        d.delete('menu_items', where: 'id = ?', whereArgs: [pilau]),
+        throwsA(anything),
+      );
+
+      expect(await db.orderTotal(opened.orderId), 15000.0);
+      expect((await db.linesOf(opened.orderId)).single['name'], 'Pilau');
+    });
+
+    test('a line still reads back when its dish is gone anyway', () async {
+      // The constraint above is the guarantee; this is what happens if it is
+      // ever not in force -- a database restored by hand, or opened by a tool
+      // that does not set the pragma. The join is LEFT so that even then the
+      // ticket keeps its lines, its names and its money, and loses only the
+      // picture.
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      await db.setMenuItemImage(pilau, '/somewhere/pilau.png');
+      final opened = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+
+      final d = await db.db;
+      await d.execute('PRAGMA foreign_keys = OFF');
+      await d.delete('menu_items', where: 'id = ?', whereArgs: [pilau]);
+      await d.execute('PRAGMA foreign_keys = ON');
+
+      final lines = await db.linesOf(opened.orderId);
+      expect(lines, hasLength(1),
+          reason: 'an inner join would drop the line and the bill would be '
+              'short by the price of a dish somebody ate');
+      expect(lines.single['name'], 'Pilau');
+      expect(lines.single['unit_price'], 15000.0);
+      expect(lines.single['image_path'], isNull);
+      expect(await db.orderTotal(opened.orderId), 15000.0);
+    });
   });
 
   group('what the control app may switch off', () {

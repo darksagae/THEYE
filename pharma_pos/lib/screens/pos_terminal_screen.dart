@@ -5,6 +5,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
+// `show`, because this till has its own Product, Session and PosConfig;
+// a bare import of the shared package makes all three ambiguous.
+import 'package:theye_pos/theye_pos.dart' show PictureTile, SaleTile;
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -29,6 +32,15 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   List<Product> _results = [];
+
+  /// Whether this pharmacy has photographed anything at all.
+  ///
+  /// Asked once of the whole catalogue rather than of the search results, so
+  /// the picker does not change shape as the dispenser types. A shop that has
+  /// added no pictures keeps the dense text cards it has now -- a grid of
+  /// large squares each showing two initials is strictly worse than the words
+  /// it replaced, and most will start with none.
+  bool _anyPictures = false;
   final List<CartItem> _cart = [];
 
   String _channel = 'cash';
@@ -478,10 +490,21 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
     ),
   );
 
+  /// Whether anything in the catalogue has a picture, asked once.
+  Future<void> _countPictures() async {
+    final d = await PosDatabase.instance.db;
+    final rows = await d.rawQuery(
+      "SELECT 1 FROM products "
+      "WHERE image_path IS NOT NULL AND TRIM(image_path) != '' LIMIT 1",
+    );
+    if (mounted) setState(() => _anyPictures = rows.isNotEmpty);
+  }
+
   @override
   void initState() {
     super.initState();
     _query('');
+    _countPictures();
   }
 
   @override
@@ -516,20 +539,59 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                         'Try a different search, or add stock in Inventory',
                   )
                 : GridView.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 210,
-                          mainAxisExtent: 100,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
+                    gridDelegate: _anyPictures
+                        // Picture-led: a dispenser recognises the box faster
+                        // than they read the name on it, and two drugs whose
+                        // names differ by three letters do not look alike.
+                        // Taller cards, so fewer fit -- the cost of the picture,
+                        // paid only by shops that have added one.
+                        ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 180,
+                            mainAxisExtent: 200,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          )
+                        : const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 210,
+                            mainAxisExtent: 100,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
                     itemCount: _results.length,
                     itemBuilder: (_, i) {
                       final p = _results[i];
-                      return _ProductTile(
-                        product: p,
-                        money: _money,
-                        currency: PosConfig.instance.profile.currency,
+                      if (!_anyPictures) {
+                        return _ProductTile(
+                          product: p,
+                          money: _money,
+                          currency: PosConfig.instance.profile.currency,
+                          onTap: () => _addToCart(p),
+                        );
+                      }
+                      final out = p.stockCount <= 0;
+                      return SaleTile(
+                        name: p.name,
+                        imagePath: p.imagePath,
+                        price:
+                            '${PosConfig.instance.profile.currency} '
+                            '${_money.format(p.retailPrice)}',
+                        footnote: out
+                            ? 'OUT OF STOCK'
+                            : 'Stock: ${_money.format(p.stockCount)}',
+                        footnoteColor: out
+                            ? GlassLiquidTheme.accentRed
+                            : (p.lowStock
+                                  ? GlassLiquidTheme.accentOrange
+                                  : GlassLiquidTheme.textTertiary),
+                        // Still drawn when it cannot be sold: somebody hunting
+                        // for it needs to see that it is here and out, not
+                        // wonder whether they typed the name wrong.
+                        enabled: !out,
+                        tooltip: _ProductTile.detailsOf(
+                          p,
+                          _money,
+                          PosConfig.instance.profile.currency,
+                        ),
                         onTap: () => _addToCart(p),
                       );
                     },
@@ -571,6 +633,15 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                                 key: ValueKey(c.product.id),
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
+                                // Small on purpose: the cart is read for
+                                // its money, and the picture is here to
+                                // catch a wrong tap before the sale closes,
+                                // not to be browsed.
+                                leading: PictureTile(
+                                  name: c.product.name,
+                                  path: c.product.imagePath,
+                                  size: 26,
+                                ),
                                 title: Text(c.product.name, maxLines: 1),
                                 subtitle: Text(
                                   '${_money.format(c.qty)} × ${_money.format(c.product.retailPrice)} = ${_money.format(c.total)}',
@@ -932,18 +1003,15 @@ class _ProductTile extends StatefulWidget {
 
   @override
   State<_ProductTile> createState() => _ProductTileState();
-}
-
-class _ProductTileState extends State<_ProductTile> {
-  bool _hover = false;
 
   /// Everything the CSV import carries for this product, shown on hover so the
   /// worker can check the details without leaving the terminal or losing the
   /// cart. Tapping the tile still adds it to the cart.
-  String _details() {
-    final p = widget.product;
-    final cur = widget.currency;
-    final m = widget.money;
+  ///
+  /// Static because the picture-led [SaleTile] shows the same text, and two
+  /// copies of a hover panel listing twelve fields would drift on the first
+  /// column anybody added.
+  static String detailsOf(Product p, NumberFormat m, String cur) {
     final margin = p.retailPrice - p.buyingCost;
     final marginPct = p.retailPrice > 0
         ? (margin / p.retailPrice * 100).round()
@@ -974,6 +1042,13 @@ class _ProductTileState extends State<_ProductTile> {
       if (p.tag.trim().isNotEmpty) 'Tag:     ${p.tag}',
     ].join('\n');
   }
+}
+
+class _ProductTileState extends State<_ProductTile> {
+  bool _hover = false;
+
+  String _details() =>
+      _ProductTile.detailsOf(widget.product, widget.money, widget.currency);
 
   @override
   Widget build(BuildContext context) {

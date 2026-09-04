@@ -89,6 +89,43 @@ void main() {
     expect(back.batchNo, '');
   });
 
+  test('the till can tell whether this shop has any pictures at all', () async {
+    // The POS terminal asks this once, on load, and it decides the whole
+    // layout: picture-led cards when the answer is yes, the dense text cards
+    // when it is no. A shop that has added no pictures must not be given a
+    // grid of large squares each showing two initials -- that is strictly
+    // worse than the words it replaced, and most shops start with none.
+    //
+    // The exact predicate matters, so it is asserted rather than assumed: a
+    // path that is present but blank is not a picture, and treating it as one
+    // would tip a shop with nothing into the picture-led layout.
+    Future<bool> anyPictures() async => (await (await PosDatabase.instance.db)
+            .rawQuery("SELECT 1 FROM products "
+                "WHERE image_path IS NOT NULL AND TRIM(image_path) != '' LIMIT 1"))
+        .isNotEmpty;
+
+    final d = await PosDatabase.instance.db;
+    await d.delete('products');
+    expect(await anyPictures(), isFalse, reason: 'an empty shop has none');
+
+    final id = await d.insert(
+      'products',
+      Product(name: 'Hinges', buyingCost: 1, limitPrice: 2, retailPrice: 3)
+          .toRow()
+        ..['created_at'] = DateTime.now().toIso8601String(),
+    );
+    expect(await anyPictures(), isFalse,
+        reason: 'a product with no picture is the normal case');
+
+    await d.update('products', {'image_path': '   '},
+        where: 'id = ?', whereArgs: [id]);
+    expect(await anyPictures(), isFalse,
+        reason: 'a blank path is not a picture');
+
+    await PosDatabase.instance.setProductImage(id, '/photos/product_1.png');
+    expect(await anyPictures(), isTrue);
+  });
+
   test('a shop already trading on v4 gets them, keeping its stock', () async {
     // The real case: nobody installs fresh. Build a v4 database by hand,
     // put a row in it, then let the product open it and migrate.

@@ -45,6 +45,17 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
         .toList();
   }
 
+  /// Whether this house has photographed anything at all.
+  ///
+  /// Decided from the whole menu rather than from the dishes on screen, so the
+  /// picker does not change shape as the waiter filters between departments.
+  /// A kitchen that has added no pictures keeps the dense list it has now: a
+  /// grid of large blank squares showing initials is strictly worse than the
+  /// text it replaced, and most houses will start with none.
+  bool get _anyPictures => _menu.any(
+    (m) => ((m['image_path'] ?? '') as String? ?? '').trim().isNotEmpty,
+  );
+
   List<Map<String, Object?>> _lines = const [];
   int? _orderId;
   String? _ticketNo;
@@ -717,6 +728,38 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                     color: GlassLiquidTheme.textTertiary,
                                   ),
                                 )
+                              : _anyPictures
+                              // Picture-led, because a waiter with a
+                              // customer waiting recognises a dish by
+                              // sight long before they read its name.
+                              ? GridView.builder(
+                                  gridDelegate:
+                                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                                        maxCrossAxisExtent: 180,
+                                        mainAxisExtent: 200,
+                                        crossAxisSpacing: 10,
+                                        mainAxisSpacing: 10,
+                                      ),
+                                  itemCount: _menuForTicket.length,
+                                  itemBuilder: (context, i) {
+                                    final m = _menuForTicket[i];
+                                    final off = m['available'] == 0;
+                                    return SaleTile(
+                                      name: (m['name'] ?? '') as String,
+                                      imagePath: m['image_path'] as String?,
+                                      price: money.format(
+                                        ((m['price'] ?? 0) as num).toDouble(),
+                                      ),
+                                      // '86' is what a kitchen calls a
+                                      // dish it has run out of, and it is
+                                      // what the list said before this.
+                                      footnote: off ? '86 — off tonight' : null,
+                                      footnoteColor: GlassLiquidTheme.warning,
+                                      enabled: _orderId != null && !off,
+                                      onTap: () => _add(m),
+                                    );
+                                  },
+                                )
                               : ListView.builder(
                                   itemCount: _menuForTicket.length,
                                   itemBuilder: (context, i) {
@@ -787,6 +830,13 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                   children: [
                                     for (final l in _lines)
                                       _TicketLine(
+                                        // The line's own name, never the
+                                        // menu's: it was copied when the order
+                                        // was placed so a later menu edit
+                                        // cannot rewrite what was charged.
+                                        // Only the picture is read live.
+                                        name: (l['name'] ?? '') as String,
+                                        imagePath: l['image_path'] as String?,
                                         label:
                                             '${((l['quantity'] ?? 1) as num).toStringAsFixed(0)}\u00d7 ${l['name']}',
                                         amount: money.format(
@@ -928,11 +978,18 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 /// One line on the ticket, tickable so it can be moved to a split bill.
 class _TicketLine extends StatelessWidget {
   const _TicketLine({
+    required this.name,
     required this.label,
     required this.amount,
     required this.selected,
     required this.onTap,
+    this.imagePath,
   });
+
+  /// The dish alone, for the thumbnail and its initials. [label] carries the
+  /// quantity as well, which would give the wrong letters.
+  final String name;
+  final String? imagePath;
 
   final String label;
   final String amount;
@@ -963,6 +1020,11 @@ class _TicketLine extends StatelessWidget {
                   ? GlassLiquidTheme.accentBlue
                   : GlassLiquidTheme.textTertiary,
             ),
+            const SizedBox(width: 8),
+            // Small on purpose: the ticket is read for its money, and the
+            // thumbnail is here to catch a wrong tap before the bill closes,
+            // not to be browsed.
+            PictureTile(name: name, path: imagePath, size: 26),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

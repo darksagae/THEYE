@@ -76,6 +76,35 @@ void main() {
       );
       expect(find.text('PA'), findsOneWidget);
     });
+
+    testWidgets('the picture is decoded at the size it is drawn', (tester) async {
+      // The one that keeps a till alive. A shopkeeper photographs stock with a
+      // phone, so the stored file is routinely 4000x3000; decoded whole, that
+      // is about 48 MB of bitmap for a 44-pixel square. One of them on an
+      // inventory row is survivable. Thirty on a POS grid is not, and the
+      // machine it fails on is a cheap counter PC, never this one.
+      //
+      // So the decode has to be bounded at the drawn size, which is what
+      // ResizeImage does. Asserting on the provider rather than on memory
+      // because memory is not observable from a widget test -- but the
+      // provider is exactly what decides it.
+      final file = File('${tmp.path}/big.png')..writeAsBytesSync(_onePixelPng);
+      await tester.pumpWidget(
+        MaterialApp(home: PictureTile(name: 'Nile Special', path: file.path, size: 44)),
+      );
+
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.image, isA<ResizeImage>(),
+          reason: 'an unbounded Image.file decodes the source at full size');
+
+      final resize = image.image as ResizeImage;
+      final dpr = tester.view.devicePixelRatio;
+      expect(resize.width, (44 * dpr).round(),
+          reason: 'decoded wider than it is drawn is wasted memory; '
+              'narrower is a blurry tile');
+      expect(resize.height, isNull,
+          reason: 'height must follow the aspect ratio, not be forced');
+    });
   });
 }
 

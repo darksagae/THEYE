@@ -1145,12 +1145,35 @@ class RestaurantDatabase {
     ''');
   }
 
+  /// The lines on a ticket, each with the dish's picture beside it.
+  ///
+  /// The name and the price come from the line, where they were copied when
+  /// the order was placed — that is deliberate, and the reason is on the
+  /// `order_items` table above: a menu edited tomorrow must not rewrite what a
+  /// customer was charged today.
+  ///
+  /// The picture is the one thing read live from the menu instead. It is not
+  /// part of what was charged, so there is nothing to protect; copying it
+  /// would pin an old photograph to every past ticket and leave the same
+  /// dish looking like two different things.
+  ///
+  /// **LEFT**, not an inner join — belt as well as braces. What actually
+  /// stops a ticket losing a line is the foreign key: `order_items` references
+  /// `menu_items`, and with `PRAGMA foreign_keys = ON` (set in `onOpen`)
+  /// SQLite refuses to delete a dish somebody has ordered. The LEFT is for the
+  /// case where that is not in force — a database restored by hand, or opened
+  /// by a tool that does not set the pragma. Then the ticket still keeps its
+  /// lines, its names and its money, and loses only the picture.
   Future<List<Map<String, Object?>>> linesOf(int orderId) async =>
-      (await db).query(
-        'order_items',
-        where: 'order_id = ?',
-        whereArgs: [orderId],
-        orderBy: 'id',
+      (await db).rawQuery(
+        '''
+        SELECT oi.*, mi.image_path
+        FROM order_items oi
+        LEFT JOIN menu_items mi ON mi.id = oi.menu_item_id
+        WHERE oi.order_id = ?
+        ORDER BY oi.id
+        ''',
+        [orderId],
       );
 
   Future<List<Map<String, Object?>>> openOrders() async {

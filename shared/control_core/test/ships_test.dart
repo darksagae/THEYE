@@ -40,6 +40,8 @@ void main() {
       File('${root.path}/.github/workflows/build-macos.yml').readAsStringSync();
   final codemagic =
       File('${root.path}/codemagic.yaml').readAsStringSync();
+  final analyse = File('${root.path}/.github/workflows/analyze-and-test.yml')
+      .readAsStringSync();
 
   /// The one list both workflows build from.
   ///
@@ -149,6 +151,28 @@ void main() {
           reason: 'a workflow no longer chooses from the catalogue');
       expect(w, contains('fromJSON(needs.choose.outputs.matrix)'),
           reason: 'a workflow no longer takes its matrix from `choose`');
+    }
+  });
+
+  test('every app is analysed and tested by CI', () {
+    // The three build workflows choose from the catalogue; this one keeps a
+    // hand-written matrix, because it also covers the four shared packages,
+    // which are not apps. A hand-written list is a list that drifts, and it
+    // had: `movie_box/control_app` shipped, got an icon, got a macOS project
+    // and a Codemagic workflow, and was never once analysed or tested --
+    // silently, because a job that does not exist cannot go red.
+    //
+    // So the catalogue is the floor. Extra entries are fine (the shared
+    // packages live there); a missing one is not.
+    final listed = RegExp(r'^\s+- (\S+)\s*$', multiLine: true)
+        .allMatches(analyse.substring(analyse.indexOf('package:')))
+        .map((m) => m.group(1)!)
+        .toSet();
+
+    for (final a in apps()) {
+      expect(listed, contains(a['path']),
+          reason: '${a['name']} is in the catalogue but has no job in '
+              'analyze-and-test.yml, so nothing ever compiles or tests it');
     }
   });
 

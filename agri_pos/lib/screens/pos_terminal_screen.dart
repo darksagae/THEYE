@@ -6,6 +6,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
+// `show`, because this till has its own Product, Session and PosConfig;
+// a bare import of the shared package makes all three ambiguous.
+import 'package:theye_pos/theye_pos.dart' show PictureTile, SaleTile;
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -30,6 +33,15 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   List<Product> _results = [];
+
+  /// Whether this shop has photographed anything at all.
+  ///
+  /// Asked once of the whole catalogue rather than of the search results, so
+  /// the picker does not change shape as the cashier types. A shop that has
+  /// added no pictures keeps the dense text cards it has now -- a grid of
+  /// large squares each showing two initials is strictly worse than the words
+  /// it replaced, and most shops will start with none.
+  bool _anyPictures = false;
   final List<CartItem> _cart = [];
 
   String _channel = 'cash';
@@ -273,10 +285,21 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
     _searchFocus.requestFocus();
   }
 
+  /// Whether anything in the catalogue has a picture, asked once.
+  Future<void> _countPictures() async {
+    final d = await PosDatabase.instance.db;
+    final rows = await d.rawQuery(
+      "SELECT 1 FROM products "
+      "WHERE image_path IS NOT NULL AND TRIM(image_path) != '' LIMIT 1",
+    );
+    if (mounted) setState(() => _anyPictures = rows.isNotEmpty);
+  }
+
   @override
   void initState() {
     super.initState();
     _query('');
+    _countPictures();
     // The shell's key-catching Focus also autofocuses, and being built first
     // it wins the frame's autofocus race. Claim the caret back once that has
     // settled, or a barcode scan would type into nothing.
@@ -387,20 +410,58 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                         'Try a different search, or add stock in Inventory',
                   )
                 : GridView.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 210,
-                          mainAxisExtent: 100,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
+                    gridDelegate: _anyPictures
+                        // Picture-led: the assistant recognises the thing on
+                        // the shelf by sight faster than they read its name.
+                        // Taller cards, so fewer fit -- the cost of the
+                        // picture, paid only by shops that have added one.
+                        ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 180,
+                            mainAxisExtent: 200,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          )
+                        : const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 210,
+                            mainAxisExtent: 100,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
                     itemCount: _results.length,
                     itemBuilder: (_, i) {
                       final p = _results[i];
-                      return _ProductTile(
-                        product: p,
-                        money: _money,
-                        currency: PosConfig.instance.profile.currency,
+                      if (!_anyPictures) {
+                        return _ProductTile(
+                          product: p,
+                          money: _money,
+                          currency: PosConfig.instance.profile.currency,
+                          onTap: () => _addToCart(p),
+                        );
+                      }
+                      final out = p.stockCount <= 0;
+                      return SaleTile(
+                        name: p.name,
+                        imagePath: p.imagePath,
+                        price:
+                            '${PosConfig.instance.profile.currency} '
+                            '${_money.format(p.retailPrice)}',
+                        footnote: out
+                            ? 'OUT OF STOCK'
+                            : 'Stock: ${_money.format(p.stockCount)}',
+                        footnoteColor: out
+                            ? GlassLiquidTheme.accentRed
+                            : (p.lowStock
+                                  ? GlassLiquidTheme.accentOrange
+                                  : GlassLiquidTheme.textTertiary),
+                        // Still drawn when it cannot be sold: an assistant
+                        // hunting for it needs to see that it is here and
+                        // out, not wonder whether they typed the name wrong.
+                        enabled: !out,
+                        tooltip: _ProductTile.detailsOf(
+                          p,
+                          _money,
+                          PosConfig.instance.profile.currency,
+                        ),
                         onTap: () => _addToCart(p),
                       );
                     },
@@ -461,7 +522,9 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                                 child: Center(
                                   child: Text(
                                     'Tap products to add them',
-                                    style: TextStyle(color: GlassLiquidTheme.textTertiary),
+                                    style: TextStyle(
+                                      color: GlassLiquidTheme.textTertiary,
+                                    ),
                                   ),
                                 ),
                               )
@@ -479,6 +542,7 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                                   return _CartRow(
                                     key: ValueKey(c.product.id),
                                     name: c.product.name,
+                                    imagePath: c.product.imagePath,
                                     price: _money.format(c.product.retailPrice),
                                     total: _money.format(c.total),
                                     stepper: _QtyStepper(
@@ -652,6 +716,11 @@ const double _kPriceCol = 62;
 const double _kTotalCol = 74;
 const double _kColGap = 8;
 
+/// The cart line's thumbnail. Small on purpose: the cart is read for its
+/// money, and the picture is there to catch a wrong tap before the sale
+/// closes, not to be browsed.
+const double _kThumb = 26;
+
 /// Column titles above the cart lines.
 class _CartHeaderRow extends StatelessWidget {
   const _CartHeaderRow();
@@ -670,6 +739,9 @@ class _CartHeaderRow extends StatelessWidget {
         children: [
           Row(
             children: [
+              // Matches the thumbnail on each line, so ITEM still sits over
+              // the names rather than over the pictures.
+              const SizedBox(width: _kThumb + _kColGap),
               Expanded(child: Text('ITEM', style: style)),
               SizedBox(width: _kColGap),
               SizedBox(
@@ -699,6 +771,7 @@ class _CartHeaderRow extends StatelessWidget {
 /// One cart line laid out on the shared column grid.
 class _CartRow extends StatelessWidget {
   final String name;
+  final String? imagePath;
   final String price;
   final String total;
   final Widget stepper;
@@ -709,6 +782,7 @@ class _CartRow extends StatelessWidget {
     required this.price,
     required this.total,
     required this.stepper,
+    this.imagePath,
   });
 
   @override
@@ -717,6 +791,15 @@ class _CartRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
+          // Inside the ITEM cell, not a column of its own: QTY, PRICE and
+          // TOTAL keep the exact widths the header row uses, so the numbers
+          // still read straight down. _kThumb is the matching indent on the
+          // header.
+          SizedBox(
+            width: _kThumb,
+            child: PictureTile(name: name, path: imagePath, size: 26),
+          ),
+          const SizedBox(width: _kColGap),
           Expanded(
             child: Text(
               name,
@@ -733,7 +816,10 @@ class _CartRow extends StatelessWidget {
             child: Text(
               price,
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 13, color: GlassLiquidTheme.textSecondary),
+              style: TextStyle(
+                fontSize: 13,
+                color: GlassLiquidTheme.textSecondary,
+              ),
             ),
           ),
           const SizedBox(width: _kColGap),
@@ -778,7 +864,9 @@ class _SummaryRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: emphasise ? 14 : 13,
                 fontWeight: emphasise ? FontWeight.bold : FontWeight.normal,
-                color: emphasise ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
+                color: emphasise
+                    ? GlassLiquidTheme.textPrimary
+                    : GlassLiquidTheme.textSecondary,
               ),
             ),
           ),
@@ -788,7 +876,11 @@ class _SummaryRow extends StatelessWidget {
             style: TextStyle(
               fontSize: emphasise ? 17 : 13,
               fontWeight: emphasise ? FontWeight.bold : FontWeight.w500,
-              color: valueColor ?? (emphasise ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
+              color:
+                  valueColor ??
+                  (emphasise
+                      ? GlassLiquidTheme.textPrimary
+                      : GlassLiquidTheme.textSecondary),
             ),
           ),
         ],
@@ -928,18 +1020,15 @@ class _ProductTile extends StatefulWidget {
 
   @override
   State<_ProductTile> createState() => _ProductTileState();
-}
-
-class _ProductTileState extends State<_ProductTile> {
-  bool _hover = false;
 
   /// Everything the CSV import carries for this product, shown on hover so the
   /// worker can check the details without leaving the terminal or losing the
   /// cart. Tapping the tile still adds it to the cart.
-  String _details() {
-    final p = widget.product;
-    final cur = widget.currency;
-    final m = widget.money;
+  ///
+  /// Static because the picture-led [SaleTile] shows the same text, and two
+  /// copies of a hover panel listing eleven fields would drift on the first
+  /// column anybody added.
+  static String detailsOf(Product p, NumberFormat m, String cur) {
     final margin = p.retailPrice - p.buyingCost;
     final marginPct = p.retailPrice > 0
         ? (margin / p.retailPrice * 100).round()
@@ -969,6 +1058,13 @@ class _ProductTileState extends State<_ProductTile> {
       if (p.tag.trim().isNotEmpty) 'Tag:     ${p.tag}',
     ].join('\n');
   }
+}
+
+class _ProductTileState extends State<_ProductTile> {
+  bool _hover = false;
+
+  String _details() =>
+      _ProductTile.detailsOf(widget.product, widget.money, widget.currency);
 
   @override
   Widget build(BuildContext context) {
@@ -1033,7 +1129,9 @@ class _ProductTileState extends State<_ProductTile> {
                   '${widget.currency} ${widget.money.format(p.retailPrice)}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: _hover ? Colors.black87 : GlassLiquidTheme.textSecondary,
+                    color: _hover
+                        ? Colors.black87
+                        : GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 Text(

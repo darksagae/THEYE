@@ -70,6 +70,13 @@ jobs:
           - restaurant_manager/control_app
           - social_manager/control_app
           - car_sales_system/control_app
+          # Movie Box's uploader. It shipped, got an icon, got a macOS project
+          # and a Codemagic workflow, and was never once analysed or tested --
+          # silently, because a job that does not exist cannot go red. A test
+          # in `shared/control_core/test/ships_test.dart` now holds this list
+          # to `.github/apps.json`, so the next one cannot slip through the
+          # same way.
+          - movie_box/control_app
 
     steps:
       - uses: actions/checkout@v4
