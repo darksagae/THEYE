@@ -23,7 +23,7 @@ class RestaurantDatabase {
     return _db = await databaseFactory.openDatabase(
       debugDatabasePath ?? await TheyeStorage.databaseFile('restaurant.db'),
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -87,6 +87,56 @@ class RestaurantDatabase {
     await d.execute('CREATE INDEX idx_orders_status ON orders(status)');
 
     await _createDelivery(d);
+    await _createDepartments(d);
+  }
+
+  /// The four kinds of place this product runs, and what each one is called
+  /// where the trade differs from the software.
+  ///
+  /// A hotel and a lodge are the same machinery -- rooms let by the night --
+  /// and are separate kinds because they are separate businesses to the person
+  /// running them, and because a house with both needs its takings told apart.
+  static const departmentKinds = <String, String>{
+    'hotel': 'Hotel',
+    'lodge': 'Lodge',
+    'bar': 'Bar',
+    'restaurant': 'Restaurant',
+  };
+
+  static String departmentKindLabel(String kind) =>
+      departmentKinds[kind] ?? kind;
+
+  /// Departments, and what belongs to one.
+  ///
+  /// The shape of the problem: these businesses arrive in every combination.
+  /// A bar with lodges and no kitchen, a hotel with both, a restaurant on its
+  /// own. So the product does not have a mode -- it has departments, and the
+  /// owner ticks the ones they have.
+  ///
+  /// Separation is the default because mixing is the expensive mistake: a bar
+  /// whose stock and takings are muddled with the kitchen's cannot tell which
+  /// half is losing money. Houses that genuinely run one counter for
+  /// everything can turn `allow_mixed_tickets` on.
+  static Future<void> _createDepartments(Database d) async {
+    await d.execute('''
+      CREATE TABLE departments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK(kind IN ('hotel','lodge','bar','restaurant')),
+        name TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1)
+    ''');
+
+    // Nullable, and null means "sold everywhere". A house that ticks only one
+    // department should never have to answer a question about which one a
+    // dish belongs to.
+    await d.execute('ALTER TABLE menu_items ADD COLUMN department_id INTEGER');
+    await d.execute('ALTER TABLE orders ADD COLUMN department_id INTEGER');
+
+    await d.execute('''
+      CREATE TABLE house_settings(
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL)
+    ''');
   }
 
   /// The delivery half, kept apart from [_create] so the migration and a fresh
@@ -130,6 +180,7 @@ class RestaurantDatabase {
   /// to set it, and nowhere to put an address, a fee or who is carrying it.
   static Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) await _createDelivery(d);
+    if (from < 3) await _createDepartments(d);
   }
 
   /// How an order kind should read on screen.
@@ -183,7 +234,12 @@ class RestaurantDatabase {
   Future<List<Map<String, Object?>>> tables() async =>
       (await db).query('tables_', orderBy: 'label');
 
-  Future<int> addMenuItem(String name, double price, {String category = 'general'}) async {
+  Future<int> addMenuItem(
+    String name,
+    double price, {
+    String category = 'general',
+    int? departmentId,
+  }) async {
     if (name.trim().isEmpty) throw ArgumentError('Menu item needs a name');
     if (price < 0) throw ArgumentError('Price cannot be negative');
     return (await db).insert('menu_items', {
@@ -191,14 +247,148 @@ class RestaurantDatabase {
       'category': category,
       'price': price,
       'available': 1,
+      'department_id': departmentId,
     });
   }
 
-  Future<List<Map<String, Object?>>> menu({bool availableOnly = true}) async =>
+  /// What can be sold, optionally narrowed to one department.
+  ///
+  /// An item with no department is sold everywhere, so a house that ticked
+  /// only one department never has to answer which one a dish belongs to, and
+  /// a bar that also sells crisps can leave them unassigned.
+  Future<List<Map<String, Object?>>> menu({
+    bool availableOnly = true,
+    int? departmentId,
+  }) async {
+    final clauses = <String>[
+      if (availableOnly) 'available = 1',
+      if (departmentId != null) '(department_id IS NULL OR department_id = ?)',
+    ];
+    return (await db).query(
+      'menu_items',
+      where: clauses.isEmpty ? null : clauses.join(' AND '),
+      whereArgs: departmentId == null ? null : [departmentId],
+      orderBy: 'category, name',
+    );
+  }
+
+  // ----------------------------------------------------------- departments
+
+  Future<List<Map<String, Object?>>> departments({
+    bool activeOnly = true,
+  }) async =>
       (await db).query(
-        'menu_items',
-        where: availableOnly ? 'available = 1' : null,
-        orderBy: 'category, name',
+        'departments',
+        where: activeOnly ? 'active = 1' : null,
+        orderBy: 'kind, name',
+      );
+
+  Future<int> addDepartment({required String kind, String name = ''}) async {
+    if (!departmentKinds.containsKey(kind)) {
+      throw ArgumentError('Not a kind of department this product runs: $kind');
+    }
+    return (await db).insert('departments', {
+      'kind': kind,
+      // Named after its kind unless the house calls it something else. A
+      // hotel with two bars needs "Poolside" and "Terrace"; one with a single
+      // bar should not be made to invent a name for it.
+      'name': name.trim().isEmpty ? departmentKindLabel(kind) : name.trim(),
+      'active': 1,
+    });
+  }
+
+  /// Whether one ticket may carry items from more than one department.
+  ///
+  /// Off by default, because a bar whose stock and takings are muddled with
+  /// the kitchen's cannot tell which half is losing money -- and that is
+  /// invisible until somebody tries to work out why the month was bad. Houses
+  /// that really do run one counter for everything can turn it on.
+  Future<bool> allowMixedTickets() async =>
+      await _setting('allow_mixed_tickets') == 'yes';
+
+  Future<void> setAllowMixedTickets(bool allow) =>
+      _setSetting('allow_mixed_tickets', allow ? 'yes' : 'no');
+
+  /// Whether the owner has been through the department question yet.
+  Future<bool> departmentsChosen() async =>
+      await _setting('departments_chosen') == 'yes';
+
+  /// Records which departments the house runs. Replaces any earlier answer.
+  Future<void> chooseDepartments(List<String> kinds) async {
+    if (kinds.isEmpty) {
+      throw ArgumentError('A house has to run at least one department');
+    }
+    final d = await db;
+    await d.transaction((txn) async {
+      // Deactivated rather than deleted: a department that has taken money
+      // still owns those tickets, and deleting it would orphan them.
+      await txn.update('departments', {'active': 0});
+      for (final kind in kinds) {
+        if (!departmentKinds.containsKey(kind)) {
+          throw ArgumentError('Not a kind of department: $kind');
+        }
+        final existing = await txn.query(
+          'departments',
+          where: 'kind = ?',
+          whereArgs: [kind],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('departments', {
+            'kind': kind,
+            'name': departmentKindLabel(kind),
+            'active': 1,
+          });
+        } else {
+          await txn.update(
+            'departments',
+            {'active': 1},
+            where: 'id = ?',
+            whereArgs: [existing.first['id']],
+          );
+        }
+      }
+      await txn.insert(
+        'house_settings',
+        {'key': 'departments_chosen', 'value': 'yes'},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  /// Department names by id, for an error message that names them.
+  ///
+  /// "That item belongs to another department" tells a waiter nothing they can
+  /// act on; "Nile Special belongs to the Bar and this ticket is the
+  /// Restaurant" tells them to open a bar ticket.
+  Future<Map<int, String>> _departmentNames(List<int> ids) async {
+    if (ids.isEmpty) return const {};
+    final rows = await (await db).query(
+      'departments',
+      columns: ['id', 'name'],
+      where: 'id IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids,
+    );
+    return {
+      for (final r in rows) r['id'] as int: r['name'] as String,
+    };
+  }
+
+  Future<String?> _setting(String key) async {
+    final rows = await (await db).query(
+      'house_settings',
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> _setSetting(String key, String value) async =>
+      (await db).insert(
+        'house_settings',
+        {'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
   /// "86" an item — the kitchen's word for having run out of it.
@@ -223,6 +413,7 @@ class RestaurantDatabase {
   Future<({int orderId, String ticketNo})> openOrder({
     int? tableId,
     String kind = 'dine_in',
+    int? departmentId,
     required String operator,
   }) async {
     final d = await db;
@@ -234,6 +425,7 @@ class RestaurantDatabase {
       'status': 'open',
       'opened_at': DateTime.now().toIso8601String(),
       'operator': operator,
+      'department_id': departmentId,
     });
     return (orderId: id, ticketNo: ticketNo);
   }
@@ -268,6 +460,25 @@ class RestaurantDatabase {
       limit: 1,
     );
     if (item.isEmpty) throw ArgumentError('No such menu item');
+
+    // A ticket stays inside its department unless the house has said
+    // otherwise. Enforced here rather than only in the terminal, because the
+    // damage is to the books rather than to the screen: bar takings landing
+    // on a restaurant ticket is exactly the muddle departments exist to
+    // prevent, and it is invisible until somebody asks which half is
+    // profitable. An item belonging to no department is sold everywhere.
+    final ticketDept = order.first['department_id'] as int?;
+    final itemDept = item.first['department_id'] as int?;
+    if (ticketDept != null && itemDept != null && ticketDept != itemDept) {
+      if (!await allowMixedTickets()) {
+        final names = await _departmentNames([ticketDept, itemDept]);
+        throw ArgumentError(
+          '${item.first['name']} belongs to ${names[itemDept] ?? 'another '
+              'department'} and this ticket is ${names[ticketDept] ?? 'another'}'
+          '. Turn on mixed tickets in Settings if you serve them together.',
+        );
+      }
+    }
 
     return d.insert('order_items', {
       'order_id': orderId,

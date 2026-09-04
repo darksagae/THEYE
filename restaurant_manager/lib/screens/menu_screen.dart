@@ -15,6 +15,7 @@ class _MenuScreenState extends State<MenuScreen> {
   final _db = RestaurantDatabase.instance;
 
   List<Map<String, Object?>> _items = const [];
+  List<Map<String, Object?>> _departments = const [];
   bool _loading = true;
 
   @override
@@ -25,9 +26,11 @@ class _MenuScreenState extends State<MenuScreen> {
 
   Future<void> _load() async {
     final items = await _db.menu(availableOnly: false);
+    final departments = await _db.departments();
     if (!mounted) return;
     setState(() {
       _items = items;
+      _departments = departments;
       _loading = false;
     });
   }
@@ -36,6 +39,9 @@ class _MenuScreenState extends State<MenuScreen> {
     final name = TextEditingController();
     final price = TextEditingController();
     final category = TextEditingController(text: 'general');
+    // Null means sold everywhere. A bar that also sells crisps should not be
+    // made to file them, and a house with one department is never asked.
+    int? departmentId;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -53,6 +59,27 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
             const SizedBox(height: GlassLiquidTheme.spacingSmall),
             GlassInputField(controller: category, labelText: 'Category'),
+            if (_departments.length > 1) ...[
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              StatefulBuilder(
+                builder: (context, setLocal) => DropdownButtonFormField<int?>(
+                  initialValue: departmentId,
+                  decoration: const InputDecoration(
+                    labelText: 'Department',
+                    helperText: 'Leave as Everywhere to sell it in all of them',
+                  ),
+                  items: [
+                    const DropdownMenuItem(child: Text('Everywhere')),
+                    for (final d in _departments)
+                      DropdownMenuItem(
+                        value: d['id'] as int,
+                        child: Text((d['name'] ?? '') as String),
+                      ),
+                  ],
+                  onChanged: (v) => setLocal(() => departmentId = v),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -77,6 +104,7 @@ class _MenuScreenState extends State<MenuScreen> {
         category: category.text.trim().isEmpty
             ? 'general'
             : category.text.trim(),
+        departmentId: departmentId,
       );
       final d = await _db.db;
       await PosCoreSchema.audit(

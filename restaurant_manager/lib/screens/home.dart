@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:theye_pos/theye_pos.dart';
 
 import '../db/restaurant_manager_database.dart';
+import 'departments_screen.dart';
 import 'kitchen_screen.dart';
 import 'menu_screen.dart';
 import 'order_terminal_screen.dart';
@@ -50,6 +51,12 @@ class RestaurantHome extends StatelessWidget {
           label: 'Books',
           icon: FontAwesomeIcons.bookOpen,
           screen: const PosBooksScreen(),
+          managerOnly: true,
+        ),
+        (
+          label: 'Departments',
+          icon: FontAwesomeIcons.building,
+          screen: const DepartmentsScreen(),
           managerOnly: true,
         ),
         (

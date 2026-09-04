@@ -15,6 +15,9 @@ import 'package:theye_pos/theye_pos.dart';
 /// would freeze every ticket at the moment it was rung up.
 const List<CloudTable> cloudTables = [
   ...CloudSync.coreTables,
+  // Which parts of the house this business runs. The web and the control app
+  // both need it to read a ticket's department as anything but a number.
+  CloudTable('departments'),
   CloudTable('tables_'),
   CloudTable('menu_items'),
   // Riders are reference data the owner sets up, like tables and the menu.

@@ -733,14 +733,23 @@ void main() {
       final opened = await db.openOrder(kind: 'dine_in', operator: 'waiter');
       await db.addLine(orderId: opened.orderId, menuItemId: pilau);
 
-      // Wind the schema back to exactly what version 1 shipped.
+      // Wind the schema back to exactly what version 1 shipped -- everything
+      // every later version added, not only the next one. Getting this wrong
+      // is how a migration test claims to start from a version that never
+      // existed: leaving the v3 tables in place made _upgrade fail on
+      // `table departments already exists`, which was the chain running
+      // correctly against a database that was not really a v1.
       final raw = await db.db;
       await raw.execute('DROP TABLE delivery_agents');
+      await raw.execute('DROP TABLE departments');
+      await raw.execute('DROP TABLE house_settings');
+      await raw.execute('ALTER TABLE menu_items DROP COLUMN department_id');
       for (final column in const [
         'delivery_fee',
         'delivery_address',
         'customer_phone',
         'delivery_agent_id',
+        'department_id',
       ]) {
         await raw.execute('ALTER TABLE orders DROP COLUMN $column');
       }
@@ -765,6 +774,170 @@ void main() {
         address: '12 Ntinda Road',
       );
       expect(await db.orderTotal(delivery.orderId), 3000);
+
+      // And the chain ran every step, not just the first one it matched:
+      // this query needs the version 3 table to exist at all.
+      expect(await db.departments(), isEmpty);
+    });
+  });
+
+  group('departments', () {
+    test('a house ticks the departments it runs, in any combination',
+        () async {
+      // The shape of the ask: these businesses arrive in every combination.
+      // A bar with lodges and no kitchen is as normal as a hotel with both.
+      await db.chooseDepartments(['bar', 'lodge']);
+      final chosen = (await db.departments()).map((d) => d['kind']).toList();
+      expect(chosen, containsAll(['bar', 'lodge']));
+      expect(chosen, isNot(contains('restaurant')));
+      expect(await db.departmentsChosen(), isTrue);
+    });
+
+    test('changing the answer deactivates rather than deletes', () async {
+      // A department that has taken money still owns those tickets. Deleting
+      // it would orphan them, and the takings would vanish from the books.
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final bar = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+
+      await db.chooseDepartments(['restaurant']);
+      expect((await db.departments()).map((d) => d['kind']), ['restaurant']);
+
+      final all = await db.departments(activeOnly: false);
+      expect(all.firstWhere((d) => d['id'] == bar)['active'], 0,
+          reason: 'the bar must survive, deactivated, with its tickets');
+    });
+
+    test('an empty choice is refused', () async {
+      await expectLater(db.chooseDepartments([]), throwsArgumentError);
+    });
+
+    test('a department kind this product does not run is refused', () async {
+      await expectLater(
+        db.addDepartment(kind: 'nightclub'),
+        throwsArgumentError,
+      );
+    });
+
+    test('a bar drink cannot land on a restaurant ticket', () async {
+      // The muddle departments exist to prevent. It is invisible on screen and
+      // only shows up when somebody asks which half of the business is losing
+      // money.
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final all = await db.departments();
+      final bar = all.firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final kitchen =
+          all.firstWhere((d) => d['kind'] == 'restaurant')['id'] as int;
+
+      final beer = await db.addMenuItem('Nile Special', 5000,
+          departmentId: bar);
+      final ticket = await db.openOrder(
+        departmentId: kitchen,
+        operator: 'waiter',
+      );
+
+      await expectLater(
+        db.addLine(orderId: ticket.orderId, menuItemId: beer),
+        throwsArgumentError,
+      );
+    });
+
+    test('the refusal names both departments, not "another department"',
+        () async {
+      // A waiter cannot act on "that belongs to another department". They can
+      // act on "open a bar ticket".
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final all = await db.departments();
+      final bar = all.firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final kitchen =
+          all.firstWhere((d) => d['kind'] == 'restaurant')['id'] as int;
+      final beer = await db.addMenuItem('Nile Special', 5000,
+          departmentId: bar);
+      final ticket = await db.openOrder(
+        departmentId: kitchen,
+        operator: 'waiter',
+      );
+
+      try {
+        await db.addLine(orderId: ticket.orderId, menuItemId: beer);
+        fail('should have refused');
+      } on ArgumentError catch (e) {
+        expect('${e.message}', contains('Nile Special'));
+        expect('${e.message}', contains('Bar'));
+        expect('${e.message}', contains('Restaurant'));
+      }
+    });
+
+    test('a house that wants one counter for everything can have it',
+        () async {
+      // "if he wants mixing them that's fine, that option should also be
+      // there" -- so it is a setting, not a rebuild.
+      await db.chooseDepartments(['bar', 'restaurant']);
+      await db.setAllowMixedTickets(true);
+      final all = await db.departments();
+      final bar = all.firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final kitchen =
+          all.firstWhere((d) => d['kind'] == 'restaurant')['id'] as int;
+
+      final beer = await db.addMenuItem('Nile Special', 5000,
+          departmentId: bar);
+      final ticket = await db.openOrder(
+        departmentId: kitchen,
+        operator: 'waiter',
+      );
+      await db.addLine(orderId: ticket.orderId, menuItemId: beer);
+      expect(await db.orderTotal(ticket.orderId), 5000);
+    });
+
+    test('an item belonging to no department is sold everywhere', () async {
+      // A bar that also sells crisps should not have to file them.
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final bar = (await db.departments())
+          .firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final water = await db.addMenuItem('Water', 1000);
+      final ticket =
+          await db.openOrder(departmentId: bar, operator: 'waiter');
+      await db.addLine(orderId: ticket.orderId, menuItemId: water);
+      expect(await db.orderTotal(ticket.orderId), 1000);
+    });
+
+    test('the menu can be narrowed to one department', () async {
+      await db.chooseDepartments(['bar', 'restaurant']);
+      final all = await db.departments();
+      final bar = all.firstWhere((d) => d['kind'] == 'bar')['id'] as int;
+      final kitchen =
+          all.firstWhere((d) => d['kind'] == 'restaurant')['id'] as int;
+      await db.addMenuItem('Nile Special', 5000, departmentId: bar);
+      await db.addMenuItem('Pilau', 15000, departmentId: kitchen);
+      await db.addMenuItem('Water', 1000);
+
+      final barMenu = await db.menu(departmentId: bar);
+      expect(barMenu.map((m) => m['name']),
+          containsAll(['Nile Special', 'Water']));
+      expect(barMenu.map((m) => m['name']), isNot(contains('Pilau')));
+    });
+
+    test('a version 2 database gains departments without losing its orders',
+        () async {
+      final pilau = await db.addMenuItem('Pilau', 15000);
+      final opened = await db.openOrder(operator: 'waiter');
+      await db.addLine(orderId: opened.orderId, menuItemId: pilau);
+
+      final raw = await db.db;
+      await raw.execute('DROP TABLE departments');
+      await raw.execute('DROP TABLE house_settings');
+      await raw.execute('ALTER TABLE menu_items DROP COLUMN department_id');
+      await raw.execute('ALTER TABLE orders DROP COLUMN department_id');
+      await raw.execute('PRAGMA user_version = 2');
+      await db.close();
+
+      expect(await db.departmentsChosen(), isFalse,
+          reason: 'an upgraded house has not answered the question yet');
+      expect(await db.orderTotal(opened.orderId), 15000,
+          reason: 'the ticket that already existed must survive');
+
+      await db.chooseDepartments(['restaurant']);
+      expect((await db.departments()).map((d) => d['kind']), ['restaurant']);
     });
   });
 }

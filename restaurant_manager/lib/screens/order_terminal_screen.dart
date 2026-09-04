@@ -24,6 +24,23 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 
   List<Map<String, Object?>> _orders = const [];
   List<Map<String, Object?>> _menu = const [];
+  List<Map<String, Object?>> _departments = const [];
+  bool _allowMixed = false;
+
+  /// The department of the ticket on screen, so the menu beside it shows what
+  /// that department actually sells. A waiter on a bar ticket being offered
+  /// the whole kitchen menu is how the wrong item gets tapped.
+  int? _ticketDepartment;
+
+  /// What this ticket may be served from.
+  List<Map<String, Object?>> get _menuForTicket {
+    if (_allowMixed || _ticketDepartment == null) return _menu;
+    return _menu
+        .where((m) =>
+            m['department_id'] == null ||
+            m['department_id'] == _ticketDepartment)
+        .toList();
+  }
   List<Map<String, Object?>> _lines = const [];
   int? _orderId;
   String? _ticketNo;
@@ -68,10 +85,14 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     // shown struck through rather than removed, so staff can see it exists and
     // is off rather than wonder where it went.
     final menu = await _db.menu(availableOnly: false);
+    final departments = await _db.departments();
+    final allowMixed = await _db.allowMixedTickets();
     if (!mounted) return;
     setState(() {
       _orders = orders;
       _menu = menu;
+      _departments = departments;
+      _allowMixed = allowMixed;
       _loading = false;
     });
     if (_orderId != null) await _select(_orderId!);
@@ -92,6 +113,8 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
       _lines = lines;
       _total = total;
       _paid = paid;
+      _ticketDepartment =
+          match.isEmpty ? _ticketDepartment : match.first['department_id'] as int?;
     });
   }
 
@@ -104,6 +127,32 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   /// and nothing could set it. A house doing deliveries had no way to say so,
   /// and no way to record where any of them were going.
   Future<void> _newOrder() async {
+    // Only asked when there is a real choice. A house running one department
+    // should never be made to confirm which one it is, every single ticket.
+    int? departmentId;
+    if (_departments.length > 1) {
+      departmentId = await showDialog<int>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Which part of the house?'),
+          children: [
+            for (final d in _departments)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, d['id'] as int),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text((d['name'] ?? '') as String),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (departmentId == null) return;
+    } else if (_departments.length == 1) {
+      departmentId = _departments.single['id'] as int;
+    }
+    if (!mounted) return;
+
     final kind = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
@@ -124,6 +173,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 
     final result = await _db.openOrder(
       kind: kind,
+      departmentId: departmentId,
       operator: Session.instance.username,
     );
     await _load();
@@ -614,7 +664,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                         ),
                         const SizedBox(height: GlassLiquidTheme.spacingSmall),
                         Expanded(
-                          child: _menu.isEmpty
+                          child: _menuForTicket.isEmpty
                               ? Text(
                                   'Add dishes on the Menu screen.',
                                   style: GoogleFonts.poppins(
@@ -623,9 +673,9 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                   ),
                                 )
                               : ListView.builder(
-                                  itemCount: _menu.length,
+                                  itemCount: _menuForTicket.length,
                                   itemBuilder: (context, i) {
-                                    final m = _menu[i];
+                                    final m = _menuForTicket[i];
                                     final off = m['available'] == 0;
                                     return ListTile(
                                       dense: true,
