@@ -95,79 +95,238 @@ void main() {
 
     final customerIds = <int>[];
     for (final (name, email, phone, location) in buyers) {
-      customerIds.add(await customers.createCustomer(Customer(
-        name: name,
-        email: email,
-        phone: phone,
-        address: '$location, Uganda',
-        city: location,
-        location: location,
-        company: '',
-        notes: '',
-        profileImage: '',
-        createdAt: now.subtract(Duration(days: 30 + rng.nextInt(300))),
-        updatedAt: now,
-      )));
+      customerIds.add(
+        await customers.createCustomer(
+          Customer(
+            name: name,
+            email: email,
+            phone: phone,
+            address: '$location, Uganda',
+            city: location,
+            location: location,
+            company: '',
+            notes: '',
+            profileImage: '',
+            createdAt: now.subtract(Duration(days: 30 + rng.nextInt(300))),
+            updatedAt: now,
+          ),
+        ),
+      );
     }
 
     // Stock. Real makes and plausible chassis prefixes, because a yard's
     // screens are mostly a list of these and placeholder names read as a demo
     // rather than as a business.
-    final stock = <(String, String, String, int, double, String, String, int,
-        VehicleStatus)>[
-      ('ST-1042', 'Toyota', 'Premio', 2016, 9800, 'ZRT265-0114882', 'Petrol',
-          78000, VehicleStatus.inStock),
-      ('ST-1043', 'Toyota', 'Harrier', 2015, 14500, 'ZSU60-0031177', 'Petrol',
-          96000, VehicleStatus.inStock),
-      ('ST-1044', 'Nissan', 'X-Trail', 2017, 13200, 'T32-5540921', 'Petrol',
-          64000, VehicleStatus.inStock),
-      ('ST-1045', 'Toyota', 'Hiace', 2014, 16800, 'KDH206-8801234', 'Diesel',
-          182000, VehicleStatus.inStock),
-      ('ST-1046', 'Subaru', 'Forester', 2016, 11900, 'SJ5-0447120', 'Petrol',
-          71000, VehicleStatus.reserved),
-      ('ST-1047', 'Toyota', 'Land Cruiser Prado', 2013, 26500, 'TRJ150-0055901',
-          'Petrol', 143000, VehicleStatus.inStock),
-      ('ST-1048', 'Mitsubishi', 'Pajero', 2012, 15400, 'V93W-4001872', 'Petrol',
-          158000, VehicleStatus.sold),
-      ('ST-1049', 'Toyota', 'Wish', 2015, 8600, 'ZGE20-0311447', 'Petrol',
-          88000, VehicleStatus.inStock),
-      ('ST-1050', 'Honda', 'Fit', 2017, 7200, 'GK3-1200558', 'Petrol', 52000,
-          VehicleStatus.inStock),
-      ('ST-1051', 'Toyota', 'Coaster', 2011, 32000, 'XZB50-0016633', 'Diesel',
-          221000, VehicleStatus.sold),
-    ];
+    final stock =
+        <
+          (
+            String,
+            String,
+            String,
+            int,
+            double,
+            String,
+            String,
+            int,
+            VehicleStatus,
+          )
+        >[
+          (
+            'ST-1042',
+            'Toyota',
+            'Premio',
+            2016,
+            9800,
+            'ZRT265-0114882',
+            'Petrol',
+            78000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1043',
+            'Toyota',
+            'Harrier',
+            2015,
+            14500,
+            'ZSU60-0031177',
+            'Petrol',
+            96000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1044',
+            'Nissan',
+            'X-Trail',
+            2017,
+            13200,
+            'T32-5540921',
+            'Petrol',
+            64000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1045',
+            'Toyota',
+            'Hiace',
+            2014,
+            16800,
+            'KDH206-8801234',
+            'Diesel',
+            182000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1046',
+            'Subaru',
+            'Forester',
+            2016,
+            11900,
+            'SJ5-0447120',
+            'Petrol',
+            71000,
+            VehicleStatus.reserved,
+          ),
+          (
+            'ST-1047',
+            'Toyota',
+            'Land Cruiser Prado',
+            2013,
+            26500,
+            'TRJ150-0055901',
+            'Petrol',
+            143000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1048',
+            'Mitsubishi',
+            'Pajero',
+            2012,
+            15400,
+            'V93W-4001872',
+            'Petrol',
+            158000,
+            VehicleStatus.sold,
+          ),
+          (
+            'ST-1049',
+            'Toyota',
+            'Wish',
+            2015,
+            8600,
+            'ZGE20-0311447',
+            'Petrol',
+            88000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1050',
+            'Honda',
+            'Fit',
+            2017,
+            7200,
+            'GK3-1200558',
+            'Petrol',
+            52000,
+            VehicleStatus.inStock,
+          ),
+          (
+            'ST-1051',
+            'Toyota',
+            'Coaster',
+            2011,
+            32000,
+            'XZB50-0016633',
+            'Diesel',
+            221000,
+            VehicleStatus.sold,
+          ),
+        ];
+
+    // Photographs for three of the ten. Deliberately not all of them: a yard
+    // where every car has a picture is not what one looks like halfway through
+    // a morning, and the no-picture badge should appear in the screenshots as
+    // well as in the tests.
+    //
+    // Copied in from `docs/demo_photos/`, never fetched: this product's whole
+    // claim is that it works with the internet off, and a seeder that needed a
+    // connection would be a poor advertisement for that. The pictures are
+    // public domain -- see docs/demo_photos/CREDITS.json.
+    const shots = <String, String>{
+      'ST-1046': 'subaru-forester',
+      'ST-1048': 'mitsubishi-pajero',
+      'ST-1049': 'toyota-wish',
+    };
+    final supportDir = await PathProviderPlatform.instance
+        .getApplicationSupportPath();
+    final photos = Directory('$supportDir/photos');
+    if (!photos.existsSync()) photos.createSync(recursive: true);
+    var photographed = 0;
 
     var stocked = 0;
     for (final (no, make, model, year, usd, chassis, fuel, km, status)
         in stock) {
-      await vehicles.createVehicle(Vehicle(
-        stockNo: no,
-        name: '$make $model $year',
-        description: '$year $make $model, imported from Japan.',
-        priceUSD: usd,
-        // Roughly the rate a yard would have quoted at. Left concrete rather
-        // than zero, because a price column of zeros looks like a bug.
-        priceUGX: usd * 3750,
-        make: make,
-        model: model,
-        year: year,
-        chassisNo: chassis,
-        engineSize: switch (make) {
-          'Toyota' when model == 'Coaster' => '4200cc',
-          'Toyota' when model.contains('Prado') => '2700cc',
-          'Honda' => '1300cc',
-          _ => '2000cc',
-        },
-        fuelType: fuel,
-        transmission: 'Automatic',
-        mileage: km,
-        color: ['Pearl White', 'Silver', 'Black', 'Dark Blue',
-            'Champagne'][rng.nextInt(5)],
-        status: status,
-        createdAt: now.subtract(Duration(days: 10 + rng.nextInt(120))),
-      ));
+      // The app stores the path it was given and reads the file back at render
+      // time, so the picture has to live somewhere permanent rather than in the
+      // checkout.
+      List<String>? images;
+      final slug = shots[no];
+      if (slug != null) {
+        final from = File(
+          '${Directory.current.path}/../../docs/demo_photos/car_sales_system/$slug.jpg',
+        );
+        if (from.existsSync()) {
+          final to = File('${photos.path}/$slug.jpg');
+          from.copySync(to.path);
+          images = [to.path];
+          photographed++;
+        }
+      }
+
+      await vehicles.createVehicle(
+        Vehicle(
+          stockNo: no,
+          name: '$make $model $year',
+          description: '$year $make $model, imported from Japan.',
+          priceUSD: usd,
+          // Roughly the rate a yard would have quoted at. Left concrete rather
+          // than zero, because a price column of zeros looks like a bug.
+          priceUGX: usd * 3750,
+          make: make,
+          model: model,
+          year: year,
+          chassisNo: chassis,
+          engineSize: switch (make) {
+            'Toyota' when model == 'Coaster' => '4200cc',
+            'Toyota' when model.contains('Prado') => '2700cc',
+            'Honda' => '1300cc',
+            _ => '2000cc',
+          },
+          fuelType: fuel,
+          transmission: 'Automatic',
+          mileage: km,
+          color: [
+            'Pearl White',
+            'Silver',
+            'Black',
+            'Dark Blue',
+            'Champagne',
+          ][rng.nextInt(5)],
+          status: status,
+          images: images,
+          createdAt: now.subtract(Duration(days: 10 + rng.nextInt(120))),
+        ),
+      );
       stocked++;
     }
+
+    // Loud rather than quiet: a photograph that failed to copy would otherwise
+    // show up as an empty badge in a screenshot nobody looks at twice.
+    print(
+      photographed == shots.length
+          ? '  $photographed vehicles photographed'
+          : '  WARNING: $photographed of ${shots.length} photographs copied',
+    );
 
     // A sign-in account, or the app opens at "Setup New Device" and there is
     // nothing behind it to photograph.
@@ -181,9 +340,7 @@ void main() {
     // `machineId` is left empty on purpose. checkLogin() only enforces the
     // binding when the field is non-empty, and a demo account bound to whatever
     // machine happened to seed it would refuse to sign in anywhere else.
-    final support = await PathProviderPlatform.instance
-        .getApplicationSupportPath();
-    final prefsFile = File('$support/shared_preferences.json');
+    final prefsFile = File('$supportDir/shared_preferences.json');
     final prefs = <String, Object?>{};
     if (prefsFile.existsSync()) {
       final parsed = jsonDecode(await prefsFile.readAsString());
@@ -203,8 +360,10 @@ void main() {
     final tables = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type='table'",
     );
-    print('seeded ${p.companyName}: manager/manager, '
-        '${customerIds.length} customers, '
-        '$stocked vehicles, ${tables.length} tables');
+    print(
+      'seeded ${p.companyName}: manager/manager, '
+      '${customerIds.length} customers, '
+      '$stocked vehicles, ${tables.length} tables',
+    );
   });
 }

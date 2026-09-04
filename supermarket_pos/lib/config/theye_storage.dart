@@ -56,6 +56,14 @@ class TheyeStorage {
   /// Company profile, logo and login image.
   static Future<Directory> company() => sub('company');
 
+  /// Pictures of products, for the shared [PhotoStore].
+  ///
+  /// Under a folder of this till's own, because the five tills that shipped
+  /// before the shared package share one `~/Theye` root: `product_1.jpg` names
+  /// a different thing in each of them, and one `photos` folder between them
+  /// would have them overwriting each other's pictures.
+  static Future<Directory> photos() => sub(p.join('photos', 'supermarket_pos'));
+
   /// The SQLite database file.
   ///
   /// A guest session redirects this to a throwaway file in temp, so somebody

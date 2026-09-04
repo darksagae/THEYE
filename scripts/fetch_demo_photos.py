@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Fetch the photographs the demo seeders put on their catalogue rows.
+
+Run once; the results are committed. Seed time copies from `docs/demo_photos/`
+and never touches the network — these products' whole claim is that they work
+with no connection, and a seeder that needed one would be a poor advertisement
+for that. This script exists so the set can be re-checked or refreshed, not as
+a build step.
+
+    scripts/fetch_demo_photos.py                  # only what is missing
+    scripts/fetch_demo_photos.py --refresh        # re-fetch everything
+    scripts/fetch_demo_photos.py restaurant_manager pharma_pos
+
+## Where the pictures come from, and why it matters
+
+Openverse, filtered to `cc0,pdm` — Creative Commons Zero and public domain
+mark. Those two carry **no attribution obligation**, which is the reason for
+the filter: these images end up in a contact sheet that gets published, and a
+CC-BY photograph there would put the repository in breach the moment the sheet
+was shared without a credit line beside each frame.
+
+`docs/demo_photos/CREDITS.json` records where each one came from anyway. CC0
+does not require it; being able to answer "where did that picture come from"
+a year from now does.
+
+## Deliberately partial
+
+Some catalogue rows are left with no photograph. That is not an oversight and
+should not be "fixed": a real shop has pictures for some of its stock and not
+the rest, and the screens have to look right in both states. The initials
+fallback is then exercised by the screenshots rather than only by the tests.
+
+## People
+
+There are none here on purpose. Four products' catalogues are pupils, members
+and staff, and seeding real strangers' faces as this system's records — then
+publishing them — is not the same act as putting a photograph of pilau on a
+menu. Those keep their initials, which is also what a real school sees on day
+one, since most never upload a photograph at all.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'docs', 'demo_photos')
+CREDITS = os.path.join(OUT, 'CREDITS.json')
+
+API = 'https://api.openverse.org/v1/images/'
+UA = 'THEYE-demo-seed/1.0 (+https://theye.7void.uk)'
+
+# The long edge. Big enough that a picture-led card at 180 logical pixels on a
+# 2x screen is not upscaled, small enough that forty of them are megabytes
+# rather than tens of them.
+LONG_EDGE = 600
+
+# slug -> the words to search for.
+#
+# The slug is what the seeder looks up, so it has to match the seeded row it
+# belongs to; the query is what actually finds a usable picture, which is
+# often not the product's own name. "Rolex" finds watches, "Coartem" finds
+# nothing at all, and "posho" is a Ugandan word an American photo archive has
+# never heard of.
+WANTED = {
+    'restaurant_manager': [
+        ('grilled-tilapia', 'grilled tilapia fish', ['tilapia','fish']),
+        ('chicken-luwombo', 'chicken stew bowl', ['chicken','stew']),
+        ('matoke-groundnut', 'cooked green banana', ['banana','plantain','matoke']),
+        ('rolex', 'chapati egg wrap', ['chapati','wrap','omelet','omelette']),
+        ('chips-masala', 'french fries plate', ['fries','chips','potato']),
+        ('soda', 'soda bottle drink', ['soda','cola','soft drink','bottle']),
+        ('bottled-water', 'bottled water', ['water']),
+        ('fresh-juice', 'fresh orange juice glass', ['juice']),
+        ('coffee', 'cup of coffee', ['coffee']),
+    ],
+    'pharma_pos': [
+        ('paracetamol', 'white tablets pills', ['tablet','pill']),
+        ('ibuprofen', 'ibuprofen tablets', ['ibuprofen','tablet','pill']),
+        ('amoxicillin', 'capsules medicine', ['capsule']),
+        ('antimalarial', 'malaria medicine tablets', ['malaria','tablet','pill','medicine']),
+        ('ors', 'oral rehydration salts sachet', ['rehydration','sachet','salts']),
+        ('cough-syrup', 'medicine bottle liquid', ['syrup','medicine bottle','bottle']),
+        ('surgical-spirit', 'rubbing alcohol bottle', ['alcohol','antiseptic','spirit']),
+        ('gauze', 'gauze bandage roll', ['gauze','bandage']),
+        ('gloves', 'latex examination gloves', ['glove']),
+        ('thermometer', 'thermometer', ['thermometer']),
+        ('syringes', 'medical syringe', ['syringe']),
+    ],
+    'supermarket_pos': [
+        ('rice', 'white rice grains', ['rice']),
+        ('posho', 'maize flour', ['flour','maize','meal']),
+        ('sugar', 'white sugar', ['sugar']),
+        ('cooking-oil', 'cooking oil bottle', ['oil']),
+        ('beans', 'dried beans', ['bean']),
+        ('bread', 'loaf of bread', ['bread','loaf']),
+        ('milk', 'milk bottle', ['milk']),
+        ('eggs', 'tray of eggs', ['egg']),
+        ('soda', 'soda bottle drink', ['soda','cola','soft drink','bottle']),
+        ('bottled-water', 'bottled water', ['water']),
+        ('bar-soap', 'bar of soap', ['soap']),
+        ('washing-powder', 'laundry detergent powder', ['detergent','washing powder','laundry']),
+    ],
+    'agri_pos': [
+        ('maize-seed', 'corn kernels', ['maize','corn']),
+        ('bean-seed', 'kidney beans dried', ['bean']),
+        ('dap-fertiliser', 'fertilizer', ['fertilizer','fertiliser']),
+        ('urea', 'urea fertilizer', ['urea','fertilizer','fertiliser']),
+        ('npk', 'fertilizer sack', ['fertilizer','fertiliser','sack','bag']),
+        ('pesticide', 'spray bottle garden', ['spray','pesticide','insecticide']),
+        ('layers-mash', 'poultry feed grain', ['feed','poultry','grain','wheat']),
+        ('knapsack-sprayer', 'knapsack sprayer', ['sprayer','spray']),
+        ('watering-can', 'watering can', ['watering can','can']),
+        ('vaccine', 'glass vial medicine', ['vial','vaccine','ampoule']),
+    ],
+    'car_sales_system': [
+        ('toyota-prado', 'toyota land cruiser prado', ['prado','land cruiser','toyota']),
+        ('subaru-forester', 'subaru forester', ['forester','subaru']),
+        ('mitsubishi-pajero', 'mitsubishi pajero', ['pajero','mitsubishi']),
+        ('toyota-wish', 'toyota minivan', ['toyota','van','minivan']),
+        ('honda-fit', 'honda fit hatchback', ['honda','fit','jazz']),
+        ('toyota-coaster', 'toyota coaster bus', ['coaster','bus','toyota']),
+    ],
+}
+
+
+# Slugs whose picture was chosen by eye, pinned to the exact image.
+#
+# The search plus a title filter still puts a wartime tank behind "coffee" —
+# a real photograph, genuinely titled "Coffee break", of no coffee whatsoever.
+# No filter fixes that, so anything the eye rejects gets pinned here and the
+# search is not consulted for it again. Reviewed, reproducible, and the reason
+# `--candidates` exists.
+PINNED = {
+    # Search + title filter returns three wartime photographs and a Kermit
+    # meme for this; the fifth was the only real cup of coffee in it.
+    'restaurant_manager/coffee': {
+        'url': 'https://live.staticflickr.com/65535/52556563265_1d8e116d9e_b.jpg',
+        'title': 'Coffee', 'licence': 'cc0',
+        'source': 'https://www.flickr.com/photos/196222237@N08/52556563265',
+    },
+}
+
+
+def titled(result, must):
+    """Whether the result's own title backs up the query.
+
+    Openverse ranks on more than the title, so a search for "cup of coffee"
+    returns a wartime tank photograph and a search for "soda bottle drink"
+    returns a vending machine. Both were in the first pull. Requiring one of
+    these words in the title is crude, and it throws away some good pictures,
+    but the failure it prevents is a contact sheet with a tank labelled
+    Coffee — which is worse than a menu row showing initials.
+    """
+    title = (result.get('title') or '').lower()
+    return any(w in title for w in must)
+
+
+def search(query):
+    """Public-domain images for a query, best first."""
+    url = API + '?' + urllib.parse.urlencode({
+        'q': query,
+        'license': 'cc0,pdm',
+        'page_size': 20,
+        # A photograph, not a diagram or a logo.
+        'category': 'photograph',
+    })
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=45) as r:
+        return json.load(r).get('results', [])
+
+
+def download(url):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=45) as r:
+        return r.read()
+
+
+def shrink(raw, dest):
+    """Downscale to LONG_EDGE and write a JPEG.
+
+    Through ImageMagick rather than a Python imaging library because that is
+    what the rest of the repository's tooling already leans on, and because it
+    also flattens whatever came back — several public-domain sources serve
+    PNGs with alpha, which a JPEG cannot carry and which would otherwise land
+    as a black rectangle.
+    """
+    p = subprocess.run(
+        ['convert', '-', '-background', 'white', '-flatten',
+         '-resize', f'{LONG_EDGE}x{LONG_EDGE}>', '-strip',
+         '-quality', '82', f'jpeg:{dest}'],
+        input=raw, capture_output=True)
+    return p.returncode == 0 and os.path.getsize(dest) > 2000
+
+
+def fetch_one(product, slug, query, must, credits):
+    dest = os.path.join(OUT, product, slug + '.jpg')
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+
+    pin = PINNED.get(f'{product}/{slug}')
+    if pin:
+        try:
+            if shrink(download(pin['url']), dest):
+                credits[f'{product}/{slug}'] = dict(pin, query=query, pinned=True)
+                print(f'  {slug:20} pinned {os.path.getsize(dest)//1024:4}KB')
+                return True
+        except Exception as e:
+            print(f'  {slug:20} pinned fetch failed: {e}')
+            return False
+
+    try:
+        results = search(query)
+    except Exception as e:
+        print(f'  {slug:20} search failed: {e}')
+        return False
+
+    # Walk the results rather than taking the first: an entry can point at a
+    # URL that 404s, or at something ImageMagick cannot read, and a missing
+    # picture here shows up as initials in a screenshot nobody looks at twice.
+    for r in results:
+        url = r.get('url')
+        if not url or not titled(r, must):
+            continue
+        try:
+            raw = download(url)
+        except Exception:
+            continue
+        if not shrink(raw, dest):
+            continue
+        credits[f'{product}/{slug}'] = {
+            'query': query,
+            'title': r.get('title'),
+            'licence': r.get('license'),
+            'source': r.get('foreign_landing_url') or url,
+        }
+        print(f'  {slug:20} {r.get("license"):5} {os.path.getsize(dest)//1024:4}KB')
+        return True
+
+    print(f'  {slug:20} nothing usable found')
+    return False
+
+
+def candidates(product, slug, query, must, out_dir):
+    """Write every passing candidate out, for a human to choose between.
+
+    The point of the whole script is a picture that shows what it says it
+    shows, and no amount of filtering gets there on its own. This is the step
+    where somebody looks.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    n = 0
+    for r in search(query):
+        url = r.get('url')
+        if not url or not titled(r, must):
+            continue
+        dest = os.path.join(out_dir, f'{slug}__{n}.jpg')
+        try:
+            if not shrink(download(url), dest):
+                continue
+        except Exception:
+            continue
+        print(f'{n}  {url}')
+        n += 1
+        if n >= 8:
+            break
+    return n
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('products', nargs='*', default=None)
+    ap.add_argument('--refresh', action='store_true',
+                    help='re-fetch even what is already on disk')
+    ap.add_argument('--candidates', metavar='SLUG',
+                    help='write the choices for one slug to /tmp for review')
+    ap.add_argument('--into', default='/tmp/candidates')
+    args = ap.parse_args()
+
+    if args.candidates:
+        for product, items in WANTED.items():
+            for slug, query, must in items:
+                if slug == args.candidates and (
+                        not args.products or product in args.products):
+                    print(f'{product}/{slug}: {query}')
+                    candidates(product, slug, query, must, args.into)
+                    return 0
+        sys.exit(f'no such slug: {args.candidates}')
+
+    wanted = {k: v for k, v in WANTED.items()
+              if not args.products or k in args.products}
+    if not wanted:
+        sys.exit(f'no such product; known: {", ".join(WANTED)}')
+
+    credits = {}
+    if os.path.exists(CREDITS):
+        credits = json.load(open(CREDITS))
+
+    missing = 0
+    for product, items in wanted.items():
+        print(product)
+        for slug, query, must in items:
+            dest = os.path.join(OUT, product, slug + '.jpg')
+            if os.path.exists(dest) and not args.refresh:
+                print(f'  {slug:20} have it')
+                continue
+            if not fetch_one(product, slug, query, must, credits):
+                missing += 1
+            time.sleep(0.4)   # the API is free; do not hammer it
+
+    os.makedirs(OUT, exist_ok=True)
+    with open(CREDITS, 'w') as f:
+        json.dump(credits, f, indent=2, sort_keys=True)
+        f.write('\n')
+
+    print(f'\n{len(credits)} photographs, {missing} could not be found')
+    return 1 if missing else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

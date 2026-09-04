@@ -2,6 +2,7 @@
 // A developer seed script, not shipped code: printing is how it reports.
 // ignore_for_file: avoid_print
 
+import 'dart:io';
 import 'dart:math';
 
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
@@ -45,6 +46,8 @@ Future<void> main() async {
     menu.add(await db.addMenuItem(name, price, category: cat));
   }
 
+  await _photographDishes(db, menu);
+
   // Tickets in every state, so the terminal and the kitchen board both have
   // something realistic on them.
   for (var i = 0; i < 7; i++) {
@@ -78,4 +81,57 @@ Future<void> main() async {
 
   print('Restaurant seeded: ${(await db.openOrders()).length} open tickets.');
   await db.close();
+}
+
+/// Puts the demo photographs on the dishes that have one.
+///
+/// Copied from `docs/demo_photos/` rather than fetched: these products work
+/// with no connection at all, and a seeder that needed one would be a poor
+/// advertisement for that. `scripts/fetch_demo_photos.py` is what put them
+/// there, once.
+///
+/// **Not every dish gets one, on purpose.** A real kitchen photographs some of
+/// its menu and never gets round to the rest, and both states have to look
+/// right — so the screenshots exercise the initials fallback rather than
+/// leaving it to the tests alone.
+Future<void> _photographDishes(RestaurantDatabase db, List<int> menu) async {
+  // Parallel to the menu list above, by position. `null` is a dish with no
+  // photograph.
+  const slugs = <String?>[
+    null,               // Grilled tilapia — nothing usable in the public domain
+    'chicken-luwombo',
+    'matoke-groundnut',
+    null,               // Rolex
+    'chips-masala',
+    'soda',
+    'bottled-water',
+    'fresh-juice',
+    'coffee',
+  ];
+
+  final root = Directory.current.path;
+  final photos = await PhotoStore.directory();
+  var put = 0;
+
+  for (var i = 0; i < menu.length && i < slugs.length; i++) {
+    final slug = slugs[i];
+    if (slug == null) continue;
+
+    final from = File('$root/../docs/demo_photos/restaurant_manager/$slug.jpg');
+    if (!from.existsSync()) {
+      print('  no photograph for $slug at ${from.path}');
+      continue;
+    }
+    final to = File('${photos.path}/dish_${menu[i]}.jpg');
+    await from.copy(to.path);
+    await db.setMenuItemImage(menu[i], to.path);
+    put++;
+  }
+
+  // Loud rather than quiet: a photograph that failed to copy would otherwise
+  // show up as initials in a screenshot nobody looks at twice.
+  final wanted = slugs.where((s) => s != null).length;
+  print(put == wanted
+      ? '  $put dishes photographed'
+      : '  WARNING: $put of $wanted photographs copied');
 }

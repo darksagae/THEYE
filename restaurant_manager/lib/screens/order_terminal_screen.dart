@@ -645,7 +645,11 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
               children: [
                 // Open tickets
                 Expanded(
-                  flex: 2,
+                  // Weighted by what is actually in the pane. An empty state
+                  // still shows -- a waiter needs to see *why* there is
+                  // nothing there -- but it stops claiming a third of the
+                  // screen to say it, and the menu takes what it gives up.
+                  flex: _orders.isEmpty ? 1 : 2,
                   child: _orders.isEmpty
                       ? const GlassEmptyState(
                           icon: Icons.receipt_outlined,
@@ -705,7 +709,13 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                 const SizedBox(width: GlassLiquidTheme.spacingMedium),
                 // Menu
                 Expanded(
-                  flex: 2,
+                  // The widest of the three, because the cards are
+                  // picture-led now and a third of the row fitted almost
+                  // nothing. Grows again for each neighbour that is empty:
+                  // 3 of 7 with a ticket open, 5 of 7 with none.
+                  flex: 3 +
+                      (_orders.isEmpty ? 1 : 0) +
+                      (_orderId == null ? 1 : 0),
                   child: GlassPanel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -804,7 +814,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                 const SizedBox(width: GlassLiquidTheme.spacingMedium),
                 // The ticket
                 Expanded(
-                  flex: 2,
+                  flex: _orderId == null ? 1 : 2,
                   child: _orderId == null
                       ? const GlassEmptyState(
                           icon: Icons.touch_app_outlined,

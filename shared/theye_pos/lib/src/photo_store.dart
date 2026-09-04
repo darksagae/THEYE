@@ -26,8 +26,29 @@ class PhotoStore {
   /// rather than stored and found to be unreadable at render time.
   static const _allowed = {'.jpg', '.jpeg', '.png', '.webp'};
 
+  static Future<Directory> Function()? _resolve;
+
+  /// Point the store at a folder of the product's own choosing.
+  ///
+  /// The five tills that shipped before this package -- agri, pharma,
+  /// supermarket, produce and car sales -- keep their own `TheyeStorage`, and
+  /// never call the shared one's `configure()`. Without this they would reach
+  /// [directory] below, find no product name configured, and throw the first
+  /// time somebody attached a picture to a product.
+  ///
+  /// Those five also share a single `~/Theye` root between them, so each one
+  /// passes a folder of its own here: `product_1.jpg` means a different thing
+  /// in the pharmacy than it does in the supermarket, and one `photos` folder
+  /// for all five would have them overwriting each other's pictures.
+  static void configureDirectory(Future<Directory> Function()? resolve) {
+    _resolve = resolve;
+  }
+
   static Future<Directory> directory() async {
-    final dir = Directory(p.join((await TheyeStorage.root()).path, 'photos'));
+    final resolve = _resolve;
+    final dir = resolve != null
+        ? await resolve()
+        : Directory(p.join((await TheyeStorage.root()).path, 'photos'));
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }

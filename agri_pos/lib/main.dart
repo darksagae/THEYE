@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:theye_pos/cloud.dart';
+// `show`, because the barrel also exports a TheyeStorage, a PosConfig and
+// a Session, and this till has its own of all three.
+import 'package:theye_pos/theye_pos.dart' show PhotoStore;
 import 'package:theye_ui/theye_ui.dart';
 
 import 'config/pos_config.dart';
@@ -33,6 +36,10 @@ void main() async {
   // Bring forward any data left in the old hidden app-support folder before
   // anything reads from C:\Users\Public\Theye (or ~/Theye).
   await TheyeStorage.adoptLegacyData('agri_pos.db');
+  // Product pictures. The shared store keeps them wherever it is told to,
+  // and this till never configures the shared TheyeStorage -- without this
+  // it would throw the first time somebody attached a picture.
+  PhotoStore.configureDirectory(TheyeStorage.photos);
   // Like pharma, this product draws its primary action and focus rings in
   // plain glass rather than the accent - "neutral, matching the home cards
   // (no blue)", in its own words. The palette carries that now; it used to
