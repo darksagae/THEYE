@@ -68,6 +68,10 @@ Three operator-controlled routes, set in the wizard and changeable in Settings:
 `titles` and `episodes` each carry both `source_path` and `source_uri`, so
 adding a remote source later is a code change, not a schema migration.
 
+A fourth route — a hosted catalogue the operator does not have to hold on their
+own disk, and public contributions into it — is proposed but not built. See
+`STORAGE_AND_UPLOADS.md` for what it would cost and what it would require.
+
 ## Artwork and metadata
 
 A folder scan on its own yields grey cards with filenames on them, because a
