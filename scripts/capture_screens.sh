@@ -81,6 +81,35 @@ start_display() {
   sleep 2
 }
 
+# Every coordinate in this file is measured against the window, not the screen,
+# because that is what a screenshot shows and so what can actually be measured.
+# xdotool clicks in screen coordinates, so the window's own origin is added
+# back at click time.
+#
+# For most products the two are the same -- their window fills the 1400x900
+# display, so it sits at 0,0 -- which is why this went unnoticed. Car sales
+# asks for 1280x800 and the server places it at 60,50, and every click in its
+# login form landed 60 across and 50 down from where it was aimed: in the
+# photograph beside the form. It came back with both fields empty and
+# "Please enter your username" under them.
+WIN_X=0
+WIN_Y=0
+
+read_window_origin() {
+  local win="$1" line
+  WIN_X=0
+  WIN_Y=0
+  line=$(xdotool getwindowgeometry --shell "$win" 2>/dev/null) || return 0
+  eval "$(echo "$line" | grep -E '^(X|Y)=')" 2>/dev/null || return 0
+  WIN_X=${X:-0}
+  WIN_Y=${Y:-0}
+}
+
+# Click a point given in window coordinates.
+click_in_window() {
+  xdotool mousemove $(( $1 + WIN_X )) $(( $2 + WIN_Y )) click 1
+}
+
 # Signs in as the manager. Every login has a role selector and refuses a manager
 # account picked as staff, so Manager is chosen first — which is the guard
 # working, not a bug to route around.
@@ -94,10 +123,10 @@ type_login() {
   # Car sales has no role selector — it authenticates one local account and
   # reads the role off it — so the first click is skipped rather than aimed at
   # empty space, where it would land in the login card and steal the focus.
-  [ -n "$rx" ] && { xdotool mousemove "$rx" "$ry" click 1; sleep 1; }
-  xdotool mousemove "$ux" "$uy" click 1; sleep 1
+  [ -n "$rx" ] && { click_in_window "$rx" "$ry"; sleep 1; }
+  click_in_window "$ux" "$uy"; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
-  xdotool mousemove "$px" "$py" click 1; sleep 1
+  click_in_window "$px" "$py"; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
   # Return rather than a click on Sign in: car sales opens a 1024x640 window
   # and its login card does not fit, so the button is below the visible area.
@@ -149,8 +178,10 @@ sidebar_rows() {
     # 280px column, 50px pitch, first row under the company card.
     till) echo 213 263 313 363 413 463 513 563 613 ;;
     # Same 50px pitch, but the column starts lower: car sales' company card is
-    # two lines of text taller.
-    yard) echo 201 252 302 352 402 452 502 552 602 ;;
+    # two lines of text taller. Re-measured from a signed-in 1280x800 capture;
+    # the old list started 36px high and drifted further down the column with
+    # every row.
+    yard) echo 237 289 339 389 439 489 539 589 639 ;;
     # The shared PosShell, whose rows are 41px apart.
     *)    echo 134 175 216 257 298 339 380 421 462 503 544 585 ;;
   esac
@@ -200,15 +231,29 @@ set_mode() {
 # list out from under the screenshot.
 gated_rows() {
   case "$1" in
-    yard) echo 402 452 502 552 ;;
+    yard) echo 389 439 489 539 ;;
     *)    echo ;;
   esac
 }
 
+# The dialog is centred in the 1280x800 window the yard is squared up to, so
+# these two points are measured from a real capture of it rather than guessed.
+readonly kGateFieldX=640 kGateFieldY=415
+readonly kGateOkX=728 kGateOkY=480
+
 answer_gate() {
+  # Clicked into, not just typed at. There is no window manager on this
+  # display to hand the dialog the keyboard, so a bare `xdotool type` goes to
+  # whatever had focus before -- the PIN never arrived, the dialog stayed open
+  # and modal, and every row after it photographed the same blocked screen.
+  # That is what turned nine tabs into four.
+  sleep 3
+  click_in_window $kGateFieldX $kGateFieldY
+  sleep 1
   xdotool type --delay 40 "5216"
-  xdotool key Return
-  sleep 2
+  sleep 1
+  click_in_window $kGateOkX $kGateOkY
+  sleep 3
 }
 
 capture_product() {
@@ -224,7 +269,7 @@ capture_product() {
   gated=" $(gated_rows "$family") "
   for y in $(sidebar_rows "$family"); do
     n=$((n + 1))
-    xdotool mousemove 140 "$y" click 1
+    click_in_window 140 "$y"
     sleep 2
     [[ "$gated" == *" $y "* ]] && answer_gate
     sleep 3
@@ -309,9 +354,12 @@ main() {
       [ -n "$win" ] && import -window "$win" "$OUT/$name/00-login-$mode.png" \
         2>/dev/null
 
+      # Where this window actually sits, so window coordinates can be clicked.
+      [ -n "$win" ] && read_window_origin "$win"
+
       # Before signing in, not after: the login coordinates below are measured
       # against a 1280x800 window, so the window has to be that size first.
-      [ -n "$win" ] && resize_window "$family" "$win"
+      [ -n "$win" ] && { resize_window "$family" "$win"; read_window_origin "$win"; }
       sign_in "$family"
       capture_product "$name" "$family" "$mode"
 
