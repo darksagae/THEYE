@@ -52,12 +52,12 @@ void main() async {
   // A push on a timer as well as after a sale, so a day of expenses and
   // shifts with no sale in it still reaches the cloud.
   CloudSync.instance.startPeriodic();
-  runApp(AgriPosApp(setupComplete: setupDone));
+  runApp(RetailPosApp(setupComplete: setupDone));
 }
 
-class AgriPosApp extends StatelessWidget {
+class RetailPosApp extends StatelessWidget {
   final bool setupComplete;
-  const AgriPosApp({super.key, required this.setupComplete});
+  const RetailPosApp({super.key, required this.setupComplete});
 
   /// The shared theme, plus this product's own Poppins text theme.
   ThemeData _material(Brightness brightness) {

@@ -37,3 +37,4 @@ export 'src/session.dart';
 export 'src/setup_wizard.dart';
 export 'src/support.dart';
 export 'src/theye_storage.dart';
+export 'src/trade_profile.dart';

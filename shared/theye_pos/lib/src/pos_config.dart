@@ -40,8 +40,14 @@ class PosProfile {
     this.portalUrl = '',
     this.cloudToken = '',
     this.machineId = '',
+    this.trade = 'general',
     this.setupComplete = false,
   });
+
+  /// Which trade this shop is in; see [TradeProfile]. Wording and which
+  /// optional fields appear follow from it. Never the schema -- there is
+  /// nothing there that differs between trades.
+  String trade;
 
   String companyName;
   String tagline;
@@ -164,6 +170,7 @@ class PosProfile {
     'portalUrl': portalUrl,
     'cloudToken': cloudToken,
     'machineId': machineId,
+    'trade': trade,
     'setupComplete': setupComplete,
   };
 
@@ -202,6 +209,10 @@ class PosProfile {
     portalUrl: _migratedPortal(j),
     cloudToken: (j['cloudToken'] ?? '') as String,
     machineId: (j['machineId'] ?? '') as String,
+    // Absent on every profile written before this existed, and the
+    // fallback is the general shop -- a till already trading must not have
+    // its wording or its fields change because a setting was added.
+    trade: (j['trade'] ?? 'general') as String,
     setupComplete: (j['setupComplete'] ?? false) as bool,
   );
 }
