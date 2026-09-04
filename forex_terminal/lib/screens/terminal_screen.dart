@@ -81,12 +81,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
       setState(() => _loading = false);
       return;
     }
-    // Open the first thing being watched, or the first thing offered.
-    final first = all.firstWhere(
-      (i) => watched.contains(i.symbol),
-      orElse: () => all.first,
-    );
-    await _open(first.symbol);
+    await _open(pickOpening(all, watched).symbol);
   }
 
   Future<void> _star(String symbol, bool watch) async {

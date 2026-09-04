@@ -110,6 +110,46 @@ void main() {
     });
   });
 
+  group('where it opens', () {
+    // The terminal used to open on whatever came first alphabetically, which
+    // with a real offering meant AUD/JPY. This is about the opening pick only
+    // -- everything the account offers is still in the list beside it.
+    test('a desk opens on its benchmark, not on the alphabet', () async {
+      final offered = await ReplayBroker().instruments();
+      final bySymbol = [...offered]
+        ..sort((a, b) => a.symbol.compareTo(b.symbol));
+      expect(
+        bySymbol.first.symbol,
+        'frxAUDJPY',
+        reason: 'the ordering that caused the bug',
+      );
+      expect(pickOpening(bySymbol, {}).symbol, 'frxEURUSD');
+    });
+
+    test('it opens on something watched where anything is', () async {
+      final offered = await ReplayBroker().instruments();
+      // EUR/USD is not being watched, so it must not be chosen: opening on an
+      // instrument the desk deliberately removed would be ignoring the desk.
+      expect(
+        pickOpening(offered, {'frxGBPJPY', 'frxXAUUSD'}).symbol,
+        anyOf('frxGBPJPY', 'frxXAUUSD'),
+      );
+      // GBP/USD is the second preference when EUR/USD is not watched.
+      expect(
+        pickOpening(offered, {'frxGBPUSD', 'frxXAUUSD'}).symbol,
+        'frxGBPUSD',
+      );
+    });
+
+    test('with no majors at all it still opens on something', () async {
+      final only = [
+        for (final i in await ReplayBroker().instruments())
+          if (i.symbol == 'frxXAUUSD') i,
+      ];
+      expect(pickOpening(only, {}).symbol, 'frxXAUUSD');
+    });
+  });
+
   group('the panel', () {
     Future<void> show(
       WidgetTester tester,

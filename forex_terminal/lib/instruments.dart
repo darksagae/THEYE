@@ -112,3 +112,27 @@ String _bare(String symbol) {
   final s = symbol.toUpperCase();
   return s.startsWith('FRX') ? s.substring(3) : s;
 }
+
+/// Which instrument a desk opens on.
+///
+/// A list read from the database arrives ordered by symbol, so taking the
+/// first watched entry opened the terminal on AUD/JPY -- alphabetically
+/// first, and nobody's benchmark. This is a preference about where to
+/// *start*: everything the account offers is still in the watchlist beside it.
+InstrumentInfo pickOpening(List<InstrumentInfo> all, Set<String> watched) {
+  final watching = all.where((i) => watched.contains(i.symbol)).toList();
+  final from = watching.isEmpty ? all : watching;
+
+  // The three pairs carrying most of the world's spot volume, in order.
+  for (final want in ['EURUSD', 'GBPUSD', 'USDJPY']) {
+    for (final i in from) {
+      if (i.symbol.toUpperCase().endsWith(want)) return i;
+    }
+  }
+  for (final i in from) {
+    if (groupOf(i.symbol, market: i.market) == InstrumentGroup.majors) {
+      return i;
+    }
+  }
+  return from.first;
+}
