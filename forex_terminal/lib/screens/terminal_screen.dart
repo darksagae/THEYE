@@ -32,6 +32,15 @@ class _TerminalScreenState extends State<TerminalScreen> {
   List<InstrumentInfo> _instruments = const [];
   Set<String> _watched = const {};
 
+  /// Chart-only. The watchlist and the order ticket step aside so the candles
+  /// get the whole window.
+  ///
+  /// The same F11 as the restaurant's Order Terminal, meaning the same thing:
+  /// give the middle of the screen everything. Reading a chart is the one
+  /// thing in this product that is genuinely better bigger, and a 1280px
+  /// window spends 550 of those pixels on two side panels.
+  bool _focus = false;
+
   String _symbol = '';
   Granularity _granularity = Granularity.m5;
   List<Candle> _candles = const [];
@@ -194,6 +203,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
     return ScreenShortcuts(
       actions: [
         PosAction(
+          activator: const SingleActivator(LogicalKeyboardKey.f11),
+          label: _focus ? 'Show panels' : 'Full-screen chart',
+          onInvoke: () => setState(() => _focus = !_focus),
+        ),
+        PosAction(
           activator: const SingleActivator(
             LogicalKeyboardKey.keyB,
             control: true,
@@ -223,6 +237,15 @@ class _TerminalScreenState extends State<TerminalScreen> {
         header: GlassHeader(
           icon: Icons.candlestick_chart_rounded,
           title: 'Terminal',
+          // The key bar prints F11 either way, but somebody who reached for
+          // the mouse should not have to learn a key to get the panels back.
+          actions: [
+            GlassActionButton(
+              icon: _focus ? Icons.close_fullscreen : Icons.open_in_full,
+              label: _focus ? 'Show panels' : 'Full screen',
+              onPressed: () => setState(() => _focus = !_focus),
+            ),
+          ],
           pill: account == null
               ? 'No account'
               : account.isDemo
@@ -232,23 +255,26 @@ class _TerminalScreenState extends State<TerminalScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 232,
-              child: WatchlistPanel(
-                instruments: _instruments,
-                watched: _watched,
-                selected: _symbol,
-                onPick: _open,
-                onStar: _star,
-                priceFor: (s) => s == _symbol && _last != null
-                    ? _last!.quote.toStringAsFixed(_digits)
-                    : null,
+            if (!_focus)
+              SizedBox(
+                width: 232,
+                child: WatchlistPanel(
+                  instruments: _instruments,
+                  watched: _watched,
+                  selected: _symbol,
+                  onPick: _open,
+                  onStar: _star,
+                  priceFor: (s) => s == _symbol && _last != null
+                      ? _last!.quote.toStringAsFixed(_digits)
+                      : null,
+                ),
               ),
-            ),
-            const SizedBox(width: GlassLiquidTheme.spacingMedium),
+            if (!_focus) const SizedBox(width: GlassLiquidTheme.spacingMedium),
             Expanded(child: _chart()),
-            const SizedBox(width: GlassLiquidTheme.spacingMedium),
-            SizedBox(width: 260, child: _ticket(account)),
+            if (!_focus) ...[
+              const SizedBox(width: GlassLiquidTheme.spacingMedium),
+              SizedBox(width: 260, child: _ticket(account)),
+            ],
           ],
         ),
       ),

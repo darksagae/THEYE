@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_pos/theye_pos.dart';
@@ -61,6 +61,16 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   bool get _anyPictures => _menu.any(
     (m) => ((m['image_path'] ?? '') as String? ?? '').trim().isNotEmpty,
   );
+
+  /// Menu-only. The tickets list and the ticket itself step aside so the
+  /// dishes get the whole window.
+  ///
+  /// A waiter is choosing from a grid of photographs with a customer standing
+  /// there, and the two panes flanking that grid are worth nothing during the
+  /// choosing -- they matter when the order is being sent or paid for, which
+  /// is why [_leaveFocus] runs at exactly those moments rather than making
+  /// somebody remember to press the key again.
+  bool _focus = false;
 
   List<Map<String, Object?>> _lines = const [];
   int? _orderId;
@@ -217,6 +227,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   /// The guest says "put it on room 4" and settles once, on the way out. The
   /// ticket stays the bar's or the kitchen's -- only who pays it moves.
   Future<void> _chargeToRoom() async {
+    _leaveFocus();
     final id = _orderId;
     if (id == null) return;
 
@@ -359,7 +370,13 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
 
   Future<void> _add(Map<String, Object?> item) async {
     final id = _orderId;
-    if (id == null) return;
+    if (id == null) {
+      // It used to return in silence: the waiter taps a dish, the screen does
+      // nothing, and there is no way to tell a broken till from an unstarted
+      // ticket.
+      _toast('Start a ticket first — New ticket.');
+      return;
+    }
     if (item['available'] == 0) {
       _toast('${item['name']} is 86\u2019d.');
       return;
@@ -373,6 +390,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   }
 
   Future<void> _send() async {
+    _leaveFocus();
     final id = _orderId;
     if (id == null) return;
     try {
@@ -391,6 +409,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   /// table is handed to check is the same document, and printing it only at
   /// the end means a diner querying a dish has nothing to point at.
   Future<void> _printBill() async {
+    _leaveFocus();
     final id = _orderId;
     if (id == null) return;
 
@@ -412,6 +431,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   }
 
   Future<void> _settle({double? amount}) async {
+    _leaveFocus();
     final id = _orderId;
     if (id == null) return;
     try {
@@ -522,6 +542,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   /// ticket closes when they add up, and the shares are recomputed from what
   /// is still outstanding so a change of mind halfway through still balances.
   Future<void> _splitEvenly() async {
+    _leaveFocus();
     final id = _orderId;
     if (id == null) return;
     var ways = 2;
@@ -619,6 +640,14 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     ],
   );
 
+  /// Bring the ticket back. Called from every path that moves money or fires
+  /// the order, because that is the moment the ticket is the thing worth
+  /// looking at -- and asking a waiter mid-service to remember a key is asking
+  /// them to send an order they cannot see.
+  void _leaveFocus() {
+    if (_focus && mounted) setState(() => _focus = false);
+  }
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -631,358 +660,394 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     final currency = PosConfig.instance.profile.currency;
     final money = NumberFormat.currency(symbol: '$currency ', decimalDigits: 0);
 
-    return GlassScreen(
-      header: GlassHeader(
-        icon: Icons.point_of_sale,
-        title: 'Order Terminal',
-        pill: '${_orders.length} open',
-        actions: [
-          GlassActionButton(
-            icon: Icons.add,
-            label: 'New ticket',
-            onPressed: _newOrder,
-          ),
-        ],
-      ),
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Open tickets
-                //
-                // An empty pane is given a fixed width rather than a share of
-                // the row. A share reads well in the abstract and badly on the
-                // screen: at one part in seven of a 1400px terminal the
-                // "Pick or start a ticket" state came out 160px wide with its
-                // words stacked one to a line. An empty state needs enough
-                // width to be read and no more; everything past that is width
-                // the menu could have used.
-                if (_orders.isEmpty)
-                  const SizedBox(
-                    width: _kEmptyPaneWidth,
-                    child: GlassEmptyState(
-                      icon: Icons.receipt_outlined,
-                      title: 'No open tickets',
-                      subtitle: 'Start one with New ticket.',
-                    ),
-                  )
-                else
-                  Expanded(
-                    flex: 2,
-                    child: ListView.builder(
-                      itemCount: _orders.length,
-                      itemBuilder: (context, i) {
-                        final o = _orders[i];
-                        return GlassListCard(
-                          title: (o['ticket_no'] ?? '') as String,
-                          subtitle:
-                              '${o['table_label'] ?? RestaurantDatabase.kindLabel((o['kind'] ?? '') as String)} · '
-                              '${money.format(((o['total'] ?? 0) as num).toDouble())}',
-                          chips: [
-                            GlassChip(
-                              label: RestaurantDatabase.statusLabel(
-                                (o['status'] ?? '') as String,
-                              ),
-                              color: switch (o['status']) {
-                                // The one the waiter is being asked to act
-                                // on, so it is the one that shouts.
-                                'ready' => GlassLiquidTheme.success,
-                                'sent' => GlassLiquidTheme.accentBlue,
-                                'served' => GlassLiquidTheme.accentPurple,
-                                _ => GlassLiquidTheme.textTertiary,
-                              },
-                            ),
-                            // Only on deliveries, and only to say the one
-                            // thing that stops the order going out: that
-                            // nobody has written down where it goes.
-                            if (o['kind'] == 'delivery')
+    return ScreenShortcuts(
+      actions: [
+        PosAction(
+          activator: const SingleActivator(LogicalKeyboardKey.f11),
+          label: _focus ? 'Show ticket' : 'Expand menu',
+          onInvoke: () => setState(() => _focus = !_focus),
+        ),
+      ],
+      child: GlassScreen(
+        header: GlassHeader(
+          icon: Icons.point_of_sale,
+          title: 'Order Terminal',
+          pill: _focus ? 'menu' : '${_orders.length} open',
+          actions: [
+            GlassActionButton(
+              icon: _focus ? Icons.close_fullscreen : Icons.open_in_full,
+              label: _focus ? 'Show ticket' : 'Expand menu',
+              onPressed: () => setState(() => _focus = !_focus),
+            ),
+            GlassActionButton(
+              icon: Icons.add,
+              label: 'New ticket',
+              onPressed: _newOrder,
+            ),
+          ],
+        ),
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Open tickets
+                  //
+                  // An empty pane is given a fixed width rather than a share of
+                  // the row. A share reads well in the abstract and badly on the
+                  // screen: at one part in seven of a 1400px terminal the
+                  // "Pick or start a ticket" state came out 160px wide with its
+                  // words stacked one to a line. An empty state needs enough
+                  // width to be read and no more; everything past that is width
+                  // the menu could have used.
+                  //
+                  // In focus it is not drawn at all, empty or not.
+                  if (_focus)
+                    const SizedBox.shrink()
+                  else if (_orders.isEmpty)
+                    const SizedBox(
+                      width: _kEmptyPaneWidth,
+                      child: GlassEmptyState(
+                        icon: Icons.receipt_outlined,
+                        title: 'No open tickets',
+                        subtitle: 'Start one with New ticket.',
+                      ),
+                    )
+                  else
+                    Expanded(
+                      flex: 2,
+                      child: ListView.builder(
+                        itemCount: _orders.length,
+                        itemBuilder: (context, i) {
+                          final o = _orders[i];
+                          return GlassListCard(
+                            title: (o['ticket_no'] ?? '') as String,
+                            subtitle:
+                                '${o['table_label'] ?? RestaurantDatabase.kindLabel((o['kind'] ?? '') as String)} · '
+                                '${money.format(((o['total'] ?? 0) as num).toDouble())}',
+                            chips: [
                               GlassChip(
-                                label:
-                                    ((o['delivery_address'] ?? '') as String)
-                                        .trim()
-                                        .isEmpty
-                                    ? 'No address'
-                                    : (o['delivery_agent'] ?? 'Unassigned')
-                                          as String,
-                                color:
-                                    ((o['delivery_address'] ?? '') as String)
-                                        .trim()
-                                        .isEmpty
-                                    ? GlassLiquidTheme.warning
-                                    : GlassLiquidTheme.textTertiary,
-                              ),
-                          ],
-                          onTap: () => _select(o['id'] as int),
-                        );
-                      },
-                    ),
-                  ),
-                const SizedBox(width: GlassLiquidTheme.spacingMedium),
-                // Menu
-                Expanded(
-                  // The widest of the three, because the cards are
-                  // picture-led now and an even third of the row fitted almost
-                  // nothing: 43% of a busy terminal, and everything either
-                  // neighbour gives up by being empty.
-                  flex: 3,
-                  child: GlassPanel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Menu',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: GlassLiquidTheme.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                        Expanded(
-                          child: _menuForTicket.isEmpty
-                              ? Text(
-                                  'Add dishes on the Menu screen.',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    color: GlassLiquidTheme.textTertiary,
-                                  ),
-                                )
-                              : _anyPictures
-                              // Picture-led, because a waiter with a
-                              // customer waiting recognises a dish by
-                              // sight long before they read its name.
-                              ? GridView.builder(
-                                  gridDelegate:
-                                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                                        maxCrossAxisExtent: 180,
-                                        mainAxisExtent: 200,
-                                        crossAxisSpacing: 10,
-                                        mainAxisSpacing: 10,
-                                      ),
-                                  itemCount: _menuForTicket.length,
-                                  itemBuilder: (context, i) {
-                                    final m = _menuForTicket[i];
-                                    final off = m['available'] == 0;
-                                    return SaleTile(
-                                      name: (m['name'] ?? '') as String,
-                                      imagePath: m['image_path'] as String?,
-                                      price: money.format(
-                                        ((m['price'] ?? 0) as num).toDouble(),
-                                      ),
-                                      // '86' is what a kitchen calls a
-                                      // dish it has run out of, and it is
-                                      // what the list said before this.
-                                      footnote: off ? '86 — off tonight' : null,
-                                      footnoteColor: GlassLiquidTheme.warning,
-                                      enabled: _orderId != null && !off,
-                                      onTap: () => _add(m),
-                                    );
-                                  },
-                                )
-                              : ListView.builder(
-                                  itemCount: _menuForTicket.length,
-                                  itemBuilder: (context, i) {
-                                    final m = _menuForTicket[i];
-                                    final off = m['available'] == 0;
-                                    return ListTile(
-                                      dense: true,
-                                      enabled: _orderId != null && !off,
-                                      title: Text(
-                                        (m['name'] ?? '') as String,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          color: off
-                                              ? GlassLiquidTheme.textTertiary
-                                              : GlassLiquidTheme.textPrimary,
-                                          decoration: off
-                                              ? TextDecoration.lineThrough
-                                              : null,
-                                        ),
-                                      ),
-                                      trailing: Text(
-                                        off
-                                            ? '86'
-                                            : money.format(
-                                                ((m['price'] ?? 0) as num)
-                                                    .toDouble(),
-                                              ),
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 12,
-                                          color: GlassLiquidTheme.textTertiary,
-                                        ),
-                                      ),
-                                      onTap: () => _add(m),
-                                    );
-                                  },
+                                label: RestaurantDatabase.statusLabel(
+                                  (o['status'] ?? '') as String,
                                 ),
-                        ),
-                      ],
+                                color: switch (o['status']) {
+                                  // The one the waiter is being asked to act
+                                  // on, so it is the one that shouts.
+                                  'ready' => GlassLiquidTheme.success,
+                                  'sent' => GlassLiquidTheme.accentBlue,
+                                  'served' => GlassLiquidTheme.accentPurple,
+                                  _ => GlassLiquidTheme.textTertiary,
+                                },
+                              ),
+                              // Only on deliveries, and only to say the one
+                              // thing that stops the order going out: that
+                              // nobody has written down where it goes.
+                              if (o['kind'] == 'delivery')
+                                GlassChip(
+                                  label:
+                                      ((o['delivery_address'] ?? '') as String)
+                                          .trim()
+                                          .isEmpty
+                                      ? 'No address'
+                                      : (o['delivery_agent'] ?? 'Unassigned')
+                                            as String,
+                                  color:
+                                      ((o['delivery_address'] ?? '') as String)
+                                          .trim()
+                                          .isEmpty
+                                      ? GlassLiquidTheme.warning
+                                      : GlassLiquidTheme.textTertiary,
+                                ),
+                            ],
+                            onTap: () => _select(o['id'] as int),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: GlassLiquidTheme.spacingMedium),
-                // The ticket
-                if (_orderId == null)
-                  const SizedBox(
-                    width: _kEmptyPaneWidth,
-                    child: GlassEmptyState(
-                      icon: Icons.touch_app_outlined,
-                      title: 'Pick or start a ticket',
-                    ),
-                  )
-                else
+                  const SizedBox(width: GlassLiquidTheme.spacingMedium),
+                  // Menu
                   Expanded(
-                    flex: 2,
+                    // The widest of the three, because the cards are
+                    // picture-led now and an even third of the row fitted almost
+                    // nothing: 43% of a busy terminal, and everything either
+                    // neighbour gives up by being empty.
+                    flex: 3,
                     child: GlassPanel(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _ticketNo ?? '',
+                            'Menu',
                             style: GoogleFonts.poppins(
-                              fontSize: 18,
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: GlassLiquidTheme.textPrimary,
                             ),
                           ),
                           const SizedBox(height: GlassLiquidTheme.spacingSmall),
                           Expanded(
-                            child: ListView(
-                              children: [
-                                for (final l in _lines)
-                                  _TicketLine(
-                                    // The line's own name, never the
-                                    // menu's: it was copied when the order
-                                    // was placed so a later menu edit
-                                    // cannot rewrite what was charged.
-                                    // Only the picture is read live.
-                                    name: (l['name'] ?? '') as String,
-                                    imagePath: l['image_path'] as String?,
-                                    label:
-                                        '${((l['quantity'] ?? 1) as num).toStringAsFixed(0)}\u00d7 ${l['name']}',
-                                    amount: money.format(
-                                      ((l['unit_price'] ?? 0) as num)
-                                              .toDouble() *
-                                          ((l['quantity'] ?? 1) as num)
-                                              .toDouble(),
+                            child: _menuForTicket.isEmpty
+                                ? Text(
+                                    'Add dishes on the Menu screen.',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      color: GlassLiquidTheme.textTertiary,
                                     ),
-                                    selected: _selected.contains(
-                                      l['id'] as int,
-                                    ),
-                                    onTap: () => setState(() {
-                                      final id = l['id'] as int;
-                                      if (!_selected.remove(id)) {
-                                        _selected.add(id);
-                                      }
-                                    }),
+                                  )
+                                : _anyPictures
+                                // Picture-led, because a waiter with a
+                                // customer waiting recognises a dish by
+                                // sight long before they read its name.
+                                ? GridView.builder(
+                                    gridDelegate:
+                                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                                          maxCrossAxisExtent: 180,
+                                          mainAxisExtent: 200,
+                                          crossAxisSpacing: 10,
+                                          mainAxisSpacing: 10,
+                                        ),
+                                    itemCount: _menuForTicket.length,
+                                    itemBuilder: (context, i) {
+                                      final m = _menuForTicket[i];
+                                      final off = m['available'] == 0;
+                                      return SaleTile(
+                                        name: (m['name'] ?? '') as String,
+                                        imagePath: m['image_path'] as String?,
+                                        price: money.format(
+                                          ((m['price'] ?? 0) as num).toDouble(),
+                                        ),
+                                        // '86' is what a kitchen calls a
+                                        // dish it has run out of, and it is
+                                        // what the list said before this.
+                                        footnote: off
+                                            ? '86 — off tonight'
+                                            : null,
+                                        footnoteColor: GlassLiquidTheme.warning,
+                                        enabled: _orderId != null && !off,
+                                        onTap: () => _add(m),
+                                      );
+                                    },
+                                  )
+                                : ListView.builder(
+                                    itemCount: _menuForTicket.length,
+                                    itemBuilder: (context, i) {
+                                      final m = _menuForTicket[i];
+                                      final off = m['available'] == 0;
+                                      return ListTile(
+                                        dense: true,
+                                        enabled: _orderId != null && !off,
+                                        title: Text(
+                                          (m['name'] ?? '') as String,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 13,
+                                            color: off
+                                                ? GlassLiquidTheme.textTertiary
+                                                : GlassLiquidTheme.textPrimary,
+                                            decoration: off
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                          ),
+                                        ),
+                                        trailing: Text(
+                                          off
+                                              ? '86'
+                                              : money.format(
+                                                  ((m['price'] ?? 0) as num)
+                                                      .toDouble(),
+                                                ),
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            color:
+                                                GlassLiquidTheme.textTertiary,
+                                          ),
+                                        ),
+                                        onTap: () => _add(m),
+                                      );
+                                    },
                                   ),
-                              ],
-                            ),
                           ),
-                          const Divider(),
-                          _totalRow('Total', money.format(_total)),
-                          if (_paid > 0) ...[
-                            _totalRow(
-                              'Paid so far',
-                              money.format(_paid),
-                              muted: true,
-                            ),
-                            _totalRow(
-                              'Outstanding',
-                              money.format(_outstanding),
-                            ),
-                          ],
-                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: GlassButton(
-                                  // Enabled only when some but not all
-                                  // lines are ticked: moving everything is
-                                  // a rename, not a split.
-                                  onPressed:
-                                      _selected.isEmpty ||
-                                          _selected.length == _lines.length
-                                      ? null
-                                      : _split,
-                                  child: Text(
-                                    _selected.isEmpty
-                                        ? 'Split off items'
-                                        : 'Split off ${_selected.length}',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: GlassLiquidTheme.spacingSmall,
-                              ),
-                              Expanded(
-                                child: GlassButton(
-                                  onPressed: _merge,
-                                  child: const Text('Merge in'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                          GlassButton(
-                            onPressed: _send,
-                            child: const Text('Send to kitchen'),
-                          ),
-                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                          GlassSegmented<String>(
-                            selected: _method,
-                            options: const [
-                              ('cash', 'Cash', Icons.payments),
-                              ('mobile', 'Mobile', Icons.phone_android),
-                              ('bank', 'Bank', Icons.account_balance),
-                            ],
-                            onChanged: (v) => setState(() => _method = v),
-                          ),
-                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: GlassButton(
-                                  onPressed: _settle,
-                                  child: Text(
-                                    _paid > 0
-                                        ? 'Settle the rest'
-                                        : 'Settle bill',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: GlassLiquidTheme.spacingSmall,
-                              ),
-                              Expanded(
-                                child: GlassButton(
-                                  onPressed: _splitEvenly,
-                                  child: const Text('Split evenly'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: GlassLiquidTheme.spacingSmall),
-                          GlassButton(
-                            onPressed: _printBill,
-                            child: const Text('Print bill'),
-                          ),
-                          if (_staying.isNotEmpty) ...[
-                            const SizedBox(
-                              height: GlassLiquidTheme.spacingSmall,
-                            ),
-                            GlassButton(
-                              onPressed: _chargeToRoom,
-                              child: const Text('Charge to a room'),
-                            ),
-                          ],
                         ],
                       ),
                     ),
                   ),
-              ],
-            ),
+                  if (!_focus)
+                    const SizedBox(width: GlassLiquidTheme.spacingMedium),
+                  // The ticket
+                  if (_focus)
+                    const SizedBox.shrink()
+                  else if (_orderId == null)
+                    const SizedBox(
+                      width: _kEmptyPaneWidth,
+                      child: GlassEmptyState(
+                        icon: Icons.touch_app_outlined,
+                        title: 'Pick or start a ticket',
+                      ),
+                    )
+                  else
+                    Expanded(
+                      flex: 2,
+                      child: GlassPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _ticketNo ?? '',
+                              style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: GlassLiquidTheme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            Expanded(
+                              child: ListView(
+                                children: [
+                                  for (final l in _lines)
+                                    _TicketLine(
+                                      // The line's own name, never the
+                                      // menu's: it was copied when the order
+                                      // was placed so a later menu edit
+                                      // cannot rewrite what was charged.
+                                      // Only the picture is read live.
+                                      name: (l['name'] ?? '') as String,
+                                      imagePath: l['image_path'] as String?,
+                                      label:
+                                          '${((l['quantity'] ?? 1) as num).toStringAsFixed(0)}\u00d7 ${l['name']}',
+                                      amount: money.format(
+                                        ((l['unit_price'] ?? 0) as num)
+                                                .toDouble() *
+                                            ((l['quantity'] ?? 1) as num)
+                                                .toDouble(),
+                                      ),
+                                      selected: _selected.contains(
+                                        l['id'] as int,
+                                      ),
+                                      onTap: () => setState(() {
+                                        final id = l['id'] as int;
+                                        if (!_selected.remove(id)) {
+                                          _selected.add(id);
+                                        }
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const Divider(),
+                            _totalRow('Total', money.format(_total)),
+                            if (_paid > 0) ...[
+                              _totalRow(
+                                'Paid so far',
+                                money.format(_paid),
+                                muted: true,
+                              ),
+                              _totalRow(
+                                'Outstanding',
+                                money.format(_outstanding),
+                              ),
+                            ],
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GlassButton(
+                                    // Enabled only when some but not all
+                                    // lines are ticked: moving everything is
+                                    // a rename, not a split.
+                                    onPressed:
+                                        _selected.isEmpty ||
+                                            _selected.length == _lines.length
+                                        ? null
+                                        : _split,
+                                    child: Text(
+                                      _selected.isEmpty
+                                          ? 'Split off items'
+                                          : 'Split off ${_selected.length}',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(
+                                  width: GlassLiquidTheme.spacingSmall,
+                                ),
+                                Expanded(
+                                  child: GlassButton(
+                                    onPressed: _merge,
+                                    child: const Text('Merge in'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            GlassButton(
+                              onPressed: _send,
+                              child: const Text('Send to kitchen'),
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            GlassSegmented<String>(
+                              selected: _method,
+                              options: const [
+                                ('cash', 'Cash', Icons.payments),
+                                ('mobile', 'Mobile', Icons.phone_android),
+                                ('bank', 'Bank', Icons.account_balance),
+                              ],
+                              onChanged: (v) => setState(() => _method = v),
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GlassButton(
+                                    onPressed: _settle,
+                                    child: Text(
+                                      _paid > 0
+                                          ? 'Settle the rest'
+                                          : 'Settle bill',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(
+                                  width: GlassLiquidTheme.spacingSmall,
+                                ),
+                                Expanded(
+                                  child: GlassButton(
+                                    onPressed: _splitEvenly,
+                                    child: const Text('Split evenly'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(
+                              height: GlassLiquidTheme.spacingSmall,
+                            ),
+                            GlassButton(
+                              onPressed: _printBill,
+                              child: const Text('Print bill'),
+                            ),
+                            if (_staying.isNotEmpty) ...[
+                              const SizedBox(
+                                height: GlassLiquidTheme.spacingSmall,
+                              ),
+                              GlassButton(
+                                onPressed: _chargeToRoom,
+                                child: const Text('Charge to a room'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }
