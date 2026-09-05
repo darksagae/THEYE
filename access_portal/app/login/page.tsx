@@ -11,7 +11,6 @@ export default async function LoginPage() {
 
   return (
     <main className="wrap wrap--narrow">
-      <div className="badge">THEYE</div>
       <h1>Sign in</h1>
       <p className="lede">
         Use the portal account for your company. These are the same credentials
