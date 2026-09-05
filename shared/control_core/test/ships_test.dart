@@ -36,8 +36,6 @@ void main() {
       File('${root.path}/.github/workflows/build-windows.yml').readAsStringSync();
   final linux =
       File('${root.path}/.github/workflows/build-linux.yml').readAsStringSync();
-  final macos =
-      File('${root.path}/.github/workflows/build-macos.yml').readAsStringSync();
   final codemagic =
       File('${root.path}/codemagic.yaml').readAsStringSync();
   final analyse = File('${root.path}/.github/workflows/analyze-and-test.yml')
@@ -153,7 +151,7 @@ void main() {
     // The duplication this file used to police: two hand-written matrices
     // that had to be kept in step. If one grows its own `include:` list again
     // the drift comes back, and so does the failure mode.
-    for (final w in [windows, linux, macos]) {
+    for (final w in [windows, linux]) {
       expect(w, contains('.github/scripts/pick_apps.py'),
           reason: 'a workflow no longer chooses from the catalogue');
       expect(w, contains('fromJSON(needs.choose.outputs.matrix)'),
@@ -188,7 +186,7 @@ void main() {
     // a branch is a normal thing to do while working on it, and without the
     // `if:` that would put an untested build in front of every buyer with no
     // announcement and no rollback.
-    for (final entry in {'windows': windows, 'linux': linux, 'macos': macos}.entries) {
+    for (final entry in {'windows': windows, 'linux': linux}.entries) {
       final publish = RegExp(
         r'- name: Publish to the download bucket\s*\n\s+if: ([^\n]+)',
       ).firstMatch(entry.value);
@@ -291,18 +289,6 @@ void main() {
     expect(bad, isEmpty, reason: 'still on the placeholder id:\n${bad.join('\n')}');
   });
 
-  test('the macOS build ad-hoc signs, because arm64 will not run unsigned', () {
-    // Not a nicety. An unsigned arm64 bundle is refused by the kernel on
-    // every Apple Silicon Mac, so dropping this step ships a download that
-    // does nothing -- which this repository has already done twice.
-    expect(macos, contains('codesign --force --deep --sign -'),
-        reason: 'the macOS build no longer ad-hoc signs; the download would '
-            'not launch on Apple Silicon at all');
-    expect(macos, contains('ditto -c -k'),
-        reason: 'the app must be packed with ditto — a plain zip can produce '
-            'an .app that unpacks broken');
-  });
-
   test('codemagic.yaml carries the catalogue, exactly', () {
     // macOS cannot be cross-compiled, so unlike Linux it cannot be built in
     // the container that builds everything else. Codemagic's free tier gives
@@ -347,9 +333,18 @@ void main() {
   });
 
   test('the Codemagic build ad-hoc signs and packs with ditto', () {
-    // Same two things that matter on the GitHub macOS workflow. They live in
-    // YAML anchors here, so one occurrence covers all 25 workflows -- but if
-    // either disappears, all 25 downloads break the same way.
+    // Now the ONLY guard on this, and the only route to a macOS build at all:
+    // the GitHub macOS workflow that used to carry the same two steps is gone.
+    // It billed at 10x, where the full matrix cost more than a month's entire
+    // allowance and a single mis-typed dispatch could spend it, while
+    // Codemagic builds the same bundles free.
+    //
+    // Both steps matter for the same reason. An unsigned arm64 bundle is
+    // refused outright by the kernel on every Apple Silicon Mac, and a plain
+    // `zip -r` loses the bundle's symlinks. Either one missing ships a
+    // download that does nothing -- which this repository has already done
+    // twice. They live in YAML anchors, so one occurrence covers all 25
+    // builds, and if either disappears all 25 break the same way.
     expect(codemagic, contains('codesign --force --deep --sign -'),
         reason: 'codemagic.yaml no longer ad-hoc signs; every macOS download '
             'would refuse to launch on Apple Silicon');

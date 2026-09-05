@@ -9,12 +9,28 @@ name: Analyze and test
 # This runs the checks that matter, per package, and lets one product fail
 # without hiding the others.
 
+# Runs on pull requests only, not on pushes to main as well.
+#
+# The `pull_request` event checks out `refs/pull/N/merge` -- the merged result,
+# not the branch tip -- so by the time the merge button is available, the exact
+# tree that will land on main has already been through all 34 jobs. Keeping
+# `push: main` re-ran every one of them on the merge commit, testing the same
+# code a second time.
+#
+# The cost, stated plainly: a commit pushed straight to main, bypassing a PR,
+# is no longer tested. Everything here goes through a PR, and
+# `workflow_dispatch` remains for the exception.
 on:
-  push:
-    branches: ["main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
+
+# One live run per branch. Pushing five times in an hour used to start five
+# full 34-job runs and leave all five running; only the last one's answer was
+# ever wanted. This cancels the superseded ones instead of paying for them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   flutter:
