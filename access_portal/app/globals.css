@@ -1,28 +1,57 @@
+/* THEYE Access Portal.
+ *
+ * The palette is the store's, deliberately. A customer arrives here straight
+ * from theye.7void.uk having just bought something, and that site is dark with
+ * a blue accent (#0e1116 / #141922 / #4da3ff) while this one was light with a
+ * near-black one. Two different-looking sites either side of a purchase reads
+ * as two different companies, which is exactly the moment it must not.
+ *
+ * Both brightnesses are kept: the store is a page you read once, this is a
+ * dashboard somebody opens every morning, and the estate's desktop products
+ * all offer the choice. Dark matches the store token for token; light is built
+ * from the same accent rather than being a separate idea.
+ */
+
 :root {
-  --ink: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --canvas: #f8fafc;
+  color-scheme: light;
+
+  --canvas: #f4f6f9;
   --panel: #ffffff;
-  --accent: #1e293b;
+  --sunken: #eef1f6;
+  --ink: #101620;
+  --muted: #5b6474;
+  --faint: #8b93a3;
+  --border: #dde2ea;
+  --accent: #1668d6;
+  --accent-soft: rgba(22, 104, 214, 0.1);
   --accent-ink: #ffffff;
   --danger: #b42318;
-  --ok: #047857;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --ok: #067647;
+  --shadow: 0 1px 2px rgba(16, 22, 32, 0.05), 0 10px 28px rgba(16, 22, 32, 0.07);
+
+  --step: 4px;
+  --radius: 12px;
+  --radius-lg: 16px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #e6edf6;
-    --muted: #94a3b8;
-    --border: #24303f;
-    --canvas: #0b1119;
-    --panel: #111a24;
-    --accent: #e6edf6;
-    --accent-ink: #0b1119;
+    color-scheme: dark;
+
+    /* The store's own values. */
+    --canvas: #0e1116;
+    --panel: #141922;
+    --sunken: #161c26;
+    --ink: #e8ecf2;
+    --muted: #8b93a3;
+    --faint: #6c7484;
+    --border: #232b37;
+    --accent: #4da3ff;
+    --accent-soft: rgba(77, 163, 255, 0.14);
+    --accent-ink: #06111f;
     --danger: #f88b7f;
-    --ok: #4ade80;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --ok: #39d98a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -32,13 +61,21 @@
   padding: 0;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     sans-serif;
   color: var(--ink);
   background: var(--canvas);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* The footer sits at the bottom of short pages instead of halfway up. */
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 code,
@@ -47,70 +84,268 @@ code,
 }
 
 a {
-  color: inherit;
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* ---------------------------------------------------------------- layout -- */
 
 .wrap {
-  max-width: 960px;
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 48px 24px 72px;
+  padding: 40px 24px 64px;
 }
 
+/* Form pages only. A landing page in a 440px column on a 1280px screen is a
+   strip of text in an empty field, which is what this one was. */
 .wrap--narrow {
-  max-width: 440px;
+  max-width: 460px;
 }
+
+main {
+  flex: 1 0 auto;
+}
+
+/* ------------------------------------------------------- header / footer -- */
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.site-header__inner,
+.site-footer__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.mark__glyph {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  flex: none;
+}
+
+.mark__name {
+  letter-spacing: -0.01em;
+}
+
+.mark__sub {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.site-header__spacer {
+  margin-left: auto;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  margin-top: 48px;
+}
+
+.site-footer__inner {
+  padding-top: 20px;
+  padding-bottom: 24px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.site-footer nav {
+  margin-left: auto;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------ typography -- */
 
 .badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 12px;
-  letter-spacing: 1px;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 700;
 }
 
 h1 {
-  font-size: clamp(26px, 4vw, 32px);
-  letter-spacing: -0.5px;
-  margin-top: 16px;
+  font-size: clamp(28px, 4.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  margin-top: 14px;
+  text-wrap: balance;
 }
 
 h2 {
-  font-size: 13px;
-  letter-spacing: 1px;
-  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.11em;
+  color: var(--faint);
   text-transform: uppercase;
-  margin-top: 36px;
+  font-weight: 700;
+  margin-top: 40px;
+}
+
+h3 {
+  font-size: 16px;
+  letter-spacing: -0.01em;
 }
 
 .lede {
   color: var(--muted);
-  margin-top: 8px;
+  margin-top: 10px;
+  font-size: 16.5px;
+  max-width: 62ch;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.center {
+  text-align: center;
 }
 
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
+  border-radius: var(--radius-lg);
+  padding: 22px;
   box-shadow: var(--shadow);
-  margin-top: 16px;
+  margin-top: 14px;
+}
+
+/* --------------------------------------------------------------- landing -- */
+
+.hero {
+  padding-top: 16px;
+}
+
+.hero .btn-row {
+  margin-top: 26px;
+}
+
+/* What the portal actually shows, before anyone signs in to find out. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.card h3 {
+  margin-bottom: 6px;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* The order of the four steps is the information, so they are numbered and
+   the numbers are drawn, not left to a list marker in muted grey. */
+.steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 2px;
+  margin-top: 14px;
+}
+
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.steps li:first-child {
+  border-top: 0;
+}
+
+.steps li::before {
+  content: counter(step);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+.steps strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.steps span {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 /* ----------------------------------------------------------------- forms -- */
 
 .field {
   display: block;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .field > span {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -118,19 +353,23 @@ h2 {
 .field > small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
-  margin-top: 4px;
+  font-size: 12.5px;
+  margin-top: 5px;
 }
 
 input,
 select {
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 13px;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--canvas);
+  border-radius: 10px;
+  background: var(--sunken);
   color: var(--ink);
   font: inherit;
+}
+
+input::placeholder {
+  color: var(--faint);
 }
 
 /* A <select> left to the browser is a small white control sitting among
@@ -151,25 +390,31 @@ select {
 }
 
 select option {
-  background: var(--canvas);
+  background: var(--panel);
   color: var(--ink);
 }
 
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
+  border-color: var(--accent);
 }
 
 button {
   font: inherit;
   cursor: pointer;
-  border-radius: 9px;
+  border-radius: 10px;
   border: 1px solid transparent;
-  padding: 11px 16px;
+  padding: 11px 18px;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
+  transition: filter 0.12s ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 button:disabled {
@@ -183,6 +428,11 @@ button.secondary {
   border-color: var(--border);
 }
 
+button.secondary:hover:not(:disabled) {
+  border-color: var(--faint);
+  filter: none;
+}
+
 .btn-row {
   display: flex;
   gap: 10px;
@@ -193,27 +443,58 @@ button.secondary {
 
 .notice {
   margin-top: 16px;
-  padding: 10px 12px;
-  border-radius: 9px;
+  padding: 11px 13px;
+  border-radius: 10px;
   font-size: 14px;
   border: 1px solid var(--border);
+  background: var(--sunken);
 }
 
 .notice--error {
   color: var(--danger);
+  background: transparent;
   border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
 }
 
-.muted {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.center {
-  text-align: center;
-}
-
 /* ------------------------------------------------------------------ data -- */
+
+/* The six figures are why somebody opens this page. As a <dl> they were a
+   label and a value at the same size, so nothing was legible at a glance --
+   which is the only way a dashboard is ever read. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.tile dt {
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.tile dd {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  margin-top: 5px;
+  word-break: break-word;
+}
+
+.tile--warn dd {
+  color: var(--danger);
+}
 
 .rows {
   list-style: none;
@@ -237,9 +518,9 @@ button.secondary {
 
 .kv {
   display: grid;
-  grid-template-columns: minmax(140px, max-content) 1fr;
+  grid-template-columns: minmax(150px, max-content) 1fr;
   gap: 10px 20px;
-  margin-top: 12px;
+  margin-top: 14px;
   font-size: 14px;
 }
 
@@ -259,7 +540,33 @@ button.secondary {
 .topbar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .wrap {
+    padding: 28px 18px 48px;
+  }
+
+  .kv {
+    grid-template-columns: 1fr;
+    gap: 4px 0;
+  }
+
+  .kv dd {
+    margin-bottom: 10px;
+  }
+
+  .site-footer nav {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -42,7 +42,6 @@ export default async function Dashboard() {
     <main className="wrap">
       <div className="topbar">
         <div>
-          <div className="badge">THEYE</div>
           <h1>{session.company}</h1>
           <p className="lede">
             {PRODUCT_LABELS[product] ?? product} · signed in as {session.sub}
@@ -53,29 +52,47 @@ export default async function Dashboard() {
 
       <h2>Live overview</h2>
       {stats ? (
-        <div className="panel">
-          <dl className="kv">
-            <dt>Sales today</dt>
-            <dd>{UGX(stats.salesToday)}</dd>
-            <dt>Sales this week</dt>
-            <dd>{UGX(stats.salesWeek)}</dd>
-            <dt>Debtors outstanding</dt>
-            <dd>{UGX(stats.loansOutstanding)}</dd>
-            <dt>Expenses this month</dt>
-            <dd>{UGX(stats.expensesMonth)}</dd>
-            <dt>Low-stock items</dt>
-            <dd>{stats.lowStock}</dd>
-            <dt>Staff on shift</dt>
-            <dd>{stats.onShift}</dd>
-          </dl>
+        <>
+          {/*
+            Tiles rather than a description list. As a <dl> the label and the
+            figure were the same size, so the six numbers somebody opens this
+            page to read were the hardest thing on it to read.
+          */}
+          <div className="tiles">
+            <dl className="tile">
+              <dt>Sales today</dt>
+              <dd>{UGX(stats.salesToday)}</dd>
+            </dl>
+            <dl className="tile">
+              <dt>Sales this week</dt>
+              <dd>{UGX(stats.salesWeek)}</dd>
+            </dl>
+            <dl className="tile">
+              <dt>Debtors outstanding</dt>
+              <dd>{UGX(stats.loansOutstanding)}</dd>
+            </dl>
+            <dl className="tile">
+              <dt>Expenses this month</dt>
+              <dd>{UGX(stats.expensesMonth)}</dd>
+            </dl>
+            {/* The one figure that is a problem when it is not zero. */}
+            <dl className={stats.lowStock > 0 ? "tile tile--warn" : "tile"}>
+              <dt>Low-stock items</dt>
+              <dd>{stats.lowStock}</dd>
+            </dl>
+            <dl className="tile">
+              <dt>Staff on shift</dt>
+              <dd>{stats.onShift}</dd>
+            </dl>
+          </div>
           {neverSynced && (
-            <p className="muted" style={{ marginTop: 16 }}>
+            <p className="notice" style={{ marginTop: 14 }}>
               All zero so far. If your till has been selling, turn on online (or
               offline+online) mode in the main system&apos;s setup wizard and run
               a sync so its figures reach the cloud.
             </p>
           )}
-        </div>
+        </>
       ) : (
         <div className="panel">
           <p className="muted">{statsError}</p>

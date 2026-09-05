@@ -11,7 +11,6 @@ export default async function SignupPage() {
 
   return (
     <main className="wrap wrap--narrow">
-      <div className="badge">THEYE</div>
       <h1>Create your account</h1>
       <p className="lede">
         This creates your company&apos;s private cloud workspace. You&apos;ll
