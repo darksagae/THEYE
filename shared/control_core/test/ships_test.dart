@@ -40,6 +40,7 @@ void main() {
       File('${root.path}/codemagic.yaml').readAsStringSync();
   final analyse = File('${root.path}/.github/workflows/analyze-and-test.yml')
       .readAsStringSync();
+  final azure = File('${root.path}/azure-pipelines.yml').readAsStringSync();
 
   /// The one list both workflows build from.
   ///
@@ -157,6 +158,60 @@ void main() {
       expect(w, contains('fromJSON(needs.choose.outputs.matrix)'),
           reason: 'a workflow no longer takes its matrix from `choose`');
     }
+  });
+
+  test('the second Windows route builds from the catalogue too', () {
+    // Windows is the one platform that cannot be built here -- Flutter has no
+    // cross-compiler for it -- so it is the one platform where running out of
+    // GitHub Actions minutes means no build at all, at any speed. Azure
+    // Pipelines is the second route out of that corner.
+    //
+    // A second route is only worth having if a build made on it is the same
+    // build: same catalogue, same picker, same object keys. The moment it
+    // grows its own hand-written app list it becomes a place where a product
+    // can be missing and nothing looks wrong -- the failure this whole file
+    // exists to police.
+    expect(azure, contains('.github/scripts/pick_apps.py'),
+        reason: 'the Azure pipeline no longer chooses from the catalogue');
+    // Written with Windows separators in the pipeline, so match the file
+    // name rather than the path.
+    expect(azure, contains('app.iss'),
+        reason: 'the Azure pipeline no longer builds the same installer');
+    for (final key in ['-windows-portable.zip', '-Setup']) {
+      expect(azure, contains(key),
+          reason: 'the Azure pipeline no longer writes the object key '
+              '"$key" that the download site asks for');
+    }
+    // Publishing must fail closed, exactly as the GitHub workflow's does. A
+    // publish step that skips on an empty secret is how theye.7void.uk served
+    // three-week-old builds and nothing anywhere looked wrong.
+    for (final secret in [
+      'R2_ACCOUNT_ID',
+      'R2_BUCKET',
+      'R2_ACCESS_KEY_ID',
+      'R2_SECRET_ACCESS_KEY',
+    ]) {
+      expect(azure, contains(secret),
+          reason: 'the Azure pipeline cannot publish without $secret');
+    }
+  });
+
+  test('a prebuilt bundle can be published without any CI at all', () {
+    // The bind this came out of: 25 finished Linux bundles sat in _dist/ with
+    // no way to reach a customer, because every route to the bucket ran
+    // through a workflow and the workflow could not run. Building and
+    // publishing are separate jobs and only one of them needs a runner.
+    final publish = File('${root.path}/scripts/publish_dist.sh');
+    expect(publish.existsSync(), isTrue,
+        reason: 'nothing can publish a bundle that is already built');
+    final src = publish.readAsStringSync();
+    // Same verify-after-upload the workflows do: `aws s3 cp` can exit 0 on a
+    // truncated PUT, and a half-written installer downloads, runs, and fails
+    // on somebody's till.
+    expect(src, contains('head-object'),
+        reason: 'publish_dist.sh does not read back what it uploaded');
+    expect(src, contains('exit 1'),
+        reason: 'publish_dist.sh does not refuse when credentials are absent');
   });
 
   test('every app is analysed and tested by CI', () {

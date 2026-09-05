@@ -49,8 +49,15 @@ mode in the main system.
 
 ## Store & distribution
 
-- `store_website/` — the theye.7void.uk site (Next.js): product downloads
-  plus `POST /api/notify`, which receives domain-registration and
+- `store_website/` — **not** what serves theye.7void.uk, despite what this
+  line used to say. The live store is a separate Vite app in the `software`
+  repo (`/assets/index-*.js`, not Next.js's `/_next/static/`), and it links
+  the R2 object keys the build workflows write — `<name>-Setup.exe`,
+  `<name>-linux-x64.tar.gz` — from `software.7void.uk`. What lives here is an
+  earlier Next.js store whose download links are relative
+  (`/downloads/<id>_windows_x64.zip`) against a `public/downloads/` that is
+  gitignored and empty, so every one of them 404s. It is kept for
+  `POST /api/notify`, which receives domain-registration and
   custom-invoice-format requests from installed apps (webhook/e-mail
   delivery, see its README).
 - `access_portal/` — the portal.theye.7void.uk portal (Next.js): the sign-in
@@ -191,22 +198,63 @@ npm run dev
 | `-d Linux` doesn't match | Device id is lowercase `linux` |
 | `NN packages have newer versions` | Expected and harmless — the SDK is pinned, so pub reports newer packages it deliberately won't take |
 
-## Building Windows installers
+## Building releases
 
-`.github/workflows/build-windows.yml` builds all five products on
-GitHub-hosted Windows runners — no Windows PC needed.
+There are 28 apps in `.github/apps.json` — 14 products and their 14 control
+apps — and every build route reads that one list through
+`.github/scripts/pick_apps.py`. A name that is right in one route is right in
+all of them.
 
-**Actions → "Build Windows Release" → Run workflow**, choosing the branch
-you want built. Five jobs run in parallel (~6 min each, `fail-fast: false`
-so one failure doesn't cancel the rest). Each uploads two artifacts:
+### Linux — no CI needed
 
-- `windows-installer-<product>` — `Setup.exe` (Program Files, Start Menu
-  shortcut, uninstaller), built with Inno Setup from `installer/app.iss`
-- `windows-portable-<product>` — extract-and-run zip
+`scripts/build_linux_releases.sh` builds every app on any Linux machine,
+including a Codespace or a cloud agent container. `_dist/build_one.sh <name>
+<path> <exe> "<Display>"` does one app, using the same bundling, AppRun and
+icon steps as the workflow, so a bundle built by hand and one built by CI are
+the same bundle. Output is `<name>-linux-x64.tar.gz` and
+`<name>-x86_64.AppImage` in `_dist/`.
 
-The workflow only appears in the Actions list if it exists on the default
+`.github/workflows/build-linux.yml` does the same thing on a runner, for when
+you want it to happen without you.
+
+### Windows — the one platform that needs a machine we don't have
+
+Flutter cannot cross-compile a Windows desktop app from Linux, so Windows is
+the only target that genuinely needs a remote host. There are three routes,
+and they produce byte-identical outputs because they run the same steps
+against the same catalogue:
+
+| Route | Cost | Shape |
+|---|---|---|
+| `.github/workflows/build-windows.yml` | GitHub minutes, Windows billed at **2×** the allowance | Dispatch-only, one parallel job per app, `apps:` narrows it to one |
+| `azure-pipelines.yml` | Azure Pipelines free tier: **1,800 min/month, no Windows surcharge**, 1 job at a time, 60 min cap | Same picker, same installer, same object keys; needs an Azure DevOps org with billing linked |
+| Any Windows PC | free | `flutter build windows --release`, then `scripts/publish_dist.sh` |
+
+Each route produces two files per app:
+
+- `<name>-Setup.exe` — Program Files, Start Menu shortcut, uninstaller,
+  built with Inno Setup from `installer/app.iss`
+- `<name>-windows-portable.zip` — extract-and-run
+
+A workflow only appears in the Actions list if it exists on the **default**
 branch (a `workflow_dispatch` rule), but the branch picker still controls
 which code is checked out and built.
+
+### macOS
+
+`codemagic.yaml`, on Codemagic's free 500 monthly minutes — which are macOS
+only. There is deliberately no macOS GitHub workflow: GitHub bills a macOS
+minute at 10×, so a single mis-clicked dispatch would be more than a month's
+entire allowance.
+
+### Publishing what is already built
+
+`scripts/publish_dist.sh` uploads bundles from `_dist/` to the download
+bucket using the exact object keys the site asks for. It builds nothing — it
+exists because building and publishing are separate jobs and only one of them
+needs a runner. Credentials come from the environment (`R2_ACCOUNT_ID`,
+`R2_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) and it refuses,
+rather than skipping, when they are absent.
 
 ## Excel front-ends
 
