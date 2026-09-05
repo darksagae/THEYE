@@ -53,6 +53,71 @@ void main() {
     });
   });
 
+  group('classes', () {
+    // Institution Settings was the only screen with a way to add one, and it
+    // called a method nothing else in the product ever did -- addStudent's
+    // own dialog told an admitting clerk to "add a class first, on the Fee
+    // Desk or Settings", and neither actually offered it. These are the
+    // building blocks that screen is built on.
+
+    test('needs a name', () async {
+      await expectLater(db.addClass('  '), throwsArgumentError);
+      await expectLater(db.renameClass(1, '  '), throwsArgumentError);
+    });
+
+    test('names are unique', () async {
+      await db.addClass('P1');
+      await expectLater(db.addClass('P1'), throwsA(isA<DatabaseException>()));
+    });
+
+    test('rename leaves the id, and every row pointing at it, alone', () async {
+      final id = await db.addClass('P1');
+      await db.addStudent(admissionNo: 'A1', name: 'Ada', classId: id);
+
+      await db.renameClass(id, 'Primary One');
+
+      final classes = await db.classes();
+      expect(classes.single['name'], 'Primary One');
+      final roll = await db.students(classId: id);
+      expect(roll.single['name'], 'Ada');
+    });
+
+    test('an empty class can be removed', () async {
+      final id = await db.addClass('P1');
+      await db.deleteClass(id);
+      expect(await db.classes(), isEmpty);
+    });
+
+    test('a class with pupils in it refuses to be removed', () async {
+      final id = await db.addClass('P1');
+      await db.addStudent(admissionNo: 'A1', name: 'Ada', classId: id);
+
+      // Deleting it anyway would leave Ada's class_id pointing at a row that
+      // no longer exists -- invisible to every screen that reads her class
+      // by joining against this table, rather than merely wrong.
+      await expectLater(db.deleteClass(id), throwsArgumentError);
+      expect(await db.classes(), hasLength(1));
+    });
+
+    test('a withdrawn pupil still blocks removing the class', () async {
+      // students.class_id has no ON DELETE CASCADE, on purpose: a withdrawn
+      // pupil's marks and receipts are still read through a join to the
+      // class they were in. Counting only active pupils here would let the
+      // delete through and have SQLite's own foreign key refuse it instead,
+      // as a DatabaseException with nothing useful to tell the operator.
+      final id = await db.addClass('P1');
+      final studentId = await db.addStudent(
+        admissionNo: 'A1',
+        name: 'Ada',
+        classId: id,
+      );
+      await db.withdrawStudent(studentId);
+
+      await expectLater(db.deleteClass(id), throwsArgumentError);
+      expect(await db.classes(), hasLength(1));
+    });
+  });
+
   group('fees', () {
     late int studentId;
 

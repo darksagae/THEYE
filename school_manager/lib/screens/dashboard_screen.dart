@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/school_manager_database.dart';
@@ -166,6 +167,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               IconData icon,
               Color colour,
               String? badge,
+              // The tab this card is a number pulled from. A head teacher
+              // reading "3 of 8 classes marked" wants Exams under their
+              // finger, not a stat to admire.
+              String openTab,
             })>[
               (
                 title: 'Pupils',
@@ -173,6 +178,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.groups_outlined,
                 colour: GlassLiquidTheme.accentBlue,
                 badge: '${summary.classes} classes',
+                openTab: 'Pupils',
               ),
               (
                 title: 'Subjects',
@@ -180,6 +186,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.menu_book_outlined,
                 colour: GlassLiquidTheme.accentPurple,
                 badge: null,
+                openTab: 'Exams',
               ),
               (
                 title: 'Present today',
@@ -191,6 +198,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? 'Roll not taken'
                     : '${summary.absentToday} absent  ·  '
                           '${summary.lateToday} late',
+                openTab: 'Attendance',
               ),
               (
                 title: 'Marks entered',
@@ -199,6 +207,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 colour: GlassLiquidTheme.accentBlue,
                 badge:
                     '${summary.classesWithMarks} of ${summary.classes} classes',
+                openTab: 'Exams',
               ),
               (
                 title: 'Fees billed',
@@ -206,6 +215,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.receipt_long_outlined,
                 colour: GlassLiquidTheme.accentPurple,
                 badge: null,
+                openTab: 'Fee Desk',
               ),
               (
                 title: 'Fees collected',
@@ -216,6 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? null
                     : '${(summary.feesCollected / summary.feesBilled * 100).round()}'
                           '% of billed',
+                openTab: 'Fee Desk',
               ),
               (
                 title: 'Outstanding',
@@ -225,11 +236,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? GlassLiquidTheme.accentOrange
                     : GlassLiquidTheme.accentGreen,
                 badge: null,
+                openTab: 'Fee Desk',
               ),
             ])
               SizedBox(
                 width: width,
                 child: GlassStatCard(
+                  onTap: () => PosShellNav.of(context)?.open(card.openTab),
                   title: card.title,
                   value: card.value,
                   icon: card.icon,

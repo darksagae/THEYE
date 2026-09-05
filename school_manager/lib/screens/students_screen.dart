@@ -80,7 +80,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   Future<void> _admit() async {
     if (_classes.isEmpty) {
-      _say('Add a class first — on the Fee Desk or Settings.');
+      _say('Add a class first — Settings, under Classes.');
       return;
     }
     final values = await _particulars(

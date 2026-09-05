@@ -109,6 +109,37 @@ class PosShell extends StatefulWidget {
 /// the selected index a plain int, whether or not a product uses headings.
 typedef _Entry = ({String? heading, PosTab? tab, int index});
 
+/// Lets a screen inside [PosShell] switch to one of the shell's own other
+/// tabs, by the label it was registered under.
+///
+/// A dashboard's stat card is the obvious place to open "Pupils" or "Fee
+/// Desk" straight from a number, but the currently-selected tab is private
+/// state on [_PosShellState], and deliberately not exposed as a plain
+/// callback a product wires up by hand -- that is how eleven products ended
+/// up with a `PosTab`-shaped parameter (`onOpenTab`, in one case) that was
+/// declared, never connected to anything, and clicked for months without
+/// anyone noticing it did nothing. This is the one door out: request a tab
+/// **by name**, through the shell's own [_PosShellState._goTo], so the
+/// sidebar highlight, the Esc trail and the key bar all agree with wherever
+/// a card sends you.
+///
+/// `PosShellNav.of(context)?.open('Pupils')` does nothing, safely, for a
+/// label the shell has no tab for -- including a manager-only tab hidden
+/// from whoever is signed in now -- and for a screen not inside a [PosShell]
+/// at all, which is what lets a widget test mount a screen on its own
+/// without wiring one up.
+class PosShellNav extends InheritedWidget {
+  const PosShellNav({super.key, required this.open, required super.child});
+
+  final void Function(String label) open;
+
+  static PosShellNav? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PosShellNav>();
+
+  @override
+  bool updateShouldNotify(PosShellNav oldWidget) => open != oldWidget.open;
+}
+
 class _PosShellState extends State<PosShell> {
   int _index = 0;
 
@@ -205,6 +236,18 @@ class _PosShellState extends State<PosShell> {
       _index = index;
     });
     _shellFocus.requestFocus();
+  }
+
+  /// [PosShellNav]'s door out: the same [_goTo] a function key or the sidebar
+  /// uses, reached by the tab's own [PosTab.label] instead of its position.
+  ///
+  /// Looked up against [_visible] rather than the unfiltered tab list, so a
+  /// card cannot open a manager-only section for someone signed in as staff —
+  /// the label simply is not there, and this does nothing, same as pressing a
+  /// function key the role has no section behind.
+  void _openLabel(String label) {
+    final tabs = _visible.tabs;
+    _goTo(tabs.indexWhere((t) => t.label == label), tabs.length);
   }
 
   void _back() {
@@ -379,7 +422,10 @@ class _PosShellState extends State<PosShell> {
                     Expanded(
                       child: tabs.isEmpty
                           ? const SizedBox.shrink()
-                          : tabs[index].screen,
+                          : PosShellNav(
+                              open: _openLabel,
+                              child: tabs[index].screen,
+                            ),
                     ),
                   ],
                 ),

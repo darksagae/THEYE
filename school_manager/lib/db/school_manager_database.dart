@@ -276,8 +276,50 @@ class SchoolDatabase {
   Future<List<Map<String, Object?>>> classes() async =>
       (await db).query('classes', orderBy: 'sort_order, name');
 
-  Future<int> addClass(String name, {int sortOrder = 0}) async =>
-      (await db).insert('classes', {'name': name.trim(), 'sort_order': sortOrder});
+  Future<int> addClass(String name, {int sortOrder = 0}) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('A class needs a name');
+    return (await db).insert('classes', {'name': trimmed, 'sort_order': sortOrder});
+  }
+
+  Future<void> renameClass(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('A class needs a name');
+    await (await db).update(
+      'classes',
+      {'name': trimmed},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Refuses a class any pupil is still recorded against -- including one
+  /// withdrawn from it, not only one still on the roll.
+  ///
+  /// `students.class_id` has no `ON DELETE CASCADE` (unlike `fee_items` and
+  /// `timetable`, which do), deliberately: a withdrawn pupil keeps three
+  /// years of marks and receipts against their name, and those are read
+  /// through a join to this table for their class at the time. Counting only
+  /// `active = 1` here would let the delete through and then have SQLite's
+  /// own foreign key refuse it anyway -- a `DatabaseException` a screen has
+  /// no way to turn into "there is history here", rather than this message.
+  Future<void> deleteClass(int id) async {
+    final d = await db;
+    final n =
+        ((await d.rawQuery(
+                  'SELECT COUNT(*) AS n FROM students WHERE class_id = ?',
+                  [id],
+                )).first['n'] ??
+                0)
+            as int;
+    if (n > 0) {
+      throw ArgumentError(
+        '$n pupil${n == 1 ? '' : 's'} recorded against this class, including '
+        'any withdrawn — it cannot be removed',
+      );
+    }
+    await d.delete('classes', where: 'id = ?', whereArgs: [id]);
+  }
 
   // -------------------------------------------------------------- students
 

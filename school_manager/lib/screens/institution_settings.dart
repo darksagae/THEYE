@@ -23,6 +23,7 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
   final _db = SchoolDatabase.instance;
 
   Institution? _school;
+  List<Map<String, Object?>> _classes = const [];
   String? _message;
 
   @override
@@ -33,8 +34,147 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
 
   Future<void> _load() async {
     final school = await _db.institution();
+    final classes = await _db.classes();
     if (!mounted) return;
-    setState(() => _school = school);
+    setState(() {
+      _school = school;
+      _classes = classes;
+    });
+  }
+
+  /// One dialog for both jobs: [existing] null adds a class, present renames
+  /// it. The two are the same form asking the same question, and a school
+  /// naming its first class off this dialog should see exactly what renaming
+  /// one looks like later.
+  Future<void> _classDialog({Map<String, Object?>? existing}) async {
+    final controller = TextEditingController(
+      text: existing == null ? '' : existing['name'] as String,
+    );
+    String? error;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => GlassDialog(
+          title: existing == null ? 'Add a class' : 'Rename ${existing['name']}',
+          icon: Icons.class_outlined,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GlassInputField(
+                controller: controller,
+                labelText: 'Class name',
+                hintText: 'P1, S1 East, Baby Class — whatever this school calls it',
+              ),
+              if (error != null) ...[
+                const SizedBox(height: GlassLiquidTheme.spacingSmall),
+                Text(
+                  error!,
+                  style: GlassLiquidTheme.caption.copyWith(
+                    color: GlassLiquidTheme.accentOrange,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            GlassDialogButton(
+              label: 'Cancel',
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            GlassDialogButton(
+              label: existing == null ? 'Add' : 'Save',
+              primary: true,
+              onPressed: () async {
+                final name = controller.text;
+                try {
+                  final d = await _db.db;
+                  if (existing == null) {
+                    final id = await _db.addClass(
+                      name,
+                      sortOrder: _classes.length,
+                    );
+                    await PosCoreSchema.audit(
+                      d,
+                      operator: Session.instance.username,
+                      action: 'class-added',
+                      details: '${name.trim()} (#$id)',
+                    );
+                  } else {
+                    await _db.renameClass(existing['id'] as int, name);
+                    await PosCoreSchema.audit(
+                      d,
+                      operator: Session.instance.username,
+                      action: 'class-renamed',
+                      details: '${existing['name']} -> ${name.trim()}',
+                    );
+                  }
+                  if (context.mounted) Navigator.of(context).pop(true);
+                } on ArgumentError catch (e) {
+                  setDialogState(() => error = e.message.toString());
+                } catch (_) {
+                  // The UNIQUE constraint on classes.name, surfacing as a raw
+                  // DatabaseException rather than something worth a friendly
+                  // message of its own -- a school renaming P4 to an existing
+                  // P5 by mistake is the only way this fires.
+                  setDialogState(
+                    () => error = 'A class named "${name.trim()}" already exists.',
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    controller.dispose();
+    if (ok == true) await _load();
+  }
+
+  Future<void> _deleteClass(Map<String, Object?> row) async {
+    final id = row['id'] as int;
+    final name = row['name'] as String;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => GlassDialog(
+        title: 'Remove $name?',
+        icon: Icons.delete_outline,
+        content: Text(
+          'This only works while the class is empty — it does not move or '
+          'delete any pupil already in it.',
+          style: GlassLiquidTheme.bodyMedium,
+        ),
+        actions: [
+          GlassDialogButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          GlassDialogButton(
+            label: 'Remove',
+            primary: true,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await _db.deleteClass(id);
+      final d = await _db.db;
+      await PosCoreSchema.audit(
+        d,
+        operator: Session.instance.username,
+        action: 'class-removed',
+        details: name,
+      );
+      await _load();
+    } on ArgumentError catch (e) {
+      if (mounted) setState(() => _message = e.message.toString());
+    }
   }
 
   Future<void> _usePreset(String name) async {
@@ -143,6 +283,32 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
           ),
 
           const SizedBox(height: GlassLiquidTheme.spacingLarge),
+          _section('Classes'),
+          const SizedBox(height: 4),
+          _hint(
+            'Every pupil belongs to one of these. There is nowhere else in the '
+            'software to add one — this is it.',
+          ),
+          const SizedBox(height: GlassLiquidTheme.spacingMedium),
+          Wrap(
+            spacing: GlassLiquidTheme.spacingSmall,
+            runSpacing: GlassLiquidTheme.spacingSmall,
+            children: [
+              for (final row in _classes)
+                _ClassChip(
+                  name: row['name'] as String,
+                  onTap: () => _classDialog(existing: row),
+                  onDelete: () => _deleteClass(row),
+                ),
+              GlassActionButton(
+                icon: Icons.add,
+                label: 'Add class',
+                onPressed: () => _classDialog(),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: GlassLiquidTheme.spacingLarge),
           _section('Grading scale'),
           const SizedBox(height: 4),
           _hint(
@@ -195,6 +361,55 @@ class _InstitutionSettingsState extends State<InstitutionSettings> {
       color: GlassLiquidTheme.textTertiary,
     ),
   );
+}
+
+/// One class. Tapping the name renames it; the small close button removes it
+/// (refused while it still has pupils — see [SchoolDatabase.deleteClass]).
+class _ClassChip extends StatelessWidget {
+  const _ClassChip({
+    required this.name,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  final String name;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.only(left: 14, right: 4, top: 4, bottom: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              name,
+              style: GlassLiquidTheme.bodyMedium.copyWith(
+                color: GlassLiquidTheme.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 16),
+              color: GlassLiquidTheme.textTertiary,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              tooltip: 'Remove $name',
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// One band, showing the score it is awarded from. Tapping edits the
