@@ -93,6 +93,49 @@ void main() {
       expect(GlassLiquidTheme.isDark, isTrue);
       expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
     });
+
+    test('a card is still visibly a card in light mode', () {
+      // The login form and every dashboard panel used to fill with a literal
+      // `Colors.white.withOpacity(0.08)` and a `Colors.white.withOpacity(0.25)`
+      // border -- a frosted look on the dark backdrop these were written for,
+      // and next to nothing on a light one. This does not assert some
+      // invented "looks good" bar; it recreates that exact literal and proves
+      // `surfacePanel`/`borderStandard` -- what those call sites read now --
+      // composite to visibly more contrast against this product's own light
+      // page than the bug did.
+      GlassLiquidTheme.configure(
+        dark: CharcoalPalettes.dark,
+        light: CharcoalPalettes.light,
+      );
+      GlassLiquidTheme.applyBrightness(Brightness.light);
+
+      final page = GlassLiquidTheme.currentBackground;
+
+      // Composite each translucent colour over the page the way Flutter
+      // actually paints it, rather than comparing the raw alpha colour to the
+      // page -- an 8%-alpha white *is* almost the same colour as the page
+      // underneath it once painted, which is exactly the bug. `computeLuminance`
+      // also reads only a colour's RGB channels and ignores alpha, so this
+      // step is what makes the comparison mean anything at all.
+      double paintedContrast(Color c) =>
+          _contrast(Color.alphaBlend(c, page), page);
+
+      // A contrast ratio's floor is 1.0 (indistinguishable), so a value near
+      // it is compared by how far *above* 1.0 it sits, not by its raw ratio
+      // -- both old values are already so close to the floor that even a
+      // tiny absolute gain reads as a huge (and meaningless) multiple.
+      final oldFillExcess = paintedContrast(Colors.white.withValues(alpha: 0.08)) - 1;
+      final newFillExcess = paintedContrast(GlassLiquidTheme.surfacePanel) - 1;
+      expect(newFillExcess, greaterThan(oldFillExcess * 5),
+          reason: 'surfacePanel should be unmistakably more visible than '
+              'the literal it replaced, not a marginal improvement');
+      expect(newFillExcess, greaterThan(0.1));
+
+      final oldBorderExcess = paintedContrast(Colors.white.withValues(alpha: 0.25)) - 1;
+      final newBorderExcess = paintedContrast(GlassLiquidTheme.borderStandard) - 1;
+      expect(newBorderExcess, greaterThan(oldBorderExcess * 5));
+      expect(newBorderExcess, greaterThan(0.3));
+    });
   });
 }
 

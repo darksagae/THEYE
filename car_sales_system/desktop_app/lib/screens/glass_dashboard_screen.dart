@@ -193,10 +193,12 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
             child: Container(
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                // A literal white wash, invisible on a light page -- see
+        // widgets/glass_container.dart for the same fix and why.
+        color: GlassLiquidTheme.surfacePanel,
                 borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.25),
+                  color: GlassLiquidTheme.borderStandard,
                 ),
               ),
               padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -338,10 +340,12 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        // A literal white wash, invisible on a light page -- see
+        // widgets/glass_container.dart for the same fix and why.
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -501,10 +505,12 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        // A literal white wash, invisible on a light page -- see
+        // widgets/glass_container.dart for the same fix and why.
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
