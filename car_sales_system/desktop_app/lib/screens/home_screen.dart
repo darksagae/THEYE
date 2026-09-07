@@ -23,6 +23,7 @@ import 'enhanced_reports_screen.dart';
 import 'theme_screen.dart';
 import 'contact_forwarding_screen.dart';
 import 'company_profile_screen.dart';
+import '../utils/access_gate.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../models/standard_items.dart';
 
@@ -33,9 +34,9 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Access code required for Payments, Demand Letters, Reminders, and Reports tabs.
-const String _kAccessCode = '5216';
-const List<int> _kLockedNavIndices = [3, 4, 5, 6]; // Payments, Demand Letters, Reminders, Reports
+/// Payments, Demand Letters, Reminders, and Reports -- the code itself is
+/// [AccessGate], set from Company Profile.
+const List<int> _kLockedNavIndices = [3, 4, 5, 6];
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _animationController;
@@ -115,70 +116,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
   
-  Future<bool> _showAccessCodeDialog(BuildContext context) async {
-    final controller = TextEditingController();
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Access Code',
-            style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          content: TextField(
-            controller: controller,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            style: GoogleFonts.poppins(color: Colors.white, fontSize: 18),
-            decoration: InputDecoration(
-              hintText: 'Enter access code',
-              hintStyle: GoogleFonts.poppins(color: Colors.white54),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white24),
-              ),
-            ),
-            onSubmitted: (value) {
-              if (value == _kAccessCode) {
-                Navigator.of(ctx).pop(true);
-              } else {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text('Incorrect access code', style: GoogleFonts.poppins()),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Colors.white70)),
-            ),
-            TextButton(
-              onPressed: () {
-                if (controller.text == _kAccessCode) {
-                  Navigator.of(ctx).pop(true);
-                } else {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Incorrect access code', style: GoogleFonts.poppins()),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              },
-              child: Text('OK', style: GoogleFonts.poppins(color: Colors.white)),
-            ),
-          ],
-        );
-      },
-    ).then((v) => v ?? false);
-  }
-
   Future<void> _pickProfileImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
@@ -523,8 +460,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   onTap: () async {
                     final index = item['index'] as int;
                     if (_kLockedNavIndices.contains(index)) {
-                      final granted = await _showAccessCodeDialog(context);
-                      if (granted != true || !mounted) return;
+                      final granted = await AccessGate.prompt(context);
+                      if (!granted || !mounted) return;
                     }
                     setState(() {
                       _selectedIndex = index;

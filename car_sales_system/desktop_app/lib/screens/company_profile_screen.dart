@@ -5,8 +5,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/auth_service.dart';
 import '../services/company/branding_push_service.dart';
 import '../services/company/company_config.dart';
+import '../utils/access_gate.dart';
 import '../widgets/company_logo.dart';
 
 /// Post-setup editor for the branding the wizard collected.
@@ -27,9 +29,18 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
   late final CompanyProfile _profile = _config.profile;
   bool _saving = false;
   bool _dirty = false;
+  bool _isAdmin = false;
 
   static const _bg = Color(0xFF0A0A0A);
   static const _card = Color(0xFF16181D);
+
+  @override
+  void initState() {
+    super.initState();
+    AuthService().isCurrentUserAdmin().then((v) {
+      if (mounted) setState(() => _isAdmin = v);
+    });
+  }
 
   Future<void> _replaceLogo() async {
     final res = await FilePicker.platform.pickFiles(
@@ -130,6 +141,8 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               _logoCard(),
+              const SizedBox(height: 24),
+              _passcodeCard(),
               const SizedBox(height: 24),
               _field(
                 label: 'Company name',
@@ -277,6 +290,71 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                     style: const TextStyle(color: Colors.white38, fontSize: 11),
                   ),
                 ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The PIN that guards Payments, Demand Letters, Reminders and Reports --
+  /// see `utils/access_gate.dart`. Saves itself the moment it changes, same
+  /// as the logo above it, so it sits outside the Form/`_dirty` tracking the
+  /// text fields below use.
+  Widget _passcodeCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white10,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.lock_outline, color: Colors.white70),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Access passcode',
+                    style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                Text(
+                  'Asked for once per visit to Payments, Demand Letters, '
+                  'Reminders or Reports. This is the one place it can be '
+                  'changed, and only an admin account can change it.',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+                const SizedBox(height: 14),
+                if (_isAdmin)
+                  ElevatedButton.icon(
+                    onPressed: () => AccessGate.showChangeDialog(context),
+                    icon: const Icon(Icons.password, size: 18),
+                    label: const Text('Change passcode'),
+                  )
+                else
+                  Text(
+                    'Signed in as a staff account — ask an admin to change it.',
+                    style: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic),
+                  ),
               ],
             ),
           ),
