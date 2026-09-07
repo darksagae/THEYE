@@ -85,5 +85,9 @@ class CharcoalPalettes {
     // and its card indistinguishable, which is a different flavour of the
     // same "everything is one grey" problem this whole fix is for.
     surfaceChip: const Color(0xFFF3F4F6),
+    // `enhanced_reports_screen.dart`'s panels read this one instead of
+    // `surfacePanel` -- same faint-black-wash bug, different token, found
+    // only because Reports was screenshotted too.
+    glassOverlay: const Color(0xFFFFFFFF),
   );
 }

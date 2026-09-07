@@ -315,7 +315,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Text(
           'Dynamic PDF Search',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -349,7 +349,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Text(
           '1. Select PDF File',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -360,16 +360,16 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
+            border: Border.all(color: GlassLiquidTheme.surfaceChip),
           ),
           child: Text(
             _selectedPdfPath != null 
               ? _selectedPdfPath!.split('/').last
               : 'No PDF selected',
             style: GoogleFonts.poppins(
-              color: _selectedPdfPath != null ? Colors.white : Colors.white70,
+              color: _selectedPdfPath != null ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
             overflow: TextOverflow.ellipsis,
@@ -397,7 +397,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                   backgroundColor: _isPdfLocked 
                     ? Colors.orange 
                     : Colors.green,
-                  foregroundColor: Colors.white,
+                  foregroundColor: GlassLiquidTheme.textPrimary,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
               ),
@@ -423,7 +423,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                     backgroundColor: _isPdfLocked 
                       ? Colors.grey 
                       : Colors.purple,
-                    foregroundColor: Colors.white,
+                    foregroundColor: GlassLiquidTheme.textPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 );
@@ -441,7 +441,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                 backgroundColor: _isPdfLocked 
                   ? Colors.grey 
                   : GlassLiquidTheme.accentBlue,
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
             ),
@@ -483,7 +483,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Text(
           '2. Dynamic Search',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -514,7 +514,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
   Widget _buildMainSearchBox() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -540,13 +540,13 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           }
         },
         style: GoogleFonts.poppins(
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
           fontSize: 14,
         ),
         decoration: InputDecoration(
           hintText: 'Type any car information (e.g., "RAV4", "Toyota 2020", "BMW 3 Series", "2500cc")',
           hintStyle: GoogleFonts.poppins(
-            color: Colors.white70,
+            color: GlassLiquidTheme.textSecondary,
             fontSize: 14,
           ),
           prefixIcon: Icon(
@@ -565,7 +565,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                 )
               : _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: Colors.white70),
+                      icon: Icon(Icons.clear, color: GlassLiquidTheme.textSecondary),
                       onPressed: () {
                         setState(() {
                           _searchQuery = '';
@@ -592,7 +592,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Text(
           'Active Filters:',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w500,
             fontSize: 12,
           ),
@@ -647,7 +647,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Text(
           'Narrow Down Results:',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w500,
             fontSize: 12,
           ),
@@ -693,10 +693,10 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: selectedValue != null ? GlassLiquidTheme.accentBlue.withOpacity(0.2) : Colors.white.withOpacity(0.1),
+        color: selectedValue != null ? GlassLiquidTheme.accentBlue.withOpacity(0.2) : GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: selectedValue != null ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.2),
+          color: selectedValue != null ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.surfaceChip,
         ),
       ),
       child: DropdownButtonHideUnderline(
@@ -705,13 +705,13 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           hint: Text(
             label,
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 11,
             ),
           ),
           dropdownColor: const Color(0xFF2A2A3E),
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             fontSize: 11,
           ),
           items: options.map((option) {
@@ -730,10 +730,10 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: (_minCif != null || _maxCif != null) ? Colors.green.withOpacity(0.2) : Colors.white.withOpacity(0.1),
+        color: (_minCif != null || _maxCif != null) ? Colors.green.withOpacity(0.2) : GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: (_minCif != null || _maxCif != null) ? Colors.green : Colors.white.withOpacity(0.2),
+          color: (_minCif != null || _maxCif != null) ? Colors.green : GlassLiquidTheme.surfaceChip,
         ),
       ),
       child: Row(
@@ -742,7 +742,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           Text(
             'CIF:',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 11,
             ),
           ),
@@ -758,13 +758,13 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                 _applyFilters();
               },
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 11,
               ),
               decoration: InputDecoration(
                 hintText: 'Min',
                 hintStyle: GoogleFonts.poppins(
-                  color: Colors.white70,
+                  color: GlassLiquidTheme.textSecondary,
                   fontSize: 10,
                 ),
                 border: InputBorder.none,
@@ -775,7 +775,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           Text(
             '-',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 11,
             ),
           ),
@@ -790,13 +790,13 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                 _applyFilters();
               },
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 11,
               ),
               decoration: InputDecoration(
                 hintText: 'Max',
                 hintStyle: GoogleFonts.poppins(
-                  color: Colors.white70,
+                  color: GlassLiquidTheme.textSecondary,
                   fontSize: 10,
                 ),
                 border: InputBorder.none,
@@ -818,7 +818,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
             Text(
               'Results (${_filteredResults.length})',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
@@ -842,9 +842,9 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
         Container(
           height: 300,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: GlassLiquidTheme.surfacePanel),
           ),
           child: ListView.builder(
             itemCount: _filteredResults.length,
@@ -863,9 +863,9 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: InkWell(
         onTap: () => _selectVehicle(result),
@@ -878,7 +878,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                   child: Text(
                     result['description'] ?? 'Unknown Vehicle',
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),

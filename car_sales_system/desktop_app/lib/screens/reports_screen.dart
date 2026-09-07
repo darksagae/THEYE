@@ -45,7 +45,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const FaIcon(FontAwesomeIcons.arrowLeft, color: Colors.white),
+              icon: FaIcon(FontAwesomeIcons.arrowLeft, color: GlassLiquidTheme.textPrimary),
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
@@ -174,10 +174,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -467,10 +467,10 @@ class _ReportCardState extends State<_ReportCard> {
         cursor: SystemMouseCursors.click,
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _isHovering ? const Color(0xFFFFF1E6).withOpacity(0.9) : Colors.white.withOpacity(0.25),
+              color: _isHovering ? const Color(0xFFFFF1E6).withOpacity(0.9) : GlassLiquidTheme.borderStandard,
               width: _isHovering ? 2.0 : 1.0,
             ),
             boxShadow: _isHovering ? [

@@ -58,13 +58,13 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const FaIcon(FontAwesomeIcons.arrowLeft, color: Colors.white),
+          icon: FaIcon(FontAwesomeIcons.arrowLeft, color: GlassLiquidTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Colors.white),
+          ? Center(
+              child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -93,7 +93,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           children: [
             Row(
               children: [
-                const FaIcon(FontAwesomeIcons.image, color: Colors.white, size: 20),
+                FaIcon(FontAwesomeIcons.image, color: GlassLiquidTheme.textPrimary, size: 20),
                 const SizedBox(width: 12),
                 Text(
                   'Current Background',
@@ -122,7 +122,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
       decoration: BoxDecoration(
         color: Colors.black,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
@@ -158,7 +158,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
       height: 120,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -203,7 +203,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           children: [
             Row(
               children: [
-                const FaIcon(FontAwesomeIcons.folder, color: Colors.white, size: 20),
+                FaIcon(FontAwesomeIcons.folder, color: GlassLiquidTheme.textPrimary, size: 20),
                 const SizedBox(width: 12),
                 Text(
                   'Default Backgrounds',
@@ -253,7 +253,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           children: [
             Row(
               children: [
-                const FaIcon(FontAwesomeIcons.user, color: Colors.white, size: 20),
+                FaIcon(FontAwesomeIcons.user, color: GlassLiquidTheme.textPrimary, size: 20),
                 const SizedBox(width: 12),
                 Text(
                   'Custom Backgrounds',
@@ -266,7 +266,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                 const Spacer(),
                 IconButton(
                   onPressed: _addCustomBackground,
-                  icon: const FaIcon(FontAwesomeIcons.plus, color: Colors.white, size: 16),
+                  icon: FaIcon(FontAwesomeIcons.plus, color: GlassLiquidTheme.textPrimary, size: 16),
                   tooltip: 'Add from gallery',
                 ),
               ],
@@ -308,9 +308,9 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         children: [
@@ -348,7 +348,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.2),
+            color: isSelected ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.surfaceChip,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -377,10 +377,10 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
               if (isSelected)
                 Container(
                   color: GlassLiquidTheme.accentBlue.withOpacity(0.3),
-                  child: const Center(
+                  child: Center(
                     child: FaIcon(
                       FontAwesomeIcons.check,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       size: 20,
                     ),
                   ),
@@ -404,7 +404,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.2),
+            color: isSelected ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.surfaceChip,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -433,10 +433,10 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
               if (isSelected)
                 Container(
                   color: GlassLiquidTheme.accentBlue.withOpacity(0.3),
-                  child: const Center(
+                  child: Center(
                     child: FaIcon(
                       FontAwesomeIcons.check,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       size: 20,
                     ),
                   ),
@@ -452,9 +452,9 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                       color: Colors.red,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const FaIcon(
+                    child: FaIcon(
                       FontAwesomeIcons.trash,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       size: 12,
                     ),
                   ),
@@ -476,7 +476,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
           children: [
             Row(
               children: [
-                const FaIcon(FontAwesomeIcons.tools, color: Colors.white, size: 20),
+                FaIcon(FontAwesomeIcons.tools, color: GlassLiquidTheme.textPrimary, size: 20),
                 const SizedBox(width: 12),
                 Text(
                   'Actions',
@@ -498,7 +498,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                     label: const Text('Remove Background'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[800],
-                      foregroundColor: Colors.white,
+                      foregroundColor: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                 ),
@@ -510,7 +510,7 @@ class _BackgroundSettingsScreenState extends State<BackgroundSettingsScreen> {
                     label: const Text('Clear All Custom'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      foregroundColor: GlassLiquidTheme.textPrimary,
                     ),
                   ),
                 ),

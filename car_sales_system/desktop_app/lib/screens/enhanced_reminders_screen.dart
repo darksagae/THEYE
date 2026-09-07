@@ -137,7 +137,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: GlassLiquidTheme.textPrimary),
             onPressed: _loadData,
           ),
         ],
@@ -173,9 +173,9 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
       child: Row(
         children: [
@@ -190,7 +190,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -203,7 +203,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -258,9 +258,9 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
           child: TextField(
             onChanged: (value) {
@@ -275,18 +275,18 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
               ),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: GlassLiquidTheme.surfacePanel,
             ),
           ),
         ),
@@ -307,17 +307,17 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                 child: Container(
                   margin: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
+                    color: GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.25)),
+                    border: Border.all(color: GlassLiquidTheme.borderStandard),
                   ),
                   child: TabBar(
                 indicator: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
+                  color: GlassLiquidTheme.surfaceChip,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white.withOpacity(0.7),
+                labelColor: GlassLiquidTheme.textPrimary,
+                unselectedLabelColor: GlassLiquidTheme.textSecondary,
                 tabs: [
                   Tab(
                     child: Row(
@@ -381,7 +381,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
             Icon(
               Icons.schedule,
               size: 64,
-              color: Colors.white.withOpacity(0.5),
+              color: GlassLiquidTheme.textTertiary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -471,9 +471,9 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: GlassLiquidTheme.surfacePanel,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.25)),
+                border: Border.all(color: GlassLiquidTheme.borderStandard),
               ),
               child: TextField(
                 onChanged: (value) {
@@ -488,18 +488,18 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
                   prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
                   ),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: GlassLiquidTheme.surfacePanel,
                 ),
               ),
             ),
@@ -528,9 +528,9 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25)),
+          border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.borderStandard),
         ),
       child: InkWell(
         onTap: () => _showReminderOptions(invoice, customer),
@@ -617,7 +617,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               ),
               const SizedBox(width: 12),
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, color: Colors.white),
+                icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
                 color: const Color(0xFF1A1F3A),
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [
@@ -667,9 +667,9 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25)),
+          border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.borderStandard),
         ),
       child: InkWell(
         onTap: () => _showReminderOptions(invoice, customer),
@@ -754,7 +754,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               ),
               const SizedBox(width: 12),
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, color: Colors.white),
+                icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
                 color: const Color(0xFF1A1F3A),
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [

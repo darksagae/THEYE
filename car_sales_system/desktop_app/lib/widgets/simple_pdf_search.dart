@@ -46,7 +46,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
               children: [
                 Icon(
                   Icons.search,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   size: 24,
                 ),
                 const SizedBox(width: 12),
@@ -118,9 +118,9 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white.withOpacity(0.2)),
+                  border: Border.all(color: GlassLiquidTheme.surfaceChip),
                 ),
                 child: Text(
                   _selectedPdfPath != null 
@@ -143,7 +143,7 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: GlassLiquidTheme.accentBlue,
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
             ),
@@ -193,14 +193,14 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.1),
+                  fillColor: GlassLiquidTheme.surfacePanel,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.surfaceChip),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.surfaceChip),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -248,9 +248,9 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
         Container(
           height: 300,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: GlassLiquidTheme.surfacePanel),
           ),
           child: ListView.builder(
             itemCount: _searchResults.length,
@@ -269,9 +269,9 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: InkWell(
         onTap: () => _selectVehicle(result),

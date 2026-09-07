@@ -295,7 +295,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: GlassLiquidTheme.accentBlue,
-                        foregroundColor: Colors.white,
+                        foregroundColor: GlassLiquidTheme.textPrimary,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     ),
@@ -328,11 +328,11 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                     prefixIcon: Icon(Icons.directions_car, color: GlassLiquidTheme.accentBlue),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -352,11 +352,11 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                     prefixIcon: Icon(Icons.category, color: GlassLiquidTheme.accentBlue),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -382,11 +382,11 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                     prefixIcon: Icon(Icons.calendar_today, color: GlassLiquidTheme.accentBlue),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -407,11 +407,11 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
                     prefixIcon: Icon(Icons.settings, color: GlassLiquidTheme.accentBlue),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -435,11 +435,11 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
               prefixIcon: Icon(Icons.attach_money, color: GlassLiquidTheme.accentBlue),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -471,7 +471,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -590,7 +590,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
               onPressed: () => _applyCorrections(result.correctedVehicle!),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.orange,
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
               ),
               child: Text(
                 'Apply Suggested Corrections',
@@ -614,7 +614,7 @@ class _EnhancedUraLookupWidgetState extends State<EnhancedUraLookupWidget> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
               ),
               child: Text(
                 'Use Validated Data',

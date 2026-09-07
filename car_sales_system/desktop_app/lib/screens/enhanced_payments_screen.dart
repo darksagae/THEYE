@@ -152,7 +152,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: GlassLiquidTheme.textPrimary),
             onPressed: _loadData,
           ),
         ],
@@ -200,9 +200,9 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
       child: Row(
         children: [
@@ -216,7 +216,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -228,7 +228,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -240,7 +240,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -261,7 +261,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
       children: [
         FaIcon(
           icon,
-          color: Colors.white.withOpacity(0.8),
+          color: GlassLiquidTheme.textSecondary,
           size: 20,
         ),
         const SizedBox(height: 8),
@@ -293,9 +293,9 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
       child: Column(
         children: [
@@ -312,18 +312,18 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
               prefixIcon: Icon(Icons.search, color: GlassLiquidTheme.textPrimary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
               ),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: GlassLiquidTheme.surfacePanel,
             ),
           ),
           const SizedBox(height: 12),
@@ -374,10 +374,10 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.1),
+          color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.3),
+            color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.borderStandard,
           ),
         ),
         child: Text(
@@ -402,10 +402,10 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.1),
+          color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.3),
+            color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.borderStandard,
           ),
         ),
         child: Row(
@@ -451,7 +451,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
               Icon(
                 Icons.payment,
                 size: 64,
-                color: Colors.white.withOpacity(0.5),
+                color: GlassLiquidTheme.textTertiary,
               ),
               const SizedBox(height: 16),
               Text(
@@ -516,9 +516,9 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+            color: isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25)),
+            border: Border.all(color: isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.borderStandard),
           ),
       child: InkWell(
         onTap: () => _viewPaymentDetails(payment),

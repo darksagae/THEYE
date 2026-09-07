@@ -135,7 +135,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const FaIcon(FontAwesomeIcons.arrowLeft, color: Colors.white),
+            icon: FaIcon(FontAwesomeIcons.arrowLeft, color: GlassLiquidTheme.textPrimary),
           ),
           const SizedBox(width: 16),
           Text(
@@ -155,10 +155,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -220,10 +220,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -358,10 +358,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -384,17 +384,17 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.white),
+                borderSide: BorderSide(color: GlassLiquidTheme.textPrimary),
               ),
-              prefixIcon: const FaIcon(FontAwesomeIcons.circleCheck, color: Colors.white),
+              prefixIcon: FaIcon(FontAwesomeIcons.circleCheck, color: GlassLiquidTheme.textPrimary),
             ),
             dropdownColor: Colors.grey[900],
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
@@ -422,10 +422,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -478,9 +478,9 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                             color: Colors.red,
                             shape: BoxShape.circle,
                           ),
-                          child: const FaIcon(
+                          child: FaIcon(
                             FontAwesomeIcons.xmark,
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             size: 12,
                           ),
                         ),
@@ -501,7 +501,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                   label: const Text('Add Image'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.orange,
-                    foregroundColor: Colors.white,
+                    foregroundColor: GlassLiquidTheme.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -517,7 +517,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                   label: const Text('Take Photo'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
+                    foregroundColor: GlassLiquidTheme.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -540,7 +540,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             onPressed: _isLoading ? null : () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.grey[600],
-              foregroundColor: Colors.white,
+              foregroundColor: GlassLiquidTheme.textPrimary,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -561,14 +561,14 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             onPressed: _isLoading ? null : _saveVehicle,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              foregroundColor: Colors.white,
+              foregroundColor: GlassLiquidTheme.textPrimary,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: _isLoading
-                ? const CircularProgressIndicator(color: Colors.white)
+                ? CircularProgressIndicator(color: GlassLiquidTheme.textPrimary)
                 : Text(
                     widget.vehicle != null ? 'Update Vehicle' : 'Add Vehicle',
                     style: GoogleFonts.poppins(
@@ -604,17 +604,17 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textTertiary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white),
+          borderSide: BorderSide(color: GlassLiquidTheme.textPrimary),
         ),
-        prefixIcon: FaIcon(icon, color: Colors.white),
+        prefixIcon: FaIcon(icon, color: GlassLiquidTheme.textPrimary),
       ),
     );
   }
