@@ -6,6 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
  *    their domain registered
  *  - type "custom_invoice_format": someone tapped the 7VoidLabs tile in the
  *    invoice-format gallery
+ *  - type "cloud_provisioning": a company switched into Online or
+ *    Offline+Online (from Company Profile, after setup, or during setup
+ *    itself) and has no cloud database yet
  *
  * Delivery to the developer, in order of preference:
  *  1. DEVELOPER_WEBHOOK_URL (Slack/Discord/Telegram-style JSON webhook)
@@ -14,7 +17,11 @@ import { NextRequest, NextResponse } from "next/server";
  *     integrations configured.
  */
 
-const ALLOWED_TYPES = new Set(["domain_registration", "custom_invoice_format"]);
+const ALLOWED_TYPES = new Set([
+  "domain_registration",
+  "custom_invoice_format",
+  "cloud_provisioning",
+]);
 
 export async function POST(req: NextRequest) {
   let body: {
