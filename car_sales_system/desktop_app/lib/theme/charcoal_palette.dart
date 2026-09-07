@@ -40,6 +40,26 @@ class CharcoalPalettes {
   /// unreadable button. And the silver `accentBlue` steps down to graphite,
   /// because the same token that fills a chip also colours label text, and
   /// `0xFFD4D4D8` on white is about 1.3:1.
+  ///
+  /// A third thing, found by screenshotting the dashboard rather than reading
+  /// the theme: `surfacePanel`/`surfaceChip`/`surfaceSubtle`/`surfaceDialog`
+  /// were still `navyLight`'s originals -- faint *black* washes over a light
+  /// background, each just a few percent of alpha apart from `background`
+  /// itself. On `navyLight`'s own bluish `0xFFF4F6FB` that reads as a card;
+  /// on this product's neutral `0xFFF5F5F5` every one of them landed within a
+  /// couple of RGB units of the page and of each other -- card, header and
+  /// page all the same flat grey, which is what "cloudy" was describing.
+  /// `ThemeProvider` compounds it: `GlassLiquidTheme.glassPrimary` and
+  /// `.glassSecondary` are not this palette's values at runtime, they are
+  /// `ThemeProvider`'s adjustable background-gradient stops (see
+  /// `updateBackgroundColors`'s doc comment in `glass_liquid_theme.dart`),
+  /// which for this product's light gradient default to `0xFFEDEDEE` and
+  /// `0xFFE1E1E3` -- two more greys in the same narrow band, and why
+  /// `GlassStatCard`/`GlassActivityCard`/`GlassProgressCard` (which read
+  /// those two tokens for their own fill, elsewhere in this product) needed
+  /// moving onto `surfacePanel` alongside this fix rather than a palette
+  /// change alone: `glassPrimary`/`glassSecondary` are the one pair of
+  /// tokens in this whole palette a card cannot trust.
   static final GlassPalette light = GlassPalettes.navyLight.copyWith(
     background: const Color(0xFFF5F5F5),
     glassPrimary: const Color(0xFFFFFFFF),
@@ -51,5 +71,19 @@ class CharcoalPalettes {
     primaryActionFill: Colors.black.withValues(alpha: 0.10),
     primaryActionBorder: Colors.black.withValues(alpha: 0.28),
     focusAccent: const Color(0xFF52525B),
+    // Solid white, not a black wash -- these are what a card actually
+    // paints with (see `GlassContainer`'s `color`/`gradient`, and
+    // `GlassQuickActionCard`'s fill), so they are what has to read as
+    // "white" against the page, not merely score better in a contrast
+    // test than the literal bug they replaced.
+    surfacePanel: const Color(0xFFFFFFFF),
+    surfaceSubtle: const Color(0xFFFFFFFF),
+    surfaceDialog: const Color(0xFFFFFFFF),
+    // Left a step off white, not whitened alongside the three above: this is
+    // what a row sits on *inside* an already-white card (an activity list
+    // entry, a nested chip) -- moving it to white too would make that row
+    // and its card indistinguishable, which is a different flavour of the
+    // same "everything is one grey" problem this whole fix is for.
+    surfaceChip: const Color(0xFFF3F4F6),
   );
 }

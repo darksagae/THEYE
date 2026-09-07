@@ -37,7 +37,15 @@ class _GlassStatCardState extends State<GlassStatCard> {
     // on a light page: `GlassLiquidTheme.hoverFill` is dark ink there, with
     // cream text, precisely so a hover state is still visible on a light
     // background (see `GlassPalette.hoverFill`'s own doc comment).
-    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassPrimary;
+    //
+    // The base fill reads `surfacePanel`, not `glassPrimary`: the latter is
+    // this product's own solid white in the palette, but at runtime it is
+    // also `ThemeProvider`'s adjustable background-gradient stop (see
+    // `GlassLiquidTheme.updateBackgroundColors`), which for this product's
+    // light theme is a grey, not this palette's white. `surfacePanel` is
+    // never repointed that way, so it is the one token this card can take a
+    // colour from and mean it.
+    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.surfacePanel;
     final br = _isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder;
     final textColor = _isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
     final subText = _isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
@@ -150,8 +158,12 @@ class _GlassActivityCardState extends State<GlassActivityCard> {
   @override
   Widget build(BuildContext context) {
     // See _GlassStatCardState.build for why this reads the hover tokens
-    // instead of hardcoded cream/black literals.
-    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassSecondary;
+    // instead of hardcoded cream/black literals, and for `surfaceChip`
+    // over `glassSecondary` -- this row sits inside the (now white)
+    // "Recent Activity" panel, so it needs the token that stays a visible
+    // step off white, not the one `ThemeProvider` repoints to a grey of
+    // its own choosing.
+    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.surfaceChip;
     final br = _isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder.withOpacity(0.5);
     final titleColor = _isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
     final subColor = _isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
@@ -414,8 +426,9 @@ class GlassProgressCard extends StatelessWidget {
     return _Hoverable(
       builder: (isHovering) {
         // See _GlassStatCardState.build for why this reads the hover tokens
-        // instead of hardcoded cream/black literals.
-        final bg = isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassPrimary;
+        // instead of hardcoded cream/black literals, and `surfacePanel`
+        // rather than `glassPrimary` for the same reason as that card.
+        final bg = isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.surfacePanel;
         final br = isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder;
         final titleColor = isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
         final subColor = isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
@@ -464,8 +477,12 @@ class GlassProgressCard extends StatelessWidget {
               // wash is invisible against `hoverFill`'s own near-black in
               // light mode, where hovering warms the card to dark ink rather
               // than cream. `titleColor` is already the readable foreground
-              // for whichever hover fill is actually showing.
-              color: isHovering ? titleColor.withOpacity(0.15) : GlassLiquidTheme.glassSecondary,
+              // for whichever hover fill is actually showing. The track
+              // itself is `surfaceChip`, not `glassSecondary`, for the same
+              // reason as the activity row above: it needs to stay visible
+              // against a white card, which `glassSecondary` cannot promise
+              // once `ThemeProvider` has repointed it.
+              color: isHovering ? titleColor.withOpacity(0.15) : GlassLiquidTheme.surfaceChip,
               borderRadius: BorderRadius.circular(4),
             ),
             child: FractionallySizedBox(

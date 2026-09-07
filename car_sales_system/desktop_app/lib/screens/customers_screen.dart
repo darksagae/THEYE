@@ -72,7 +72,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 ),
               ).then((_) => _loadCustomers());
             },
-            backgroundColor: Colors.white.withOpacity(0.2),
+            backgroundColor: GlassLiquidTheme.accentBlue,
             child: const FaIcon(
               FontAwesomeIcons.plus,
               color: Colors.white,
@@ -87,20 +87,20 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.people,
               size: 28,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
             const SizedBox(width: 12),
             Text(
@@ -117,9 +117,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
+                    color: GlassLiquidTheme.surfaceChip,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.2)),
+                    border: Border.all(color: GlassLiquidTheme.borderStandard),
                   ),
                   child: Text(
                     '${customerProvider.customers.length} customers',
@@ -144,10 +144,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.white.withOpacity(0.25),
+              color: GlassLiquidTheme.borderStandard,
             ),
           ),
           child: Padding(
@@ -163,7 +163,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               border: InputBorder.none,
               prefixIcon: FaIcon(
                 FontAwesomeIcons.magnifyingGlass,
-                color: Colors.white.withOpacity(0.6),
+                color: GlassLiquidTheme.textSecondary,
                 size: 16,
               ),
             ),
@@ -178,9 +178,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return Consumer<CustomerProvider>(
       builder: (context, customerProvider, child) {
         if (customerProvider.isLoading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(
-              color: Colors.white,
+              color: GlassLiquidTheme.accentBlue,
             ),
           );
         }
@@ -193,7 +193,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 FaIcon(
                   FontAwesomeIcons.users,
                   size: 64,
-                  color: Colors.white.withOpacity(0.5),
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -237,10 +237,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: isHover ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
+            color: isHover ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.borderStandard,
           ),
         ),
         child: InkWell(
@@ -261,7 +261,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: isHover ? Colors.black.withOpacity(0.08) : Colors.white.withOpacity(0.1),
+                    color: isHover ? GlassLiquidTheme.hoverSurfaceTint : GlassLiquidTheme.surfaceChip,
                     borderRadius: BorderRadius.circular(25),
                   ),
                   child: ClipOval(
@@ -274,13 +274,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.3),
+                                  color: GlassLiquidTheme.surfaceChip,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: FaIcon(
                                     FontAwesomeIcons.user,
-                                    color: Colors.white,
+                                    color: GlassLiquidTheme.textSecondary,
                                     size: 20,
                                   ),
                                 ),
@@ -289,13 +289,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           )
                         : Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.3),
+                              color: GlassLiquidTheme.surfaceChip,
                               shape: BoxShape.circle,
                             ),
-                            child: const Center(
+                            child: Center(
                               child: FaIcon(
                                 FontAwesomeIcons.user,
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textSecondary,
                                 size: 20,
                               ),
                             ),
@@ -312,7 +312,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
+                          color: isHover ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -321,7 +321,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         displayEmailOrNa(customer.email),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
+                          color: isHover ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -332,7 +332,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             FaIcon(
                               FontAwesomeIcons.phone,
                               size: 12,
-                              color: isHover ? Colors.black54 : Colors.white60,
+                              color: isHover ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -340,7 +340,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 customer.phone,
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
-                                  color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
+                                  color: isHover ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -354,7 +354,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           customer.company,
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                              color: isHover ? Colors.black54 : GlassLiquidTheme.textSecondary,
+                              color: isHover ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -409,7 +409,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isHover ? Colors.black : GlassLiquidTheme.textPrimary,
+                        color: isHover ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary,
                       ),
                     ),
                     if (customer.totalInvoices > 0) ...[
@@ -418,7 +418,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         '${customer.totalInvoices} invoice${customer.totalInvoices == 1 ? '' : 's'}',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: isHover ? Colors.black87 : GlassLiquidTheme.textSecondary,
+                          color: isHover ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary,
                         ),
                       ),
                     ],

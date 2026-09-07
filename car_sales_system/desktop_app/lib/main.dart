@@ -25,9 +25,19 @@ import 'widgets/machine_lock_overlay.dart';
 import 'services/company/company_config.dart';
 import 'services/company/branding_push_service.dart';
 import 'screens/setup/setup_wizard_screen.dart';
+import 'theme/charcoal_palette.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Hand GlassLiquidTheme this product's own palette pair before anything
+  // reads a colour from it. Without this call it silently runs on the
+  // shared navy default -- every screen still paints, brightness still
+  // switches, so nothing *looks* broken until you compare it to what
+  // `CharcoalPalettes` actually specifies: `theme/charcoal_palette.dart`
+  // was pure dead code, read only by its own unit test, for as long as
+  // this call was missing.
+  GlassLiquidTheme.configure(dark: CharcoalPalettes.dark, light: CharcoalPalettes.light);
 
   // Load the per-company profile first — branding and feature gates
   // everywhere else depend on it.
@@ -155,7 +165,18 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
             ChangeNotifierProvider(create: (_) => DemandLetterProvider()),
             ChangeNotifierProvider(create: (_) => PaymentReminderProvider()),
           ],
-      child: MaterialApp(
+      child: Consumer<ThemeProvider>(
+        // `theme:` below is built once from whatever GlassLiquidTheme
+        // happened to hold at that moment, not read live -- without this
+        // Consumer, MaterialApp is built exactly once (its own state is
+        // never told to rebuild by ThemeProvider.notifyListeners()) and
+        // every Material-driven surface -- TextField fills, buttons, the
+        // colour scheme -- is stuck on whichever brightness `configure()`
+        // picked before ThemeProvider ever ran, forever, however many
+        // times the user later switches Theme. Each screen's own glass
+        // panels look fine already: they read GlassLiquidTheme.x directly
+        // inside their own build(), which reruns on every rebuild anyway.
+        builder: (context, themeProvider, _) => MaterialApp(
         navigatorKey: SessionTimeoutService.navigatorKey,
         title: CompanyConfig.instance.profile.companyName.isEmpty
             ? 'THEYE Car Sales System'
@@ -165,13 +186,13 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           primarySwatch: Colors.blue,
           primaryColor: GlassLiquidTheme.accentBlue,
           scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-          textTheme: GoogleFonts.poppinsTextTheme(
-            ThemeData.dark().textTheme,
-          ),
+          textTheme: GlassLiquidTheme.isDark
+              ? GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme)
+              : GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme),
           visualDensity: VisualDensity.adaptivePlatformDensity,
           colorScheme: ColorScheme.fromSeed(
             seedColor: GlassLiquidTheme.accentBlue,
-            brightness: Brightness.dark,
+            brightness: GlassLiquidTheme.brightness,
             primary: GlassLiquidTheme.accentBlue,
             secondary: GlassLiquidTheme.accentGreen,
             surface: GlassLiquidTheme.glassPrimary,
@@ -220,6 +241,7 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
         home: widget.setupComplete
             ? const RootGate()
             : const SetupWizardScreen(),
+        ),
       ),
     );
   }
