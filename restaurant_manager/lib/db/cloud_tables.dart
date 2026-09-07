@@ -15,8 +15,18 @@ import 'package:theye_pos/theye_pos.dart';
 /// would freeze every ticket at the moment it was rung up.
 const List<CloudTable> cloudTables = [
   ...CloudSync.coreTables,
+  // Which parts of the house this business runs. The web and the control app
+  // both need it to read a ticket's department as anything but a number.
+  CloudTable('departments'),
   CloudTable('tables_'),
   CloudTable('menu_items'),
+  // Riders are reference data the owner sets up, like tables and the menu.
+  // Names and phone numbers, no credential -- see cloud_tables_test.
+  CloudTable('delivery_agents'),
+  // Rooms are reference data; reservations move through a status machine, so
+  // like orders they carry no watermark or every stay would freeze at booking.
+  CloudTable('rooms'),
+  CloudTable('reservations'),
   CloudTable('orders'),
   CloudTable('order_items'),
   CloudTable('order_payments', appendOnly: true),

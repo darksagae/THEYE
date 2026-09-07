@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
@@ -31,6 +32,43 @@ class _StudentsScreenState extends State<StudentsScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  // --------------------------------------------------------------- photographs
+
+  /// Puts a photograph on a student.
+  ///
+  /// The file is copied into the campus's own folder rather than referenced
+  /// where it was picked from: a path into somebody's Downloads stops working
+  /// the moment the file is tidied away, and a register full of broken images
+  /// is worse than one with none.
+  Future<void> _setPhoto(Map<String, Object?> student) async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    final id = student['id'] as int;
+    final stored = await PhotoStore.import(
+      sourcePath: path,
+      basename: 'student_$id',
+    );
+    if (stored == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not read that file.')),
+        );
+      }
+      return;
+    }
+    await _db.setStudentPhoto(id, stored);
+    await _load();
+  }
+
+  Future<void> _clearPhoto(Map<String, Object?> student) async {
+    final id = student['id'] as int;
+    await _db.setStudentPhoto(id, null);
+    await PhotoStore.removeFor('student_$id');
+    await _load();
   }
 
   Future<void> _load() async {
@@ -186,11 +224,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
       ),
     );
 
-    final values = (
-      regNo: regNo.text,
-      name: name.text,
-      phone: phone.text,
-    );
+    final values = (regNo: regNo.text, name: name.text, phone: phone.text);
     regNo.dispose();
     name.dispose();
     phone.dispose();
@@ -263,12 +297,27 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 'Intake',
                 'Mode',
                 'Phone',
+                '',
               ],
               rows: [
                 for (final s in _students)
                   [
                     Text((s['registration_no'] ?? '') as String),
-                    Text((s['name'] ?? '') as String),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // The photograph if there is one, the student's
+                        // initials if not. Optional throughout: a campus that
+                        // photographs nobody sees the same list it has now.
+                        PictureTile(
+                          name: (s['name'] ?? '') as String,
+                          path: s['photo_path'] as String?,
+                          size: 34,
+                        ),
+                        const SizedBox(width: GlassLiquidTheme.spacingSmall),
+                        Text((s['name'] ?? '') as String),
+                      ],
+                    ),
                     Text(
                       (s['programme_code'] ?? '—') as String,
                       style: TextStyle(color: GlassLiquidTheme.textSecondary),
@@ -293,6 +342,36 @@ class _StudentsScreenState extends State<StudentsScreen> {
                       ),
                     ),
                     Text((s['phone'] ?? '') as String),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: s['photo_path'] == null
+                              ? 'Add photograph'
+                              : 'Change photograph',
+                          icon: Icon(
+                            s['photo_path'] == null
+                                ? Icons.add_a_photo_outlined
+                                : Icons.photo_camera_outlined,
+                            size: 17,
+                            color: GlassLiquidTheme.textSecondary,
+                          ),
+                          onPressed: () => _setPhoto(s),
+                        ),
+                        if (s['photo_path'] != null)
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: 'Remove photograph',
+                            icon: Icon(
+                              Icons.hide_image_outlined,
+                              size: 17,
+                              color: GlassLiquidTheme.textSecondary,
+                            ),
+                            onPressed: () => _clearPhoto(s),
+                          ),
+                      ],
+                    ),
                   ],
               ],
             ),

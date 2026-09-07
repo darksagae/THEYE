@@ -10,7 +10,7 @@ enum OperationMode { offlineOnly, onlineOnly, both }
 
 enum ControlCenterChoice { phoneApp, desktopApp, both }
 
-/// Everything the Agri POS setup questionnaire collects.
+/// Everything the Retail POS setup questionnaire collects.
 /// Same shell as the Car Sales System, but a POS terminal prints RECEIPTS,
 /// not invoices — plus the barcode questions.
 class PosProfile {
@@ -65,6 +65,13 @@ class PosProfile {
   // center can see each branch separately or all of them together.
   String branchId;
   String branchName;
+  /// Which trade this shop is in; see `TradeProfile` in theye_pos.
+  ///
+  /// One retail product serves a supermarket, a hardware shop, a boutique and
+  /// a mall tenant, because what differs between them is wording, which
+  /// optional fields appear, and the starting categories -- never the schema.
+  String trade;
+
   bool setupComplete;
 
   PosProfile({
@@ -97,6 +104,7 @@ class PosProfile {
     this.machineId = '',
     this.branchId = 'main',
     this.branchName = 'Main Branch',
+    this.trade = 'groceries',
     this.setupComplete = false,
   });
 
@@ -131,6 +139,7 @@ class PosProfile {
     'machineId': machineId,
         'branchId': branchId,
         'branchName': branchName,
+        'trade': trade,
         'setupComplete': setupComplete,
       };
 
@@ -175,6 +184,10 @@ class PosProfile {
                 (j['branchName'] as String).trim().isNotEmpty)
             ? (j['branchName'] as String).trim()
             : 'Main Branch',
+        // Absent on every shop set up before this existed. They are
+        // supermarkets, which is what this product was, so nothing about a
+        // till already trading changes.
+        trade: j['trade'] ?? 'groceries',
         setupComplete: j['setupComplete'] ?? false,
       );
 }

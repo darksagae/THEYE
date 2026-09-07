@@ -53,6 +53,71 @@ void main() {
     });
   });
 
+  group('classes', () {
+    // Institution Settings was the only screen with a way to add one, and it
+    // called a method nothing else in the product ever did -- addStudent's
+    // own dialog told an admitting clerk to "add a class first, on the Fee
+    // Desk or Settings", and neither actually offered it. These are the
+    // building blocks that screen is built on.
+
+    test('needs a name', () async {
+      await expectLater(db.addClass('  '), throwsArgumentError);
+      await expectLater(db.renameClass(1, '  '), throwsArgumentError);
+    });
+
+    test('names are unique', () async {
+      await db.addClass('P1');
+      await expectLater(db.addClass('P1'), throwsA(isA<DatabaseException>()));
+    });
+
+    test('rename leaves the id, and every row pointing at it, alone', () async {
+      final id = await db.addClass('P1');
+      await db.addStudent(admissionNo: 'A1', name: 'Ada', classId: id);
+
+      await db.renameClass(id, 'Primary One');
+
+      final classes = await db.classes();
+      expect(classes.single['name'], 'Primary One');
+      final roll = await db.students(classId: id);
+      expect(roll.single['name'], 'Ada');
+    });
+
+    test('an empty class can be removed', () async {
+      final id = await db.addClass('P1');
+      await db.deleteClass(id);
+      expect(await db.classes(), isEmpty);
+    });
+
+    test('a class with pupils in it refuses to be removed', () async {
+      final id = await db.addClass('P1');
+      await db.addStudent(admissionNo: 'A1', name: 'Ada', classId: id);
+
+      // Deleting it anyway would leave Ada's class_id pointing at a row that
+      // no longer exists -- invisible to every screen that reads her class
+      // by joining against this table, rather than merely wrong.
+      await expectLater(db.deleteClass(id), throwsArgumentError);
+      expect(await db.classes(), hasLength(1));
+    });
+
+    test('a withdrawn pupil still blocks removing the class', () async {
+      // students.class_id has no ON DELETE CASCADE, on purpose: a withdrawn
+      // pupil's marks and receipts are still read through a join to the
+      // class they were in. Counting only active pupils here would let the
+      // delete through and have SQLite's own foreign key refuse it instead,
+      // as a DatabaseException with nothing useful to tell the operator.
+      final id = await db.addClass('P1');
+      final studentId = await db.addStudent(
+        admissionNo: 'A1',
+        name: 'Ada',
+        classId: id,
+      );
+      await db.withdrawStudent(studentId);
+
+      await expectLater(db.deleteClass(id), throwsArgumentError);
+      expect(await db.classes(), hasLength(1));
+    });
+  });
+
   group('fees', () {
     late int studentId;
 
@@ -784,6 +849,59 @@ void main() {
 
 
   // ------------------------------------------------------------------------
+  group('photographs', () {
+    test('a pupil can be given a photograph, and have it taken away',
+        () async {
+      // Optional throughout, and blank is the normal case: a school that
+      // photographs nobody must work exactly as it does now.
+      final id = await db.addStudent(admissionNo: 'ADM001', name: 'Grace Nakato');
+      expect((await db.studentProfile(id))!.photoPath, isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.studentProfile(id))!.photoPath, '/photos/student_$id.png');
+
+      await db.setStudentPhoto(id, null);
+      expect((await db.studentProfile(id))!.photoPath, isNull);
+    });
+
+    test('the fee desk can see the face it is taking money for', () async {
+      // The bursar's half. A name and an admission number are what the
+      // register holds; a face is what tells them the right child is standing
+      // there, which is the whole reason a school takes photographs.
+      final id = await db.addStudent(admissionNo: 'ADM001', name: 'Grace Nakato');
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      final listed = (await db.students()).single;
+      expect(listed['photo_path'], '/photos/student_$id.png',
+          reason: 'the list the fee desk searches must carry the photograph, '
+              'or every row needs a second query to draw one tile');
+    });
+
+    test('a v4 school gains photographs without losing its pupils', () async {
+      final klass = await db.addClass('P7');
+      final id = await db.addStudent(
+        admissionNo: 'ADM001',
+        name: 'Grace Nakato',
+        classId: klass,
+        guardianPhone: '0771111111',
+      );
+
+      final raw = await db.db;
+      await raw.execute('ALTER TABLE students DROP COLUMN photo_path');
+      await raw.execute('PRAGMA user_version = 4');
+      await db.close();
+
+      // Reopening runs the migration for real.
+      final profile = (await db.studentProfile(id))!;
+      expect(profile.name, 'Grace Nakato',
+          reason: 'the register that existed before the upgrade must survive');
+      expect(profile.guardianPhone, '0771111111');
+      expect(profile.photoPath, isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.studentProfile(id))!.photoPath, '/photos/student_$id.png');
+    });
+  });
+
   group('learner particulars', () {
     test('a date typed the way a certificate reads is stored sortably',
         () async {

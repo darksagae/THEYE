@@ -114,6 +114,18 @@ export function bearer(req: NextRequest): string {
  * The signed-in caller, from either the bearer header (control apps) or the
  * session cookie (browser).
  */
+/**
+ * The desktop's `Session.isManager`, as the portal sees it.
+ *
+ * Defined here because roles live here, and because it had been written out
+ * three times -- lib/commands.ts, the security-question route, and nearly a
+ * fourth. Three copies of a permission check is three chances for one of them
+ * to disagree about who counts as a manager.
+ */
+export function isManager(role: string): boolean {
+  return role === "manager" || role === "owner" || role === "admin";
+}
+
 export function currentClaims(req: NextRequest): Claims | null {
   return (
     verifyToken(bearer(req)) ||

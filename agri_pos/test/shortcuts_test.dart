@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+// The shared keyboard layer. `show`, because this till keeps its own
+// Session and PosConfig and a bare import would make those ambiguous.
+import 'package:theye_pos/theye_pos.dart'
+    show PosAction, PosSection, ScreenShortcuts, ShortcutBus, describeActivator, kAcceptKey, kBackKey, kCreateKey, kGoToKey;
 
-import 'package:agri_pos/services/shortcuts.dart';
 
 void main() {
   group('describeActivator', () {

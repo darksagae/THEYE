@@ -47,10 +47,19 @@ class GlassContainer extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: backgroundColor ?? Colors.white.withOpacity(0.08),
+        // These three used to be literal whites -- `Colors.white.withOpacity`
+        // at 0.08 and 0.25 -- which is a frosted card on a dark backdrop and
+        // is nearly invisible on a light one: an 8%-white fill over a
+        // near-white page reads as no fill at all, which is what "cloudy"
+        // describes. `surfacePanel`/`borderStandard` are the shared palette's
+        // own answer to the same question, and they flip to a black-based
+        // wash in light mode instead of staying white -- see
+        // `shared/theye_ui/lib/src/glass_container.dart`, which this file
+        // duplicates and had drifted from.
+        color: backgroundColor ?? GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? Colors.white.withOpacity(0.25),
+          color: borderColor ?? GlassLiquidTheme.borderStandard,
           width: borderWidth,
         ),
         boxShadow: boxShadow ?? [
@@ -64,8 +73,8 @@ class GlassContainer extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withOpacity(0.12),
-            Colors.white.withOpacity(0.06),
+            GlassLiquidTheme.surfaceChip,
+            GlassLiquidTheme.surfaceSubtle,
           ],
         ),
       ),

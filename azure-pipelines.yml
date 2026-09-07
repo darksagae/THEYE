@@ -1,0 +1,193 @@
+# Build THEYE's Windows releases on Azure Pipelines.
+#
+# Why a second Windows route exists
+# ---------------------------------
+# Flutter cannot cross-compile a Windows desktop app from Linux, so Windows
+# is the one platform that genuinely needs a machine we do not own. Until now
+# the only such machine was a GitHub-hosted `windows-latest` runner, which
+# meant that when the Actions spending limit was reached, Windows could not
+# be built at all -- not slowly, not for one product, not at any price short
+# of raising the limit.
+#
+# Azure Pipelines' free tier is one parallel job, 1,800 minutes a month, with
+# a 60-minute cap per job and no Windows surcharge (GitHub bills a Windows
+# minute as two). At roughly 12 minutes per app that is about 150 app-builds
+# a month, against GitHub's ~150 on a 3,000-minute Pro allowance halved by
+# the multiplier. It is a genuine second route, not a fallback that costs
+# more.
+#
+# Enabling it (one-time, in the browser)
+# --------------------------------------
+#   1. dev.azure.com -> new organization -> new PRIVATE project.
+#   2. Organization settings -> Billing -> link an Azure subscription. The
+#      free grant is not automatic; linking billing is what turns it on. No
+#      charge is incurred while usage stays inside the free tier.
+#   3. Pipelines -> New pipeline -> GitHub -> this repo -> "Existing Azure
+#      Pipelines YAML file" -> /azure-pipelines.yml.
+#   4. To publish straight to the download bucket, add four secret variables
+#      to the pipeline (Edit -> Variables, tick "Keep this value secret"):
+#      R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+#      Without them the build still runs and the bundles are attached to the
+#      run as artifacts.
+#
+# Running it
+# ----------
+# Run pipeline -> set `apps` to a comma-separated list. It is deliberately
+# NOT defaulted to all 28: one job per app, one job at a time on the free
+# tier, so a full sweep is about five and a half hours of queue. Build what
+# changed.
+
+trigger: none          # never on push -- Windows time is the scarce thing
+pr: none
+
+parameters:
+  - name: apps
+    displayName: "Apps to build (comma-separated names from .github/apps.json)"
+    type: string
+    default: "forex_terminal"
+
+variables:
+  flutterVersion: "3.38.3"
+
+stages:
+  - stage: build
+    displayName: Build Windows releases
+    jobs:
+      - job: windows
+        displayName: "Build ${{ parameters.apps }}"
+        pool:
+          vmImage: windows-latest
+        # The free tier caps a job at 60 minutes. One app is ~12, so a small
+        # batch is safe; `pick_apps.py` refuses anything it cannot name, and
+        # the loop below stops on the first failure so a broken app does not
+        # burn the rest of the batch's minutes.
+        timeoutInMinutes: 60
+        steps:
+          - checkout: self
+
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "3.x"
+            displayName: Python for the app matrix
+
+          # Same source of truth as both GitHub workflows: .github/apps.json,
+          # filtered by the same script. A name that is right here is right
+          # there.
+          - powershell: |
+              $ErrorActionPreference = "Stop"
+              $apps = "${{ parameters.apps }}".Trim()
+              # pick_apps.py treats a blank list as "all", which is right for
+              # GitHub's parallel matrix and wrong here: 28 apps in one job
+              # would hit the free tier's 60-minute cap and lose the lot.
+              if (-not $apps) {
+                throw "Name the apps to build. A blank list means all 28, which cannot fit in one 60-minute job."
+              }
+              $env:APPS = $apps
+              python .github/scripts/pick_apps.py > "$(Build.SourcesDirectory)\app-matrix.json"
+              if ($LASTEXITCODE -ne 0) { throw "unknown app name -- nothing was built" }
+              Get-Content "$(Build.SourcesDirectory)\app-matrix.json"
+            displayName: Resolve the app list
+
+          - powershell: |
+              $ErrorActionPreference = "Stop"
+              $url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$(flutterVersion)-stable.zip"
+              Write-Host "downloading $url"
+              Invoke-WebRequest $url -OutFile "$(Agent.TempDirectory)\flutter.zip"
+              Expand-Archive "$(Agent.TempDirectory)\flutter.zip" -DestinationPath "C:\flutter-sdk"
+              Write-Host "##vso[task.prependpath]C:\flutter-sdk\flutter\bin"
+            displayName: Install Flutter $(flutterVersion)
+
+          - powershell: |
+              flutter config --enable-windows-desktop --no-analytics
+              flutter --version
+            displayName: Enable the Windows desktop target
+
+          - powershell: |
+              choco install innosetup -y --no-progress
+            displayName: Install Inno Setup
+
+          - powershell: |
+              $ErrorActionPreference = "Stop"
+              $matrix = Get-Content "$(Build.SourcesDirectory)\app-matrix.json" | ConvertFrom-Json
+              $out = "$(Build.ArtifactStagingDirectory)"
+              New-Item -ItemType Directory -Force -Path $out | Out-Null
+
+              foreach ($app in $matrix) {
+                Write-Host "=== $($app.name) ==="
+                Push-Location "$(Build.SourcesDirectory)\$($app.path)"
+
+                # A `windows/` folder can exist holding nothing but committed
+                # plugin symlinks; the CMakeLists is what decides.
+                if (!(Test-Path "windows\CMakeLists.txt")) {
+                  flutter create --platforms=windows .
+                }
+                git checkout -- pubspec.lock
+                flutter pub get
+                if ($LASTEXITCODE -ne 0) { throw "$($app.name): pub get failed" }
+                flutter build windows --release
+                if ($LASTEXITCODE -ne 0) { throw "$($app.name): build failed" }
+
+                $release = "build\windows\x64\runner\Release"
+                if (!(Test-Path "$release\$($app.exe).exe")) {
+                  throw "$($app.name): expected $($app.exe).exe, got: $(Get-ChildItem $release | Select-Object -First 5)"
+                }
+                Compress-Archive -Path "$release\*" `
+                  -DestinationPath "$out\$($app.name)-windows-portable.zip" -Force
+
+                & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+                  /DAppName="$($app.display)" `
+                  /DAppExeName="$($app.exe)" `
+                  /DSourceDir="$(Build.SourcesDirectory)\$($app.path)\$release" `
+                  /DOutputBaseFilename="$($app.name)-Setup" `
+                  /O"$out" `
+                  "$(Build.SourcesDirectory)\installer\app.iss"
+                if ($LASTEXITCODE -ne 0) { throw "$($app.name): installer failed" }
+
+                Pop-Location
+              }
+            displayName: Build, zip and package
+
+          - publish: $(Build.ArtifactStagingDirectory)
+            artifact: windows-releases
+            displayName: Attach the bundles to this run
+
+          # Publishing is guarded the same way the GitHub workflow's is:
+          # without credentials the step says so and exits clean, so anyone
+          # can build here without publish rights.
+          - powershell: |
+              $missing = @()
+              if (-not $env:AWS_ACCESS_KEY_ID)     { $missing += "R2_ACCESS_KEY_ID" }
+              if (-not $env:AWS_SECRET_ACCESS_KEY) { $missing += "R2_SECRET_ACCESS_KEY" }
+              if (-not $env:R2_ACCOUNT_ID)         { $missing += "R2_ACCOUNT_ID" }
+              if (-not $env:R2_BUCKET)             { $missing += "R2_BUCKET" }
+              if ($missing.Count -gt 0) {
+                Write-Host "Not publishing: $($missing -join ', ') not set."
+                Write-Host "The bundles are still attached to this run above."
+                exit 0
+              }
+
+              $endpoint = "https://$($env:R2_ACCOUNT_ID).r2.cloudflarestorage.com"
+              foreach ($f in Get-ChildItem "$(Build.ArtifactStagingDirectory)") {
+                $type = if ($f.Extension -eq ".zip") { "application/zip" }
+                        else { "application/vnd.microsoft.portable-executable" }
+                Write-Host "-> $($f.Name) ($($f.Length) bytes)"
+                aws s3 cp $f.FullName "s3://$($env:R2_BUCKET)/$($f.Name)" `
+                  --endpoint-url $endpoint --content-type $type --only-show-errors
+                if ($LASTEXITCODE -ne 0) { throw "upload of $($f.Name) failed" }
+                # `aws s3 cp` can exit 0 on a truncated PUT, and a half-written
+                # installer is worse than none: it downloads, runs, and fails
+                # on somebody's till.
+                $head = aws s3api head-object --bucket $env:R2_BUCKET --key $f.Name `
+                  --endpoint-url $endpoint | ConvertFrom-Json
+                if ($head.ContentLength -ne $f.Length) {
+                  throw "$($f.Name) is $($head.ContentLength) bytes in the bucket, $($f.Length) on disk"
+                }
+                Write-Host "   verified $($head.ContentLength) bytes"
+              }
+            displayName: Publish to the download bucket
+            env:
+              AWS_ACCESS_KEY_ID: $(R2_ACCESS_KEY_ID)
+              AWS_SECRET_ACCESS_KEY: $(R2_SECRET_ACCESS_KEY)
+              AWS_DEFAULT_REGION: auto
+              R2_ACCOUNT_ID: $(R2_ACCOUNT_ID)
+              R2_BUCKET: $(R2_BUCKET)

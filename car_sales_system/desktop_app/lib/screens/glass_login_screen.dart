@@ -314,10 +314,16 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
         width: 450,
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
+          // Was a literal white wash -- fine over the dark image on the
+          // left, unreadable over a light page: an 8%-white card on a
+          // near-white background has no visible edge. `surfacePanel` is
+          // the same fill every card in this product now uses (see
+          // widgets/glass_container.dart), so the login form matches
+          // rather than being its own one-off.
+          color: GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusXXLarge),
           border: Border.all(
-            color: Colors.white.withOpacity(0.25),
+            color: GlassLiquidTheme.borderStandard,
           ),
           boxShadow: [
             BoxShadow(

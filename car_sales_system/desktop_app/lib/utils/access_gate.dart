@@ -3,12 +3,17 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:theye_ui/theme.dart';
 
+import '../services/auth_service.dart';
+
 /// PIN for Payments, Demand Letters, Reminders, and Reports.
-/// The value is set in Settings; tabs stay on the sidebar.
+///
+/// Set from Company Profile, by an admin only -- see [showChangeDialog].
+/// Everything else about the tabs stays on the sidebar; this only guards
+/// what a click on one of those four does once it lands.
 class AccessGate {
   AccessGate._();
 
-  static const String defaultCode = '5216';
+  static const String defaultCode = '235711';
   static const String _prefsKey = 'theye_access_code';
 
   static Future<String> currentCode() async {
@@ -94,7 +99,26 @@ class AccessGate {
     return ok ?? false;
   }
 
+  /// Opens the change-code dialog -- refused outright for anyone signed in
+  /// as a plain user. This is the "ultimate" in "only the admin has ultimate
+  /// changes": knowing the current code is not enough on its own, because
+  /// staff working the four gated screens day to day are exactly who is
+  /// most likely to know it.
   static Future<void> showChangeDialog(BuildContext context) async {
+    if (!await AuthService().isCurrentUserAdmin()) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Only an admin can change the access code',
+                style: GoogleFonts.poppins()),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+
     final current = TextEditingController();
     final next = TextEditingController();
     final confirm = TextEditingController();

@@ -1,7 +1,19 @@
-# THEYE Store — theye.7void.uk
+# THEYE Store (Next.js) — not the live storefront
 
-Next.js site that lists the 5 THEYE products for download and receives
-notifications from installed apps at `POST /api/notify`.
+**theye.7void.uk is not served from here.** It is a separate Vite app in the
+`software` repo; you can tell them apart from the page source
+(`/assets/index-*.js` there, `/_next/static/` here) and from the title. The
+live site links release bundles straight out of the download bucket by the
+object keys the build workflows write — `<name>-Setup.exe`,
+`<name>-windows-portable.zip`, `<name>-linux-x64.tar.gz`,
+`<name>-x86_64.AppImage`.
+
+What this package still does is receive notifications from installed apps at
+`POST /api/notify`. Its own landing page lists 5 of the 14 products and links
+them at `/downloads/<id>_<platform>_x64.zip`, a path under `public/downloads/`
+that is gitignored and empty — so those buttons 404, and have since the
+bundles moved to object storage. Fix the links to the bucket, or drop the
+page, before pointing any domain at this.
 
 ## Run locally
 

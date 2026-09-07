@@ -8,12 +8,17 @@
 // at the login screen with a shop's worth of data behind it.
 // ignore_for_file: avoid_print
 
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+// `show`, because this till has its own PosConfig and Product; a bare
+// import of the shared package makes them ambiguous.
+import 'package:theye_pos/theye_pos.dart' show PhotoStore;
 import 'package:agri_pos/config/pos_config.dart';
+import 'package:agri_pos/config/theye_storage.dart';
 import 'package:agri_pos/db/pos_database.dart';
 import 'package:agri_pos/models/models.dart';
 import 'package:agri_pos/services/inventory_transactions.dart';
@@ -23,6 +28,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+  // The folder the app itself uses for product pictures; see main.dart.
+  PhotoStore.configureDirectory(TheyeStorage.photos);
 
   test('seed a stocked agri shop', () async {
     final p = PosConfig.instance.profile;
@@ -68,21 +75,27 @@ void main() {
 
     final ids = <int>[];
     for (final (name, category, unit, retail, cost, stock) in products) {
-      ids.add(await InventoryTransactions.addProduct(
-        product: Product(
-          name: name,
-          category: category,
-          unit: unit,
-          buyingCost: cost,
-          // The floor a sale may not go below. Set just under retail so the
-          // discount guard has room to be exercised without being pointless.
-          limitPrice: cost * 1.05,
-          retailPrice: retail,
-          stockCount: stock,
+      ids.add(
+        await InventoryTransactions.addProduct(
+          product: Product(
+            name: name,
+            category: category,
+            unit: unit,
+            buyingCost: cost,
+            // The floor a sale may not go below. Set just under retail so the
+            // discount guard has room to be exercised without being pointless.
+            limitPrice: cost * 1.05,
+            retailPrice: retail,
+            stockCount: stock,
+          ),
+          operator: 'manager',
         ),
-        operator: 'manager',
-      ));
+      );
     }
+
+    // The photographs. After the loop, because it needs the row ids the loop
+    // handed back.
+    await _photographStock(ids);
 
     // Sales across the last three weeks, so Reports has a shape rather than a
     // single spike, and the dashboard's week figure differs from its day one.
@@ -179,7 +192,67 @@ void main() {
       );
     }
 
-    print('seeded ${p.companyName}: ${ids.length} products, '
-        'UGX ${takings.toStringAsFixed(0)} taken over 21 days');
+    print(
+      'seeded ${p.companyName}: ${ids.length} products, '
+      'UGX ${takings.toStringAsFixed(0)} taken over 21 days',
+    );
   });
+}
+
+/// Puts the demo photographs on the stock that has one.
+///
+/// Copied from `docs/demo_photos/` rather than fetched: this till works with
+/// no connection at all, and a seeder that needed one would be a poor
+/// advertisement for that. `scripts/fetch_demo_photos.py` put them there once.
+///
+/// **Not every line gets one, on purpose.** A real shop photographs some of
+/// its stock and never gets round to the rest, and both states have to look
+/// right, so the screenshots exercise the initials fallback rather than
+/// leaving it to the tests alone. Public-domain photographs of specific
+/// medicines and agricultural inputs are also genuinely scarce, which is why
+/// several of these are null rather than wrong.
+Future<void> _photographStock(List<int> ids) async {
+  // Parallel to the products list above, by position.
+  const slugs = <String?>[
+    'maize-seed',
+    'bean-seed',
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    'watering-can',
+    null,
+    null,
+    null,
+  ];
+
+  final root = Directory.current.path;
+  final photos = await PhotoStore.directory();
+  var put = 0, wanted = 0;
+
+  for (var i = 0; i < ids.length && i < slugs.length; i++) {
+    final slug = slugs[i];
+    if (slug == null) continue;
+    wanted++;
+
+    final from = File('$root/../docs/demo_photos/agri_pos/$slug.jpg');
+    if (!from.existsSync()) continue;
+
+    final to = File('${photos.path}/product_${ids[i]}.jpg');
+    await from.copy(to.path);
+    await PosDatabase.instance.setProductImage(ids[i], to.path);
+    put++;
+  }
+
+  // Loud rather than quiet: a photograph that failed to copy would otherwise
+  // show up as initials in a screenshot nobody looks at twice.
+  print(
+    put == wanted
+        ? '  $put products photographed'
+        : '  WARNING: $put of $wanted photographs copied',
+  );
 }

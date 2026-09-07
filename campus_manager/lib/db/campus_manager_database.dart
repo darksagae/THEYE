@@ -25,7 +25,7 @@ class CampusDatabase {
 
   /// Bumped whenever a table changes. Every bump needs a step in `_upgrade`
   /// *and* the same DDL in [_create].
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   Database? _db;
 
@@ -157,6 +157,7 @@ class CampusDatabase {
         -- of the student rather than of the programme.
         study_mode TEXT NOT NULL DEFAULT 'day'
           CHECK(study_mode IN ('day','evening','weekend','distance')),
+        photo_path TEXT,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL)
     ''');
@@ -317,7 +318,18 @@ class CampusDatabase {
   }
 
   /// Migrations. Every bump gets a step here and the same shape in [_create].
+  /// v2 -> v3: an optional photograph of the student.
+  ///
+  /// Nullable and never required. A campus that photographs nobody must work
+  /// exactly as it does now, and a student without one shows their initials
+  /// rather than a bundled silhouette -- a column of identical grey figures
+  /// tells the fees desk nothing.
+  static Future<void> _addPhotographs(Database d) async {
+    await d.execute('ALTER TABLE students ADD COLUMN photo_path TEXT');
+  }
+
   static Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 3) await _addPhotographs(d);
     if (from < 2) {
       await _createV2Tables(d);
 
@@ -984,6 +996,19 @@ class CampusDatabase {
       'created_at': DateTime.now().toIso8601String(),
     });
   }
+
+  /// Puts a photograph on a student, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: `PhotoStore` has already copied the
+  /// file into the campus's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  Future<void> setStudentPhoto(int studentId, String? path) async =>
+      (await db).update(
+        'students',
+        {'photo_path': path},
+        where: 'id = ?',
+        whereArgs: [studentId],
+      );
 
   Future<List<Map<String, Object?>>> students({String? query}) async =>
       (await db).rawQuery(

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -31,22 +32,18 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          color: GlassLiquidTheme.currentBackground,
-        ),
+        decoration: BoxDecoration(color: GlassLiquidTheme.currentBackground),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
-        child: Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildHeader(),
                 const SizedBox(height: 24),
                 _buildSearchAndFilters(),
                 const SizedBox(height: 24),
-                Expanded(
-                  child: _buildVehiclesList(),
-                ),
+                Expanded(child: _buildVehiclesList()),
               ],
             ),
           ),
@@ -56,34 +53,25 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => const VehicleFormScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => const VehicleFormScreen()),
           ).then((_) => _loadVehicles());
         },
         backgroundColor: Colors.green,
-        child: const FaIcon(
-          FontAwesomeIcons.plus,
-          color: Colors.white,
-        ),
+        child: const FaIcon(FontAwesomeIcons.plus, color: Colors.white),
       ),
     );
   }
 
   Widget _buildHeader() {
     return Row(
-          children: [
-            Icon(
-              FontAwesomeIcons.car,
-          size: 32,
-          color: Colors.white,
-            ),
+      children: [
+        Icon(FontAwesomeIcons.car, size: 32, color: Colors.white),
         const SizedBox(width: 12),
-            Text(
-              'Vehicle Inventory',
+        Text(
+          'Vehicle Inventory',
           style: GoogleFonts.poppins(
             fontSize: 28,
-                fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.bold,
             color: GlassLiquidTheme.textPrimary,
           ),
         ),
@@ -159,7 +147,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                           ),
                         ),
                         dropdownColor: Colors.grey[800],
-                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
+                        style: GoogleFonts.poppins(
+                          color: GlassLiquidTheme.textPrimary,
+                        ),
                         items: [
                           DropdownMenuItem<VehicleStatus>(
                             value: null,
@@ -182,7 +172,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                             child: Text('Reserved'),
                           ),
                         ],
-                        onChanged: (value) => vehicleProvider.filterByStatus(value),
+                        onChanged: (value) =>
+                            vehicleProvider.filterByStatus(value),
                       ),
                     ),
                   ),
@@ -200,9 +191,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       builder: (context, vehicleProvider, child) {
         if (vehicleProvider.isLoading) {
           return const Center(
-            child: CircularProgressIndicator(
-              color: Colors.white,
-            ),
+            child: CircularProgressIndicator(color: Colors.white),
           );
         }
 
@@ -267,21 +256,16 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                  child: Center(
-                    child: FaIcon(
-                      FontAwesomeIcons.car,
-                      color: GlassLiquidTheme.accentBlue,
-                      size: 20,
-                    ),
-                  ),
-                ),
+                // The vehicle's own first photograph, where the salesperson
+                // added one. Every row carried the same generic car icon
+                // before this, which told the eye nothing: a forecourt of
+                // twenty identical badges is harder to read than a list of
+                // names, and the photographs were already being saved.
+                //
+                // Falls back to that icon when there is no picture, so a
+                // dealer who photographs nothing sees exactly what they see
+                // now.
+                _VehicleThumb(path: vehicle.images?.firstOrNull),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -323,9 +307,14 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: _getVehicleStatusColor(vehicle.status).withOpacity(0.2),
+                        color: _getVehicleStatusColor(
+                          vehicle.status,
+                        ).withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -375,5 +364,58 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       case VehicleStatus.reserved:
         return Colors.orange;
     }
+  }
+}
+
+/// A vehicle's photograph, or the car badge when it has none.
+///
+/// `cacheWidth` for the same reason `PictureTile` carries it: a forecourt
+/// photograph off a phone is several thousand pixels wide, and decoding one of
+/// those at full size for a 50-pixel circle costs tens of megabytes -- twenty
+/// rows of that is how a cheap machine runs out of memory.
+class _VehicleThumb extends StatelessWidget {
+  const _VehicleThumb({this.path});
+
+  final String? path;
+
+  static const _size = 50.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = path;
+    final has = p != null && p.trim().isNotEmpty && File(p).existsSync();
+
+    if (!has) {
+      return Container(
+        width: _size,
+        height: _size,
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(_size / 2),
+        ),
+        child: Center(
+          child: FaIcon(
+            FontAwesomeIcons.car,
+            color: GlassLiquidTheme.accentBlue,
+            size: 20,
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(_size / 2),
+      child: Image.file(
+        File(p),
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+        cacheWidth: (_size * MediaQuery.devicePixelRatioOf(context)).round(),
+        // An existing file can still fail to decode -- a renamed .txt, a
+        // truncated copy -- and a broken-image glyph in a list of stock reads
+        // as a fault in the product.
+        errorBuilder: (context, _, __) => const _VehicleThumb(),
+      ),
+    );
   }
 }

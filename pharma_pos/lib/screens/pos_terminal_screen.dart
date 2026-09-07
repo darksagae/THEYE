@@ -5,6 +5,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
+// `show`, because this till has its own Product, Session and PosConfig;
+// a bare import of the shared package makes all three ambiguous.
+import 'package:theye_pos/theye_pos.dart' show PictureTile, SaleTile;
 
 import '../config/pos_config.dart';
 import '../db/pos_database.dart';
@@ -29,6 +32,15 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   List<Product> _results = [];
+
+  /// Whether this pharmacy has photographed anything at all.
+  ///
+  /// Asked once of the whole catalogue rather than of the search results, so
+  /// the picker does not change shape as the dispenser types. A shop that has
+  /// added no pictures keeps the dense text cards it has now -- a grid of
+  /// large squares each showing two initials is strictly worse than the words
+  /// it replaced, and most will start with none.
+  bool _anyPictures = false;
   final List<CartItem> _cart = [];
 
   String _channel = 'cash';
@@ -105,7 +117,8 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
   }
 
   double get _changeDue {
-    final received = double.tryParse(_cashReceived.text.replaceAll(',', '')) ?? 0;
+    final received =
+        double.tryParse(_cashReceived.text.replaceAll(',', '')) ?? 0;
     final change = received - _total;
     return change > 0 ? change : 0;
   }
@@ -138,13 +151,20 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
     final t = text.trim();
     List<Map<String, dynamic>> rows;
     if (t.isEmpty) {
-      rows = await d.query('products',
-          where: 'active = 1', orderBy: 'name', limit: 30);
+      rows = await d.query(
+        'products',
+        where: 'active = 1',
+        orderBy: 'name',
+        limit: 30,
+      );
     } else {
       // A barcode scanner types the code + Enter into the same box, so exact
       // barcode hits are checked first, then name search.
-      rows = await d.query('products',
-          where: 'active = 1 AND barcode = ?', whereArgs: [t]);
+      rows = await d.query(
+        'products',
+        where: 'active = 1 AND barcode = ?',
+        whereArgs: [t],
+      );
       if (rows.isNotEmpty && PosConfig.instance.profile.barcodeScanner) {
         _addToCart(Product.fromRow(rows.first));
         _search.clear();
@@ -152,17 +172,21 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
         await _query('');
         return;
       }
-      rows = await d.query('products',
-          where: 'active = 1 AND (name LIKE ? OR category LIKE ? OR tag LIKE ?)',
-          whereArgs: ['%$t%', '%$t%', '%$t%'],
-          orderBy: 'name',
-          limit: 30);
+      rows = await d.query(
+        'products',
+        where: 'active = 1 AND (name LIKE ? OR category LIKE ? OR tag LIKE ?)',
+        whereArgs: ['%$t%', '%$t%', '%$t%'],
+        orderBy: 'name',
+        limit: 30,
+      );
     }
     // Sales ledger: a product only appears for the staff allowed to sell it.
-    setState(() => _results = rows
-        .map(Product.fromRow)
-        .where((p) => p.sellableBy(Session.instance))
-        .toList());
+    setState(
+      () => _results = rows
+          .map(Product.fromRow)
+          .where((p) => p.sellableBy(Session.instance))
+          .toList(),
+    );
   }
 
   void _addToCart(Product p) {
@@ -235,8 +259,9 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
         _ => _total, // card / mobile / split settle at the exact total
       };
       final changeDue = saleChannel == 'cash' ? _changeDue : 0.0;
-      final payMethod =
-          (saleChannel == 'card' || saleChannel == 'mobile') ? _payMethod : '';
+      final payMethod = (saleChannel == 'card' || saleChannel == 'mobile')
+          ? _payMethod
+          : '';
 
       final saleId = await d.insert('sales', {
         'receipt_no': receiptNo,
@@ -274,8 +299,9 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
           'expiry_date': c.product.expiryDate?.toIso8601String(),
         });
         await d.rawUpdate(
-            'UPDATE products SET stock_count = stock_count - ? WHERE id = ?',
-            [c.qty, c.product.id]);
+          'UPDATE products SET stock_count = stock_count - ? WHERE id = ?',
+          [c.qty, c.product.id],
+        );
         await d.insert('stock_moves', {
           'product_id': c.product.id,
           'flow': 'out',
@@ -299,12 +325,17 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
         });
       }
       await PosDatabase.instance.audit(
-          s.username, 'sale', '$receiptNo $saleChannel total=$_total');
+        s.username,
+        'sale',
+        '$receiptNo $saleChannel total=$_total',
+      );
 
       // The invisible backend: one completed sale posts itself to the books —
       // cash/receivable in, revenue and VAT out, goods off inventory into COGS.
-      final costOfGoods =
-          _cart.fold(0.0, (a, c) => a + c.qty * c.product.buyingCost);
+      final costOfGoods = _cart.fold(
+        0.0,
+        (a, c) => a + c.qty * c.product.buyingCost,
+      );
       await Ledger.postSale(
         receiptNo: receiptNo,
         channel: saleChannel,
@@ -329,8 +360,7 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
         cashReceived: received,
         changeDue: changeDue,
         splitLines: saleChannel == 'split' ? _splitTenders : const [],
-        loanCustomer:
-            saleChannel == 'loan' ? _loanCustomer.text.trim() : null,
+        loanCustomer: saleChannel == 'loan' ? _loanCustomer.text.trim() : null,
         loanBalance: _loanBalance,
       );
       await ReceiptService.print(bytes);
@@ -377,7 +407,12 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   /// A right-aligned money line (Subtotal / Discount / TOTAL).
-  Widget _sumRow(String label, double amount, {bool bold = false, Color? color}) {
+  Widget _sumRow(
+    String label,
+    double amount, {
+    bool bold = false,
+    Color? color,
+  }) {
     final cur = PosConfig.instance.profile.currency;
     final style = TextStyle(
       fontSize: bold ? 18 : 14,
@@ -395,60 +430,81 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
 
   /// The "split across methods" switch.
   Widget _splitToggle() => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(children: [
-          Icon(Icons.call_split, size: 16, color: GlassLiquidTheme.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text('Split across methods',
-                style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 13)),
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        Icon(Icons.call_split, size: 16, color: GlassLiquidTheme.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Split across methods',
+            style: TextStyle(
+              color: GlassLiquidTheme.textSecondary,
+              fontSize: 13,
+            ),
           ),
-          Switch(
-            value: _split,
-            onChanged: (v) => setState(() => _split = v),
-          ),
-        ]),
-      );
+        ),
+        Switch(value: _split, onChanged: (v) => setState(() => _split = v)),
+      ],
+    ),
+  );
 
   /// Cash / card / mobile amount fields plus the running remainder.
   Widget _splitEditor() {
     final cur = PosConfig.instance.profile.currency;
     final settled = _splitRemaining.abs() < 1;
-    return Column(children: [
-      _splitField('Cash', _splitCash),
-      const SizedBox(height: 8),
-      _splitField('Card', _splitCard),
-      const SizedBox(height: 8),
-      _splitField('Mobile', _splitMobile),
-      const SizedBox(height: 10),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(settled ? 'Fully settled' : 'Remaining'),
-          Text('$cur ${_money.format(_splitRemaining)}',
+    return Column(
+      children: [
+        _splitField('Cash', _splitCash),
+        const SizedBox(height: 8),
+        _splitField('Card', _splitCard),
+        const SizedBox(height: 8),
+        _splitField('Mobile', _splitMobile),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(settled ? 'Fully settled' : 'Remaining'),
+            Text(
+              '$cur ${_money.format(_splitRemaining)}',
               style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: settled ? Colors.greenAccent : Colors.orangeAccent)),
-        ],
-      ),
-    ]);
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: settled ? Colors.greenAccent : Colors.orangeAccent,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   Widget _splitField(String label, TextEditingController c) => TextField(
-        controller: c,
-        keyboardType: TextInputType.number,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-            labelText: label,
-            isDense: true,
-            border: const OutlineInputBorder()),
-      );
+    controller: c,
+    keyboardType: TextInputType.number,
+    onChanged: (_) => setState(() {}),
+    decoration: InputDecoration(
+      labelText: label,
+      isDense: true,
+      border: const OutlineInputBorder(),
+    ),
+  );
+
+  /// Whether anything in the catalogue has a picture, asked once.
+  Future<void> _countPictures() async {
+    final d = await PosDatabase.instance.db;
+    final rows = await d.rawQuery(
+      "SELECT 1 FROM products "
+      "WHERE image_path IS NOT NULL AND TRIM(image_path) != '' LIMIT 1",
+    );
+    if (mounted) setState(() => _anyPictures = rows.isNotEmpty);
+  }
 
   @override
   void initState() {
     super.initState();
     _query('');
+    _countPictures();
   }
 
   @override
@@ -470,96 +526,160 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
         onChanged: _query,
         onSubmitted: _query,
       ),
-      child: Row(children: [
-        // Product picker
-        Expanded(
-          flex: 3,
-          child: _results.isEmpty
-              ? const GlassEmptyState(
-                  icon: FontAwesomeIcons.boxesStacked,
-                  title: 'No medicines found',
-                  subtitle: 'Try a different search, or add stock in Inventory',
-                )
-              : GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 210,
-                      mainAxisExtent: 100,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12),
-                  itemCount: _results.length,
-                  itemBuilder: (_, i) {
-                    final p = _results[i];
-                    return _ProductTile(
-                      product: p,
-                      money: _money,
-                      currency: PosConfig.instance.profile.currency,
-                      onTap: () => _addToCart(p),
-                    );
-                  },
-                ),
-        ),
-        const SizedBox(width: 16),
-        // Active checkout
-        SizedBox(
-          width: 360,
-          child: GlassPanel(
-            padding: const EdgeInsets.all(20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Active Checkout',
-                        style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: GlassLiquidTheme.textPrimary)),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: _cart.isEmpty
-                          ? Center(
-                              child: Text('Tap products to add them',
-                                  style: TextStyle(color: GlassLiquidTheme.textTertiary)))
-                          : ListView.builder(
-                              itemCount: _cart.length,
-                              itemBuilder: (_, i) {
-                                final c = _cart[i];
-                                return ListTile(
-                                  key: ValueKey(c.product.id),
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(c.product.name, maxLines: 1),
-                                  subtitle: Text(
-                                      '${_money.format(c.qty)} × ${_money.format(c.product.retailPrice)} = ${_money.format(c.total)}'),
-                                  trailing: _QtyStepper(
-                                    qty: c.qty,
-                                    stock: c.product.stockCount,
-                                    onChanged: (v) =>
-                                        setState(() => c.qty = v),
-                                    onRemove: () =>
-                                        setState(() => _cart.removeAt(i)),
-                                  ),
-                                );
-                              },
-                            ),
+      child: Row(
+        children: [
+          // Product picker
+          Expanded(
+            flex: 3,
+            child: _results.isEmpty
+                ? const GlassEmptyState(
+                    icon: FontAwesomeIcons.boxesStacked,
+                    title: 'No medicines found',
+                    subtitle:
+                        'Try a different search, or add stock in Inventory',
+                  )
+                : GridView.builder(
+                    gridDelegate: _anyPictures
+                        // Picture-led: a dispenser recognises the box faster
+                        // than they read the name on it, and two drugs whose
+                        // names differ by three letters do not look alike.
+                        // Taller cards, so fewer fit -- the cost of the picture,
+                        // paid only by shops that have added one.
+                        ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 180,
+                            mainAxisExtent: 200,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          )
+                        : const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 210,
+                            mainAxisExtent: 100,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
+                    itemCount: _results.length,
+                    itemBuilder: (_, i) {
+                      final p = _results[i];
+                      if (!_anyPictures) {
+                        return _ProductTile(
+                          product: p,
+                          money: _money,
+                          currency: PosConfig.instance.profile.currency,
+                          onTap: () => _addToCart(p),
+                        );
+                      }
+                      final out = p.stockCount <= 0;
+                      return SaleTile(
+                        name: p.name,
+                        imagePath: p.imagePath,
+                        price:
+                            '${PosConfig.instance.profile.currency} '
+                            '${_money.format(p.retailPrice)}',
+                        footnote: out
+                            ? 'OUT OF STOCK'
+                            : 'Stock: ${_money.format(p.stockCount)}',
+                        footnoteColor: out
+                            ? GlassLiquidTheme.accentRed
+                            : (p.lowStock
+                                  ? GlassLiquidTheme.accentOrange
+                                  : GlassLiquidTheme.textTertiary),
+                        // Still drawn when it cannot be sold: somebody hunting
+                        // for it needs to see that it is here and out, not
+                        // wonder whether they typed the name wrong.
+                        enabled: !out,
+                        tooltip: _ProductTile.detailsOf(
+                          p,
+                          _money,
+                          PosConfig.instance.profile.currency,
+                        ),
+                        onTap: () => _addToCart(p),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(width: 16),
+          // Active checkout
+          SizedBox(
+            width: 360,
+            child: GlassPanel(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Active Checkout',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
-                    const Divider(),
-                    // Discount: a currency amount, or a % of the subtotal.
-                    Row(children: [
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _cart.isEmpty
+                        ? Center(
+                            child: Text(
+                              'Tap products to add them',
+                              style: TextStyle(
+                                color: GlassLiquidTheme.textTertiary,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: _cart.length,
+                            itemBuilder: (_, i) {
+                              final c = _cart[i];
+                              return ListTile(
+                                key: ValueKey(c.product.id),
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                // Small on purpose: the cart is read for
+                                // its money, and the picture is here to
+                                // catch a wrong tap before the sale closes,
+                                // not to be browsed.
+                                leading: PictureTile(
+                                  name: c.product.name,
+                                  path: c.product.imagePath,
+                                  size: 26,
+                                ),
+                                title: Text(c.product.name, maxLines: 1),
+                                subtitle: Text(
+                                  '${_money.format(c.qty)} × ${_money.format(c.product.retailPrice)} = ${_money.format(c.total)}',
+                                ),
+                                trailing: _QtyStepper(
+                                  qty: c.qty,
+                                  stock: c.product.stockCount,
+                                  onChanged: (v) => setState(() => c.qty = v),
+                                  onRemove: () =>
+                                      setState(() => _cart.removeAt(i)),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  const Divider(),
+                  // Discount: a currency amount, or a % of the subtotal.
+                  Row(
+                    children: [
                       Expanded(
                         child: TextField(
                           controller: _discount,
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
-                              labelText: 'Discount',
-                              isDense: true,
-                              border: OutlineInputBorder()),
+                            labelText: 'Discount',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       SegmentedButton<bool>(
                         segments: [
                           ButtonSegment(
-                              value: false,
-                              label: Text(PosConfig.instance.profile.currency)),
+                            value: false,
+                            label: Text(PosConfig.instance.profile.currency),
+                          ),
                           const ButtonSegment(value: true, label: Text('%')),
                         ],
                         selected: {_discountPct},
@@ -567,164 +687,188 @@ class _PosTerminalScreenState extends State<PosTerminalScreen> {
                         onSelectionChanged: (s) =>
                             setState(() => _discountPct = s.first),
                       ),
-                    ]),
-                    const SizedBox(height: 10),
-                    if (_discountValue > 0) ...[
-                      _sumRow('Subtotal', _subtotal),
-                      _sumRow('Discount', -_discountValue,
-                          color: Colors.orangeAccent),
-                      const SizedBox(height: 4),
                     ],
-                    _sumRow('TOTAL', _total, bold: true),
-                    const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'cash', label: Text('Cash')),
-                        ButtonSegment(value: 'card', label: Text('Card')),
-                        ButtonSegment(value: 'mobile', label: Text('Mobile')),
-                        ButtonSegment(value: 'loan', label: Text('Loan')),
-                      ],
-                      selected: {_channel},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (s) => _selectChannel(s.first),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_discountValue > 0) ...[
+                    _sumRow('Subtotal', _subtotal),
+                    _sumRow(
+                      'Discount',
+                      -_discountValue,
+                      color: Colors.orangeAccent,
                     ),
-                    const SizedBox(height: 10),
-                    if (_channel != 'loan') _splitToggle(),
-                    if (_split && _channel != 'loan') ...[
-                      _splitEditor(),
-                    ] else if (_channel == 'cash') ...[
-                      TextField(
-                        controller: _cashReceived,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                            labelText: 'Cash received',
-                            border: OutlineInputBorder()),
+                    const SizedBox(height: 4),
+                  ],
+                  _sumRow('TOTAL', _total, bold: true),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'cash', label: Text('Cash')),
+                      ButtonSegment(value: 'card', label: Text('Card')),
+                      ButtonSegment(value: 'mobile', label: Text('Mobile')),
+                      ButtonSegment(value: 'loan', label: Text('Loan')),
+                    ],
+                    selected: {_channel},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => _selectChannel(s.first),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_channel != 'loan') _splitToggle(),
+                  if (_split && _channel != 'loan') ...[
+                    _splitEditor(),
+                  ] else if (_channel == 'cash') ...[
+                    TextField(
+                      controller: _cashReceived,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Cash received',
+                        border: OutlineInputBorder(),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Change due'),
-                          Text(
-                              '${PosConfig.instance.profile.currency} ${_money.format(_changeDue)}',
-                              style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.greenAccent)),
-                        ],
-                      ),
-                    ] else if (_channel == 'card' || _channel == 'mobile') ...[
-                      // Card and mobile money settle at the exact total — no
-                      // change. The worker just marks how it was taken so QR and
-                      // contactless takings are traceable on the receipt.
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          _channel == 'card'
-                              ? 'How was the card taken?'
-                              : 'How was the mobile money taken?',
-                          style: TextStyle(
-                              color: GlassLiquidTheme.textSecondary, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Change due'),
+                        Text(
+                          '${PosConfig.instance.profile.currency} ${_money.format(_changeDue)}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.greenAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else if (_channel == 'card' || _channel == 'mobile') ...[
+                    // Card and mobile money settle at the exact total — no
+                    // change. The worker just marks how it was taken so QR and
+                    // contactless takings are traceable on the receipt.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _channel == 'card'
+                            ? 'How was the card taken?'
+                            : 'How was the mobile money taken?',
+                        style: TextStyle(
+                          color: GlassLiquidTheme.textSecondary,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      SegmentedButton<String>(
-                        segments: [
-                          for (final m in _methodOptions)
-                            ButtonSegment(value: m, label: Text(m)),
-                        ],
-                        selected: {_payMethod},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (s) =>
-                            setState(() => _payMethod = s.first),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Charge ${_channel == 'card' ? 'card' : 'wallet'}'),
-                          Text(
-                              '${PosConfig.instance.profile.currency} ${_money.format(_total)}',
-                              style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.greenAccent)),
-                        ],
-                      ),
-                    ] else ...[
-                      // Loans are ONLY given here, on a purchase — this is not
-                      // a lending business.
-                      TextField(
-                        controller: _loanCustomer,
-                        decoration: const InputDecoration(
-                            labelText: 'Customer name (required)',
-                            border: OutlineInputBorder()),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _loanContact,
-                        keyboardType: TextInputType.phone,
-                        maxLength: 10,
-                        decoration: const InputDecoration(
-                            labelText: 'Contact — exactly 10 digits',
-                            counterText: '',
-                            border: OutlineInputBorder()),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _loanCashNow,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                            labelText: 'Cash paid now',
-                            border: OutlineInputBorder()),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Balance on loan'),
-                          Text(
-                              '${PosConfig.instance.profile.currency} ${_money.format(_loanBalance)}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.orangeAccent)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.event),
-                        label: Text(_pledgedDate == null
-                            ? 'Pledged repayment date'
-                            : DateFormat('dd MMM yyyy').format(_pledgedDate!)),
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            firstDate: DateTime.now(),
-                            lastDate: DateTime.now()
-                                .add(const Duration(days: 365)),
-                            initialDate:
-                                DateTime.now().add(const Duration(days: 14)),
-                          );
-                          if (picked != null) {
-                            setState(() => _pledgedDate = picked);
-                          }
-                        },
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _checkout,
-                      icon: const Icon(Icons.print),
-                      label: Text(_busy
-                          ? 'Processing…'
-                          : 'Complete sale & print receipt'),
                     ),
-                  ]),
+                    const SizedBox(height: 6),
+                    SegmentedButton<String>(
+                      segments: [
+                        for (final m in _methodOptions)
+                          ButtonSegment(value: m, label: Text(m)),
+                      ],
+                      selected: {_payMethod},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) =>
+                          setState(() => _payMethod = s.first),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Charge ${_channel == 'card' ? 'card' : 'wallet'}',
+                        ),
+                        Text(
+                          '${PosConfig.instance.profile.currency} ${_money.format(_total)}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.greenAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    // Loans are ONLY given here, on a purchase — this is not
+                    // a lending business.
+                    TextField(
+                      controller: _loanCustomer,
+                      decoration: const InputDecoration(
+                        labelText: 'Customer name (required)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _loanContact,
+                      keyboardType: TextInputType.phone,
+                      maxLength: 10,
+                      decoration: const InputDecoration(
+                        labelText: 'Contact — exactly 10 digits',
+                        counterText: '',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _loanCashNow,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Cash paid now',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Balance on loan'),
+                        Text(
+                          '${PosConfig.instance.profile.currency} ${_money.format(_loanBalance)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orangeAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.event),
+                      label: Text(
+                        _pledgedDate == null
+                            ? 'Pledged repayment date'
+                            : DateFormat('dd MMM yyyy').format(_pledgedDate!),
+                      ),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
+                          initialDate: DateTime.now().add(
+                            const Duration(days: 14),
+                          ),
+                        );
+                        if (picked != null) {
+                          setState(() => _pledgedDate = picked);
+                        }
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _checkout,
+                    icon: const Icon(Icons.print),
+                    label: Text(
+                      _busy ? 'Processing…' : 'Complete sale & print receipt',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -753,8 +897,7 @@ class _QtyStepperState extends State<_QtyStepper> {
   late final TextEditingController _ctrl;
   late final FocusNode _focus;
 
-  String _fmt(double q) =>
-      q == q.roundToDouble() ? q.toInt().toString() : '$q';
+  String _fmt(double q) => q == q.roundToDouble() ? q.toInt().toString() : '$q';
 
   @override
   void initState() {
@@ -814,8 +957,7 @@ class _QtyStepperState extends State<_QtyStepper> {
             controller: _ctrl,
             focusNode: _focus,
             textAlign: TextAlign.center,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: const TextStyle(fontWeight: FontWeight.bold),
             decoration: const InputDecoration(
               isDense: true,
@@ -861,28 +1003,26 @@ class _ProductTile extends StatefulWidget {
 
   @override
   State<_ProductTile> createState() => _ProductTileState();
-}
-
-class _ProductTileState extends State<_ProductTile> {
-  bool _hover = false;
 
   /// Everything the CSV import carries for this product, shown on hover so the
   /// worker can check the details without leaving the terminal or losing the
   /// cart. Tapping the tile still adds it to the cart.
-  String _details() {
-    final p = widget.product;
-    final cur = widget.currency;
-    final m = widget.money;
+  ///
+  /// Static because the picture-led [SaleTile] shows the same text, and two
+  /// copies of a hover panel listing twelve fields would drift on the first
+  /// column anybody added.
+  static String detailsOf(Product p, NumberFormat m, String cur) {
     final margin = p.retailPrice - p.buyingCost;
-    final marginPct =
-        p.retailPrice > 0 ? (margin / p.retailPrice * 100).round() : 0;
+    final marginPct = p.retailPrice > 0
+        ? (margin / p.retailPrice * 100).round()
+        : 0;
     final status = p.stockCount <= 0
         ? 'OUT OF STOCK'
         : p.expired
-            ? 'EXPIRED — cannot sell'
-            : p.lowStock
-                ? 'LOW STOCK'
-                : 'In stock';
+        ? 'EXPIRED — cannot sell'
+        : p.lowStock
+        ? 'LOW STOCK'
+        : 'In stock';
     return [
       p.name,
       if (p.category.trim().isNotEmpty) 'Category: ${p.category}',
@@ -902,6 +1042,13 @@ class _ProductTileState extends State<_ProductTile> {
       if (p.tag.trim().isNotEmpty) 'Tag:     ${p.tag}',
     ].join('\n');
   }
+}
+
+class _ProductTileState extends State<_ProductTile> {
+  bool _hover = false;
+
+  String _details() =>
+      _ProductTile.detailsOf(widget.product, widget.money, widget.currency);
 
   @override
   Widget build(BuildContext context) {
@@ -910,8 +1057,8 @@ class _ProductTileState extends State<_ProductTile> {
     final stockColor = out
         ? GlassLiquidTheme.accentRed
         : (p.lowStock
-            ? GlassLiquidTheme.accentOrange
-            : (_hover ? Colors.black54 : GlassLiquidTheme.textTertiary));
+              ? GlassLiquidTheme.accentOrange
+              : (_hover ? Colors.black54 : GlassLiquidTheme.textTertiary));
     // Hover reveals the full CSV record; tap still adds to the cart.
     return Tooltip(
       message: _details(),
@@ -925,8 +1072,11 @@ class _ProductTileState extends State<_ProductTile> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white.withOpacity(0.25)),
       ),
-      textStyle:
-          GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12, height: 1.5),
+      textStyle: GoogleFonts.poppins(
+        color: GlassLiquidTheme.textPrimary,
+        fontSize: 12,
+        height: 1.5,
+      ),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -937,8 +1087,7 @@ class _ProductTileState extends State<_ProductTile> {
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color:
-                  _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08),
+              color: _hover ? kGlassHoverFill : Colors.white.withOpacity(0.08),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: _hover
@@ -964,7 +1113,9 @@ class _ProductTileState extends State<_ProductTile> {
                   '${widget.currency} ${widget.money.format(p.retailPrice)}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: _hover ? Colors.black87 : GlassLiquidTheme.textSecondary,
+                    color: _hover
+                        ? Colors.black87
+                        : GlassLiquidTheme.textSecondary,
                   ),
                 ),
                 Text(

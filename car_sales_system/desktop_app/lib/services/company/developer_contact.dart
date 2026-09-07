@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,8 +8,10 @@ import 'company_config.dart';
 
 /// Channel back to 7VoidLabs (the developer). Used when:
 ///  - a company answers YES to "website" and submits a domain name
-///    (developer is notified to register/point the domain), and
-///  - someone taps the "7VoidLabs — custom invoice format" tile.
+///    (developer is notified to register/point the domain),
+///  - someone taps the "7VoidLabs — custom invoice format" tile, and
+///  - a company switches into Online or Offline+Online after setup and has
+///    no cloud database yet (see [requestCloudProvisioning]).
 class DeveloperContact {
   DeveloperContact._();
   static final DeveloperContact instance = DeveloperContact._();
@@ -42,7 +45,31 @@ class DeveloperContact {
     return _notify(type: 'custom_invoice_format', message: message);
   }
 
+  /// A company switches from Offline only into Online or Offline+Online
+  /// after setup, or picks one of those during setup but is not provisioned
+  /// yet -- see `CompanyProfile.hasOwnCloud`. Either way there is no cloud
+  /// database until 7VoidLabs creates one, same as a website domain.
+  Future<bool> requestCloudProvisioning(String modeLabel) async {
+    final c = CompanyConfig.instance.profile;
+    final message = 'Cloud provisioning request\n'
+        'Company: ${c.companyName}\n'
+        'Requested mode: $modeLabel\n'
+        'Contact: ${c.phone1} ${c.email}\n'
+        'Product: car_sales_system';
+    return _notify(type: 'cloud_provisioning', message: message);
+  }
+
+  /// Test seam: when set, [_notify] calls this instead of making a real
+  /// network request, so widget tests can exercise a screen that reaches
+  /// this class without needing a network connection. See
+  /// `CompanyConfig.useProfileDirectory` for the equivalent pattern.
+  @visibleForTesting
+  static Future<bool> Function({required String type, required String message})?
+      debugNotifyOverride;
+
   Future<bool> _notify({required String type, required String message}) async {
+    final override = debugNotifyOverride;
+    if (override != null) return override(type: type, message: message);
     try {
       final res = await http
           .post(Uri.parse(notifyEndpoint),

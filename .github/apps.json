@@ -1,0 +1,248 @@
+{
+  "_comment": [
+    "The apps both build workflows build. One list, because there used to be",
+    "two -- one per workflow -- and part of shared/control_core/test/ships_test.dart",
+    "existed to check the copies still agreed. There is now nothing to disagree.",
+    "",
+    "name    the artefact prefix: <name>-Setup.exe, <name>-x86_64.AppImage",
+    "path    the Flutter package, relative to the repository root",
+    "exe     the BINARY_NAME both windows/ and linux/ CMakeLists.txt produce.",
+    "        It is NOT the pubspec name -- nine of the twelve control apps",
+    "        differ (campus_control, not campus_manager_control) -- and a wrong",
+    "        one builds clean and ships something that starts nothing.",
+    "display the human name, used for the installer title and .desktop entry",
+    "",
+    "accent  the product's brand colour, and the ground of its app icon. Every",
+    "        product has its own so that twenty-six icons are distinguishable in",
+    "        a taskbar; a control app takes its product's accent and inverts the",
+    "        icon, so the pair reads as a pair.",
+    "control whether this is a control app rather than a product. Only the icon",
+    "        generator reads it, to decide which way round to draw the mark."
+  ],
+  "apps": [
+    {
+      "name": "agri_pos",
+      "path": "agri_pos",
+      "exe": "agri_pos",
+      "display": "Agri POS",
+      "accent": "#15803D",
+      "control": false
+    },
+    {
+      "name": "agri_pos_control",
+      "path": "agri_pos/control_app",
+      "exe": "agri_pos_control",
+      "display": "Agri POS Control",
+      "accent": "#15803D",
+      "control": true
+    },
+    {
+      "name": "campus_manager",
+      "path": "campus_manager",
+      "exe": "campus_manager",
+      "display": "Campus Management",
+      "accent": "#4F46E5",
+      "control": false
+    },
+    {
+      "name": "campus_manager_control",
+      "path": "campus_manager/control_app",
+      "exe": "campus_control",
+      "display": "Campus Management Control",
+      "accent": "#4F46E5",
+      "control": true
+    },
+    {
+      "name": "car_sales_system",
+      "path": "car_sales_system/desktop_app",
+      "exe": "car_sales_system",
+      "display": "Car Sales System",
+      "accent": "#1D4ED8",
+      "control": false
+    },
+    {
+      "name": "car_sales_system_control",
+      "path": "car_sales_system/control_app",
+      "exe": "carsales_control",
+      "display": "Car Sales Control",
+      "accent": "#1D4ED8",
+      "control": true
+    },
+    {
+      "name": "forex_terminal",
+      "path": "forex_terminal",
+      "exe": "forex_terminal",
+      "display": "Forex Terminal",
+      "accent": "#334155",
+      "control": false
+    },
+    {
+      "name": "forex_terminal_control",
+      "path": "forex_terminal/control_app",
+      "exe": "forex_control",
+      "display": "Forex Terminal Control",
+      "accent": "#334155",
+      "control": true
+    },
+    {
+      "name": "membership_manager",
+      "path": "membership_manager",
+      "exe": "membership_manager",
+      "display": "Membership Management",
+      "accent": "#DB2777",
+      "control": false
+    },
+    {
+      "name": "membership_manager_control",
+      "path": "membership_manager/control_app",
+      "exe": "membership_control",
+      "display": "Membership Management Control",
+      "accent": "#DB2777",
+      "control": true
+    },
+    {
+      "name": "movie_box",
+      "path": "movie_box",
+      "exe": "movie_box",
+      "display": "Movie Box",
+      "accent": "#E11D48",
+      "control": false
+    },
+    {
+      "name": "movie_box_control",
+      "path": "movie_box/control_app",
+      "exe": "movie_box_control",
+      "display": "Movie Box Control",
+      "accent": "#E11D48",
+      "control": true
+    },
+    {
+      "name": "pharma_pos",
+      "path": "pharma_pos",
+      "exe": "pharma_pos",
+      "display": "Pharma POS",
+      "accent": "#0F766E",
+      "control": false
+    },
+    {
+      "name": "pharma_pos_control",
+      "path": "pharma_pos/control_app",
+      "exe": "pharma_pos_control",
+      "display": "Pharma POS Control",
+      "accent": "#0F766E",
+      "control": true
+    },
+    {
+      "name": "produce_system",
+      "path": "produce_system",
+      "exe": "produce_system",
+      "display": "Produce System",
+      "accent": "#4D7C0F",
+      "control": false
+    },
+    {
+      "name": "produce_system_control",
+      "path": "produce_system/control_app",
+      "exe": "produce_system_control",
+      "display": "Produce System Control",
+      "accent": "#4D7C0F",
+      "control": true
+    },
+    {
+      "name": "property_manager",
+      "path": "property_manager",
+      "exe": "property_manager",
+      "display": "Property Management",
+      "accent": "#92400E",
+      "control": false
+    },
+    {
+      "name": "property_manager_control",
+      "path": "property_manager/control_app",
+      "exe": "property_control",
+      "display": "Property Management Control",
+      "accent": "#92400E",
+      "control": true
+    },
+    {
+      "name": "restaurant_manager",
+      "path": "restaurant_manager",
+      "exe": "restaurant_manager",
+      "display": "Restaurant Management",
+      "accent": "#C2410C",
+      "control": false
+    },
+    {
+      "name": "restaurant_manager_control",
+      "path": "restaurant_manager/control_app",
+      "exe": "restaurant_control",
+      "display": "Restaurant Management Control",
+      "accent": "#C2410C",
+      "control": true
+    },
+    {
+      "name": "school_manager",
+      "path": "school_manager",
+      "exe": "school_manager",
+      "display": "School Management",
+      "accent": "#0369A1",
+      "control": false
+    },
+    {
+      "name": "school_manager_control",
+      "path": "school_manager/control_app",
+      "exe": "school_control",
+      "display": "School Management Control",
+      "accent": "#0369A1",
+      "control": true
+    },
+    {
+      "name": "secondary_manager",
+      "path": "secondary_manager",
+      "exe": "secondary_manager",
+      "display": "Secondary Management",
+      "accent": "#6D28D9",
+      "control": false
+    },
+    {
+      "name": "secondary_manager_control",
+      "path": "secondary_manager/control_app",
+      "exe": "secondary_control",
+      "display": "Secondary Management Control",
+      "accent": "#6D28D9",
+      "control": true
+    },
+    {
+      "name": "social_manager",
+      "path": "social_manager",
+      "exe": "social_manager",
+      "display": "Social Manager",
+      "accent": "#A21CAF",
+      "control": false
+    },
+    {
+      "name": "social_manager_control",
+      "path": "social_manager/control_app",
+      "exe": "social_control",
+      "display": "Social Manager Control",
+      "accent": "#A21CAF",
+      "control": true
+    },
+    {
+      "name": "supermarket_pos",
+      "path": "supermarket_pos",
+      "exe": "supermarket_pos",
+      "display": "Supermarket POS",
+      "accent": "#CA8A04",
+      "control": false
+    },
+    {
+      "name": "supermarket_pos_control",
+      "path": "supermarket_pos/control_app",
+      "exe": "supermarket_pos_control",
+      "display": "Supermarket POS Control",
+      "accent": "#CA8A04",
+      "control": true
+    }
+  ]
+}

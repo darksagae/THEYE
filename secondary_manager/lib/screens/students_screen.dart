@@ -4,10 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../db/secondary_manager_database.dart';
-import '../services/photo_store.dart';
 import '../services/result_slip_pdf.dart';
 import 'widgets.dart';
 import 'package:theye_ui/theme.dart';
+import 'package:theye_pos/theye_pos.dart';
 
 /// The student register: filter to a class, pick a learner, see their file.
 ///

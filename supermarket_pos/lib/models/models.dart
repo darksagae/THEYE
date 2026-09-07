@@ -2,8 +2,13 @@
 /// straight from SQLite; models exist where business rules live.
 class Product {
   final int? id;
+
+  /// An optional picture of the product. Null is the normal case, and stays
+  /// normal: a shelf with no pictures works exactly as it did.
+  final String? imagePath;
   String name;
   String category;
+
   /// Unit of measure the item is sold in — 'kg', 'L', 'bag', 'pc'. Free text,
   /// because a shop's units are its own; blank simply prints nothing.
   String unit;
@@ -15,6 +20,17 @@ class Product {
   DateTime? expiryDate;
   String? barcode;
   String tag;
+
+  /// The three the trade decides, not the schema (see `TradeProfile`).
+  ///
+  /// Free text and blank by default, because a hardware shop never fills any
+  /// of them in and must not be made to. They are columns rather than a
+  /// generic attribute bag so a boutique can sort and search by them.
+  String size;
+  String colour;
+
+  /// Batch or lot number. A pharmacy needs it to answer a recall.
+  String batchNo;
 
   Product({
     this.id,
@@ -29,6 +45,10 @@ class Product {
     this.expiryDate,
     this.barcode,
     this.tag = '',
+    this.size = '',
+    this.colour = '',
+    this.batchNo = '',
+    this.imagePath,
   });
 
   /// The saving rule: retail sale price may never be below the limit price
@@ -49,36 +69,43 @@ class Product {
       expiryDate != null && expiryDate!.isBefore(DateTime.now());
 
   Map<String, dynamic> toRow() => {
-        if (id != null) 'id': id,
-        'name': name.trim(),
-        'category': category.trim(),
-        'unit': unit.trim(),
-        'buying_cost': buyingCost,
-        'limit_price': limitPrice,
-        'retail_price': retailPrice,
-        'stock_count': stockCount,
-        'low_stock_threshold': lowStockThreshold,
-        'expiry_date': expiryDate?.toIso8601String(),
-        'barcode': barcode,
-        'tag': tag,
-      };
+    if (id != null) 'id': id,
+    'name': name.trim(),
+    'category': category.trim(),
+    'unit': unit.trim(),
+    'buying_cost': buyingCost,
+    'limit_price': limitPrice,
+    'retail_price': retailPrice,
+    'stock_count': stockCount,
+    'low_stock_threshold': lowStockThreshold,
+    'expiry_date': expiryDate?.toIso8601String(),
+    'barcode': barcode,
+    'tag': tag,
+    'size': size.trim(),
+    'colour': colour.trim(),
+    'batch_no': batchNo.trim(),
+  };
 
   factory Product.fromRow(Map<String, dynamic> r) => Product(
-        id: r['id'] as int,
-        name: r['name'] as String,
-        category: (r['category'] ?? '') as String,
-        unit: (r['unit'] ?? '') as String,
-        buyingCost: (r['buying_cost'] as num).toDouble(),
-        limitPrice: (r['limit_price'] as num).toDouble(),
-        retailPrice: (r['retail_price'] as num).toDouble(),
-        stockCount: (r['stock_count'] as num).toDouble(),
-        lowStockThreshold: (r['low_stock_threshold'] as num).toDouble(),
-        expiryDate: r['expiry_date'] == null
-            ? null
-            : DateTime.tryParse(r['expiry_date'] as String),
-        barcode: r['barcode'] as String?,
-        tag: (r['tag'] ?? '') as String,
-      );
+    id: r['id'] as int,
+    name: r['name'] as String,
+    category: (r['category'] ?? '') as String,
+    unit: (r['unit'] ?? '') as String,
+    buyingCost: (r['buying_cost'] as num).toDouble(),
+    limitPrice: (r['limit_price'] as num).toDouble(),
+    retailPrice: (r['retail_price'] as num).toDouble(),
+    stockCount: (r['stock_count'] as num).toDouble(),
+    lowStockThreshold: (r['low_stock_threshold'] as num).toDouble(),
+    expiryDate: r['expiry_date'] == null
+        ? null
+        : DateTime.tryParse(r['expiry_date'] as String),
+    barcode: r['barcode'] as String?,
+    tag: (r['tag'] ?? '') as String,
+    size: (r['size'] ?? '') as String,
+    colour: (r['colour'] ?? '') as String,
+    batchNo: (r['batch_no'] ?? '') as String,
+    imagePath: r['image_path'] as String?,
+  );
 }
 
 class CartItem {

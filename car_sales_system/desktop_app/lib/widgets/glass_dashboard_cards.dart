@@ -29,10 +29,18 @@ class _GlassStatCardState extends State<GlassStatCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = _isHovering ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassPrimary;
-    final br = _isHovering ? const Color(0xFFFFE4C7) : GlassLiquidTheme.glassBorder;
-    final textColor = _isHovering ? Colors.black : GlassLiquidTheme.textPrimary;
-    final subText = _isHovering ? Colors.black.withOpacity(0.7) : GlassLiquidTheme.textSecondary;
+    // Was a ternary comparing `bg` to a hardcoded cream hex, which meant the
+    // theme-aware value computed for the *non-hovering* case was discarded --
+    // the base card fell through to a literal `Colors.white.withOpacity(0.08)`
+    // regardless of what `bg` actually held. And the hover colours were
+    // themselves hardcoded to the dark-mode cream/black pair, which is wrong
+    // on a light page: `GlassLiquidTheme.hoverFill` is dark ink there, with
+    // cream text, precisely so a hover state is still visible on a light
+    // background (see `GlassPalette.hoverFill`'s own doc comment).
+    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassPrimary;
+    final br = _isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder;
+    final textColor = _isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
+    final subText = _isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovering = true),
@@ -40,11 +48,9 @@ class _GlassStatCardState extends State<GlassStatCard> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: bg == const Color(0xFFFFF1E6) ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: bg,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
-          border: Border.all(
-            color: br == const Color(0xFFFFE4C7) ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
-          ),
+          border: Border.all(color: br),
         ),
         padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
         child: InkWell(
@@ -67,7 +73,7 @@ class _GlassStatCardState extends State<GlassStatCard> {
                 ),
                 child: FaIcon(
                     widget.icon,
-                    color: _isHovering ? Colors.black : widget.color,
+                    color: _isHovering ? textColor : widget.color,
                   size: 20,
                 ),
               ),
@@ -84,7 +90,7 @@ class _GlassStatCardState extends State<GlassStatCard> {
                 child: Text(
                   'LIVE',
                   style: GlassLiquidTheme.caption.copyWith(
-                      color: _isHovering ? Colors.black : widget.color,
+                      color: _isHovering ? textColor : widget.color,
                     fontWeight: FontWeight.w600,
                     ),
                 ),
@@ -143,10 +149,12 @@ class _GlassActivityCardState extends State<GlassActivityCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = _isHovering ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassSecondary;
-    final br = _isHovering ? const Color(0xFFFFE4C7) : GlassLiquidTheme.glassBorder.withOpacity(0.5);
-    final titleColor = _isHovering ? Colors.black : GlassLiquidTheme.textPrimary;
-    final subColor = _isHovering ? Colors.black.withOpacity(0.7) : GlassLiquidTheme.textSecondary;
+    // See _GlassStatCardState.build for why this reads the hover tokens
+    // instead of hardcoded cream/black literals.
+    final bg = _isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassSecondary;
+    final br = _isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder.withOpacity(0.5);
+    final titleColor = _isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
+    final subColor = _isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovering = true),
@@ -154,11 +162,9 @@ class _GlassActivityCardState extends State<GlassActivityCard> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: bg == const Color(0xFFFFF1E6) ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: bg,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
-          border: Border.all(
-            color: br == const Color(0xFFFFE4C7) ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
-          ),
+          border: Border.all(color: br),
         ),
         padding: const EdgeInsets.all(GlassLiquidTheme.spacingMedium),
         child: InkWell(
@@ -174,7 +180,7 @@ class _GlassActivityCardState extends State<GlassActivityCard> {
             ),
             child: FaIcon(
                 widget.icon,
-                color: _isHovering ? Colors.black : widget.color,
+                color: _isHovering ? titleColor : widget.color,
               size: 16,
             ),
           ),
@@ -298,10 +304,10 @@ class _GlassQuickActionCardState extends State<GlassQuickActionCard>
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.25),
+                    color: GlassLiquidTheme.borderStandard,
                   ),
                 ),
                 padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -351,10 +357,10 @@ class GlassNavigationCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.symmetric(
@@ -407,19 +413,19 @@ class GlassProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Hoverable(
       builder: (isHovering) {
-        final bg = isHovering ? const Color(0xFFFFF1E6) : GlassLiquidTheme.glassPrimary;
-        final br = isHovering ? const Color(0xFFFFE4C7) : GlassLiquidTheme.glassBorder;
-        final titleColor = isHovering ? Colors.black : GlassLiquidTheme.textPrimary;
-        final subColor = isHovering ? Colors.black.withOpacity(0.7) : GlassLiquidTheme.textSecondary;
+        // See _GlassStatCardState.build for why this reads the hover tokens
+        // instead of hardcoded cream/black literals.
+        final bg = isHovering ? GlassLiquidTheme.hoverFill : GlassLiquidTheme.glassPrimary;
+        final br = isHovering ? GlassLiquidTheme.hoverBorder : GlassLiquidTheme.glassBorder;
+        final titleColor = isHovering ? GlassLiquidTheme.hoverForeground : GlassLiquidTheme.textPrimary;
+        final subColor = isHovering ? GlassLiquidTheme.hoverForegroundMuted : GlassLiquidTheme.textSecondary;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: bg == const Color(0xFFFFF1E6) ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+        color: bg,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
-        border: Border.all(
-          color: br == const Color(0xFFFFE4C7) ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
-        ),
+        border: Border.all(color: br),
       ),
       padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
       child: Column(
@@ -429,7 +435,7 @@ class GlassProgressCard extends StatelessWidget {
             children: [
               FaIcon(
                 icon,
-                color: isHovering ? Colors.black : color,
+                color: isHovering ? titleColor : color,
                 size: 20,
               ),
               const SizedBox(width: GlassLiquidTheme.spacingSmall),
@@ -444,7 +450,7 @@ class GlassProgressCard extends StatelessWidget {
               Text(
                 progressText,
                 style: GlassLiquidTheme.bodyMedium.copyWith(
-                  color: isHovering ? Colors.black : color,
+                  color: isHovering ? titleColor : color,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -454,7 +460,12 @@ class GlassProgressCard extends StatelessWidget {
           Container(
             height: 8,
             decoration: BoxDecoration(
-              color: isHovering ? Colors.black.withOpacity(0.08) : GlassLiquidTheme.glassSecondary,
+              // Was `Colors.black.withOpacity(0.08)` on hover -- an 8% black
+              // wash is invisible against `hoverFill`'s own near-black in
+              // light mode, where hovering warms the card to dark ink rather
+              // than cream. `titleColor` is already the readable foreground
+              // for whichever hover fill is actually showing.
+              color: isHovering ? titleColor.withOpacity(0.15) : GlassLiquidTheme.glassSecondary,
               borderRadius: BorderRadius.circular(4),
             ),
             child: FractionallySizedBox(
@@ -462,11 +473,11 @@ class GlassProgressCard extends StatelessWidget {
               widthFactor: progress.clamp(0.0, 1.0),
               child: Container(
                 decoration: BoxDecoration(
-                  color: isHovering ? Colors.black : color,
+                  color: isHovering ? titleColor : color,
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
                     BoxShadow(
-                      color: (isHovering ? Colors.black : color).withOpacity(0.5),
+                      color: (isHovering ? titleColor : color).withOpacity(0.5),
                       blurRadius: 8,
                       spreadRadius: 0,
                     ),

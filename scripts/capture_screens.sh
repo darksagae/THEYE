@@ -47,8 +47,7 @@ SCREEN="1400x900x24"
 # eight products keep one under ~/Theye/<Product>/data and the three tills share
 # ~/Theye/data, both through TheyeStorage; produce and car sales predate it and
 # go through path_provider instead, which on Linux means
-# ~/.local/share/<application id>. Car sales then puts its database somewhere
-# else again — ~/sales_system.db, outside both.
+# ~/.local/share/<application id>.
 #
 # The app id is the GTK application id from `linux/CMakeLists.txt`. It is
 # spelled out here rather than derived because it is both where the window's
@@ -68,11 +67,12 @@ PRODUCTS=(
   "secondary_manager|secondary_manager/build/linux/x64/release/bundle/secondary_manager|Theye/SecondaryManager|secondary_manager|shell|uk.void7.secondary_manager"
   "campus_manager|campus_manager/build/linux/x64/release/bundle/campus_manager|Theye/CampusManager|campus_manager|shell|uk.void7.campus_manager"
   "movie_box|movie_box/build/linux/x64/release/bundle/movie_box|Theye/MovieBox|movie_box|shell|uk.void7.movie_box"
-  "agri_pos|agri_pos/build/linux/x64/release/bundle/agri_pos|Theye/data/agri_pos.db|agri_pos|till|uk.sevenvoid.agri_pos"
-  "pharma_pos|pharma_pos/build/linux/x64/release/bundle/pharma_pos|Theye/data/pharma_pos.db|pharma_pos|till|uk.sevenvoid.pharma_pos"
-  "supermarket_pos|supermarket_pos/build/linux/x64/release/bundle/supermarket_pos|Theye/data/supermarket_pos.db|supermarket_pos|till|uk.sevenvoid.supermarket_pos"
+  "forex_terminal|forex_terminal/build/linux/x64/release/bundle/forex_terminal|Theye/ForexTerminal|forex_terminal|shell|uk.void7.forex_terminal"
+  "agri_pos|agri_pos/build/linux/x64/release/bundle/agri_pos|Theye/data/agri_pos.db;Theye/photos/agri_pos|agri_pos|till|uk.sevenvoid.agri_pos"
+  "pharma_pos|pharma_pos/build/linux/x64/release/bundle/pharma_pos|Theye/data/pharma_pos.db;Theye/photos/pharma_pos|pharma_pos|till|uk.sevenvoid.pharma_pos"
+  "supermarket_pos|supermarket_pos/build/linux/x64/release/bundle/supermarket_pos|Theye/data/supermarket_pos.db;Theye/photos/supermarket_pos|supermarket_pos|till|uk.sevenvoid.supermarket_pos"
   "produce_system|produce_system/build/linux/x64/release/bundle/produce_system|.local/share/uk.sevenvoid.produce_system|produce_system|till|uk.sevenvoid.produce_system"
-  "car_sales_system|car_sales_system/desktop_app/build/linux/x64/release/bundle/car_sales_system|.local/share/uk.void7.car_sales_system;sales_system.db|car_sales_system/desktop_app|yard|uk.void7.car_sales_system"
+  "car_sales_system|car_sales_system/desktop_app/build/linux/x64/release/bundle/car_sales_system|.local/share/uk.sevenvoid.car_sales_system|car_sales_system/desktop_app|yard|uk.sevenvoid.car_sales_system"
 )
 
 start_display() {
@@ -80,6 +80,35 @@ start_display() {
   sleep 1
   Xvfb "$DISPLAY_NUM" -screen 0 "$SCREEN" >/dev/null 2>&1 &
   sleep 2
+}
+
+# Every coordinate in this file is measured against the window, not the screen,
+# because that is what a screenshot shows and so what can actually be measured.
+# xdotool clicks in screen coordinates, so the window's own origin is added
+# back at click time.
+#
+# For most products the two are the same -- their window fills the 1400x900
+# display, so it sits at 0,0 -- which is why this went unnoticed. Car sales
+# asks for 1280x800 and the server places it at 60,50, and every click in its
+# login form landed 60 across and 50 down from where it was aimed: in the
+# photograph beside the form. It came back with both fields empty and
+# "Please enter your username" under them.
+WIN_X=0
+WIN_Y=0
+
+read_window_origin() {
+  local win="$1" line
+  WIN_X=0
+  WIN_Y=0
+  line=$(xdotool getwindowgeometry --shell "$win" 2>/dev/null) || return 0
+  eval "$(echo "$line" | grep -E '^(X|Y)=')" 2>/dev/null || return 0
+  WIN_X=${X:-0}
+  WIN_Y=${Y:-0}
+}
+
+# Click a point given in window coordinates.
+click_in_window() {
+  xdotool mousemove $(( $1 + WIN_X )) $(( $2 + WIN_Y )) click 1
 }
 
 # Signs in as the manager. Every login has a role selector and refuses a manager
@@ -95,10 +124,10 @@ type_login() {
   # Car sales has no role selector — it authenticates one local account and
   # reads the role off it — so the first click is skipped rather than aimed at
   # empty space, where it would land in the login card and steal the focus.
-  [ -n "$rx" ] && { xdotool mousemove "$rx" "$ry" click 1; sleep 1; }
-  xdotool mousemove "$ux" "$uy" click 1; sleep 1
+  [ -n "$rx" ] && { click_in_window "$rx" "$ry"; sleep 1; }
+  click_in_window "$ux" "$uy"; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
-  xdotool mousemove "$px" "$py" click 1; sleep 1
+  click_in_window "$px" "$py"; sleep 1
   xdotool key ctrl+a; xdotool type --delay 40 "manager"; sleep 1
   # Return rather than a click on Sign in: car sales opens a 1024x640 window
   # and its login card does not fit, so the button is below the visible area.
@@ -108,7 +137,7 @@ type_login() {
 sign_in() {
   case "$1" in
     till) type_login 1049 483 1049 549 1136 417 ;;
-    yard) type_login  768 380  768 454 ;;
+    yard) type_login  959 393  959 488 ;;
     *)    type_login  960 451  960 537 1051 364 ;;
   esac
 }
@@ -150,19 +179,26 @@ sidebar_rows() {
     # 280px column, 50px pitch, first row under the company card.
     till) echo 213 263 313 363 413 463 513 563 613 ;;
     # Same 50px pitch, but the column starts lower: car sales' company card is
-    # two lines of text taller.
-    yard) echo 201 252 302 352 402 452 502 552 602 ;;
+    # two lines of text taller. Re-measured from a signed-in 1280x800 capture;
+    # the old list started 36px high and drifted further down the column with
+    # every row.
+    yard) echo 237 289 339 389 439 489 539 589 639 ;;
     # The shared PosShell, whose rows are 41px apart.
     *)    echo 134 175 216 257 298 339 380 421 462 503 544 585 ;;
   esac
 }
 
-# Car sales asks for a 1280x800 window and settles for its 1024x640 minimum,
-# because there is no window manager on this display to grant the request. At
-# that size its own sidebar does not fit: Reports, Settings and Log out sit
-# below the bottom edge. Resizing the window directly is what a window manager
-# would have done, and photographs what a real desktop actually shows rather
-# than an artefact of the capture rig.
+# Car sales asks for a 1280x800 window, and whether it gets one depends on the
+# display: there is no window manager here to grant the request, so it has
+# opened at both that and its 1024x640 minimum on different runs. At the
+# smaller size its own sidebar does not fit -- Reports, Settings and Log out
+# sit below the bottom edge -- and, worse, the login fields move, so a single
+# pair of click coordinates cannot describe both.
+#
+# So the window is squared up to 1280x800 BEFORE anything is typed into it,
+# which both fixes the sidebar and makes the login coordinates mean one thing.
+# Resizing directly is what a window manager would have done, and photographs
+# what a real desktop shows rather than an artefact of the capture rig.
 resize_window() {
   local family="$1" win="$2"
   [ "$family" = "yard" ] || return 0
@@ -196,15 +232,29 @@ set_mode() {
 # list out from under the screenshot.
 gated_rows() {
   case "$1" in
-    yard) echo 402 452 502 552 ;;
+    yard) echo 389 439 489 539 ;;
     *)    echo ;;
   esac
 }
 
+# The dialog is centred in the 1280x800 window the yard is squared up to, so
+# these two points are measured from a real capture of it rather than guessed.
+readonly kGateFieldX=640 kGateFieldY=415
+readonly kGateOkX=728 kGateOkY=480
+
 answer_gate() {
+  # Clicked into, not just typed at. There is no window manager on this
+  # display to hand the dialog the keyboard, so a bare `xdotool type` goes to
+  # whatever had focus before -- the PIN never arrived, the dialog stayed open
+  # and modal, and every row after it photographed the same blocked screen.
+  # That is what turned nine tabs into four.
+  sleep 3
+  click_in_window $kGateFieldX $kGateFieldY
+  sleep 1
   xdotool type --delay 40 "5216"
-  xdotool key Return
-  sleep 2
+  sleep 1
+  click_in_window $kGateOkX $kGateOkY
+  sleep 3
 }
 
 capture_product() {
@@ -220,7 +270,7 @@ capture_product() {
   gated=" $(gated_rows "$family") "
   for y in $(sidebar_rows "$family"); do
     n=$((n + 1))
-    xdotool mousemove 140 "$y" click 1
+    click_in_window 140 "$y"
     sleep 2
     [[ "$gated" == *" $y "* ]] && answer_gate
     sleep 3
@@ -265,6 +315,28 @@ main() {
       continue
     fi
 
+    # This script does not build. It photographs whatever bundle is on disk,
+    # so a bundle older than the source photographs the *previous* version of
+    # the product and reports success -- a whole sweep spent proving a change
+    # that was never in the binary. Loud, and skipped, rather than silent.
+    #
+    # Compared against lib/libapp.so, NOT the executable beside it. The
+    # executable is the C++ launcher and CMake does not relink it when only
+    # Dart changed, so its mtime sits at whenever the runner last changed --
+    # months old on a settled product. Every Dart line ends up in libapp.so
+    # instead. Checking the wrong one of those two marks every product stale
+    # on every sweep, which is how this guard was first written.
+    stamp="$(dirname "$ROOT/$bin")/lib/libapp.so"
+    [ -f "$stamp" ] || stamp="$ROOT/$bin"
+    newest_source=$(find "$ROOT/$seeddir/lib" -name '*.dart' -newer "$stamp" \
+      -print -quit 2>/dev/null)
+    if [ -n "$newest_source" ]; then
+      echo "  ! STALE BUILD — $(basename "$newest_source") is newer than the"
+      echo "    bundle. Run: (cd $seeddir && flutter build linux --release)"
+      echo "    Skipped, because photographing it would prove nothing."
+      continue
+    fi
+
     IFS=';' read -ra paths <<<"$folder"
     for pth in "${paths[@]}"; do rm -rf "${HOME:?}/$pth"; done
     if [ -f "$ROOT/$seeddir/tool/seed_demo.dart" ]; then
@@ -305,11 +377,13 @@ main() {
       [ -n "$win" ] && import -window "$win" "$OUT/$name/00-login-$mode.png" \
         2>/dev/null
 
+      # Where this window actually sits, so window coordinates can be clicked.
+      [ -n "$win" ] && read_window_origin "$win"
+
+      # Before signing in, not after: the login coordinates below are measured
+      # against a 1280x800 window, so the window has to be that size first.
+      [ -n "$win" ] && { resize_window "$family" "$win"; read_window_origin "$win"; }
       sign_in "$family"
-      # After signing in, not before: car sales' login is a two-pane layout
-      # with the form centred in the right half, so widening the window first
-      # would move every field out from under the coordinates above.
-      [ -n "$win" ] && resize_window "$family" "$win"
       capture_product "$name" "$family" "$mode"
 
       pkill -x "$proc" 2>/dev/null || true

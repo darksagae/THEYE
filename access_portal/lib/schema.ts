@@ -35,6 +35,14 @@ export const CONTROL_DDL: string[] = [
   // NULL means it does not lapse. That is the offline product, and any company
   // 7VoidLabs decides to leave open.
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS subscription_until timestamptz`,
+  // Which features this company's tills may use, as {feature: bool}.
+  //
+  // A column rather than a table because it is a small map read whole on every
+  // sync and written whole by the control app -- a join would buy nothing. NULL
+  // means no restrictions, which is what every existing company has and what a
+  // new one gets: the till defaults everything on, so an absent map and an
+  // empty map mean the same thing and neither can accidentally close a shop.
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS features jsonb`,
   // The company's own Neon project, sealed.
   //
   // Each hybrid customer gets their own Neon project rather than a database

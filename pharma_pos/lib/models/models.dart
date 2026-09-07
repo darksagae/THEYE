@@ -2,6 +2,10 @@
 /// straight from SQLite; models exist where business rules live.
 class Product {
   final int? id;
+
+  /// An optional picture of the product. Null is the normal case, and stays
+  /// normal: a shelf with no pictures works exactly as it did.
+  final String? imagePath;
   String name;
   String category;
   double buyingCost;
@@ -36,6 +40,7 @@ class Product {
     this.batchNo = '',
     this.reorderQty = 0,
     this.supplier = '',
+    this.imagePath,
     List<int>? salesLedger,
   }) : salesLedger = salesLedger ?? [];
 
@@ -114,6 +119,7 @@ class Product {
             .map((s) => int.tryParse(s.trim()))
             .whereType<int>()
             .toList(),
+        imagePath: r['image_path'] as String?,
       );
 }
 

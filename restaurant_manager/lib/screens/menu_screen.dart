@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
@@ -15,6 +16,7 @@ class _MenuScreenState extends State<MenuScreen> {
   final _db = RestaurantDatabase.instance;
 
   List<Map<String, Object?>> _items = const [];
+  List<Map<String, Object?>> _departments = const [];
   bool _loading = true;
 
   @override
@@ -25,9 +27,11 @@ class _MenuScreenState extends State<MenuScreen> {
 
   Future<void> _load() async {
     final items = await _db.menu(availableOnly: false);
+    final departments = await _db.departments();
     if (!mounted) return;
     setState(() {
       _items = items;
+      _departments = departments;
       _loading = false;
     });
   }
@@ -36,6 +40,9 @@ class _MenuScreenState extends State<MenuScreen> {
     final name = TextEditingController();
     final price = TextEditingController();
     final category = TextEditingController(text: 'general');
+    // Null means sold everywhere. A bar that also sells crisps should not be
+    // made to file them, and a house with one department is never asked.
+    int? departmentId;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -53,6 +60,27 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
             const SizedBox(height: GlassLiquidTheme.spacingSmall),
             GlassInputField(controller: category, labelText: 'Category'),
+            if (_departments.length > 1) ...[
+              const SizedBox(height: GlassLiquidTheme.spacingSmall),
+              StatefulBuilder(
+                builder: (context, setLocal) => DropdownButtonFormField<int?>(
+                  initialValue: departmentId,
+                  decoration: const InputDecoration(
+                    labelText: 'Department',
+                    helperText: 'Leave as Everywhere to sell it in all of them',
+                  ),
+                  items: [
+                    const DropdownMenuItem(child: Text('Everywhere')),
+                    for (final d in _departments)
+                      DropdownMenuItem(
+                        value: d['id'] as int,
+                        child: Text((d['name'] ?? '') as String),
+                      ),
+                  ],
+                  onChanged: (v) => setLocal(() => departmentId = v),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -77,6 +105,7 @@ class _MenuScreenState extends State<MenuScreen> {
         category: category.text.trim().isEmpty
             ? 'general'
             : category.text.trim(),
+        departmentId: departmentId,
       );
       final d = await _db.db;
       await PosCoreSchema.audit(
@@ -93,6 +122,44 @@ class _MenuScreenState extends State<MenuScreen> {
         ).showSnackBar(SnackBar(content: Text(e.message.toString())));
       }
     }
+  }
+
+  /// Puts a picture on a dish, or takes it off.
+  ///
+  /// Optional throughout: nothing requires one and nothing nags for one. A
+  /// dish without a picture shows its initials, which at least tells one row
+  /// from the next -- a repeated grey placeholder does not.
+  Future<void> _setPicture(Map<String, Object?> item) async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+    final path = picked?.files.single.path;
+    if (path == null) return;
+
+    // Copied into the house's own folder rather than referenced where it was
+    // picked from: a path into somebody's Downloads stops working the moment
+    // the file is tidied away.
+    final stored = await PhotoStore.import(
+      sourcePath: path,
+      basename: 'dish_${item['id']}',
+    );
+    if (stored == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('That is not a picture this can show. '
+                'Use a JPG, PNG or WebP.'),
+          ),
+        );
+      }
+      return;
+    }
+    await _db.setMenuItemImage(item['id'] as int, stored);
+    await _load();
+  }
+
+  Future<void> _clearPicture(Map<String, Object?> item) async {
+    await PhotoStore.removeFor('dish_${item['id']}');
+    await _db.setMenuItemImage(item['id'] as int, null);
+    await _load();
   }
 
   /// "86" — the kitchen's word for having run out.
@@ -141,7 +208,7 @@ class _MenuScreenState extends State<MenuScreen> {
               subtitle: 'Add the first dish to start taking orders.',
             )
           : GlassDataTable(
-              columns: const ['Dish', 'Category', 'Price', 'On the menu', ''],
+              columns: const ['', 'Dish', 'Category', 'Price', 'On the menu', ''],
               rows: [
                 for (final m in _items)
                   _row(m),
@@ -154,6 +221,19 @@ class _MenuScreenState extends State<MenuScreen> {
     final on = ((m['available'] ?? 0) as int) == 1;
     final struck = on ? null : TextDecoration.lineThrough;
     return [
+      // Tapping the picture is how you set or change it. A separate button
+      // per row would crowd a table that already carries five columns.
+      InkWell(
+        onTap: () => _setPicture(m),
+        onLongPress: (m['image_path'] as String?) == null
+            ? null
+            : () => _clearPicture(m),
+        child: PictureTile(
+          name: (m['name'] ?? '') as String,
+          path: m['image_path'] as String?,
+          size: 36,
+        ),
+      ),
       Text(
         (m['name'] ?? '') as String,
         style: TextStyle(

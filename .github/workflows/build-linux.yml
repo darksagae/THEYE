@@ -38,127 +38,68 @@ name: Build Linux Release
 # AppRun is the only thing standing between them.
 # ---------------------------------------------------------------------------
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Comma-separated app names to build. Blank builds all 25."
+        required: false
+        default: ""
 
 jobs:
+  # Pick the apps to build. Seconds on ubuntu at 1x, against 25 Windows jobs
+  # at 2x -- so a dispatch made by mistake, or one narrowed to a single app,
+  # costs almost nothing to decide.
+  choose:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+      count: ${{ steps.pick.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          APPS: ${{ inputs.apps }}
+        run: python3 .github/scripts/pick_apps.py
+
   build-linux:
+    needs: choose
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: car_sales_system
-            path: car_sales_system/desktop_app
-            exe: car_sales_system
-            display: "Car Sales System"
-          - name: agri_pos
-            path: agri_pos
-            exe: agri_pos
-            display: "Agri POS"
-          - name: pharma_pos
-            path: pharma_pos
-            exe: pharma_pos
-            display: "Pharma POS"
-          - name: supermarket_pos
-            path: supermarket_pos
-            exe: supermarket_pos
-            display: "Supermarket POS"
-          - name: produce_system
-            path: produce_system
-            exe: produce_system
-            display: "Produce System"
-          - name: movie_box
-            path: movie_box
-            exe: movie_box
-            display: "Movie Box"
-          - name: school_manager
-            path: school_manager
-            exe: school_manager
-            display: "School Management"
-          - name: secondary_manager
-            path: secondary_manager
-            exe: secondary_manager
-            display: "Secondary Management"
-          - name: campus_manager
-            path: campus_manager
-            exe: campus_manager
-            display: "Campus Management"
-          - name: property_manager
-            path: property_manager
-            exe: property_manager
-            display: "Property Management"
-          - name: membership_manager
-            path: membership_manager
-            exe: membership_manager
-            display: "Membership Management"
-          - name: restaurant_manager
-            path: restaurant_manager
-            exe: restaurant_manager
-            display: "Restaurant Management"
-          - name: social_manager
-            path: social_manager
-            exe: social_manager
-            display: "Social Manager"
-          - name: agri_pos_control
-            path: agri_pos/control_app
-            exe: agri_pos_control
-            display: "Agri POS Control"
-          - name: pharma_pos_control
-            path: pharma_pos/control_app
-            exe: pharma_pos_control
-            display: "Pharma POS Control"
-          - name: supermarket_pos_control
-            path: supermarket_pos/control_app
-            exe: supermarket_pos_control
-            display: "Supermarket POS Control"
-          - name: produce_system_control
-            path: produce_system/control_app
-            exe: produce_system_control
-            display: "Produce System Control"
-          - name: school_manager_control
-            path: school_manager/control_app
-            exe: school_control
-            display: "School Management Control"
-          - name: secondary_manager_control
-            path: secondary_manager/control_app
-            exe: secondary_control
-            display: "Secondary Management Control"
-          - name: campus_manager_control
-            path: campus_manager/control_app
-            exe: campus_control
-            display: "Campus Management Control"
-          - name: property_manager_control
-            path: property_manager/control_app
-            exe: property_control
-            display: "Property Management Control"
-          - name: membership_manager_control
-            path: membership_manager/control_app
-            exe: membership_control
-            display: "Membership Management Control"
-          - name: restaurant_manager_control
-            path: restaurant_manager/control_app
-            exe: restaurant_control
-            display: "Restaurant Management Control"
-          - name: social_manager_control
-            path: social_manager/control_app
-            exe: social_control
-            display: "Social Manager Control"
-          - name: car_sales_system_control
-            path: car_sales_system/control_app
-            exe: carsales_control
-            display: "Car Sales Control"
+        # One list, in .github/apps.json, filtered by `choose` above.
+        # It used to be written out here and again in the other build
+        # workflow, with a test to check the copies still matched.
+        include: ${{ fromJSON(needs.choose.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
       # Flutter's own documented Linux desktop prerequisites, plus imagemagick
       # (every app ships a .ico for Windows and no .png, and AppImage needs a
       # png) and the AppImage runtime.
+      #
+      # libmpv-dev is movie_box's, and only movie_box's. It depends on
+      # media_kit, whose Linux plugin does
+      #
+      #     pkg_check_modules(mpv IMPORTED_TARGET mpv)
+      #     target_link_libraries(... PkgConfig::mpv ...)
+      #
+      # and media_kit_libs_linux ships mimalloc, not libmpv, so mpv has to come
+      # from the system. Without it CMake stops at configure with
+      #
+      #     Package 'mpv', required by 'virtual:world', not found
+      #     CMake Error ... target_link_libraries: PkgConfig::mpv
+      #
+      # libepoxy, which the same file also links, needs no entry here:
+      # libgtk-3-dev depends on libepoxy-dev, so it arrives regardless of
+      # --no-install-recommends.
       - name: Install the Linux desktop toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config \
             libgtk-3-dev liblzma-dev libsecret-1-dev libglu1-mesa \
+            libmpv-dev \
             imagemagick file desktop-file-utils
 
       - uses: subosito/flutter-action@v2
@@ -207,6 +148,32 @@ jobs:
             exit 1
           fi
           file "$BUNDLE/${{ matrix.exe }}"
+
+      # Installing libmpv-dev makes movie_box *build*. It does not make the
+      # download *run*: `flutter build linux` links against the system libmpv
+      # and copies nothing, so the bundle would resolve libmpv.so.2 from the
+      # runner's /lib and find nothing on a customer's machine. Same shape as
+      # an installer that starts nothing, which this repository has shipped
+      # once already.
+      #
+      # The list is explicit rather than "copy every library ldd resolves
+      # outside the bundle": that would drag in glibc, GTK and the graphics
+      # stack, and an AppImage carrying its own glibc is a worse bug than the
+      # one being fixed. Anything a Flutter Linux app is entitled to expect
+      # from the host stays on the host; libmpv is not one of those things.
+      - name: Bundle the libraries the host will not have
+        working-directory: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          BUNDLE=build/linux/x64/release/bundle
+          for NEEDED in libmpv; do
+            SRC=$(ldd "$BUNDLE"/lib/*.so "$BUNDLE/${{ matrix.exe }}" 2>/dev/null \
+                  | awk -v n="$NEEDED" '$1 ~ "^"n"\\." && $3 ~ /^\// {print $3; exit}')
+            if [ -n "$SRC" ]; then
+              echo "bundling $NEEDED from $SRC"
+              cp -L "$SRC" "$BUNDLE/lib/$(basename "$SRC")"
+            fi
+          done
 
       - name: Pack the portable tarball
         working-directory: ${{ matrix.path }}

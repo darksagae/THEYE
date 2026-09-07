@@ -22,6 +22,13 @@ Future<void> main() async {
     vatRate: () => PosConfig.instance.profile.vatRate,
   );
 
+  // Which features this company may use. Read from the local cache, so a till
+  // that has never reached the portal -- or has not reached it for a week --
+  // still knows what it was last told, and defaults to everything on if it
+  // has never been told anything.
+  Features.configure(database: () => RestaurantDatabase.instance.db);
+  await Features.instance.load();
+
   // The online replica. The allowlist lives in db/cloud_tables.dart,
   // next to the schema it describes and where a test can read it.
   CloudSync.configure(

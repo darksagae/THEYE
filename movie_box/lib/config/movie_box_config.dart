@@ -31,6 +31,7 @@ class MovieBoxProfile {
     this.catalogueSource = CatalogueSource.folderScan,
     this.cataloguePath = '',
     this.tmdbApiKey = '',
+    this.archiveQuery = '',
     this.resumeThresholdPercent = 95,
     this.autoplayNextEpisode = true,
     this.setupComplete = false,
@@ -55,6 +56,25 @@ class MovieBoxProfile {
   ///
   /// Empty means metadata lookup is simply off; nothing else changes.
   String tmdbApiKey;
+
+  /// An Internet Archive query naming the operator's *own* uploads.
+  ///
+  /// The Archive is a public library, not private storage: everything uploaded
+  /// is world-readable and effectively permanent. So this is for material the
+  /// operator may lawfully redistribute -- their own productions, or works out
+  /// of copyright -- and never for licensed commercial film.
+  ///
+  /// Empty means the rail is simply absent; the public-domain rail is
+  /// unaffected. Two forms both work, and were checked against
+  /// advancedsearch.php rather than assumed:
+  ///
+  ///     subject:("theyemoviebox")        a tag set at upload time
+  ///     uploader:("films@example.com")   everything one account has uploaded
+  ///
+  /// The tag is the better default. It keeps the operator's email out of a
+  /// client that ships to customers, and it lets them decide per item what
+  /// belongs in the catalogue rather than exposing every upload.
+  String archiveQuery;
 
   /// Past this percentage a title counts as finished and leaves Continue
   /// Watching, rather than sitting there at "99% watched" forever.
@@ -83,6 +103,7 @@ class MovieBoxProfile {
     'catalogueSource': catalogueSource.name,
     'cataloguePath': cataloguePath,
     'tmdbApiKey': tmdbApiKey,
+    'archiveQuery': archiveQuery,
     'resumeThresholdPercent': resumeThresholdPercent,
     'autoplayNextEpisode': autoplayNextEpisode,
     'setupComplete': setupComplete,
@@ -98,6 +119,7 @@ class MovieBoxProfile {
     ),
     cataloguePath: (j['cataloguePath'] ?? '') as String,
     tmdbApiKey: (j['tmdbApiKey'] ?? '') as String,
+    archiveQuery: (j['archiveQuery'] ?? '') as String,
     resumeThresholdPercent: (j['resumeThresholdPercent'] ?? 95) as int,
     autoplayNextEpisode: (j['autoplayNextEpisode'] ?? true) as bool,
     setupComplete: (j['setupComplete'] ?? false) as bool,

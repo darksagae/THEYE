@@ -1,0 +1,160 @@
+{
+  "agri_pos/bean-seed": {
+    "licence": "cc0",
+    "query": "kidney beans dried",
+    "source": "https://www.rawpixel.com/image/3303991/free-photo-image-seeds-market-bag-basket",
+    "title": "Large sacks various beans seeds"
+  },
+  "agri_pos/maize-seed": {
+    "licence": "cc0",
+    "query": "corn kernels",
+    "source": "https://www.rawpixel.com/image/6039371/dried-corn-kernels-free-public-domain-cc0-photo",
+    "title": "Dried corn kernels"
+  },
+  "agri_pos/watering-can": {
+    "licence": "cc0",
+    "query": "watering can",
+    "source": "https://www.flickr.com/photos/196406308@N04/52647335760",
+    "title": "135 Giant Rabbit Gardener (2) - Watering Can"
+  },
+  "car_sales_system/mitsubishi-pajero": {
+    "licence": "cc0",
+    "query": "mitsubishi pajero",
+    "source": "https://www.flickr.com/photos/152930510@N02/52324858261",
+    "title": "Mitsubishi Pajero Pinn"
+  },
+  "car_sales_system/subaru-forester": {
+    "licence": "cc0",
+    "query": "subaru forester",
+    "source": "https://www.flickr.com/photos/152930510@N02/51625573740",
+    "title": "Subaru Forester"
+  },
+  "car_sales_system/toyota-wish": {
+    "licence": "pdm",
+    "query": "toyota minivan",
+    "source": "https://www.flickr.com/photos/198128242@N04/54320894383",
+    "title": "1991-1999 Toyota Previa"
+  },
+  "pharma_pos/gloves": {
+    "licence": "pdm",
+    "query": "latex examination gloves",
+    "source": "https://www.flickr.com/photos/144303299@N04/51909568675",
+    "title": "Best Latex Glove Brands"
+  },
+  "pharma_pos/ibuprofen": {
+    "licence": "cc0",
+    "query": "ibuprofen tablets",
+    "source": "https://www.rawpixel.com/image/6042418/photo-image-public-domain-blue-doctor",
+    "title": "Pile Ibuprofen tablets"
+  },
+  "pharma_pos/paracetamol": {
+    "licence": "cc0",
+    "query": "white tablets pills",
+    "source": "https://stocksnap.io/photo/tablets-pills-LT8Q65T7MA",
+    "title": "Tablets Pills"
+  },
+  "pharma_pos/syringes": {
+    "licence": "cc0",
+    "query": "medical syringe",
+    "source": "https://www.rawpixel.com/image/9027390/reel",
+    "title": "Vintage medical syringe tool"
+  },
+  "restaurant_manager/bottled-water": {
+    "licence": "cc0",
+    "query": "bottled water",
+    "source": "https://www.rawpixel.com/image/6043413/photo-image-public-domain-water-free",
+    "title": "Big bottle water"
+  },
+  "restaurant_manager/chicken-luwombo": {
+    "licence": "cc0",
+    "query": "chicken stew bowl",
+    "source": "https://www.rawpixel.com/image/3338475/free-photo-image-stew-bowl-cc0",
+    "title": "Baeksuk (whole chicken soup)"
+  },
+  "restaurant_manager/chips-masala": {
+    "licence": "cc0",
+    "query": "french fries plate",
+    "source": "https://wordpress.org/photos/photo/94062c82c9/",
+    "title": "A wooden table is set with three plates of food. One plate holds a deep-dish pizza topped with cheese, olives, bell peppers, and sliced tomatoes, resting in a black pan with a handle. Another plate features several fried chicken pieces, while the third plate displays three hamburger buns filled with fried chicken, alongside a serving of French fries."
+  },
+  "restaurant_manager/coffee": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "cup of coffee",
+    "source": "https://www.flickr.com/photos/196222237@N08/52556563265",
+    "title": "Coffee",
+    "url": "https://live.staticflickr.com/65535/52556563265_1d8e116d9e_b.jpg"
+  },
+  "restaurant_manager/fresh-juice": {
+    "licence": "cc0",
+    "query": "fresh orange juice glass",
+    "source": "https://stocksnap.io/photo/lemon-juice-VWZSB0VCZ8",
+    "title": "Lemon Juice"
+  },
+  "restaurant_manager/matoke-groundnut": {
+    "licence": "cc0",
+    "query": "cooked green banana",
+    "source": "https://www.rawpixel.com/image/5974860/green-bananas-for-cooking",
+    "title": "Green bananas for cooking"
+  },
+  "restaurant_manager/soda": {
+    "licence": "cc0",
+    "query": "soda bottle drink",
+    "source": "https://www.flickr.com/photos/96541566@N06/54342416177",
+    "title": "CocaCola_Blak_aluminum_bottle_02"
+  },
+  "supermarket_pos/bar-soap": {
+    "licence": "cc0",
+    "query": "bar of soap",
+    "source": "https://www.rawpixel.com/image/3290012/free-photo-image-birthday-cake-brie",
+    "title": "Bars handmade soap platter"
+  },
+  "supermarket_pos/beans": {
+    "licence": "cc0",
+    "query": "dried beans",
+    "source": "https://www.rawpixel.com/image/3286429/free-photo-image-chocolate-coffee-bean-png",
+    "title": "Person holding dried beans"
+  },
+  "supermarket_pos/bottled-water": {
+    "licence": "cc0",
+    "query": "bottled water",
+    "source": "https://www.rawpixel.com/image/6043413/photo-image-public-domain-water-free",
+    "title": "Big bottle water"
+  },
+  "supermarket_pos/bread": {
+    "licence": "cc0",
+    "query": "loaf of bread",
+    "source": "https://www.rawpixel.com/image/6031326/photo-image-public-domain-food-free",
+    "title": "Loaf raisin bread"
+  },
+  "supermarket_pos/cooking-oil": {
+    "licence": "cc0",
+    "query": "cooking oil bottle",
+    "source": "https://www.rawpixel.com/image/5927777/photo-image-background-public-domain-black",
+    "title": "Free olive oil bottle garlic"
+  },
+  "supermarket_pos/milk": {
+    "licence": "cc0",
+    "query": "milk bottle",
+    "source": "https://stocksnap.io/photo/milk-bottle-YFZUAHJV1M",
+    "title": "Milk Bottle"
+  },
+  "supermarket_pos/rice": {
+    "licence": "cc0",
+    "query": "white rice grains",
+    "source": "https://www.rawpixel.com/image/5909615/image-background-public-domain-hand",
+    "title": "Free hand holding white rice"
+  },
+  "supermarket_pos/soda": {
+    "licence": "cc0",
+    "query": "soda bottle drink",
+    "source": "https://www.flickr.com/photos/96541566@N06/54342416177",
+    "title": "CocaCola_Blak_aluminum_bottle_02"
+  },
+  "supermarket_pos/sugar": {
+    "licence": "cc0",
+    "query": "white sugar",
+    "source": "https://www.rawpixel.com/image/3338775/free-photo-image-sugar-cc0-creative-commons",
+    "title": "White sugar background"
+  }
+}

@@ -1,0 +1,433 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'broker.dart';
+
+/// Deriv, over its public WebSocket API.
+///
+/// **What was measured, not assumed.** Probing the endpoint before writing
+/// this settled three things:
+///
+///  * `ticks_history` answers for real spot FX -- frxEURUSD, frxGBPUSD,
+///    frxUSDJPY -- and for candles at a granularity, with no token at all.
+///  * `active_symbols` comes back *empty* on the anonymous app id: an empty
+///    list, not an error. The offering is what a registered app id and an
+///    authorised account unlock.
+///  * `ticks` and `ticks_history subscribe` are refused with `InvalidSymbol`
+///    for those same symbols, because streaming is validated against that
+///    empty offering.
+///
+/// So history is open and streaming is not, which is why [ticks] subscribes
+/// and quietly falls back to polling history when the subscription is
+/// refused. A trader with no app id still gets a moving chart; one with an
+/// app id gets a real stream, and neither is told which they are looking at,
+/// because it does not change what they should do.
+class DerivBroker implements Broker {
+  DerivBroker({
+    this.endpoint = 'wss://ws.derivws.com/websockets/v3',
+    this.pollInterval = const Duration(seconds: 5),
+    WebSocketChannel Function(Uri)? connectTo,
+  }) : _connect = connectTo ?? WebSocketChannel.connect;
+
+  final String endpoint;
+
+  /// How often to re-read history when the broker will not stream. Five
+  /// seconds is a compromise: Deriv's published limit is generous, and a
+  /// chart that redraws more often than a trader can act on is only heat.
+  final Duration pollInterval;
+
+  final WebSocketChannel Function(Uri) _connect;
+
+  WebSocketChannel? _socket;
+  StreamSubscription<dynamic>? _reader;
+
+  /// Replies waiting on their `req_id`.
+  final Map<int, Completer<Map<String, Object?>>> _pending = {};
+
+  /// Live subscriptions, by the `subscription.id` Deriv hands back, so they
+  /// can be forgotten when nobody is listening any more.
+  final Map<String, StreamController<Tick>> _streams = {};
+
+  int _nextId = 0;
+  AccountSnapshot? _account;
+  final _accounts = StreamController<AccountSnapshot>.broadcast();
+  final _positions = StreamController<List<Position>>.broadcast();
+
+  @override
+  String get name => 'Deriv';
+
+  @override
+  bool get isConnected => _socket != null;
+
+  @override
+  bool? get isDemo => _account?.isDemo;
+
+  // ---------------------------------------------------------------- plumbing
+
+  Future<void> _open(String appId) async {
+    if (_socket != null) return;
+    final socket = _connect(Uri.parse('$endpoint?app_id=$appId'));
+    _socket = socket;
+    _reader = socket.stream.listen(
+      _onMessage,
+      onError: _onGone,
+      onDone: () => _onGone('the connection closed'),
+      cancelOnError: false,
+    );
+  }
+
+  void _onGone(Object error) {
+    // Fail every caller that is still waiting rather than leaving futures
+    // that never complete -- a trader looking at a spinner that will never
+    // stop is worse informed than one looking at an error.
+    for (final c in _pending.values) {
+      if (!c.isCompleted) {
+        c.completeError(BrokerException('Deriv: $error'));
+      }
+    }
+    _pending.clear();
+    for (final s in _streams.values) {
+      s.close();
+    }
+    _streams.clear();
+    _socket = null;
+  }
+
+  void _onMessage(dynamic raw) {
+    final Map<String, Object?> m;
+    try {
+      m = jsonDecode(raw as String) as Map<String, Object?>;
+    } catch (_) {
+      return; // Not ours to interpret.
+    }
+
+    // A streamed tick carries the subscription id rather than a req_id.
+    final sub = (m['subscription'] as Map?)?['id'] as String?;
+    if (m['msg_type'] == 'tick' && sub != null && _streams.containsKey(sub)) {
+      final t = m['tick'] as Map<String, Object?>?;
+      if (t != null) _streams[sub]!.add(_tick(t));
+      return;
+    }
+
+    final id = m['req_id'];
+    if (id is int) {
+      final waiting = _pending.remove(id);
+      if (waiting != null && !waiting.isCompleted) waiting.complete(m);
+    }
+  }
+
+  Tick _tick(Map<String, Object?> t) => Tick(
+    symbol: t['symbol'] as String? ?? '',
+    quote: (t['quote'] as num).toDouble(),
+    bid: (t['bid'] as num?)?.toDouble(),
+    ask: (t['ask'] as num?)?.toDouble(),
+    at: DateTime.fromMillisecondsSinceEpoch((t['epoch'] as int) * 1000),
+  );
+
+  /// One request, one reply. Throws [BrokerException] carrying Deriv's own
+  /// error code, which is what a support conversation will be about.
+  Future<Map<String, Object?>> _ask(
+    Map<String, Object?> request, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final socket = _socket;
+    if (socket == null) {
+      throw const BrokerException('Not connected to Deriv.');
+    }
+    final id = ++_nextId;
+    final completer = Completer<Map<String, Object?>>();
+    _pending[id] = completer;
+    socket.sink.add(jsonEncode({...request, 'req_id': id}));
+
+    final reply = await completer.future.timeout(
+      timeout,
+      onTimeout: () {
+        _pending.remove(id);
+        throw BrokerException('Deriv did not answer ${request.keys.first}.');
+      },
+    );
+    final error = reply['error'] as Map<String, Object?>?;
+    if (error != null) {
+      throw BrokerException(
+        error['message'] as String? ?? 'Deriv refused the request.',
+        code: error['code'] as String?,
+      );
+    }
+    return reply;
+  }
+
+  // --------------------------------------------------------------- the calls
+
+  @override
+  Future<AccountSnapshot> connect(BrokerCredentials credentials) async {
+    await _open(credentials.appId);
+    final reply = await _ask({'authorize': credentials.token});
+    final a = reply['authorize'] as Map<String, Object?>;
+
+    // `is_virtual` is Deriv's word for a practice account, and it is taken
+    // from the broker rather than from anything the trader typed. This one
+    // flag decides whether the shell wears its red band.
+    final snapshot = AccountSnapshot(
+      accountId: a['loginid'] as String? ?? 'unknown',
+      currency: a['currency'] as String? ?? 'USD',
+      balance: (a['balance'] as num?)?.toDouble() ?? 0,
+      isDemo: (a['is_virtual'] as num?) == 1,
+    );
+    _account = snapshot;
+    _accounts.add(snapshot);
+    return snapshot;
+  }
+
+  @override
+  Future<void> disconnect() async {
+    await _reader?.cancel();
+    await _socket?.sink.close();
+    _reader = null;
+    _socket = null;
+    _account = null;
+    for (final s in _streams.values) {
+      s.close();
+    }
+    _streams.clear();
+  }
+
+  @override
+  Future<List<Candle>> candles(
+    String symbol,
+    Granularity granularity, {
+    int count = 200,
+  }) async {
+    final reply = await _ask({
+      'ticks_history': symbol,
+      'end': 'latest',
+      'count': count,
+      'style': 'candles',
+      'granularity': granularity.seconds,
+    });
+    final rows = (reply['candles'] as List?) ?? const [];
+    return [
+      for (final r in rows.cast<Map<String, Object?>>())
+        Candle(
+          at: DateTime.fromMillisecondsSinceEpoch((r['epoch'] as int) * 1000),
+          open: (r['open'] as num).toDouble(),
+          high: (r['high'] as num).toDouble(),
+          low: (r['low'] as num).toDouble(),
+          close: (r['close'] as num).toDouble(),
+        ),
+    ];
+  }
+
+  /// The latest price, from history. This is the fallback path, and also the
+  /// only path that works without a registered app id.
+  Future<Tick?> lastPrice(String symbol) async {
+    final reply = await _ask({
+      'ticks_history': symbol,
+      'end': 'latest',
+      'count': 1,
+      'style': 'ticks',
+    });
+    final h = reply['history'] as Map<String, Object?>?;
+    final prices = (h?['prices'] as List?)?.cast<num>();
+    final times = (h?['times'] as List?)?.cast<num>();
+    if (prices == null || prices.isEmpty || times == null || times.isEmpty) {
+      return null;
+    }
+    return Tick(
+      symbol: symbol,
+      quote: prices.last.toDouble(),
+      at: DateTime.fromMillisecondsSinceEpoch(times.last.toInt() * 1000),
+    );
+  }
+
+  @override
+  Stream<Tick> ticks(String symbol) {
+    late final StreamController<Tick> out;
+    Timer? poller;
+    String? subscriptionId;
+
+    Future<void> pollOnce() async {
+      try {
+        final t = await lastPrice(symbol);
+        if (t != null && !out.isClosed) out.add(t);
+      } on BrokerException catch (e) {
+        if (!out.isClosed) out.addError(e);
+      }
+    }
+
+    Future<void> start() async {
+      try {
+        final reply = await _ask({'ticks': symbol, 'subscribe': 1});
+        subscriptionId = (reply['subscription'] as Map?)?['id'] as String?;
+        if (subscriptionId != null) {
+          _streams[subscriptionId!] = out;
+          final first = reply['tick'] as Map<String, Object?>?;
+          if (first != null && !out.isClosed) out.add(_tick(first));
+          return;
+        }
+      } on BrokerException {
+        // Expected without a registered app id: the offering is empty, so
+        // streaming is refused for symbols whose history reads perfectly
+        // well. Fall through and poll rather than show an empty chart.
+      }
+      await pollOnce();
+      poller = Timer.periodic(pollInterval, (_) => pollOnce());
+    }
+
+    out = StreamController<Tick>(
+      onListen: start,
+      onCancel: () async {
+        poller?.cancel();
+        final id = subscriptionId;
+        if (id != null) {
+          _streams.remove(id);
+          try {
+            await _ask({'forget': id});
+          } on BrokerException {
+            // Forgetting a subscription on a socket that has already gone is
+            // not a failure worth surfacing.
+          }
+        }
+      },
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<List<InstrumentInfo>> instruments() async {
+    final reply = await _ask({
+      'active_symbols': 'brief',
+      'product_type': 'basic',
+    });
+    final rows = (reply['active_symbols'] as List?) ?? const [];
+    return [
+      for (final r in rows.cast<Map<String, Object?>>())
+        InstrumentInfo(
+          symbol: r['symbol'] as String,
+          displayName: r['display_name'] as String? ?? r['symbol'] as String,
+          market: r['market'] as String? ?? 'unknown',
+          pipSize: (r['pip'] as num?)?.toDouble(),
+        ),
+    ];
+  }
+
+  /// What Deriv will actually trade on this symbol, in its own words.
+  ///
+  /// Deriv-specific and deliberately not on [Broker]: it answers a question
+  /// only this broker is asked, which is whether the thing being bought is a
+  /// contract with a duration or a position with a size. Each entry carries a
+  /// `contract_type`, a `contract_category`, the durations allowed and, where
+  /// Deriv states it, the minimum stake.
+  Future<List<Map<String, Object?>>> contractsFor(String symbol) async {
+    final reply = await _ask({
+      'contracts_for': symbol,
+      'currency': _account?.currency ?? 'USD',
+      'product_type': 'basic',
+    });
+    final available =
+        (reply['contracts_for'] as Map?)?['available'] as List? ?? const [];
+    return available.cast<Map<String, Object?>>();
+  }
+
+  @override
+  Stream<AccountSnapshot> account() => _accounts.stream;
+
+  @override
+  Stream<List<Position>> positions() => _positions.stream;
+
+  /// Ask the broker what is open, and publish it.
+  Future<List<Position>> refreshPositions() async {
+    final reply = await _ask({'portfolio': 1});
+    final rows =
+        ((reply['portfolio'] as Map?)?['contracts'] as List?) ?? const [];
+    final open = [
+      for (final r in rows.cast<Map<String, Object?>>())
+        Position(
+          brokerId: '${r['contract_id']}',
+          symbol: r['symbol'] as String? ?? '',
+          side: (r['contract_type'] as String? ?? '').startsWith('PUT')
+              ? Side.sell
+              : Side.buy,
+          size: (r['buy_price'] as num?)?.toDouble() ?? 0,
+          entry: (r['buy_price'] as num?)?.toDouble() ?? 0,
+          openedAt: DateTime.fromMillisecondsSinceEpoch(
+            ((r['date_start'] as num?)?.toInt() ?? 0) * 1000,
+          ),
+        ),
+    ];
+    _positions.add(open);
+    return open;
+  }
+
+  @override
+  Future<OrderAck> place(OrderRequest request) async {
+    // Deriv prices first and buys second: `proposal` returns an id and a
+    // price, and `buy` accepts that id at a stated maximum. The two-step is
+    // not ceremony -- it is what stops a fill at a price nobody agreed to.
+    try {
+      final proposal = await _ask({
+        'proposal': 1,
+        'amount': request.size,
+        'basis': 'stake',
+        'contract_type': request.side == Side.buy ? 'CALL' : 'PUT',
+        'currency': _account?.currency ?? 'USD',
+        'duration': 5,
+        'duration_unit': 'm',
+        'symbol': request.symbol,
+      });
+      final p = proposal['proposal'] as Map<String, Object?>;
+      final id = p['id'] as String;
+      final ask = (p['ask_price'] as num).toDouble();
+
+      final bought = await _ask({'buy': id, 'price': ask});
+      final b = bought['buy'] as Map<String, Object?>;
+      return OrderAck.filled(
+        brokerOrderId: '${b['transaction_id']}',
+        positionId: '${b['contract_id']}',
+        price: (b['buy_price'] as num?)?.toDouble() ?? ask,
+      );
+    } on BrokerException catch (e) {
+      return OrderAck.refused(e.toString());
+    }
+  }
+
+  @override
+  Future<OrderAck> close(String positionId) async {
+    try {
+      final contractId = int.parse(positionId);
+
+      // What the contract cost, asked before it is sold. Deriv's `sell` reply
+      // says what it sold for and not what it was bought for, so without this
+      // the realised figure could only be inferred from a balance delta --
+      // which is a race against every other fill on the account.
+      double? paid;
+      try {
+        final open = await _ask({
+          'proposal_open_contract': 1,
+          'contract_id': contractId,
+        });
+        paid = ((open['proposal_open_contract'] as Map?)?['buy_price'] as num?)
+            ?.toDouble();
+      } on BrokerException {
+        // Not a reason to refuse to sell. The desk falls back to the entry
+        // price it already mirrored, and a position that cannot be closed is
+        // far worse than one closed with a figure to reconcile.
+      }
+
+      final reply = await _ask({'sell': contractId, 'price': 0});
+      final s = reply['sell'] as Map<String, Object?>;
+      final soldFor = (s['sold_for'] as num?)?.toDouble();
+      return OrderAck.filled(
+        brokerOrderId: '${s['transaction_id']}',
+        positionId: positionId,
+        price: soldFor,
+        realised: (soldFor != null && paid != null) ? soldFor - paid : null,
+      );
+    } on BrokerException catch (e) {
+      return OrderAck.refused(e.toString());
+    } on FormatException {
+      return const OrderAck.refused('That position id is not one of Deriv\'s.');
+    }
+  }
+}

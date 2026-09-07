@@ -21,7 +21,7 @@ class PosDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       await TheyeStorage.databaseFile('pharma_pos.db'),
       options: OpenDatabaseOptions(
-        version: 9,
+        version: 10,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -132,6 +132,13 @@ class PosDatabase {
       await d.execute(
           "ALTER TABLE products ADD COLUMN supplier TEXT NOT NULL DEFAULT ''");
       await _createPurchaseOrders(d);
+    }
+    if (from < 10) {
+      // An optional picture of the product. Nullable and never required: a
+      // shelf of items with no pictures must keep working exactly as it does
+      // now, and a product without one shows its initials rather than a
+      // bundled placeholder.
+      await d.execute('ALTER TABLE products ADD COLUMN image_path TEXT');
     }
   }
 
@@ -298,6 +305,7 @@ class PosDatabase {
         sales_ledger TEXT NOT NULL DEFAULT '',
         reorder_qty REAL NOT NULL DEFAULT 0,
         supplier TEXT NOT NULL DEFAULT '',
+        image_path TEXT,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL
       )''');
@@ -446,4 +454,16 @@ class PosDatabase {
     final n = (row.first['c'] as int) + 1;
     return 'PO-$stamp-${n.toString().padLeft(4, '0')}';
   }
+  /// Puts a picture on a product, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: PhotoStore has already copied the
+  /// file into this product's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  Future<void> setProductImage(int productId, String? path) async =>
+      (await db).update(
+        'products',
+        {'image_path': path},
+        where: 'id = ?',
+        whereArgs: [productId],
+      );
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { currentClaims, verifyPassword } from "@/lib/auth";
+import { isManager, currentClaims, verifyPassword } from "@/lib/auth";
 import { findAccountByIdentifier } from "@/lib/accounts";
 import { controlDb } from "@/lib/db";
 import { hostCompanyMismatch } from "@/lib/host";
@@ -120,6 +120,3 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ set: !!question, question });
 }
 
-function isManager(role: string): boolean {
-  return role === "manager" || role === "owner" || role === "admin";
-}

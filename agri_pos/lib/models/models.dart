@@ -2,6 +2,10 @@
 /// straight from SQLite; models exist where business rules live.
 class Product {
   final int? id;
+
+  /// An optional picture of the product. Null is the normal case, and stays
+  /// normal: a shelf with no pictures works exactly as it did.
+  final String? imagePath;
   String name;
   String category;
 
@@ -30,6 +34,7 @@ class Product {
     this.expiryDate,
     this.barcode,
     this.tag = '',
+    this.imagePath,
   });
 
   /// The saving rule: retail sale price may never be below the limit price
@@ -79,6 +84,7 @@ class Product {
         : DateTime.tryParse(r['expiry_date'] as String),
     barcode: r['barcode'] as String?,
     tag: (r['tag'] ?? '') as String,
+        imagePath: r['image_path'] as String?,
   );
 }
 

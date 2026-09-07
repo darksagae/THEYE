@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:theye_pos/cloud.dart';
+// `show`, because the barrel also exports a TheyeStorage, a PosConfig and
+// a Session, and this till has its own of all three.
+import 'package:theye_pos/theye_pos.dart' show PhotoStore;
 import 'package:theye_ui/theye_ui.dart';
 
 import 'config/pos_config.dart';
@@ -33,6 +36,10 @@ void main() async {
   // Bring forward any data left in the old hidden app-support folder before
   // anything reads from C:\Users\Public\Theye (or ~/Theye).
   await TheyeStorage.adoptLegacyData('supermarket_pos.db');
+  // Product pictures. The shared store keeps them wherever it is told to,
+  // and this till never configures the shared TheyeStorage -- without this
+  // it would throw the first time somebody attached a picture.
+  PhotoStore.configureDirectory(TheyeStorage.photos);
 
   // The online replica. The allowlist lives in db/cloud_tables.dart,
   // next to the schema it describes and where a test can read it.
@@ -52,12 +59,12 @@ void main() async {
   // A push on a timer as well as after a sale, so a day of expenses and
   // shifts with no sale in it still reaches the cloud.
   CloudSync.instance.startPeriodic();
-  runApp(AgriPosApp(setupComplete: setupDone));
+  runApp(RetailPosApp(setupComplete: setupDone));
 }
 
-class AgriPosApp extends StatelessWidget {
+class RetailPosApp extends StatelessWidget {
   final bool setupComplete;
-  const AgriPosApp({super.key, required this.setupComplete});
+  const RetailPosApp({super.key, required this.setupComplete});
 
   /// The shared theme, plus this product's own Poppins text theme.
   ThemeData _material(Brightness brightness) {

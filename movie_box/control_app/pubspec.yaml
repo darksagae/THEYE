@@ -1,0 +1,28 @@
+name: movie_box_control
+description: "Movie Box Control — prepare films and publish them to the Internet Archive."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.5.0
+  intl: ^0.19.0
+  path: ^1.9.0
+  file_picker: ^8.1.2
+  shared_preferences: ^2.3.2
+  google_fonts: ^6.2.1
+  theye_ui:
+    path: ../../shared/theye_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

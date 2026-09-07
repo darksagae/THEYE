@@ -23,7 +23,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secondary_manager/db/secondary_manager_database.dart';
-import 'package:secondary_manager/services/photo_store.dart';
 import 'package:theye_pos/theye_pos.dart';
 
 Future<void> main() async {

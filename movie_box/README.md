@@ -68,6 +68,56 @@ Three operator-controlled routes, set in the wizard and changeable in Settings:
 `titles` and `episodes` each carry both `source_path` and `source_uri`, so
 adding a remote source later is a code change, not a schema migration.
 
+### Hosting your own films on the Internet Archive
+
+Discover shows a second row, **Your uploads**, when Settings names an Archive
+query. That lets an operator host their own openly-licensed films on
+archive.org and have Movie Box list them beside the public-domain collection.
+
+**The Archive is a public library, not private storage.** Everything uploaded
+is world-readable, indexed, and effectively permanent. Upload only what may
+lawfully be redistributed — your own productions, or works out of copyright.
+Licensed commercial film does not belong there, and the consequence is not
+abstract: items are removed on notice and every `source_uri` pointing at them
+breaks in every customer's install at once.
+
+Uploads use the Archive's S3-compatible API, with keys from
+<https://archive.org/account/s3.php>:
+
+```sh
+# one film per item; --size-hint helps the Archive place a large upload
+ia upload my-film-1927 my-film-1927.mp4 \
+   --metadata="mediatype:movies" \
+   --metadata="subject:theyemoviebox" \
+   --metadata="licenseurl:https://creativecommons.org/publicdomain/mark/1.0/" \
+   --size-hint=3221225472
+```
+
+Then set the query in **Settings → Your own uploads**:
+
+```
+subject:("theyemoviebox")
+```
+
+`uploader:("you@example.com")` works too and needs no tagging, but it puts
+your email in an app that ships to customers and offers every upload rather
+than the ones you chose. The tag is the better default.
+
+Sizes, checked against the Archive's own guidance rather than assumed:
+
+| | |
+| --- | --- |
+| single file, S3 API | no fixed cap; multipart above ~1 GB |
+| single file, browser uploader | **2 GB** — this is a browser limit, not an API one |
+| per item | keep under ~10 GB total |
+| files per item | under ~100 |
+
+So a 2–8 GB feature is fine through the API. The 2 GB figure that circulates
+is the web upload form's, and is the reason to use the S3 API instead.
+
+A blank query means the row is simply absent; the public-domain row is
+unaffected either way.
+
 ## Artwork and metadata
 
 A folder scan on its own yields grey cards with filenames on them, because a

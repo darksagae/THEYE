@@ -2,6 +2,7 @@
 // A developer seed script, not shipped code: printing is how it reports.
 // ignore_for_file: avoid_print
 
+import 'dart:io';
 import 'dart:math';
 
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
@@ -11,7 +12,10 @@ Future<void> main() async {
   TheyeStorage.configure('RestaurantManager');
   RestaurantDatabase.initialiseFactory();
   final db = RestaurantDatabase.instance;
-  Ledger.configure(database: () => db.db, vatRate: () => PosConfig.instance.profile.vatRate);
+  Ledger.configure(
+    database: () => db.db,
+    vatRate: () => PosConfig.instance.profile.vatRate,
+  );
 
   final config = PosConfig.instance;
   await config.load();
@@ -25,7 +29,7 @@ Future<void> main() async {
   await config.save();
 
   final rng = Random(31);
-  for (final t in ['T1','T2','T3','T4','T5','T6','Bar 1','Bar 2']) {
+  for (final t in ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'Bar 1', 'Bar 2']) {
     await db.addTable(t, seats: 2 + rng.nextInt(5));
   }
 
@@ -44,6 +48,8 @@ Future<void> main() async {
   ]) {
     menu.add(await db.addMenuItem(name, price, category: cat));
   }
+
+  await _photographDishes(db, menu);
 
   // Tickets in every state, so the terminal and the kitchen board both have
   // something realistic on them.
@@ -70,7 +76,7 @@ Future<void> main() async {
     if (i == 6) {
       await db.settle(
         orderId: order.orderId,
-        method: ['cash','mobile','bank'][rng.nextInt(3)],
+        method: ['cash', 'mobile', 'bank'][rng.nextInt(3)],
         operator: 'cashier',
       );
     }
@@ -78,4 +84,64 @@ Future<void> main() async {
 
   print('Restaurant seeded: ${(await db.openOrders()).length} open tickets.');
   await db.close();
+}
+
+/// Puts the demo photographs on the dishes that have one.
+///
+/// Copied from `docs/demo_photos/` rather than fetched: these products work
+/// with no connection at all, and a seeder that needed one would be a poor
+/// advertisement for that. `scripts/fetch_demo_photos.py` is what put them
+/// there, once.
+///
+/// **Not every dish gets one, on purpose.** A real kitchen photographs some of
+/// its menu and never gets round to the rest, and both states have to look
+/// right — so the screenshots exercise the initials fallback rather than
+/// leaving it to the tests alone.
+Future<void> _photographDishes(RestaurantDatabase db, List<int> menu) async {
+  // Parallel to the menu list above, by position, and the same length as it.
+  // Both matter: one entry short at the front and every dish after the gap
+  // wears its neighbour's photograph, which is how this list first shipped --
+  // grilled tilapia showed a picture of chicken luwombo, and the coffee at the
+  // end fell off and showed its initials.
+  const slugs = <String?>[
+    null, //                0  Pilau with beef -- nothing usable in the public
+    //                         domain
+    null, //                1  Grilled tilapia -- likewise
+    'chicken-luwombo', //   2  Chicken luwombo
+    'matoke-groundnut', //  3  Matoke and groundnut
+    null, //                4  Rolex
+    'chips-masala', //      5  Chips masala
+    'soda', //              6  Soda
+    'bottled-water', //     7  Bottled water
+    'fresh-juice', //       8  Fresh juice
+    'coffee', //            9  Coffee
+  ];
+
+  final root = Directory.current.path;
+  final photos = await PhotoStore.directory();
+  var put = 0;
+
+  for (var i = 0; i < menu.length && i < slugs.length; i++) {
+    final slug = slugs[i];
+    if (slug == null) continue;
+
+    final from = File('$root/../docs/demo_photos/restaurant_manager/$slug.jpg');
+    if (!from.existsSync()) {
+      print('  no photograph for $slug at ${from.path}');
+      continue;
+    }
+    final to = File('${photos.path}/dish_${menu[i]}.jpg');
+    await from.copy(to.path);
+    await db.setMenuItemImage(menu[i], to.path);
+    put++;
+  }
+
+  // Loud rather than quiet: a photograph that failed to copy would otherwise
+  // show up as initials in a screenshot nobody looks at twice.
+  final wanted = slugs.where((s) => s != null).length;
+  print(
+    put == wanted
+        ? '  $put dishes photographed'
+        : '  WARNING: $put of $wanted photographs copied',
+  );
 }

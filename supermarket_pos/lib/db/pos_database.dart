@@ -21,7 +21,7 @@ class PosDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       await TheyeStorage.databaseFile('supermarket_pos.db'),
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 5,
         onCreate: _create,
         onUpgrade: _upgrade,
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
@@ -55,6 +55,10 @@ class PosDatabase {
         expiry_date TEXT,
         barcode TEXT,
         tag TEXT NOT NULL DEFAULT '',
+        size TEXT NOT NULL DEFAULT '',
+        colour TEXT NOT NULL DEFAULT '',
+        batch_no TEXT NOT NULL DEFAULT '',
+        image_path TEXT,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL
       )''');
@@ -156,10 +160,39 @@ class PosDatabase {
     if (from < 3) {
       // Unit of measure on the item master, so a CSV import can carry it.
       // Existing rows get '' — the same as an item whose unit was never set.
-      await d.execute("ALTER TABLE products ADD COLUMN unit TEXT NOT NULL "
-          "DEFAULT ''");
+      await d.execute(
+        "ALTER TABLE products ADD COLUMN unit TEXT NOT NULL "
+        "DEFAULT ''",
+      );
+    }
+    if (from < 4) {
+      // An optional picture of the product. Nullable and never required: a
+      // shelf of items with no pictures must keep working exactly as it does
+      // now, and a product without one shows its initials rather than a
+      // bundled placeholder.
+      await d.execute('ALTER TABLE products ADD COLUMN image_path TEXT');
+    }
+    if (from < 5) {
+      // The three fields the trade decides (see `TradeProfile`): size and
+      // colour for a boutique, a batch number for a pharmacy. Every existing
+      // shop is a supermarket and fills in none of them, which is why they
+      // default to '' rather than NULL -- a blank is a field left alone, and
+      // reads back the same as one the owner cleared.
+      for (final c in ['size', 'colour', 'batch_no']) {
+        await d.execute(
+          "ALTER TABLE products ADD COLUMN $c TEXT NOT NULL DEFAULT ''",
+        );
+      }
     }
   }
+
+  /// The migration, reachable from a test that builds an old database by hand.
+  ///
+  /// Exposed rather than duplicated: a test that re-implements the upgrade
+  /// proves the copy in the test works, which is the one place it will never
+  /// run.
+  Future<void> upgradeForTesting(Database d, int from, int to) =>
+      _upgrade(d, from, to);
 
   /// The accounting tables + seeded chart of accounts. Shared by fresh installs
   /// and the v2 upgrade so both land on identical books.
@@ -188,15 +221,21 @@ class PosDatabase {
         credit REAL NOT NULL DEFAULT 0
       )''');
     await d.execute(
-        'CREATE INDEX idx_journal_lines_entry ON journal_lines(entry_id)');
+      'CREATE INDEX idx_journal_lines_entry ON journal_lines(entry_id)',
+    );
     await d.execute(
-        'CREATE INDEX idx_journal_lines_account ON journal_lines(account_code)');
+      'CREATE INDEX idx_journal_lines_account ON journal_lines(account_code)',
+    );
     for (final a in Ledger.chartOfAccounts) {
       await d.insert('accounts', {'code': a[0], 'name': a[1], 'kind': a[2]});
     }
   }
 
-  Future<void> audit(String operator, String action, [String details = '']) async {
+  Future<void> audit(
+    String operator,
+    String action, [
+    String details = '',
+  ]) async {
     final d = await db;
     await d.insert('audit_log', {
       'at': DateTime.now().toIso8601String(),
@@ -213,8 +252,22 @@ class PosDatabase {
     final stamp =
         '${today.year}${today.month.toString().padLeft(2, '0')}${today.day.toString().padLeft(2, '0')}';
     final row = await d.rawQuery(
-        "SELECT COUNT(*) c FROM sales WHERE receipt_no LIKE 'RCP-$stamp-%'");
+      "SELECT COUNT(*) c FROM sales WHERE receipt_no LIKE 'RCP-$stamp-%'",
+    );
     final n = (row.first['c'] as int) + 1;
     return 'RCP-$stamp-${n.toString().padLeft(4, '0')}';
   }
+
+  /// Puts a picture on a product, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: PhotoStore has already copied the
+  /// file into this product's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  Future<void> setProductImage(int productId, String? path) async =>
+      (await db).update(
+        'products',
+        {'image_path': path},
+        where: 'id = ?',
+        whereArgs: [productId],
+      );
 }

@@ -1,9 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:theye_ui/theye_ui.dart';
+import 'package:theye_pos/theye_pos.dart';
 
 import '../db/secondary_manager_database.dart';
-import '../services/photo_store.dart';
 import 'widgets.dart';
 
 /// The teaching staff.

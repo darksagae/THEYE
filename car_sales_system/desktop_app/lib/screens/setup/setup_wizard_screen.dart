@@ -430,7 +430,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               group: _profile.mode,
               title: 'Offline + Online (recommended)',
               body: 'Works offline and syncs to your private cloud database '
-                  'when internet is available.',
+                  'when internet is available — sometimes called "hybrid".',
               onChanged: (v) => setState(() => _profile.mode = v),
             ),
           ],

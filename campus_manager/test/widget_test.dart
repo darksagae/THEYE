@@ -1118,6 +1118,54 @@ void main() {
   });
 
   // ------------------------------------------------------------------------
+  group('photographs', () {
+    test('a student can be given a photograph, and have it taken away',
+        () async {
+      // Optional throughout, and blank is the normal case: a campus that
+      // photographs nobody must work exactly as it does now.
+      final id = await db.addStudent(registrationNo: 'REG001', name: 'Grace Nakato');
+      expect((await db.students()).single['photo_path'], isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.students()).single['photo_path'], '/photos/student_$id.png');
+
+      await db.setStudentPhoto(id, null);
+      expect((await db.students()).single['photo_path'], isNull);
+    });
+
+    test('the fees desk gets the photograph in the list it searches', () async {
+      // Or every row on the desk would need a second query to draw one tile.
+      final id = await db.addStudent(registrationNo: 'REG001', name: 'Grace Nakato');
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.students(query: 'Grace')).single['photo_path'],
+          '/photos/student_$id.png');
+    });
+
+    test('a v2 campus gains photographs without losing its register',
+        () async {
+      final id = await db.addStudent(
+        registrationNo: 'REG001',
+        name: 'Grace Nakato',
+        phone: '0771111111',
+      );
+
+      final raw = await db.db;
+      await raw.execute('ALTER TABLE students DROP COLUMN photo_path');
+      await raw.execute('PRAGMA user_version = 2');
+      await db.close();
+
+      // Reopening runs the migration for real.
+      final back = (await db.students()).single;
+      expect(back['name'], 'Grace Nakato',
+          reason: 'the register that existed before the upgrade must survive');
+      expect(back['phone'], '0771111111');
+      expect(back['photo_path'], isNull);
+
+      await db.setStudentPhoto(id, '/photos/student_$id.png');
+      expect((await db.students()).single['photo_path'], '/photos/student_$id.png');
+    });
+  });
+
   group('grade scale', () {
     test('is the published Makerere scale, A+ to F', () async {
       final policy = await db.policy();

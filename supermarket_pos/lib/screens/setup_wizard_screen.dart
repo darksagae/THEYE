@@ -9,6 +9,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/pos_config.dart';
 import 'login_screen.dart';
 import 'package:theye_ui/theme.dart';
+import 'package:theye_pos/theye_pos.dart' show TradeProfile;
 
 /// First-run questionnaire — same shell as the Car Sales System wizard, but a
 /// POS prints receipts (not invoices), so instead of invoice formats it asks
@@ -116,7 +117,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
-              child: Text('Agri POS',
+              child: Text('Retail POS',
                   style: TextStyle(color: GlassLiquidTheme.textTertiary, fontSize: 12)),
             ),
             Expanded(
@@ -199,7 +200,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     switch (_step) {
       case 0:
         return _shell(
-            'Welcome to your Agri POS',
+            'Welcome to your Retail POS',
             'Powered by 7VoidLabs · theye.7void.uk',
             Text(
               'Answer a few questions so the POS carries your company name, '
@@ -216,10 +217,24 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             Form(
               key: _identityKey,
               child: Column(children: [
+                // What the shop sells. It changes the wording and which
+                // optional fields appear, never the schema -- which is why one
+                // retail product serves a supermarket, a hardware shop, a
+                // boutique and a mall tenant instead of four builds.
+                DropdownButtonFormField<String>(
+                  initialValue: TradeProfile.byId(_p.trade).id,
+                  decoration: _dec('What does this shop sell?'),
+                  items: [
+                    for (final t in TradeProfile.all)
+                      DropdownMenuItem(value: t.id, child: Text(t.label)),
+                  ],
+                  onChanged: (v) => setState(() => _p.trade = v ?? _p.trade),
+                ),
+                const SizedBox(height: 14),
                 TextFormField(
                   initialValue: _p.companyName,
                   decoration:
-                      _dec('Company name', hint: 'e.g. Green Harvest Agro Supplies'),
+                      _dec('Company name', hint: 'e.g. Ntinda Hardware'),
                   validator: PosConfig.validateCompanyName,
                   onChanged: (v) => _p.companyName = v.trim(),
                 ),

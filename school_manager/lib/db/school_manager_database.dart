@@ -17,7 +17,7 @@ class SchoolDatabase {
   /// installed fresh must end up with identical schemas.
   ///  * **4** — the learner's own particulars: date of birth, gender,
   ///    nationality and the Learner Identification Number.
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   /// How many teaching periods a day has. Six is the common shape; changing it
   /// is safe because the timetable stores the period number rather than a
@@ -73,6 +73,7 @@ class SchoolDatabase {
         country TEXT NOT NULL DEFAULT '',
         guardian_name TEXT NOT NULL DEFAULT '',
         guardian_phone TEXT NOT NULL DEFAULT '',
+        photo_path TEXT,
         active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL)
     ''');
@@ -145,6 +146,17 @@ class SchoolDatabase {
     if (from < 2) await _createTimetable(d);
     if (from < 3) await _createInstitution(d);
     if (from < 4) await _addLearnerParticulars(d);
+    if (from < 5) await _addPhotographs(d);
+  }
+
+  /// v4 -> v5: an optional photograph of the pupil.
+  ///
+  /// Nullable and never required. A school that photographs nobody must work
+  /// exactly as it does now, and a pupil without one shows their initials
+  /// rather than a bundled silhouette -- a column of identical grey figures
+  /// tells the bursar nothing and makes the register look broken.
+  static Future<void> _addPhotographs(Database d) async {
+    await d.execute('ALTER TABLE students ADD COLUMN photo_path TEXT');
   }
 
   /// v3 -> v4: four particulars a register has always been asked for.
@@ -264,8 +276,50 @@ class SchoolDatabase {
   Future<List<Map<String, Object?>>> classes() async =>
       (await db).query('classes', orderBy: 'sort_order, name');
 
-  Future<int> addClass(String name, {int sortOrder = 0}) async =>
-      (await db).insert('classes', {'name': name.trim(), 'sort_order': sortOrder});
+  Future<int> addClass(String name, {int sortOrder = 0}) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('A class needs a name');
+    return (await db).insert('classes', {'name': trimmed, 'sort_order': sortOrder});
+  }
+
+  Future<void> renameClass(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('A class needs a name');
+    await (await db).update(
+      'classes',
+      {'name': trimmed},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Refuses a class any pupil is still recorded against -- including one
+  /// withdrawn from it, not only one still on the roll.
+  ///
+  /// `students.class_id` has no `ON DELETE CASCADE` (unlike `fee_items` and
+  /// `timetable`, which do), deliberately: a withdrawn pupil keeps three
+  /// years of marks and receipts against their name, and those are read
+  /// through a join to this table for their class at the time. Counting only
+  /// `active = 1` here would let the delete through and then have SQLite's
+  /// own foreign key refuse it anyway -- a `DatabaseException` a screen has
+  /// no way to turn into "there is history here", rather than this message.
+  Future<void> deleteClass(int id) async {
+    final d = await db;
+    final n =
+        ((await d.rawQuery(
+                  'SELECT COUNT(*) AS n FROM students WHERE class_id = ?',
+                  [id],
+                )).first['n'] ??
+                0)
+            as int;
+    if (n > 0) {
+      throw ArgumentError(
+        '$n pupil${n == 1 ? '' : 's'} recorded against this class, including '
+        'any withdrawn — it cannot be removed',
+      );
+    }
+    await d.delete('classes', where: 'id = ?', whereArgs: [id]);
+  }
 
   // -------------------------------------------------------------- students
 
@@ -332,6 +386,23 @@ class SchoolDatabase {
       'created_at': DateTime.now().toIso8601String(),
     });
   }
+
+  /// Puts a photograph on a pupil, or takes it off with null.
+  ///
+  /// The path is stored, never the bytes: `PhotoStore` has already copied the
+  /// file into the school's own folder, so the row points at somewhere that
+  /// survives the original being tidied out of Downloads.
+  ///
+  /// Separate from [updateStudent] because it is set from a different gesture
+  /// -- a file picker, not a form -- and because clearing it means passing
+  /// null, which [updateStudent] deliberately reads as "leave alone".
+  Future<void> setStudentPhoto(int studentId, String? path) async =>
+      (await db).update(
+        'students',
+        {'photo_path': path},
+        where: 'id = ?',
+        whereArgs: [studentId],
+      );
 
   /// Edits a pupil in place.
   ///
@@ -463,6 +534,7 @@ class SchoolDatabase {
       active: row['active'] == 1,
       feesBilled: await feesDueFor(studentId),
       feesPaid: await feesPaidBy(studentId),
+      photoPath: row['photo_path'] as String?,
     );
   }
 
@@ -1226,11 +1298,15 @@ class SchoolStudentProfile {
     required this.active,
     required this.feesBilled,
     required this.feesPaid,
+    this.photoPath,
   });
 
   final int id;
   final String name;
   final String admissionNo;
+
+  /// Where the photograph was copied to, or null. Null is the normal case.
+  final String? photoPath;
 
   /// Learner Identification Number — the number the ministry's education
   /// management information system issues a learner, which follows them from
