@@ -591,10 +591,18 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           
           // Cancel previous debounce timer
           _searchDebounceTimer?.cancel();
-          
+
           if (value.length >= 2) {
-            // Debounce search - wait 400ms after user stops typing
-            _searchDebounceTimer = Timer(const Duration(milliseconds: 400), () {
+            // The database path is a single indexed-ish SQL query (~25ms
+            // measured against the full 31k-row URA table), so a short
+            // debounce is enough to avoid firing on every keystroke without
+            // making the box feel laggy. The PDF-text path still spawns
+            // pdftotext and regex-scans the whole document on a cache miss,
+            // so it keeps the longer, original debounce.
+            final debounce = (_selectedPdfPath == null && _dbReady)
+                ? const Duration(milliseconds: 120)
+                : const Duration(milliseconds: 400);
+            _searchDebounceTimer = Timer(debounce, () {
               _performSearch();
             });
           } else {
