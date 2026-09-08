@@ -225,10 +225,14 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: ColorScheme.dark(
-                  primary: GlassLiquidTheme.textPrimary,
-                  onPrimary: GlassLiquidTheme.textPrimary,
-                  surface: Color(0xFF1A1F3A),
+                colorScheme: ColorScheme.light(
+                  // Was ColorScheme.dark with onPrimary/onSurface both
+                  // equal to primary/surface -- the selected-date circle
+                  // and the calendar page both had their own text colour
+                  // matching their own fill.
+                  primary: GlassLiquidTheme.accentBlue,
+                  onPrimary: Colors.white,
+                  surface: GlassLiquidTheme.surfaceDialog,
                   onSurface: GlassLiquidTheme.textPrimary,
                 ),
               ),

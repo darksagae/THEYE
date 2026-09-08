@@ -673,7 +673,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Payment Details',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
@@ -729,7 +729,7 @@ class _EnhancedPaymentsScreenState extends State<EnhancedPaymentsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Delete Payment',
           style: GoogleFonts.poppins(

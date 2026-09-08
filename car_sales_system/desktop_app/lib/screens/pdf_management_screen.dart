@@ -23,9 +23,9 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: const Color(0xFF1C1C1C),
+        backgroundColor: GlassLiquidTheme.currentBackground,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: GlassLiquidTheme.textPrimary),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -35,11 +35,7 @@ class _PdfManagementScreenState extends State<PdfManagementScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
-                ),
+                color: GlassLiquidTheme.surfacePanel,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
               ),

@@ -440,7 +440,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Delete Customer',
           style: GoogleFonts.poppins(

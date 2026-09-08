@@ -618,7 +618,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               const SizedBox(width: 12),
               PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
-                color: const Color(0xFF1A1F3A),
+                color: GlassLiquidTheme.surfaceDialog,
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [
                   PopupMenuItem(
@@ -755,7 +755,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
               const SizedBox(width: 12),
               PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
-                color: const Color(0xFF1A1F3A),
+                color: GlassLiquidTheme.surfaceDialog,
                 onSelected: (value) => _handleMenuAction(value, invoice, customer),
                 itemBuilder: (context) => [
                   PopupMenuItem(
@@ -802,7 +802,7 @@ class _EnhancedRemindersScreenState extends State<EnhancedRemindersScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Reminder Options',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),

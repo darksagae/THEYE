@@ -91,7 +91,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          // Not transparent: pushed as its own route, nothing behind it to
+          // show through -- see the identical fix in invoice_form_screen.dart.
+          backgroundColor: GlassLiquidTheme.currentBackground,
           appBar: AppBar(
             title: Text(
               widget.payment != null ? 'Edit Payment' : 'Add Payment',
@@ -190,7 +192,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               filled: true,
               fillColor: GlassLiquidTheme.surfacePanel,
             ),
-            dropdownColor: const Color(0xFF1A1F3A),
+            dropdownColor: GlassLiquidTheme.surfacePanel,
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             itemHeight: 60,
             selectedItemBuilder: (BuildContext context) {
@@ -449,7 +451,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     filled: true,
                     fillColor: GlassLiquidTheme.surfacePanel,
                   ),
-                  dropdownColor: const Color(0xFF1A1F3A),
+                  dropdownColor: GlassLiquidTheme.surfacePanel,
                   style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   items: PaymentStatus.values.map((status) {
                     return DropdownMenuItem<PaymentStatus>(
@@ -504,7 +506,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
@@ -608,12 +610,16 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: GlassLiquidTheme.textPrimary,
-              onPrimary: GlassLiquidTheme.textPrimary,
-              surface: Color(0xFF1A1F3A),
-              onSurface: GlassLiquidTheme.textPrimary,
-            ),
+            colorScheme: ColorScheme.light(
+                  // Was ColorScheme.dark with onPrimary/onSurface both
+                  // equal to primary/surface -- the selected-date circle
+                  // and the calendar page both had their own text colour
+                  // matching their own fill.
+                  primary: GlassLiquidTheme.accentBlue,
+                  onPrimary: Colors.white,
+                  surface: GlassLiquidTheme.surfaceDialog,
+                  onSurface: GlassLiquidTheme.textPrimary,
+                ),
           ),
           child: child!,
         );

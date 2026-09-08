@@ -448,7 +448,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                 const SizedBox(width: 12),
                 PopupMenuButton<String>(
                   icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
-                  color: const Color(0xFF1A1F3A),
+                  color: GlassLiquidTheme.surfaceDialog,
                   onSelected: (value) => _handleMenuAction(value, invoice, customer),
                   itemBuilder: (context) => [
                     PopupMenuItem(
@@ -501,7 +501,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Invoice Details',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
@@ -609,7 +609,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Send Bulk Demand Letters',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),

@@ -117,7 +117,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             color: GlassLiquidTheme.textPrimary,
           ),
         ),
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         elevation: 0,
       ),
       body: Row(
@@ -146,7 +146,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A1F3A),
+                color: GlassLiquidTheme.surfaceDialog,
                 border: Border(
                   left: BorderSide(color: GlassLiquidTheme.surfacePanel),
                 ),
@@ -274,7 +274,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
@@ -363,7 +363,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
         labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textDisabled, fontSize: 12),
         filled: true,
-        fillColor: const Color(0xFF0A0E21),
+        fillColor: GlassLiquidTheme.surfacePanel,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
@@ -396,7 +396,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
@@ -599,7 +599,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0E21),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),

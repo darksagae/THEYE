@@ -267,11 +267,12 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
-        ),
+        // Was a literal navy-dark gradient -- every other colour in this
+        // widget already reads GlassLiquidTheme (textPrimary, surfacePanel,
+        // etc.), so this was the one surface left painting the dark
+        // backdrop those were actually written for.
+        color: GlassLiquidTheme.surfacePanel,
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
@@ -709,7 +710,10 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
               fontSize: 11,
             ),
           ),
-          dropdownColor: const Color(0xFF2A2A3E),
+          // Was a literal navy-dark -- the item text below is
+          // GlassLiquidTheme.textPrimary, dark ink in light mode, which a
+          // dark popup would swallow.
+          dropdownColor: GlassLiquidTheme.surfacePanel,
           style: GoogleFonts.poppins(
             color: GlassLiquidTheme.textPrimary,
             fontSize: 11,

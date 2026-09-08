@@ -948,7 +948,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         builder: (context) => WillPopScope(
           onWillPop: () async => false, // Prevent closing during processing
           child: AlertDialog(
-            backgroundColor: const Color(0xFF1A1F3A),
+            backgroundColor: GlassLiquidTheme.surfaceDialog,
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

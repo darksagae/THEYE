@@ -29,11 +29,8 @@ class _SimplePdfSearchState extends State<SimplePdfSearch> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1C1C1C), Color(0xFF2A2A2A)],
-        ),
+        color: GlassLiquidTheme.surfacePanel,
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(

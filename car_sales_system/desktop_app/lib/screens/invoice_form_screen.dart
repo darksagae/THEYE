@@ -982,18 +982,18 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   decoration: InputDecoration(
                     hintText: 'Enter S/N (e.g., 1.0, 149, 688)',
                     hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-                    prefixIcon: Icon(Icons.tag, color: Color(0xFFFFFAF0)),
+                    prefixIcon: Icon(Icons.tag, color: GlassLiquidTheme.textSecondary),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0).withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0).withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                   ),
                   style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
@@ -1695,7 +1695,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          // Not transparent: this screen is pushed as its own route, so
+          // there is no screen left behind it painting a background --
+          // "transparent" here was a plain black bar across the app bar,
+          // the one strip the body's own gradient Container (below)
+          // doesn't reach.
+          backgroundColor: GlassLiquidTheme.currentBackground,
           appBar: AppBar(
             title: Text(
               widget.type == InvoiceType.quotation ? 'Create Quotation' : 'Create Invoice',
@@ -2715,13 +2720,13 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
-        focusedBorder: const OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xFFFFFAF0)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         filled: true,
         fillColor: GlassLiquidTheme.surfacePanel,
-        prefixIcon: const Icon(Icons.attach_money, color: Color(0xFFFFFAF0), size: 18),
+        prefixIcon: Icon(Icons.attach_money, color: GlassLiquidTheme.textSecondary, size: 18),
       ),
       style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       keyboardType: TextInputType.number,
@@ -3147,7 +3152,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0A0E21),
+                    color: GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: GlassLiquidTheme.surfacePanel),
                   ),
@@ -3834,7 +3839,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       children: [
           Row(
             children: [
-              const Icon(Icons.category, color: Color(0xFFFFFAF0)),
+              Icon(Icons.category, color: GlassLiquidTheme.textSecondary),
               const SizedBox(width: 12),
         Text(
                 'Vehicle Classification',
@@ -3870,12 +3875,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               filled: true,
               fillColor: GlassLiquidTheme.surfacePanel,
             ),
-            dropdownColor: const Color(0xFF1A1F3A),
+            dropdownColor: GlassLiquidTheme.surfacePanel,
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             items: const [
               DropdownMenuItem(value: 'Car', child: Text('Car')),
@@ -3915,7 +3920,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                 ),
                 filled: true,
                 fillColor: GlassLiquidTheme.surfacePanel,
@@ -3953,7 +3958,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       filled: true,
                       fillColor: GlassLiquidTheme.surfacePanel,
@@ -3980,7 +3985,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       filled: true,
                       fillColor: GlassLiquidTheme.surfacePanel,
@@ -4418,7 +4423,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.flash_on, color: Color(0xFFFFFAF0)),
+              Icon(Icons.flash_on, color: GlassLiquidTheme.textSecondary),
               const SizedBox(width: 12),
               Text(
                 'Quick Actions',
@@ -4531,7 +4536,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-        prefixIcon: Icon(icon, color: const Color(0xFFFFFAF0)),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
@@ -4542,14 +4547,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Colors.red),
         ),
         filled: true,
-        fillColor: const Color(0xFF0A0E21),
+        fillColor: GlassLiquidTheme.surfacePanel,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
@@ -4568,7 +4573,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             decoration: InputDecoration(
               labelText: 'Code',
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-              prefixIcon: const Icon(Icons.flag, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.flag, color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
@@ -4579,14 +4584,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Colors.red),
               ),
               filled: true,
-              fillColor: const Color(0xFF0A0E21),
+              fillColor: GlassLiquidTheme.surfacePanel,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
           ),
@@ -4601,7 +4606,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             decoration: InputDecoration(
               labelText: 'Phone Number',
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
-              prefixIcon: const Icon(Icons.phone, color: Color(0xFFFFFAF0)),
+              prefixIcon: Icon(Icons.phone, color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
@@ -4612,14 +4617,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Colors.red),
               ),
               filled: true,
-              fillColor: const Color(0xFF0A0E21),
+              fillColor: GlassLiquidTheme.surfacePanel,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
           ),

@@ -210,7 +210,12 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: GlassLiquidTheme.glassPrimary,
+            // Not glassPrimary: ThemeProvider repoints that to its own
+            // adjustable background-gradient stop (see
+            // GlassLiquidTheme.updateBackgroundColors), which for this
+            // product's light theme is a grey -- every field in the app
+            // was filling with that grey rather than this palette's white.
+            fillColor: GlassLiquidTheme.surfacePanel,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
               borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),

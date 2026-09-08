@@ -562,7 +562,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         decoration: BoxDecoration(
-          color: GlassLiquidTheme.glassPrimary,
+          // Not glassPrimary: ThemeProvider repoints that to its own
+          // adjustable gradient stop, a grey for this product's light
+          // theme rather than this palette's white.
+          color: GlassLiquidTheme.surfacePanel,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
