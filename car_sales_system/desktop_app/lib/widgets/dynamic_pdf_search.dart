@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:io' show Directory, File, Platform, Process;
 import 'dart:typed_data';
 import '../models/ura_vehicle.dart';
+import '../services/ura_lookup_service.dart';
 import 'package:theye_ui/theme.dart';
 
 class DynamicPdfSearch extends StatefulWidget {
@@ -31,6 +32,16 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
   bool _isSearching = false;
   String _statusMessage = 'Select a PDF file to search';
   bool _isPdfLocked = false;
+
+  // Fast path: the bundled URA MV Database, pre-parsed into the local
+  // ura_cif_database table by UraDataSeeder (see lib/utils/ura_data_seeder.dart).
+  // When it's ready, searches hit one indexed SQL query instead of spawning
+  // pdftotext and regex-scanning the source PDF on every keystroke. Picking
+  // a PDF manually below still works and takes over for that session --
+  // this only changes where the *default* data comes from.
+  final _uraLookupService = UraLookupService();
+  bool _dbReady = false;
+  int _dbVehicleCount = 0;
   
   // Filter options
   String? _selectedMake;
@@ -56,10 +67,39 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
   void initState() {
     super.initState();
     _loadPersistedState();
+    _checkDatabaseReady();
     // Periodically check for new PDFs every 5 seconds
     _pdfCheckTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       _checkForLatestPdf();
     });
+  }
+
+  /// UraDataSeeder runs in the background from main(); poll its result a
+  /// couple of times in case this widget mounts before the one-time import
+  /// finishes (e.g. the invoice form is opened right after a fresh launch).
+  Future<void> _checkDatabaseReady() async {
+    for (var attempt = 0; attempt < 6; attempt++) {
+      try {
+        final stats = await _uraLookupService.getDatabaseStats();
+        final total = (stats['total_vehicles'] as int?) ?? 0;
+        if (total > 0) {
+          if (mounted) {
+            setState(() {
+              _dbReady = true;
+              _dbVehicleCount = total;
+              if (_selectedPdfPath == null) {
+                _statusMessage = 'URA Database ready — type to search '
+                    '($_dbVehicleCount vehicles)';
+              }
+            });
+          }
+          return;
+        }
+      } catch (_) {
+        // Table may not exist yet on a brand new install; retry below.
+      }
+      await Future.delayed(const Duration(seconds: 2));
+    }
   }
 
   @override
@@ -291,8 +331,10 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
             
             const SizedBox(height: 20),
             
-            // Dynamic Search Interface
-            if (_selectedPdfPath != null) _buildDynamicSearchInterface(),
+            // Dynamic Search Interface -- available as soon as either the
+            // bundled URA database has finished seeding or the user has
+            // manually picked a PDF.
+            if (_selectedPdfPath != null || _dbReady) _buildDynamicSearchInterface(),
             
             const SizedBox(height: 20),
             
@@ -322,7 +364,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           ),
         ),
         const Spacer(),
-        if (_selectedPdfPath != null)
+        if (_selectedPdfPath != null || _dbReady)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -331,7 +373,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
               border: Border.all(color: Colors.green),
             ),
             child: Text(
-              'PDF Loaded',
+              _selectedPdfPath != null ? 'PDF Loaded' : 'Database Ready',
               style: GoogleFonts.poppins(
                 color: Colors.green,
                 fontSize: 12,
@@ -348,7 +390,9 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '1. Select PDF File',
+          _dbReady && _selectedPdfPath == null
+              ? '1. Vehicle Database'
+              : '1. Select PDF File',
           style: GoogleFonts.poppins(
             color: GlassLiquidTheme.textPrimary,
             fontWeight: FontWeight.w600,
@@ -356,7 +400,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
           ),
         ),
         const SizedBox(height: 8),
-        // PDF path display
+        // PDF path / active data source display
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
@@ -366,11 +410,15 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
             border: Border.all(color: GlassLiquidTheme.surfaceChip),
           ),
           child: Text(
-            _selectedPdfPath != null 
-              ? _selectedPdfPath!.split('/').last
-              : 'No PDF selected',
+            _selectedPdfPath != null
+                ? _selectedPdfPath!.split('/').last
+                : _dbReady
+                    ? 'URA Used Motor Vehicle Database (June 2026) — $_dbVehicleCount vehicles'
+                    : 'No PDF selected',
             style: GoogleFonts.poppins(
-              color: _selectedPdfPath != null ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary,
+              color: (_selectedPdfPath != null || _dbReady)
+                  ? GlassLiquidTheme.textPrimary
+                  : GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
             overflow: TextOverflow.ellipsis,
@@ -439,13 +487,29 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
                 style: GoogleFonts.poppins(fontSize: 12),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: _isPdfLocked 
-                  ? Colors.grey 
+                backgroundColor: _isPdfLocked
+                  ? Colors.grey
                   : GlassLiquidTheme.accentBlue,
                 foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
             ),
+            // Switch back to the fast, built-in database after a manual
+            // PDF override
+            if (_selectedPdfPath != null && _dbReady)
+              ElevatedButton.icon(
+                onPressed: _isPdfLocked ? null : _useBuiltInDatabase,
+                icon: const Icon(Icons.bolt, size: 16),
+                label: Text(
+                  'Use Built-in Database',
+                  style: GoogleFonts.poppins(fontSize: 12),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _isPdfLocked ? Colors.grey : Colors.teal,
+                  foregroundColor: GlassLiquidTheme.textPrimary,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+              ),
           ],
         ),
         // Lock status message
@@ -976,7 +1040,7 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
     if (_isSearching) return GlassLiquidTheme.accentBlue;
     if (_filteredResults.isNotEmpty) return Colors.green;
     if (_allResults.isNotEmpty) return Colors.orange;
-    if (_selectedPdfPath != null) return GlassLiquidTheme.accentBlue;
+    if (_selectedPdfPath != null || _dbReady) return GlassLiquidTheme.accentBlue;
     return Colors.grey;
   }
 
@@ -984,8 +1048,26 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
     if (_isSearching) return Icons.search;
     if (_filteredResults.isNotEmpty) return Icons.check_circle;
     if (_allResults.isNotEmpty) return Icons.filter_list;
-    if (_selectedPdfPath != null) return Icons.info;
+    if (_selectedPdfPath != null || _dbReady) return Icons.info;
     return Icons.help_outline;
+  }
+
+  Future<void> _useBuiltInDatabase() async {
+    await _clearPersistedState();
+    if (!mounted) return;
+    setState(() {
+      _selectedPdfPath = null;
+      _isPdfLocked = false;
+      _searchQuery = '';
+      _allResults = [];
+      _filteredResults = [];
+      _activeFilters = [];
+      _cachedPdfText = null;
+      _cachedPdfPath = null;
+      _cachedPdfModificationTime = null;
+      _statusMessage = 'URA Database ready — type to search '
+          '($_dbVehicleCount vehicles)';
+    });
   }
 
   void _togglePdfLock() async {
@@ -1234,8 +1316,63 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
     }
   }
 
+  /// Searches the pre-seeded ura_cif_database table -- one indexed SQL
+  /// query instead of a pdftotext subprocess plus a regex scan over the
+  /// whole document. Results land in the same map shape the PDF-text path
+  /// produces so every other method below (filters, rendering, selection)
+  /// doesn't need to know which path served them.
+  Future<void> _performDatabaseSearch() async {
+    setState(() {
+      _isSearching = true;
+      _statusMessage = 'Searching...';
+    });
+
+    try {
+      final vehicles = await _uraLookupService.freeTextSearch(_searchQuery, limit: 200);
+
+      final results = vehicles.map((v) => {
+            'description': v.description,
+            'serial_number': v.serialNumber ?? 'N/A',
+            'cif_value': v.cifUsd.toStringAsFixed(2),
+            'year': v.year > 0 ? v.year.toString() : 'N/A',
+            'engine_size': v.engineCC > 0 ? '${v.engineCC} cc' : 'N/A',
+            'hsc_code': v.hscCode,
+            'country_origin': v.countryOrigin,
+            'make': v.make,
+            'model': v.model,
+            'line_number': v.id,
+          }).toList();
+
+      if (!mounted) return;
+      setState(() {
+        _allResults = results;
+        _filteredResults = results;
+        _isSearching = false;
+        _statusMessage = results.isEmpty
+            ? 'No results for "$_searchQuery". Try a different make, model, or year.'
+            : 'Found ${results.length} results for "$_searchQuery"';
+      });
+
+      _extractFilterOptions();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSearching = false;
+        _statusMessage = 'Search error: $e';
+        _allResults = [];
+        _filteredResults = [];
+      });
+    }
+  }
+
   Future<void> _performSearch() async {
-    if (_selectedPdfPath == null || _searchQuery.length < 2) return;
+    if ((_selectedPdfPath == null && !_dbReady) || _searchQuery.length < 2) return;
+
+    // Fast path: no PDF has been manually picked, so search the bundled,
+    // already-indexed URA database instead of spawning pdftotext.
+    if (_selectedPdfPath == null && _dbReady) {
+      return _performDatabaseSearch();
+    }
 
     setState(() {
       _isSearching = true;
@@ -1758,13 +1895,21 @@ class _DynamicPdfSearchState extends State<DynamicPdfSearch> {
 
   void _selectVehicle(Map<String, dynamic> vehicleData) {
     try {
+      // Database-search results already carry a properly parsed make/model
+      // (done once, at seed time); only fall back to the heuristic
+      // extraction for results that came from the live PDF-text path.
+      final make = vehicleData['make'] as String? ??
+          _extractMake(vehicleData['description'] ?? '');
+      final model = vehicleData['model'] as String? ??
+          _extractModel(vehicleData['description'] ?? '');
+
       final vehicle = UraVehicle(
         id: vehicleData['line_number'] ?? 0,
         serialNumber: vehicleData['serial_number'],
         hscCode: vehicleData['hsc_code'] ?? '',
         countryOrigin: vehicleData['country_origin'] ?? '',
-        make: _extractMake(vehicleData['description'] ?? ''),
-        model: _extractModel(vehicleData['description'] ?? ''),
+        make: make,
+        model: model,
         year: int.tryParse(vehicleData['year'] ?? '2020') ?? 2020,
         engineCC: _parseEngineCC(vehicleData['engine_size']) ?? 0,
         description: vehicleData['description'] ?? '',

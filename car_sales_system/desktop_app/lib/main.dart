@@ -26,6 +26,7 @@ import 'services/company/company_config.dart';
 import 'services/company/branding_push_service.dart';
 import 'screens/setup/setup_wizard_screen.dart';
 import 'theme/charcoal_palette.dart';
+import 'utils/ura_data_seeder.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +51,13 @@ void main() async {
   // Initialize database factory for Linux/Desktop
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+
+  // One-time (per bundled database month) import of the URA vehicle
+  // database into the local indexed table, so the vehicle lookup panel in
+  // the invoice form searches instantly instead of re-parsing an 8MB PDF on
+  // every query. No-ops after the first successful run; never blocks the
+  // splash/login screen from appearing.
+  unawaited(UraDataSeeder.seedIfNeeded());
 
   // Cloud/remote services only make sense once setup is done and the company
   // chose an online mode. An "Offline only" install starts none of them: no
