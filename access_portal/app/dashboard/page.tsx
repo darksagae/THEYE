@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 import { currentSession } from "@/lib/current-user";
 import { PRODUCT_LABELS } from "@/lib/accounts";
@@ -132,6 +133,20 @@ export default async function Dashboard() {
           <dt>Workspace</dt>
           <dd>{session.db}</dd>
         </dl>
+      </div>
+
+      <h2>Machines</h2>
+      <div className="panel">
+        <p className="muted">
+          See every desk that&apos;s synced with this company, and how long
+          since each one last actually sold something — the way to tell a
+          machine has a problem instead of guessing.
+        </p>
+        <div className="btn-row">
+          <Link href="/dashboard/machines">
+            <button type="button">View machines</button>
+          </Link>
+        </div>
       </div>
 
       <h2>Downloads</h2>
