@@ -33,30 +33,45 @@ class DatabaseHelper {
     await _ensureInvoicesSchema(db);
   }
 
+  /// Where car_sales_system.db lives on this platform, and the directory
+  /// that holds it -- the same per-platform logic [_initDatabase] uses to
+  /// open it, pulled out so anything that needs the live file's path (the
+  /// backup service copying it, say) doesn't have to duplicate it.
+  static Future<({String dir, String path})> resolvePaths() async {
+    String dbPath;
+    String dbDir;
+
+    if (Platform.isLinux) {
+      // Use app-specific directory on Linux to avoid conflicts with other systems
+      // that might use sales_system.db in the home directory
+      final homeDir = Platform.environment['HOME'] ?? '/tmp';
+      dbDir = path.join(homeDir, '.local', 'share', 'uk.sevenvoid.car_sales_system');
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    } else if (Platform.isWindows) {
+      // Use AppData\Local for Windows (more reliable than getDatabasesPath)
+      final appDataDir = Platform.environment['LOCALAPPDATA'] ??
+                        Platform.environment['APPDATA'] ??
+                        path.join(Platform.environment['USERPROFILE'] ?? 'C:\\Users\\Public', 'AppData', 'Local');
+      dbDir = path.join(appDataDir, 'THEYE_Car_Sales_System');
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    } else {
+      // For macOS and other platforms, use getDatabasesPath
+      dbDir = await getDatabasesPath();
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    }
+
+    return (dir: dbDir, path: dbPath);
+  }
+
+  /// The on-disk path of the live database file, resolved fresh every call.
+  static Future<String> get databaseFilePath async => (await resolvePaths()).path;
+
   Future<Database> _initDatabase() async {
     try {
-      String dbPath;
-      String dbDir;
+      final resolved = await resolvePaths();
+      final dbDir = resolved.dir;
+      final dbPath = resolved.path;
 
-      if (Platform.isLinux) {
-        // Use app-specific directory on Linux to avoid conflicts with other systems
-        // that might use sales_system.db in the home directory
-        final homeDir = Platform.environment['HOME'] ?? '/tmp';
-        dbDir = path.join(homeDir, '.local', 'share', 'uk.sevenvoid.car_sales_system');
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      } else if (Platform.isWindows) {
-        // Use AppData\Local for Windows (more reliable than getDatabasesPath)
-        final appDataDir = Platform.environment['LOCALAPPDATA'] ??
-                          Platform.environment['APPDATA'] ??
-                          path.join(Platform.environment['USERPROFILE'] ?? 'C:\\Users\\Public', 'AppData', 'Local');
-        dbDir = path.join(appDataDir, 'THEYE_Car_Sales_System');
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      } else {
-        // For macOS and other platforms, use getDatabasesPath
-        dbDir = await getDatabasesPath();
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      }
-      
       // CRITICAL: Ensure the directory exists before opening the database
       final dbDirectory = Directory(dbDir);
       if (!await dbDirectory.exists()) {

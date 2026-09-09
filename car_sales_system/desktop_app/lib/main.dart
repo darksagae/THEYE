@@ -27,6 +27,7 @@ import 'services/company/branding_push_service.dart';
 import 'screens/setup/setup_wizard_screen.dart';
 import 'theme/charcoal_palette.dart';
 import 'utils/ura_data_seeder.dart';
+import 'services/backup_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +59,14 @@ void main() async {
   // every query. No-ops after the first successful run; never blocks the
   // splash/login screen from appearing.
   unawaited(UraDataSeeder.seedIfNeeded());
+
+  // Daily local backup (database copy + full Excel workbook) so an offline
+  // install -- which has exactly one copy of its data, on one machine -- has
+  // something to restore from if that machine dies. Runs for hybrid
+  // companies too, as a second safety net alongside the cloud sync. Checks
+  // whether one is overdue and writes it in the background; never blocks
+  // startup, and does nothing on a machine that already backed up today.
+  if (setupDone) unawaited(BackupService.start());
 
   // Cloud/remote services only make sense once setup is done and the company
   // chose an online mode. An "Offline only" install starts none of them: no

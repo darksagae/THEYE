@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
 import '../services/data_management/data_management_service.dart';
+import '../services/backup_service.dart';
 import '../utils/uganda_formatters.dart';
 
 class DataManagementScreen extends StatefulWidget {
@@ -19,10 +20,28 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
   Map<String, dynamic>? _databaseStats;
   bool _isLoading = false;
 
+  bool _autoBackupEnabled = true;
+  DateTime? _autoBackupLastRun;
+  String _autoBackupFolder = '';
+  bool _autoBackupRunning = false;
+
   @override
   void initState() {
     super.initState();
     _loadDatabaseStats();
+    _loadAutoBackupStatus();
+  }
+
+  Future<void> _loadAutoBackupStatus() async {
+    final enabled = await BackupService.isEnabled();
+    final last = await BackupService.lastRunAt();
+    final override = await BackupService.folderOverride();
+    if (!mounted) return;
+    setState(() {
+      _autoBackupEnabled = enabled;
+      _autoBackupLastRun = last;
+      _autoBackupFolder = override;
+    });
   }
 
   void _loadDatabaseStats() async {
@@ -85,6 +104,8 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                       _buildDatabaseStats(),
                       const SizedBox(height: 24),
                       _buildBackupRestoreSection(),
+                      const SizedBox(height: 24),
+                      _buildAutomaticBackupSection(),
                       const SizedBox(height: 24),
                       _buildImportExportSection(),
                       const SizedBox(height: 24),
@@ -229,6 +250,173 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildAutomaticBackupSection() {
+    final lastRun = _autoBackupLastRun;
+    final statusText = lastRun == null
+        ? 'No backup yet'
+        : 'Last backup: ${_formatAgo(lastRun)}';
+    final folderText = _autoBackupFolder.isEmpty
+        ? 'Auto-detected (OneDrive, if signed in on this PC)'
+        : _autoBackupFolder;
+
+    return GlassContainer(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Automatic Backup',
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: GlassLiquidTheme.textPrimary,
+                  ),
+                ),
+              ),
+              Switch(
+                value: _autoBackupEnabled,
+                activeColor: GlassLiquidTheme.accentBlue,
+                onChanged: (value) async {
+                  await BackupService.setEnabled(value);
+                  setState(() => _autoBackupEnabled = value);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'A copy of the database and a full Excel workbook, written to a '
+            'local folder once a day -- point that folder at a synced '
+            'OneDrive and both back themselves up automatically.',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: GlassLiquidTheme.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            statusText,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: GlassLiquidTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            folderText,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: GlassLiquidTheme.textTertiary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  _autoBackupRunning ? 'Backing up…' : 'Backup Now',
+                  FontAwesomeIcons.cloudArrowUp,
+                  Colors.green,
+                  _autoBackupRunning ? () {} : () => _runAutoBackupNow(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionButton(
+                  'Change Folder',
+                  FontAwesomeIcons.folderOpen,
+                  Colors.orange,
+                  () => _changeAutoBackupFolder(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatAgo(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inHours < 1) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} h ago';
+    return '${d.inDays} day${d.inDays == 1 ? '' : 's'} ago';
+  }
+
+  Future<void> _runAutoBackupNow() async {
+    setState(() => _autoBackupRunning = true);
+    try {
+      final result = await BackupService.runNow();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Backup saved to ${result.folder}'),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      await _loadAutoBackupStatus();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Backup failed: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _autoBackupRunning = false);
+    }
+  }
+
+  Future<void> _changeAutoBackupFolder() async {
+    final controller = TextEditingController(text: _autoBackupFolder);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: Text('Backup Folder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Leave blank to auto-detect OneDrive. Set this to the exact '
+              'OneDrive-synced folder on this PC to be sure.',
+              style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              style: TextStyle(color: GlassLiquidTheme.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'Folder path',
+                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (result == null) return;
+    await BackupService.setFolderOverride(result);
+    await _loadAutoBackupStatus();
   }
 
   Widget _buildImportExportSection() {
