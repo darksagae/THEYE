@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:excel/excel.dart' hide Border;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 
 import '../database/database_helper.dart';
 import 'company/company_config.dart';
@@ -92,6 +93,15 @@ class BackupService {
   static Future<void> runIfDue() async {
     try {
       if (!await isEnabled()) return;
+      // A guest's borrowed records must never become "today's backup" for
+      // this machine -- DatabaseHelper.resolvePaths() points at the guest's
+      // scratch database for as long as GuestSession.isActive, and writing
+      // that to the host's backup folder under the host's own file names
+      // would both leak a visitor's data onto this machine and mark the
+      // real backup as done for a day it never ran. The periodic timer
+      // calls this every few hours regardless of who is signed in, so this
+      // has to be checked here, not just at startup.
+      if (GuestSession.isActive) return;
       final last = await lastRunAt();
       if (last != null && DateTime.now().difference(last) < _minInterval) {
         return;
@@ -106,6 +116,16 @@ class BackupService {
 
   /// Runs a backup unconditionally. Exposed for a manual "Backup now" button.
   static Future<BackupResult> runNow() async {
+    if (GuestSession.isActive) {
+      // The manual button reaches the same guest-database redirection
+      // `runIfDue` is guarded against; refusing here is what stops a visitor
+      // (or anyone who reaches Data Management while one is signed in) from
+      // writing a borrowed database into the host's own backup folder.
+      throw StateError(
+        'Cannot back up while a visitor is signed in -- this would save '
+        "their borrowed records instead of this machine's own.",
+      );
+    }
     final folder = await _resolveFolder();
     await Directory(folder).create(recursive: true);
 

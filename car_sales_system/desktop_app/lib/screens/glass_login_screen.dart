@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:theye_pos/cloud.dart';
+import '../config/cloud_api_config.dart';
 import '../services/auth_service.dart';
 import '../services/cloud_api_service.dart';
 import '../services/company/company_config.dart';
+import '../services/guest_profile_snapshot.dart';
 import '../services/session_timeout_service.dart';
 import '../database/database_helper.dart';
 import 'package:provider/provider.dart';
@@ -447,24 +450,90 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
   }
 
   Widget _buildForgotPassword() {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: GlassButton(
-        onPressed: _isLoading ? null : _handleForgotPassword,
-        backgroundColor: Colors.transparent,
-        borderColor: Colors.transparent,
-        padding: const EdgeInsets.symmetric(
-          horizontal: GlassLiquidTheme.spacingMedium,
-          vertical: GlassLiquidTheme.spacingSmall,
-        ),
-        child: Text(
-          'Forgot Password?',
-          style: GlassLiquidTheme.bodyMedium.copyWith(
-            color: GlassLiquidTheme.accentBlue,
-            fontWeight: FontWeight.w500,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // Guest mode's door, offered only when this machine is linked to a
+        // cloud. An offline-only install has nowhere to check a visitor's
+        // password against, and a button that always fails is worse than no
+        // button at all.
+        if (CompanyConfig.instance.cloudEnabled)
+          GlassButton(
+            onPressed: _isLoading ? null : _signInAsVisitor,
+            backgroundColor: Colors.transparent,
+            borderColor: Colors.transparent,
+            padding: const EdgeInsets.symmetric(
+              horizontal: GlassLiquidTheme.spacingMedium,
+              vertical: GlassLiquidTheme.spacingSmall,
+            ),
+            child: Text(
+              "I'm a visitor",
+              style: GlassLiquidTheme.bodyMedium.copyWith(
+                color: GlassLiquidTheme.textTertiary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          )
+        else
+          const SizedBox.shrink(),
+        GlassButton(
+          onPressed: _isLoading ? null : _handleForgotPassword,
+          backgroundColor: Colors.transparent,
+          borderColor: Colors.transparent,
+          padding: const EdgeInsets.symmetric(
+            horizontal: GlassLiquidTheme.spacingMedium,
+            vertical: GlassLiquidTheme.spacingSmall,
+          ),
+          child: Text(
+            'Forgot Password?',
+            style: GlassLiquidTheme.bodyMedium.copyWith(
+              color: GlassLiquidTheme.accentBlue,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-      ),
+      ],
+    );
+  }
+
+  /// Signs in somebody who is not on this machine's staff list.
+  ///
+  /// The product then runs against a scratch database in temp, seeded from
+  /// the visitor's own cloud records -- `DatabaseHelper.resolvePaths()`
+  /// redirects there for as long as `GuestSession.isActive`, so this button
+  /// is safe precisely because every read and write in this product already
+  /// goes through `DatabaseHelper`. The host's own database is never opened.
+  ///
+  /// This machine's own profile fields (name, email, phone, photo) are
+  /// snapshotted first, for the same reason: unlike the other four products
+  /// this shares guest mode with, car sales keeps those in SharedPreferences
+  /// rather than in memory, and `GuestSession` alone does not know to
+  /// protect them. See `GuestProfileSnapshot`.
+  Future<void> _signInAsVisitor() async {
+    final ok = await showGuestSignIn(
+      context,
+      product: 'car_sales_system',
+      // Not theye_pos's own config -- this product predates it and keeps
+      // its sync address under its own name. See CloudUplink.attach().
+      portalUrl: CloudApiConfig.baseUrl,
+      openScratch: () => DatabaseHelper().database,
+    );
+    if (!ok || !mounted) return;
+
+    await GuestProfileSnapshot.save();
+
+    // A visitor is staff, never an admin. They are not added to this
+    // machine's local user list -- `AuthService.isAdmin` finds no record for
+    // them and defaults to false -- and no password is left behind: a guest
+    // leaves nothing.
+    await AuthService().setCurrentUser(GuestSession.username ?? 'visitor');
+    SessionTimeoutService.instance.startSession();
+
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
     );
   }
 

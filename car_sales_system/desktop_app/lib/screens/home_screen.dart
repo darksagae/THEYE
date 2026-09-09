@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 import '../providers/sales_provider.dart';
 import '../services/cloud_api_service.dart';
 import 'package:theye_ui/theme.dart';
@@ -306,9 +307,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     _buildSidebar(),
                     Expanded(
-                      child: FadeTransition(
-                        opacity: _fadeAnimation,
-                        child: _buildMainContent(),
+                      child: Column(
+                        children: [
+                          // Says out loud whose records are on screen. For
+                          // the visitor, so they do not mistake this for the
+                          // host's own takings; for the owner walking past,
+                          // so they know somebody else is signed in at their
+                          // counter. Neither can tell from the data alone --
+                          // that is the point of the scratch database.
+                          if (GuestSession.isActive) const _GuestBanner(),
+                          Expanded(
+                            child: FadeTransition(
+                              opacity: _fadeAnimation,
+                              child: _buildMainContent(),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -680,6 +694,41 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             return const GlassDashboardScreen();
         }
       },
+    );
+  }
+}
+
+/// The strip across the top of a borrowed counter.
+class _GuestBanner extends StatelessWidget {
+  const _GuestBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: GlassLiquidTheme.spacingMedium,
+        vertical: GlassLiquidTheme.spacingSmall,
+      ),
+      color: GlassLiquidTheme.warning.withOpacity(0.16),
+      child: Row(
+        children: [
+          Icon(Icons.person_pin_circle_outlined,
+              size: 18, color: GlassLiquidTheme.warning),
+          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+          Expanded(
+            child: Text(
+              'Visitor: ${GuestSession.username ?? ''} — these are your own '
+              'records, fetched to this computer. Signing out deletes them '
+              "from here. This computer's own records are untouched.",
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: GlassLiquidTheme.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

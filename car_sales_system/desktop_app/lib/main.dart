@@ -28,6 +28,7 @@ import 'screens/setup/setup_wizard_screen.dart';
 import 'theme/charcoal_palette.dart';
 import 'utils/ura_data_seeder.dart';
 import 'services/backup_service.dart';
+import 'services/guest_profile_snapshot.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +45,15 @@ void main() async {
   // Load the per-company profile first — branding and feature gates
   // everywhere else depend on it.
   final setupDone = await CompanyConfig.instance.load();
+
+  // Recovers this machine's own profile fields (name, email, phone, photo)
+  // if a guest session never signed out of -- the app was closed, or it
+  // crashed, while a visitor's name was in these fields. Safe on every
+  // launch: a session that ended normally leaves nothing to restore. The
+  // scratch database needs no equivalent call -- GuestSession.isActive
+  // starts false on every fresh process, so DatabaseHelper opens this
+  // machine's own database regardless of what a previous run left behind.
+  await GuestProfileSnapshot.restore();
 
   // Warm the logo cache so the title bar and login screen paint the company's
   // logo on the first frame instead of flashing the initials placeholder.

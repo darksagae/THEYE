@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 import 'migration_helper.dart';
 import 'package:path/path.dart' as path;
 
@@ -10,6 +11,12 @@ class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
 
+  /// Whether [_database] was opened while a guest session was active. Read
+  /// alongside [GuestSession.isActive] on every access so a sign-in or
+  /// sign-out that happens after the database was already opened is not
+  /// missed -- see [database].
+  static bool _openedAsGuest = false;
+
   DatabaseHelper._internal();
 
   factory DatabaseHelper() {
@@ -19,7 +26,18 @@ class DatabaseHelper {
   static DatabaseHelper get instance => _instance;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
+    if (_database != null && _openedAsGuest == GuestSession.isActive) {
+      return _database!;
+    }
+    // Either nothing is open yet, or a guest signed in or out since the
+    // connection now cached was opened. Reopening picks up whichever path
+    // resolvePaths() now points at -- see its own guest check -- instead of
+    // silently continuing to read and write the wrong database.
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+    _openedAsGuest = GuestSession.isActive;
     _database = await _initDatabase();
     return _database!;
   }
@@ -38,6 +56,16 @@ class DatabaseHelper {
   /// open it, pulled out so anything that needs the live file's path (the
   /// backup service copying it, say) doesn't have to duplicate it.
   static Future<({String dir, String path})> resolvePaths() async {
+    // A guest is a colleague from another site, signed in at this machine.
+    // Their records must never land beside the machine owner's, and this is
+    // the one place every other path in this file already funnels through --
+    // the same reasoning `TheyeStorage.databaseFile()` uses for the other
+    // four products that share guest mode with this one.
+    if (GuestSession.isActive) {
+      final scratch = GuestSession.scratchDatabaseFile('car_sales_system');
+      return (dir: path.dirname(scratch), path: scratch);
+    }
+
     String dbPath;
     String dbDir;
 
