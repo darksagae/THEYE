@@ -23,6 +23,7 @@ import 'enhanced_reports_screen.dart';
 import 'theme_screen.dart';
 import 'contact_forwarding_screen.dart';
 import 'company_profile_screen.dart';
+import 'settings_screen.dart';
 import '../utils/access_gate.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../models/standard_items.dart';
@@ -36,7 +37,7 @@ class HomeScreen extends StatefulWidget {
 
 /// Payments, Demand Letters, Reminders, and Reports -- the code itself is
 /// [AccessGate], set from Company Profile.
-const List<int> _kLockedNavIndices = [3, 4, 5, 6];
+const List<int> _kLockedNavIndices = [3, 4, 5, 6, 11];
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _animationController;
@@ -437,6 +438,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       {'icon': FontAwesomeIcons.palette, 'title': 'Theme', 'index': 7},
       {'icon': FontAwesomeIcons.whatsapp, 'title': 'WhatsApp', 'index': 8},
       {'icon': FontAwesomeIcons.building, 'title': 'Company Profile', 'index': 10},
+      {'icon': FontAwesomeIcons.gear, 'title': 'Settings', 'index': 11},
       // Design Lab disabled — invoice PDF unchanged (still uses same layout)
       // {'icon': FontAwesomeIcons.flask, 'title': 'Design Lab', 'index': 9},
     ];
@@ -672,6 +674,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             return const GlassDashboardScreen();
           case 10:
             return const CompanyProfileScreen();
+          case 11:
+            return const SettingsScreen();
           default:
             return const GlassDashboardScreen();
         }

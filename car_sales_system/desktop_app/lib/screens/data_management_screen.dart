@@ -77,7 +77,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const FaIcon(FontAwesomeIcons.arrowLeft, color: Colors.white),
+          icon: FaIcon(FontAwesomeIcons.arrowLeft, color: GlassLiquidTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -132,7 +132,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         children: [
           Icon(
             FontAwesomeIcons.database,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             size: 28,
           ),
           const SizedBox(width: 16),
@@ -173,7 +173,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
             _buildStatRow('Payments', _databaseStats!['paymentCount'].toString()),
             _buildStatRow('Reminders', _databaseStats!['reminderCount'].toString()),
             _buildStatRow('Demand Letters', _databaseStats!['letterCount'].toString()),
-            const Divider(color: Colors.white30),
+            Divider(color: GlassLiquidTheme.borderStandard),
             _buildStatRow('Total Revenue', UgandaFormatters.formatCurrency(_databaseStats!['totalRevenue'])),
             _buildStatRow('Total Paid', UgandaFormatters.formatCurrency(_databaseStats!['totalPaid'])),
             _buildStatRow('Outstanding', UgandaFormatters.formatCurrency(_databaseStats!['outstanding'])),
@@ -381,7 +381,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text('Backup Folder', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,

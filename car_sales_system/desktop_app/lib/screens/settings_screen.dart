@@ -20,8 +20,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: Padding(
@@ -299,7 +299,7 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text('Machine Portal Settings', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -323,9 +323,9 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Relay URL: https://theye.7void.uk',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
             ),
           ],
         ),
