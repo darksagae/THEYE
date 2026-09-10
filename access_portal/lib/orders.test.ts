@@ -126,18 +126,59 @@ describe("the flow bootstraps itself on a fresh deploy", () => {
     // the point of this whole file is that a buyer needs nobody.
     const src = read("./orders.ts");
     assert.match(src, /await ensureOrders\(\);\s*\n\s*await assertWithinLimits/);
-    assert.match(src, /applyDdl\(controlDb\(\), ORDERS_DDL\)/);
+    assert.match(src, /applyDdl\(controlDb\(\), CONTROL_DDL\)/);
+  });
+
+  test("it applies the whole control plane, not just the order tables", () => {
+    // Found by running the chain against a genuinely empty database:
+    // orders.license_key references license_keys(key), so creating the order
+    // book alone fails with `relation "license_keys" does not exist`. On a
+    // control plane somebody had already migrated it worked, which is exactly
+    // the kind of bug that waits for the first real deployment.
+    const src = read("./orders.ts");
+    assert.ok(!/ORDERS_DDL/.test(src), "the orders-only list is not enough");
+    assert.match(src, /CONTROL_DDL/);
+  });
+
+  test("the order book really does depend on license_keys", () => {
+    // If this FK is ever dropped the rule above stops being load-bearing, and
+    // whoever drops it should be told so here rather than finding out live.
+    const ddl = ORDERS_DDL.join("\n");
+    assert.match(ddl, /license_key\s+text REFERENCES license_keys\(key\)/);
   });
 
   test("a failed bootstrap is not remembered as done", () => {
     // Memoising a rejection would leave buying broken until the serverless
     // instance recycled, for what may have been one bad second.
-    assert.match(read("./orders.ts"), /ordersReady = null;\s*\n\s*throw e;/);
+    assert.match(read("./orders.ts"), /controlReady = null;\s*\n\s*throw e;/);
   });
 
   test("the orders DDL is idempotent, so re-applying is free", () => {
     for (const statement of ORDERS_DDL) {
       assert.match(statement, /IF NOT EXISTS/);
     }
+  });
+});
+
+describe("the first screen a new customer sees", () => {
+  test("a figure the company has not got renders as nought, not NaN", () => {
+    // overview() omits a key entirely when the table behind it does not exist,
+    // which is every key on signup day. Math.round(undefined) is NaN, so the
+    // dashboard greeted every new customer with "UGX NaN" four times over.
+    const src = read("../app/dashboard/page.tsx");
+    assert.match(src, /Number\(n \?\? 0\) \|\| 0/);
+    assert.ok(
+      !/`UGX \$\{Math\.round\(n\)/.test(src),
+      "the formatter must not take a bare number it cannot trust",
+    );
+  });
+
+  test("the all-zero banner survives a missing key too", () => {
+    // `undefined === 0` is false, so the banner was one absent table away from
+    // never showing on the products it was written for.
+    assert.match(
+      read("../app/dashboard/page.tsx"),
+      /every\(\(v\) => Number\(v \?\? 0\) === 0\)/,
+    );
   });
 });

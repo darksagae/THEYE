@@ -10,8 +10,18 @@ import Reveal from "./reveal";
 
 export const metadata = { title: "Dashboard — THEYE Access Portal" };
 
-const UGX = (n: number) =>
-  `UGX ${Math.round(n).toLocaleString("en-UG")}`;
+/**
+ * A figure the company has not got is nought, not `NaN`.
+ *
+ * `overview` omits a key entirely when the table behind it does not exist —
+ * which is every key on the day a company signs up, before its till has
+ * synced anything. `Math.round(undefined)` is `NaN`, so the first screen a
+ * new customer ever saw read "UGX NaN" four times over, directly above a
+ * paragraph telling them everything was zero so far. Found on a real signup,
+ * not by reading this.
+ */
+const UGX = (n: number | null | undefined) =>
+  `UGX ${Math.round(Number(n ?? 0) || 0).toLocaleString("en-UG")}`;
 
 export default async function Dashboard() {
   const session = await currentSession();
@@ -37,7 +47,8 @@ export default async function Dashboard() {
     statsError = "Could not read your company database. Try again shortly.";
   }
   const neverSynced =
-    stats !== null && Object.values(stats).every((v) => v === 0);
+    stats !== null &&
+    Object.values(stats).every((v) => Number(v ?? 0) === 0);
 
   return (
     <main className="wrap">

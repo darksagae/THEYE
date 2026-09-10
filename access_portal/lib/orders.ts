@@ -2,7 +2,7 @@ import crypto from "crypto";
 
 import { generateLicenseKey } from "./auth.ts";
 import { controlDb } from "./db.ts";
-import { ORDERS_DDL, applyDdl } from "./schema.ts";
+import { CONTROL_DDL, applyDdl } from "./schema.ts";
 import { PRODUCTS, type Product, audit } from "./accounts.ts";
 import {
   PaymentNotConfigured,
@@ -31,27 +31,37 @@ import {
  */
 
 /**
- * Make sure the order book exists before writing to it.
+ * Make sure the control plane exists before writing an order into it.
  *
  * Applied here rather than left to `POST /api/admin/migrate` because the
  * migrate route is behind `ADMIN_SECRET`, and a buyer on a freshly deployed
  * portal has no way to ask anybody to run it. Memoised on the promise, so
  * concurrent checkouts on a cold instance wait on one round of DDL rather than
  * racing each other through it, and every later call is free.
+ *
+ * The whole of `CONTROL_DDL`, not just the order tables, and that is the
+ * point: `orders.license_key` is a foreign key onto `license_keys`, so
+ * creating the order book on a database that has not been migrated fails with
+ * `relation "license_keys" does not exist` — which is what happens on a
+ * genuinely empty database, and which no amount of retrying fixes. Applying
+ * the full list is what makes "the buyer needs nobody" true on day one rather
+ * than only on a database somebody had already prepared. Every statement in it
+ * is `IF NOT EXISTS`, so on the normal path — a control plane that already
+ * exists — this is a few cheap no-ops once per instance.
  */
-let ordersReady: Promise<void> | null = null;
+let controlReady: Promise<void> | null = null;
 
 function ensureOrders(): Promise<void> {
-  if (!ordersReady) {
-    ordersReady = applyDdl(controlDb(), ORDERS_DDL).catch((e) => {
+  if (!controlReady) {
+    controlReady = applyDdl(controlDb(), CONTROL_DDL).catch((e) => {
       // Do not memoise a failure: a transient outage during the first checkout
       // after a deploy would otherwise disable buying until the instance is
       // recycled.
-      ordersReady = null;
+      controlReady = null;
       throw e;
     });
   }
-  return ordersReady;
+  return controlReady;
 }
 
 export class OrderError extends Error {
