@@ -230,16 +230,33 @@ void main() {
       // They are CC0 and public-domain shots from Wikimedia Commons, listed
       // in sample_photos/SOURCES.txt.
       const dishes = [
+        // Mains
         ('Beef Burger', 24000.0, 'mains'),
         ('Club Sandwich', 20000.0, 'mains'),
         ('Pizza', 35000.0, 'mains'),
         ('Chicken Wings', 26000.0, 'mains'),
         ('Hot Dog', 15000.0, 'mains'),
         ('Grilled Tilapia', 38000.0, 'mains'),
+        ('Roast Chicken', 32000.0, 'mains'),
+        ('Beef Curry', 28000.0, 'mains'),
+        ('Spaghetti', 22000.0, 'mains'),
+        ('Fried Rice', 18000.0, 'mains'),
+        // Sides
         ('French Fries', 8000.0, 'sides'),
+        ('Onion Rings', 9000.0, 'sides'),
+        ('Chapati', 3000.0, 'sides'),
+        ('Samosa', 4000.0, 'sides'),
+        // Starters
         ('Garden Salad', 12000.0, 'starters'),
+        ('Vegetable Soup', 10000.0, 'starters'),
+        // Puddings
         ('Chocolate Cake', 11000.0, 'desserts'),
+        ('Ice Cream', 8000.0, 'desserts'),
+        ('Doughnut', 5000.0, 'desserts'),
+        // Drinks
         ('Passion Juice', 6000.0, 'drinks'),
+        ('Milkshake', 12000.0, 'drinks'),
+        ('Coffee', 5000.0, 'drinks'),
       ];
       final photoDir = Directory('tool/sample_photos');
       final menuIds = <int>[];
@@ -255,7 +272,7 @@ void main() {
 
       final order = await db.openOrder(kind: 'dine_in', operator: 'manager');
       await db.addLine(orderId: order.orderId, menuItemId: menuIds[0]);
-      await db.addLine(orderId: order.orderId, menuItemId: menuIds[9]);
+      await db.addLine(orderId: order.orderId, menuItemId: menuIds[19]);
 
       tester.view.physicalSize = const Size(1720, 940);
       tester.view.devicePixelRatio = 1.0;
