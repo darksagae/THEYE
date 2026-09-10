@@ -72,7 +72,7 @@ describe("the stylesheet and the tokens agree", () => {
     );
     const allowed = new Set([
       "--glass-focus-accent",
-      "--glass-accent",
+      "--glass-wash",
       "--glass-border",
       "--glass-accent-blue",
       "--glass-background",
@@ -85,9 +85,17 @@ describe("the stylesheet and the tokens agree", () => {
     );
     // And charcoal genuinely answers all four differently, or the rule above
     // would be satisfied by tokens it happens to share with navy.
-    for (const v of ["focusAccent", "glassAccent", "glassBorder", "accentBlue"] as const) {
+    for (const v of ["focusAccent", "glassWash", "glassBorder", "accentBlue"] as const) {
       assert.notEqual(charcoalLight[v], navyLight[v], v);
     }
+  });
+
+  // The token that actually painted the light-mode smear: glassWash must not
+  // merely differ from navy's, it must be nowhere near black, or the bug the
+  // test above exists for is back under a new name.
+  test("charcoal light's page wash is not a shade of black", () => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(charcoalLight.glassWash.slice(i, i + 2), 16));
+    assert.ok(r > 180 && g > 180 && b > 180, `glassWash ${charcoalLight.glassWash} is too dark for a light-mode page ground`);
   });
 
   test("a number is never broken across lines", () => {
@@ -233,6 +241,7 @@ describe("charcoal is car sales' own, and only where it says", () => {
       "glassAccent",
       "glassPrimary",
       "glassSecondary",
+      "glassWash",
       "info",
       "primaryActionBorder",
       "primaryActionFill",
