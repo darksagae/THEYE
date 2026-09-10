@@ -6,12 +6,12 @@
  * difference.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "property_manager";
 export const PRODUCT_NAME = "Property Manager";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring the desktop's Rent Desk, Properties, Maintenance,

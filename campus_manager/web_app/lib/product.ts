@@ -2,12 +2,12 @@
  * What makes this web Campus Manager's rather than one of the other twelve.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "campus_manager";
 export const PRODUCT_NAME = "Campus Manager";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring the desktop's Fees Desk, Students, Enrolment,

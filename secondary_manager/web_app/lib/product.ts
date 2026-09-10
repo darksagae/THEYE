@@ -6,12 +6,12 @@
  * the fact that it is this short is the point of `web_core` existing.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "secondary_manager";
 export const PRODUCT_NAME = "Secondary Manager";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring `secondary_manager/lib/screens/home.dart:44`.
