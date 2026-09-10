@@ -2,12 +2,12 @@
  * What makes this web Membership Manager's rather than one of the other twelve.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "membership_manager";
 export const PRODUCT_NAME = "Membership Manager";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring the desktop's Front Desk, Members, Renewals, Books,

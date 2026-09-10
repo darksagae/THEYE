@@ -7,12 +7,12 @@
  * that gets written thirteen times and nothing else should.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "pharma_pos";
 export const PRODUCT_NAME = "Pharmacy POS";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring `pharma_pos/lib/screens/home_screen.dart:176`.

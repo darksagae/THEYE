@@ -7,12 +7,12 @@
  * against nought would be a page pretending to be about money.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "produce_system";
 export const PRODUCT_NAME = "Produce System";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring the desktop's Offloading, Onloading, Trucks and

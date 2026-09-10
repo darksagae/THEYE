@@ -6,12 +6,12 @@
  * difference.
  */
 
-import { navy } from "@theye/web-core/palette";
+import { charcoal } from "@theye/web-core/palette";
 import type { NavSection } from "@theye/web-core/nav";
 
 export const PRODUCT = "agri_pos";
 export const PRODUCT_NAME = "Agri POS";
-export const THEME = navy;
+export const THEME = charcoal;
 
 /**
  * The sidebar, mirroring `lib/screens/home_screen.dart` including its manager
