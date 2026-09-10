@@ -21,6 +21,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -284,6 +285,22 @@ void main() {
       await _settle(tester);
       await _capture(tester, terminalKey, '${out.path}/ticket_pay.png');
       await tester.tap(find.text('Ticket'));
+      await _settle(tester);
+
+      // ------------------------------------------------------ 3. the hover
+      //
+      // Buttons carry no colour of their own now, so hover is what tells one
+      // apart under the pointer -- and a still screenshot is the one place
+      // that never shows up unless it is asked for.
+      await tester.tap(find.text('Ticket'));
+      await _settle(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Send to kitchen')));
+      await _settle(tester);
+      await _capture(tester, terminalKey, '${out.path}/hover_button.png');
+      await mouse.moveTo(Offset.zero);
       await _settle(tester);
 
       // Back to the terminal, and switch the grid to Large tiles -- read

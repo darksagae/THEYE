@@ -1005,10 +1005,6 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
         _totalRow('Total', money.format(_total)),
         const SizedBox(height: GlassLiquidTheme.spacingSmall),
         GlassButton(
-          // Amber, not the accent: `accentBlue` carries a silver now that the
-          // house has no blue, and a silver fill under white text cannot be
-          // read. Amber is what a kitchen is anyway.
-          backgroundColor: GlassLiquidTheme.accentOrange,
           onPressed: _send,
           child: const Text('Send to kitchen'),
         ),
@@ -1076,7 +1072,6 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
             children: [
               Expanded(
                 child: GlassButton(
-                  backgroundColor: GlassLiquidTheme.success,
                   onPressed: _settle,
                   child: Text(_paid > 0 ? 'Settle the rest' : 'Settle bill'),
                 ),

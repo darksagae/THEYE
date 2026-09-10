@@ -120,6 +120,13 @@ class GlassContainer extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(borderRadius),
+            // The sidebar's language, spelled out. A tab leans on the
+            // Material default here and lands on roughly this wash; saying
+            // it makes a button hover the same amount as the tab beside it
+            // rather than however the ambient theme happens to feel, which
+            // matters more now that hover is what tells a button apart --
+            // the coloured fills that used to do it are gone.
+            hoverColor: GlassLiquidTheme.surfaceSelected,
             child: container,
           ),
         ),
