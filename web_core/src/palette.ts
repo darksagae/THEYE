@@ -118,7 +118,7 @@ export const TOKENS: (keyof GlassPalette)[] = [
   "success", "warning", "error", "info",
 ];
 
-/** navy — the default, and what every product except car sales ships. */
+/** navy — no longer worn by any product, kept as the base charcoal is a `copyWith` of. */
 export const navyDark: GlassPalette = {
   brightness: "dark",
   background: "#0A0A0A",
@@ -225,7 +225,8 @@ export const navyLight: GlassPalette = {
 };
 
 /**
- * charcoal — car sales, which has always been grey where the rest are navy.
+ * charcoal — THEYE's black-and-white identity, car sales' own first and now
+ * every product's.
  *
  * Ported from `car_sales_system/desktop_app/lib/theme/charcoal_palette.dart`,
  * which is itself a `copyWith` on navy. Keeping that shape here is what makes
@@ -281,28 +282,33 @@ export const charcoal: GlassTheme = { light: charcoalLight, dark: charcoalDark }
 /**
  * Which theme each product's web wears, keyed by the directory it lives in.
  *
+ * Every product wears charcoal — THEYE's black-and-white identity. Car sales
+ * wore it first; the rest followed rather than staying the odd ones out in
+ * blue. `navy` stays defined (charcoal's palettes are a `copyWith` on it,
+ * and it is exercised in tests) but no product is wired to it anymore.
+ *
  * `movie_box` is absent on purpose: it has no cloud replica and no web.
  */
 export const PRODUCT_THEMES: Record<string, GlassTheme> = {
-  agri_pos: navy,
-  campus_manager: navy,
+  agri_pos: charcoal,
+  campus_manager: charcoal,
   car_sales_system: charcoal,
-  excel_pos: navy,
-  membership_manager: navy,
-  pharma_pos: navy,
-  produce_system: navy,
-  property_manager: navy,
-  restaurant_manager: navy,
-  school_manager: navy,
-  secondary_manager: navy,
-  social_manager: navy,
-  supermarket_pos: navy,
+  excel_pos: charcoal,
+  membership_manager: charcoal,
+  pharma_pos: charcoal,
+  produce_system: charcoal,
+  property_manager: charcoal,
+  restaurant_manager: charcoal,
+  school_manager: charcoal,
+  secondary_manager: charcoal,
+  social_manager: charcoal,
+  supermarket_pos: charcoal,
 };
 
 /**
  * A product web that names a product nobody has heard of would otherwise get
- * navy and look right, and the mistake would surface as "why is car sales
- * blue" months later.
+ * charcoal and look right, and the mistake would surface as a silently wrong
+ * identity months later.
  */
 export function themeForProduct(product: string): GlassTheme {
   const theme = PRODUCT_THEMES[product];

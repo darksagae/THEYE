@@ -232,7 +232,7 @@ describe("every colour is readable in the role it plays", () => {
   });
 });
 
-describe("charcoal is car sales' own, and only where it says", () => {
+describe("charcoal differs from navy in exactly the documented tokens", () => {
   test("it differs from navy in exactly the documented tokens", () => {
     const changed = TOKENS.filter((t) => charcoalDark[t] !== navyDark[t]);
     assert.deepEqual(changed.sort(), [
@@ -266,10 +266,16 @@ describe("which product wears which", () => {
     assert.equal(themeForProduct("car_sales_system"), charcoal);
   });
 
-  test("everything else is navy", () => {
+  test("everything else is charcoal too", () => {
     for (const [product, theme] of Object.entries(PRODUCT_THEMES)) {
       if (product === "car_sales_system") continue;
-      assert.equal(theme, navy, product);
+      assert.equal(theme, charcoal, product);
+    }
+  });
+
+  test("nothing is navy anymore", () => {
+    for (const [product, theme] of Object.entries(PRODUCT_THEMES)) {
+      assert.notEqual(theme, navy, product);
     }
   });
 
@@ -277,8 +283,9 @@ describe("which product wears which", () => {
     assert.ok(!("movie_box" in PRODUCT_THEMES));
   });
 
-  test("a misspelt product is refused rather than quietly given navy", () => {
-    // Otherwise car sales' web ships blue and nobody finds out for months.
+  test("a misspelt product is refused rather than quietly given a theme", () => {
+    // Otherwise a typo ships some product's identity and nobody finds out
+    // for months.
     assert.throws(() => themeForProduct("car_sales"), /No glass theme/);
   });
 });
