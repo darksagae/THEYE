@@ -16,6 +16,14 @@ class GlassContainer extends StatelessWidget {
   final ImageFilter? backdropFilter;
   final bool enableBlur;
   final Gradient? gradient;
+
+  /// Paint the fill flat: one colour, no lit edge, no shadow.
+  ///
+  /// The glass gradient and the drop shadow are what make a panel read as a
+  /// pane floating over the page. On a button they only muddy the colour it
+  /// was given -- an amber that shades to a lighter amber at one corner and
+  /// carries a dark halo underneath is not the amber anybody chose.
+  final bool flat;
   final VoidCallback? onTap;
   final bool enableHover;
   final Duration animationDuration;
@@ -35,6 +43,7 @@ class GlassContainer extends StatelessWidget {
     this.backdropFilter,
     this.enableBlur = true,
     this.gradient,
+    this.flat = false,
     this.onTap,
     this.enableHover = true,
     this.animationDuration = const Duration(milliseconds: 200),
@@ -56,6 +65,7 @@ class GlassContainer extends StatelessWidget {
   /// before moves.
   Gradient? get _fill {
     if (gradient != null) return gradient;
+    if (flat) return null;
     final bg = backgroundColor;
     if (bg == null) {
       return LinearGradient(
@@ -295,15 +305,13 @@ class _GlassButtonState extends State<GlassButton>
               backgroundColor: widget.backgroundColor,
               borderColor: widget.borderColor ?? GlassLiquidTheme.glassBorder,
               enableBlur: true,
-              // Lighter than a panel's. Seven stacked buttons each casting the
-              // full panel shadow piled into a single muddy smear.
-              boxShadow: [
-                BoxShadow(
-                  color: GlassLiquidTheme.glassShadow,
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              // Flat: one colour, no lit corner, no halo. The glass gradient
+              // and the drop shadow are what make a panel read as floating
+              // over the page; on a button they only muddy the colour it was
+              // given. An amber that shades to a paler amber at one corner
+              // and sits on a dark smear is not the amber anybody chose, and
+              // stacked buttons piled their shadows into one smudge.
+              flat: true,
               onTap: _enabled
                   ? () {
                       _animationController.forward().then((_) {

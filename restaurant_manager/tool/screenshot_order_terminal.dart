@@ -102,6 +102,49 @@ Future<void> _loadMono() async {
   }
 }
 
+/// Font Awesome, which the tab rail draws every one of its icons from.
+///
+/// The Material font alone is not enough: PosShell's tabs are
+/// FontAwesomeIcons, so loading only MaterialIcons left the whole rail --
+/// nine icons, one per section -- as empty squares while the header and the
+/// buttons beside them came out fine, which reads as the rail having lost
+/// its icons rather than the test having lost a font.
+///
+/// The families carry a fontPackage, so Flutter resolves them prefixed; the
+/// FontLoader has to be given the prefixed name or the glyphs never match.
+Future<void> _loadAwesome() async {
+  final roots = Directory('/root/.pub-cache/hosted/pub.dev')
+      .listSync()
+      .whereType<Directory>()
+      .where((d) => d.path.contains('font_awesome_flutter-'));
+  if (roots.isEmpty) {
+    print('Font Awesome not found -- the tab icons will render as boxes');
+    return;
+  }
+  const families = {
+    'FontAwesomeSolid': 'Solid-900',
+    'FontAwesomeRegular': 'Regular-400',
+    'FontAwesomeBrands': 'Brands-Regular-400',
+  };
+  for (final root in roots) {
+    for (final MapEntry(key: family, value: suffix) in families.entries) {
+      final matches = Directory('${root.path}/lib/fonts')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('$suffix.otf'))
+          .where(
+            (f) => suffix.startsWith('Brands') == f.path.contains('Brands'),
+          );
+      if (matches.isEmpty) continue;
+      final loader = FontLoader('packages/font_awesome_flutter/$family')
+        ..addFont(
+          Future.value(matches.first.readAsBytesSync().buffer.asByteData()),
+        );
+      await loader.load();
+    }
+  }
+}
+
 Future<void> _settle(WidgetTester tester) async {
   // Two different clocks have to be waited on here, and each needs its own
   // kind of wait. The database Futures _load() awaits run on real time, so
@@ -148,6 +191,7 @@ void main() {
     await tester.runAsync(() async {
       await _loadIcons();
       await _loadMono();
+      await _loadAwesome();
       // Every GlassLiquidTheme.textPrimary / surface* getter reads a single
       // static palette, and it defaults to neutralDark regardless of what
       // materialTheme() is handed. Left unset, this rendered the dark

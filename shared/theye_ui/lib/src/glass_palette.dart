@@ -149,10 +149,15 @@ class GlassPalette {
 
   /// The hover language, and the only role that genuinely inverts.
   ///
-  /// Dark mode: a card warms to cream and its text flips to black. In light
-  /// mode that would be cream on near-white — a hover state you cannot see.
-  /// So the constant is the *warmth*, and the side it sits on flips: a light
-  /// page warms to ink with cream text.
+  /// Dark mode: a card goes green and its text flips to black. In light mode
+  /// that same green on near-white is a hover state you cannot see, so the
+  /// constant is the *hue* and the side it sits on flips: a light page goes
+  /// to a deep green with pale green text.
+  ///
+  /// It was a cream before the house dropped blue and settled on greys.
+  /// Against a neutral palette cream reads as one more off-white; the green
+  /// is the one colour left that says "the pointer is here" without saying
+  /// anything else.
   final Color hoverFill,
       hoverBorder,
       hoverForeground,
@@ -354,8 +359,8 @@ class GlassPalettes {
     borderFaint: Colors.white.withValues(alpha: 0.08),
     borderSubtle: Colors.white.withValues(alpha: 0.15),
     borderStandard: Colors.white.withValues(alpha: 0.25),
-    hoverFill: const Color(0xFFFFFAF0),
-    hoverBorder: const Color(0xFFFFF1E6),
+    hoverFill: const Color(0xFF10B981),
+    hoverBorder: const Color(0xFF34D399),
     hoverForeground: Colors.black,
     hoverForegroundMuted: Colors.black87,
     hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
@@ -410,10 +415,10 @@ class GlassPalettes {
     borderFaint: Colors.black.withValues(alpha: 0.06),
     borderSubtle: Colors.black.withValues(alpha: 0.10),
     borderStandard: Colors.black.withValues(alpha: 0.14),
-    hoverFill: const Color(0xFF2A2418),
-    hoverBorder: const Color(0xFF3D3423),
-    hoverForeground: const Color(0xFFFFF8EC),
-    hoverForegroundMuted: const Color(0xFFFFF8EC).withValues(alpha: 0.72),
+    hoverFill: const Color(0xFF064E3B),
+    hoverBorder: const Color(0xFF065F46),
+    hoverForeground: const Color(0xFFECFDF5),
+    hoverForegroundMuted: const Color(0xFFECFDF5).withValues(alpha: 0.72),
     hoverSurfaceTint: Colors.white.withValues(alpha: 0.12),
     primaryActionFill: Colors.black.withValues(alpha: 0.10),
     primaryActionBorder: Colors.black.withValues(alpha: 0.28),

@@ -91,8 +91,8 @@ void main() {
     });
 
     test('hover keeps the cream-and-black language', () {
-      expect(GlassLiquidTheme.hoverFill, const Color(0xFFFFFAF0));
-      expect(GlassLiquidTheme.hoverBorder, const Color(0xFFFFF1E6));
+      expect(GlassLiquidTheme.hoverFill, const Color(0xFF10B981));
+      expect(GlassLiquidTheme.hoverBorder, const Color(0xFF34D399));
       expect(GlassLiquidTheme.hoverForeground, Colors.black);
       expect(GlassLiquidTheme.hoverForegroundMuted, Colors.black87);
       expect(
@@ -138,12 +138,12 @@ void main() {
     });
 
     test('hover inverts rather than disappearing', () {
-      // Cream on near-white is a hover state nobody can see. The warmth is the
-      // constant; the side it sits on flips.
+      // The hover green on near-white is a hover state nobody can see. The
+      // hue is the constant; the side it sits on flips.
       expect(
         GlassLiquidTheme.hoverFill.computeLuminance(),
         lessThan(0.2),
-        reason: 'a light page must warm to ink, not to cream',
+        reason: 'a light page must go to deep green, not to the light one',
       );
       expect(
         GlassLiquidTheme.hoverForeground.computeLuminance(),
