@@ -115,6 +115,13 @@ export const CONTROL_DDL: string[] = [
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS neon_project_id text`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_role text`,
   `ALTER TABLE companies ADD COLUMN IF NOT EXISTS db_password text`,
+  // A data: URI, shown on the left of this company's own sign-in page —
+  // set once by a manager in Settings, and by nobody before that (the
+  // column is NULL, and the sign-in page falls back to a plain default).
+  // Kept as text rather than a separate table or object storage: it is one
+  // small image per company, read far more often than written, and this
+  // way a company's whole record — including its face — is one row.
+  `ALTER TABLE companies ADD COLUMN IF NOT EXISTS login_image text`,
   `CREATE TABLE IF NOT EXISTS accounts (
      id             bigserial PRIMARY KEY,
      company_id     bigint NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

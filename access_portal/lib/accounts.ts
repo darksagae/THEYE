@@ -30,6 +30,8 @@ export interface Company {
   /** When the hybrid subscription lapses. Null means it does not. */
   subscription_until?: string | null;
   created_at: string;
+  /** A data: URI shown on this company's sign-in page, or null for none set. */
+  login_image?: string | null;
 }
 
 /**
@@ -229,7 +231,7 @@ export async function findAccountByIdentifier(
     SELECT a.id, a.company_id, a.email, a.username, a.password_hash, a.role,
            a.status,
            c.id AS c_id, c.slug, c.name, c.product, c.db_name,
-           c.subscription_until,
+           c.subscription_until, c.login_image,
            c.status AS c_status, c.created_at
     FROM accounts a
     JOIN companies c ON c.id = a.company_id
@@ -256,6 +258,7 @@ export async function findAccountByIdentifier(
       subscription_until: r.subscription_until
         ? String(r.subscription_until)
         : null,
+      login_image: r.login_image ? String(r.login_image) : null,
       created_at: String(r.created_at),
     },
   };

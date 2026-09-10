@@ -10,9 +10,12 @@
  * address — the one identifier nobody forgets — and hands the username back.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Mode = "signin" | "ask" | "answer";
+
+/** How long to wait after the last keystroke before asking whose picture to show. */
+const LOOKUP_DEBOUNCE_MS = 500;
 
 async function post(path: string, body: unknown) {
   const res = await fetch(path, {
@@ -40,6 +43,34 @@ export function SignIn({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [companyImage, setCompanyImage] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState<string | null>(null);
+
+  // Whose picture to show on the left — asked again, debounced, every time
+  // the identifier changes enough to plausibly be a different person. A
+  // stale response landing after a newer keystroke is discarded: `current`
+  // closes over the identifier this particular call was for.
+  useEffect(() => {
+    if (mode !== "signin" || identifier.trim().length < 3) {
+      setCompanyImage(null);
+      setCompanyName(null);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      post("/api/auth/branding-lookup", { identifier: identifier.trim() }).then(
+        ({ body }) => {
+          if (!current) return;
+          setCompanyImage(typeof body.loginImage === "string" ? body.loginImage : null);
+          setCompanyName(typeof body.companyName === "string" ? body.companyName : null);
+        },
+      );
+    }, LOOKUP_DEBOUNCE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [identifier, mode]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -86,8 +117,46 @@ export function SignIn({
   return (
     <div
       className="glass-layout"
-      style={{ display: "grid", placeItems: "center", padding: 24 }}
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 32,
+        padding: 24,
+      }}
     >
+      <div
+        aria-hidden={!companyImage}
+        style={{
+          width: "min(420px, 100%)",
+          aspectRatio: "4 / 3",
+          borderRadius: "var(--glass-radius-large)",
+          overflow: "hidden",
+          border: "1px solid var(--glass-border)",
+          background: "var(--glass-surface-sunken)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        {companyImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={companyImage}
+            alt={companyName ? `${companyName}'s sign-in picture` : "Sign-in picture"}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <span
+            className="glass-card__note"
+            style={{ fontSize: "1.5rem", fontWeight: 600, opacity: 0.5 }}
+          >
+            {productName}
+          </span>
+        )}
+      </div>
       <form
         className="glass-card"
         onSubmit={submit}

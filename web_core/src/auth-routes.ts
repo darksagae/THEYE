@@ -192,5 +192,161 @@ export function recoverRoute() {
   };
 }
 
+/**
+ * One authenticated call to the portal's bare apex, bearer-forwarded.
+ *
+ * Bare apex rather than the company's own subdomain — same reasoning as
+ * `loginRoute`: the caller already has a session, so the bearer token
+ * carries the company, and nothing here needs the wildcard subdomain that
+ * `portalFetch` in `portal.ts` relies on for tenant-scoped record reads.
+ */
+async function portalAuthed(
+  method: "GET" | "POST",
+  path: string,
+  token: string,
+  body?: unknown,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const res = await fetch(`${portalOrigin(null)}${path}`, {
+    method,
+    cache: "no-store",
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = (await res.json()) as Record<string, unknown>;
+  } catch {
+    // A gateway page rather than JSON.
+  }
+  return { status: res.status, body: parsed };
+}
+
+/**
+ * GET/POST /api/auth/security-question — setting and checking the question
+ * that gets you back in.
+ *
+ * The portal's own `/api/auth/security-question` existed and worked, and was
+ * reachable from nowhere: `RecoverySetup`'s form and its "is one already
+ * set?" check both call a path on *this* web, same-origin, and until now
+ * nothing here answered it — every attempt to set a question 404'd, silently,
+ * on every product. `recoverRoute` above is the asking half; this is the
+ * setting half.
+ */
+export function securityQuestionRoute() {
+  return {
+    async GET(req: NextRequest) {
+      const session = currentSession(req);
+      if (!session) {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      const answer = await portalAuthed(
+        "GET",
+        "/api/auth/security-question",
+        session.token,
+      );
+      return NextResponse.json(answer.body, { status: answer.status });
+    },
+    async POST(req: NextRequest) {
+      const session = currentSession(req);
+      if (!session) {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      let body: Record<string, unknown>;
+      try {
+        body = (await req.json()) as Record<string, unknown>;
+      } catch {
+        return NextResponse.json({ error: "Expected JSON" }, { status: 400 });
+      }
+      const answer = await portalAuthed(
+        "POST",
+        "/api/auth/security-question",
+        session.token,
+        body,
+      );
+      return NextResponse.json(answer.body, { status: answer.status });
+    },
+  };
+}
+
+/**
+ * GET/POST /api/auth/branding — the company's own sign-in image.
+ *
+ * GET reads it back so the settings form can show what is already set;
+ * POST replaces it, or clears it with `{ loginImage: null }`. Manager-only,
+ * enforced on the portal side.
+ */
+export function brandingRoute() {
+  return {
+    async GET(req: NextRequest) {
+      const session = currentSession(req);
+      if (!session) {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      const answer = await portalAuthed("GET", "/api/auth/branding", session.token);
+      return NextResponse.json(answer.body, { status: answer.status });
+    },
+    async POST(req: NextRequest) {
+      const session = currentSession(req);
+      if (!session) {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      let body: Record<string, unknown>;
+      try {
+        body = (await req.json()) as Record<string, unknown>;
+      } catch {
+        return NextResponse.json({ error: "Expected JSON" }, { status: 400 });
+      }
+      const answer = await portalAuthed(
+        "POST",
+        "/api/auth/branding",
+        session.token,
+        body,
+      );
+      return NextResponse.json(answer.body, { status: answer.status });
+    },
+  };
+}
+
+/**
+ * POST /api/auth/branding-lookup — the one thing the sign-in page may ask
+ * before anybody has signed in: whose picture to show.
+ *
+ * Unauthenticated by necessity — nobody has a session yet — so it answers
+ * with exactly two harmless things, a company name and an image, and answers
+ * the same shape whether or not the identifier exists. This is not a
+ * password check and must never become the place one is added: doing the
+ * real check here would let this route answer "right identifier, wrong
+ * password" by comparing response times or shapes, which `/api/auth/login`
+ * is careful not to.
+ */
+export function brandingLookupRoute(config: RouteConfig) {
+  return async function POST(req: NextRequest) {
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Expected JSON" }, { status: 400 });
+    }
+    const identifier = String(body.identifier ?? "").trim();
+    if (!identifier) {
+      return NextResponse.json({ companyName: null, loginImage: null });
+    }
+    try {
+      const answer = await portalPost("/api/auth/branding-lookup", {
+        identifier,
+        product: config.product,
+      });
+      return NextResponse.json(answer.body, { status: answer.status });
+    } catch {
+      // A network hiccup here should not block typing a password — only
+      // skip the picture.
+      return NextResponse.json({ companyName: null, loginImage: null });
+    }
+  };
+}
+
 /** Re-exported so a product's pages have one import for the whole session. */
 export { PortalError };

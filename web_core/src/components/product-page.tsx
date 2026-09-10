@@ -69,6 +69,7 @@ export function makePage(config: ProductConfig) {
     path,
     load,
     children,
+    after,
   }: {
     path: string;
     load: (session: PortalSession) => Promise<T>;
@@ -81,6 +82,18 @@ export function makePage(config: ProductConfig) {
      * and shows everybody else only their own.
      */
     children: (data: T, who: Signed) => ReactNode;
+    /**
+     * Content shown after the body regardless of whether `load` succeeded.
+     *
+     * `RecoverySetup` and `BrandingSetup` belong here, not in `children`: both
+     * write straight to the portal's own tables (a security question, a
+     * sign-in picture) and never touch whatever `load` fetched. Nesting them
+     * inside `children` ties two unrelated things together — a company whose
+     * till has never synced a branch, or whose `load` call is failing for any
+     * other reason, would lose the ability to set a recovery question at
+     * exactly the moment a manager most needs to reach for one.
+     */
+    after?: (who: Signed) => ReactNode;
   }) {
     const session = await requireSession(path);
 
@@ -118,6 +131,7 @@ export function makePage(config: ProductConfig) {
         currentPath={path}
       >
         {body}
+        {after ? after(session) : null}
       </GlassShell>
     );
   }
