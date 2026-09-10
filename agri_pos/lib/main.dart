@@ -45,8 +45,8 @@ void main() async {
   // (no blue)", in its own words. The palette carries that now; it used to
   // live in this product's own copy of the widget library.
   GlassLiquidTheme.configure(
-    dark: GlassPalettes.navyDark.withNeutralPrimaryAction(),
-    light: GlassPalettes.navyLight.withNeutralPrimaryAction(),
+    dark: GlassPalettes.neutralDark.withNeutralPrimaryAction(),
+    light: GlassPalettes.neutralLight.withNeutralPrimaryAction(),
   );
 
   // The online replica. The allowlist lives in db/cloud_tables.dart,

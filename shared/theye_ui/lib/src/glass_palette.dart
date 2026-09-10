@@ -210,7 +210,8 @@ class GlassPalette {
   /// A palette that differs from this one in a few places.
   ///
   /// How a product keeps a look of its own without a second copy of the file:
-  /// car sales' charcoal is `navyDark.copyWith(...)` with four colours changed,
+  /// car sales' charcoal is `neutralDark.copyWith(...)` with a few colours
+  /// changed,
   /// and agri and pharma keep their neutral primary action the same way.
   GlassPalette copyWith({
     Brightness? brightness,
@@ -322,18 +323,25 @@ class GlassPalette {
 class GlassPalettes {
   GlassPalettes._();
 
-  // ---------------------------------------------------------------- navy
+  // ------------------------------------------------------------- neutral
   //
-  // The default, and what every product except car sales ships with. Every
-  // dark value below is the exact literal it replaced.
+  // The default, and what every product ships with.
+  //
+  // These were navy: panels at 0xFF1A1A2E over 0xFF16213E, a slate border,
+  // blue-grey text, and a 0xFF3B82F6 that filled every selected chip, focus
+  // ring and primary action. The house has no blue in it, so the hues are
+  // gone and the greys they were tinting are left: the two themes are dark
+  // and light, not dark-blue and light-blue. `accentBlue` keeps its name
+  // and carries a silver, because hundreds of call sites read that name;
+  // car sales reached the same values first, in its own charcoal palette.
 
-  static final GlassPalette navyDark = GlassPalette(
+  static final GlassPalette neutralDark = GlassPalette(
     brightness: Brightness.dark,
     background: const Color(0xFF0A0A0A),
-    glassPrimary: const Color(0xFF1A1A2E),
-    glassSecondary: const Color(0xFF16213E),
-    glassAccent: const Color(0xFF2A2A3E),
-    glassBorder: const Color(0xFF4A5568),
+    glassPrimary: const Color(0xFF1C1C1C),
+    glassSecondary: const Color(0xFF2A2A2A),
+    glassAccent: const Color(0xFF3A3A3A),
+    glassBorder: const Color(0xFF4A4A4A),
     glassOverlay: const Color(0x1AFFFFFF),
     surfaceWash: Colors.white.withValues(alpha: 0.03),
     surfaceSunken: Colors.white.withValues(alpha: 0.05),
@@ -342,7 +350,7 @@ class GlassPalettes {
     surfaceChip: Colors.white.withValues(alpha: 0.12),
     surfaceSelected: Colors.white.withValues(alpha: 0.16),
     surfaceDisabled: Colors.white.withValues(alpha: 0.04),
-    surfaceDialog: const Color(0xFF12141C).withValues(alpha: 0.88),
+    surfaceDialog: const Color(0xFF141414).withValues(alpha: 0.88),
     borderFaint: Colors.white.withValues(alpha: 0.08),
     borderSubtle: Colors.white.withValues(alpha: 0.15),
     borderStandard: Colors.white.withValues(alpha: 0.25),
@@ -351,14 +359,14 @@ class GlassPalettes {
     hoverForeground: Colors.black,
     hoverForegroundMuted: Colors.black87,
     hoverSurfaceTint: Colors.black.withValues(alpha: 0.08),
-    primaryActionFill: const Color(0xFF3B82F6).withValues(alpha: 0.25),
-    primaryActionBorder: const Color(0xFF3B82F6).withValues(alpha: 0.6),
-    focusAccent: const Color(0xFF3B82F6),
+    primaryActionFill: Colors.white.withValues(alpha: 0.16),
+    primaryActionBorder: Colors.white.withValues(alpha: 0.42),
+    focusAccent: const Color(0xFFD4D4D8),
     shadowSoft: const Color(0x33000000),
     shadowStrong: const Color(0x66000000),
     shadowDialog: Colors.black.withValues(alpha: 0.45),
     scrim: Colors.black.withValues(alpha: 0.25),
-    accentBlue: const Color(0xFF3B82F6),
+    accentBlue: const Color(0xFFD4D4D8),
     accentGreen: const Color(0xFF10B981),
     accentPurple: const Color(0xFF8B5CF6),
     accentOrange: const Color(0xFFF59E0B),
@@ -367,13 +375,13 @@ class GlassPalettes {
     accentTeal: const Color(0xFF14B8A6),
     accentIndigo: const Color(0xFF6366F1),
     textPrimary: const Color(0xFFFFFFFF),
-    textSecondary: const Color(0xFFE2E8F0),
-    textTertiary: const Color(0xFF94A3B8),
-    textDisabled: const Color(0xFF64748B),
+    textSecondary: const Color(0xFFE4E4E7),
+    textTertiary: const Color(0xFFA1A1AA),
+    textDisabled: const Color(0xFF71717A),
     success: const Color(0xFF10B981),
     warning: const Color(0xFFF59E0B),
     error: const Color(0xFFEF4444),
-    info: const Color(0xFF3B82F6),
+    info: const Color(0xFFA3A3A3),
   );
 
   /// The light twin.
@@ -383,13 +391,13 @@ class GlassPalettes {
   /// fine as a fill and unreadable as the label text these are also used for —
   /// and the same file already carries those exact darker values for print, in
   /// [PdfGlassLiquidTheme].
-  static final GlassPalette navyLight = GlassPalette(
+  static final GlassPalette neutralLight = GlassPalette(
     brightness: Brightness.light,
-    background: const Color(0xFFF4F6FB),
+    background: const Color(0xFFF5F5F5),
     glassPrimary: const Color(0xFFFFFFFF),
-    glassSecondary: const Color(0xFFE9EDF6),
-    glassAccent: const Color(0xFFDCE3F0),
-    glassBorder: const Color(0xFFCBD5E1),
+    glassSecondary: const Color(0xFFEBEBEB),
+    glassAccent: const Color(0xFFE0E0E0),
+    glassBorder: const Color(0xFFD4D4D8),
     glassOverlay: const Color(0x14000000),
     surfaceWash: Colors.black.withValues(alpha: 0.022),
     surfaceSunken: Colors.black.withValues(alpha: 0.035),
@@ -398,7 +406,7 @@ class GlassPalettes {
     surfaceChip: Colors.black.withValues(alpha: 0.07),
     surfaceSelected: Colors.black.withValues(alpha: 0.10),
     surfaceDisabled: Colors.black.withValues(alpha: 0.03),
-    surfaceDialog: const Color(0xFFF7F8FA).withValues(alpha: 0.92),
+    surfaceDialog: const Color(0xFFF8F8F8).withValues(alpha: 0.92),
     borderFaint: Colors.black.withValues(alpha: 0.06),
     borderSubtle: Colors.black.withValues(alpha: 0.10),
     borderStandard: Colors.black.withValues(alpha: 0.14),
@@ -407,14 +415,14 @@ class GlassPalettes {
     hoverForeground: const Color(0xFFFFF8EC),
     hoverForegroundMuted: const Color(0xFFFFF8EC).withValues(alpha: 0.72),
     hoverSurfaceTint: Colors.white.withValues(alpha: 0.12),
-    primaryActionFill: const Color(0xFF2563EB).withValues(alpha: 0.18),
-    primaryActionBorder: const Color(0xFF2563EB).withValues(alpha: 0.55),
-    focusAccent: const Color(0xFF2563EB),
+    primaryActionFill: Colors.black.withValues(alpha: 0.10),
+    primaryActionBorder: Colors.black.withValues(alpha: 0.28),
+    focusAccent: const Color(0xFF52525B),
     shadowSoft: const Color(0x14000000),
     shadowStrong: const Color(0x24000000),
     shadowDialog: Colors.black.withValues(alpha: 0.18),
     scrim: Colors.black.withValues(alpha: 0.12),
-    accentBlue: const Color(0xFF2563EB),
+    accentBlue: const Color(0xFF52525B),
     accentGreen: const Color(0xFF059669),
     accentPurple: const Color(0xFF7C3AED),
     accentOrange: const Color(0xFFB45309),
@@ -422,14 +430,14 @@ class GlassPalettes {
     accentPink: const Color(0xFFDB2777),
     accentTeal: const Color(0xFF0D9488),
     accentIndigo: const Color(0xFF4F46E5),
-    textPrimary: const Color(0xFF0F172A),
-    textSecondary: const Color(0xFF1E293B),
-    textTertiary: const Color(0xFF475569),
-    textDisabled: const Color(0xFF94A3B8),
+    textPrimary: const Color(0xFF18181B),
+    textSecondary: const Color(0xFF27272A),
+    textTertiary: const Color(0xFF52525B),
+    textDisabled: const Color(0xFFA1A1AA),
     success: const Color(0xFF059669),
     warning: const Color(0xFFB45309),
     error: const Color(0xFFDC2626),
-    info: const Color(0xFF2563EB),
+    info: const Color(0xFF52525B),
   );
 }
 

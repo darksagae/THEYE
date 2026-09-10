@@ -42,7 +42,7 @@ void main() {
       // ColorScheme.primary stay charcoal whatever preset is chosen. The
       // pinning is load-bearing, not an oversight.
 
-      const before = Color(0xFF2A2A3E);
+      const before = Color(0xFF3A3A3A);
       GlassLiquidTheme.updateBackgroundColors(
         primary: const Color(0xFF000001),
         secondary: const Color(0xFF000002),
@@ -65,8 +65,8 @@ void main() {
       );
       GlassLiquidTheme.resetToDefault();
       expect(GlassLiquidTheme.currentBackground, const Color(0xFF0A0A0A));
-      expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1A1A2E));
-      expect(GlassLiquidTheme.glassSecondary, const Color(0xFF16213E));
+      expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
+      expect(GlassLiquidTheme.glassSecondary, const Color(0xFF2A2A2A));
     });
   });
 

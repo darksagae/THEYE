@@ -149,10 +149,11 @@ void main() {
       await _loadIcons();
       await _loadMono();
       // Every GlassLiquidTheme.textPrimary / surface* getter reads a single
-      // static palette, and it defaults to navyDark regardless of what
-      // materialTheme() is handed. Left unset, this rendered navy-dark's
-      // near-white text and near-transparent surfaces onto a light
-      // scaffold -- the washed-out, barely-there screens of the first run.
+      // static palette, and it defaults to neutralDark regardless of what
+      // materialTheme() is handed. Left unset, this rendered the dark
+      // dark-theme text and near-transparent surfaces onto a light
+      // palette's own text and surfaces onto a light scaffold -- the
+      // washed-out, barely-there screens of the first run.
       GlassLiquidTheme.applyBrightness(Brightness.dark);
 
       sqfliteFfiInit();

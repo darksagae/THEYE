@@ -160,8 +160,6 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   };
 
   Future<void> _select(int orderId) async {
-    // Picking a ticket is only ever the first half of wanting to see it.
-    _cardView = 'ticket';
     final lines = await _db.linesOf(orderId);
     final total = await _db.orderTotal(orderId);
     final paid = await _db.amountPaid(orderId);
@@ -912,8 +910,11 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                 // The one the waiter is being asked to act
                 // on, so it is the one that shouts.
                 'ready' => GlassLiquidTheme.success,
-                'sent' => GlassLiquidTheme.accentBlue,
-                'served' => GlassLiquidTheme.accentPurple,
+                // Amber while the kitchen has it, teal once it is on the
+                // table: the two states a waiter scans this list for, told
+                // apart without either of them being blue.
+                'sent' => GlassLiquidTheme.accentOrange,
+                'served' => GlassLiquidTheme.accentTeal,
                 _ => GlassLiquidTheme.textTertiary,
               },
             ),
@@ -930,7 +931,14 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                     : GlassLiquidTheme.textTertiary,
               ),
           ],
-          onTap: () => _select(o['id'] as int),
+          onTap: () {
+            // The switch belongs to the tap, not to _select: a Timer.periodic
+            // reloads this screen every few seconds and _load re-selects the
+            // open ticket, so switching inside _select threw the waiter off
+            // Pay and back to Ticket on the next refresh -- mid-payment.
+            setState(() => _cardView = 'ticket');
+            _select(o['id'] as int);
+          },
         );
       },
     );
@@ -997,7 +1005,10 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
         _totalRow('Total', money.format(_total)),
         const SizedBox(height: GlassLiquidTheme.spacingSmall),
         GlassButton(
-          backgroundColor: GlassLiquidTheme.accentBlue,
+          // Amber, not the accent: `accentBlue` carries a silver now that the
+          // house has no blue, and a silver fill under white text cannot be
+          // read. Amber is what a kitchen is anyway.
+          backgroundColor: GlassLiquidTheme.accentOrange,
           onPressed: _send,
           child: const Text('Send to kitchen'),
         ),
