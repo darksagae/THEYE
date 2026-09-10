@@ -58,11 +58,35 @@ class ControlCenterApp extends StatelessWidget {
     );
   }
 
+  // Material 3 derives FilledButton's colors from the seed
+  // (colorScheme.primary / onPrimary) rather than the seed itself, and for
+  // both palettes below that derivation lands on two close tones of the
+  // same colour -- pale blue text on a paler blue fill in `slate`, a
+  // similar near-miss in `paper`. Algorithmically contrast-checked, hard to
+  // actually read at a glance: the same lesson every product's own "Sign
+  // In" button already needed, applied here once so it covers "Sign in" on
+  // all twelve control apps' login screens and every other FilledButton in
+  // control_core, rather than fixing them one login screen at a time.
+  static final _slateFilledButton = FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: const Color(0xFF4DA3FF),
+      foregroundColor: Colors.white,
+    ),
+  );
+
+  static final _paperFilledButton = FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: const Color(0xFF1E293B),
+      foregroundColor: Colors.white,
+    ),
+  );
+
   ThemeData _slate() => ThemeData(
         scaffoldBackgroundColor: const Color(0xFF0E1116),
         textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
         colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF4DA3FF), brightness: Brightness.dark),
+        filledButtonTheme: _slateFilledButton,
         useMaterial3: true,
       );
 
@@ -71,6 +95,7 @@ class ControlCenterApp extends StatelessWidget {
         textTheme: GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme),
         colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF1E293B), brightness: Brightness.light),
+        filledButtonTheme: _paperFilledButton,
         useMaterial3: true,
       );
 }
