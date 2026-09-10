@@ -132,7 +132,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.4,
-                          color: Colors.white70,
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -142,7 +142,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -151,7 +151,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         'This desktop is locked until an admin approves it.\nScan the QR with the mobile admin app to pair.',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.8),
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -167,13 +167,13 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                           data: jsonEncode(_payload),
                           version: QrVersions.auto,
                           size: 220,
-                          backgroundColor: Colors.white,
+                          backgroundColor: GlassLiquidTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'Device ID: ${_payload!['device_id']}',
-                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                        style: GoogleFonts.poppins(fontSize: 12, color: GlassLiquidTheme.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
@@ -182,7 +182,7 @@ class _PairingLockScreenState extends State<PairingLockScreen> {
                         _status == 'approved'
                             ? 'Approved by admin. Assigning client: ${_assignedClientName ?? ''}'
                             : 'Waiting for admin approval…',
-                        style: GoogleFonts.poppins(fontSize: 14, color: Colors.white70),
+                        style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),

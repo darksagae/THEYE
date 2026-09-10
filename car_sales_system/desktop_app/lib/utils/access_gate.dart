@@ -5,11 +5,11 @@ import 'package:theye_ui/theme.dart';
 
 import '../services/auth_service.dart';
 
-/// PIN for Payments, Demand Letters, Reminders, and Reports.
+/// PIN for Payments, Demand Letters, Reminders, Reports, and Settings.
 ///
 /// Set from Company Profile, by an admin only -- see [showChangeDialog].
 /// Everything else about the tabs stays on the sidebar; this only guards
-/// what a click on one of those four does once it lands.
+/// what a click on one of those lands on.
 class AccessGate {
   AccessGate._();
 
@@ -136,7 +136,7 @@ class AccessGate {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Protects Payments, Demand Letters, Reminders, and Reports.',
+                'Protects Payments, Demand Letters, Reminders, Reports, and Settings.',
                 style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 16),

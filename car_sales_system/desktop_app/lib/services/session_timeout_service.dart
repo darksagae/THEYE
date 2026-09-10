@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 
 import 'auth_service.dart';
 import 'client_activity_service.dart';
 import 'cloud_api_service.dart';
+import 'guest_profile_snapshot.dart';
+import '../database/database_helper.dart';
 import '../screens/glass_login_screen.dart';
 
 /// Tracks user activity while logged in and locks the app after [idleLimit] of inactivity.
@@ -78,7 +81,10 @@ class SessionTimeoutService {
   /// [ClientActivityService.logUserLogout] had no caller.
   Future<void> signOut() async {
     final username = await AuthService().getCurrentUser();
-    if (username != null && username.isNotEmpty) {
+    // A visitor is not this machine's staff -- there is nowhere on this
+    // machine to record their logout against, and the cloud already has its
+    // own record of their session ending.
+    if (username != null && username.isNotEmpty && !GuestSession.isActive) {
       await ClientActivityService().logUserLogout(username);
     }
     await _endSession();
@@ -86,13 +92,24 @@ class SessionTimeoutService {
 
   Future<void> _lockOut() async {
     // The idle path stays silent: nobody chose this, so there is nothing to
-    // report beyond the session ending.
+    // report beyond the session ending. It still has to end a guest's
+    // session correctly below -- a visitor who walks away is exactly who
+    // this machine's owner needs their own database back from soonest.
     await _endSession();
   }
 
   Future<void> _endSession() async {
     stopSession();
-    await CloudApiService().logoutCloud();
+    if (GuestSession.isActive) {
+      // A visitor's records and profile go with them. The database
+      // connection is closed first so GuestSession.end()'s delete of the
+      // scratch file is not fighting a handle still open on it.
+      await DatabaseHelper().close();
+      await GuestSession.end();
+      await GuestProfileSnapshot.restore();
+    } else {
+      await CloudApiService().logoutCloud();
+    }
     await AuthService().clearCurrentUser();
     final nav = navigatorKey.currentState;
     if (nav == null) return;

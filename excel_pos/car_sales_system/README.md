@@ -64,7 +64,14 @@ value the sheet is showing, so what's stored always matches what was on screen.
    Private Sub Workbook_Open()
        mod_App.WorkbookOpen
    End Sub
+
+   Private Sub Workbook_BeforeClose(Cancel As Boolean)
+       mod_App.WorkbookClosing
+   End Sub
    ```
+   The second sub matters if this file is ever going to sit on a shared
+   OneDrive (see "Sharing this file between machines" below) — without it,
+   whatever was on screen when the file closes gets saved into it.
 5. Double-click **mod_Setup**, click inside `CreateAllButtons`, press **F5** —
    this draws and wires all 12 buttons for you.
 6. **File → Save As → "Excel Macro-Enabled Workbook (\*.xlsm)"**.
@@ -114,3 +121,33 @@ SQLite's own file locking stops corruption if the app and this workbook are
 open at once, but there's no protection beyond "last write wins" if the same
 quotation is edited in both simultaneously. Fine for a pilot; worth an API
 layer before real multi-user use.
+
+## Sharing this file between machines
+
+A natural setup: the same company Microsoft/Excel account signed into every
+desk, this workbook saved to the OneDrive that account shares — partly so
+Excel is licensed everywhere, partly because OneDrive's own "last synced"
+timestamp is a free, visible signal that a given machine's Excel has gone
+quiet (worth checking if that machine is actually having a problem).
+
+That's fine for the *file's* presence and sync status. It is not fine for
+the file's *content*, and the two need to be kept separate:
+
+- **The database never follows the file.** `mod_Paths` re-detects
+  `sales_system.db` fresh on every sign-in, pointed at whatever PC is
+  running Excel right now. Sales data itself cannot leak between machines
+  through this workbook, synced or not.
+- **The workbook's cells can, if nothing clears them.** Signing in writes
+  real customer names, vehicles and amounts onto the Dashboard and
+  Quotation sheets. Save the file in that state — or let OneDrive's
+  AutoSave do it, which happens in the background without anyone choosing
+  to — and the next machine to open that same file can see the previous
+  session's real sales, not just the blank template.
+
+`ClearSensitiveData` (`mod_App.bas`) wipes both sheets on Logout and again
+from `Workbook_BeforeClose`, so nothing sensitive is ever what actually gets
+saved into the shared copy — and both sheets are `xlSheetVeryHidden` rather
+than plain hidden, so unhiding them takes the VBA editor, not a right-click
+in Excel's own menu. Between those two, the file can sit on a shared
+OneDrive for its sync status alone, and the worst a machine with no
+password sees on opening it is the sign-in screen.

@@ -845,10 +845,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: Colors.orange,
-              onPrimary: Colors.white,
-              surface: Colors.white,
+              onPrimary: GlassLiquidTheme.textPrimary,
+              surface: GlassLiquidTheme.textPrimary,
               onSurface: Colors.black,
             ),
           ),
@@ -937,9 +937,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
@@ -970,7 +970,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             'Enter the S/N from your physical document to verify the CIF calculation',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -981,22 +981,22 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   controller: _snVerificationController,
                   decoration: InputDecoration(
                     hintText: 'Enter S/N (e.g., 1.0, 149, 688)',
-                    hintStyle: GoogleFonts.poppins(color: Colors.white70),
-                    prefixIcon: Icon(Icons.tag, color: Color(0xFFFFFAF0)),
+                    hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+                    prefixIcon: Icon(Icons.tag, color: GlassLiquidTheme.textSecondary),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0).withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0).withOpacity(0.3)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Color(0xFFFFFAF0)),
+                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     ),
                   ),
-                  style: GoogleFonts.poppins(color: Colors.white),
+                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1015,7 +1015,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: GlassLiquidTheme.accentBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: GlassLiquidTheme.textPrimary,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
@@ -1146,7 +1146,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               'Suggested corrections:',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
                 fontSize: 12,
               ),
             ),
@@ -1162,7 +1162,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     child: Text(
                       issue,
                       style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                         fontSize: 11,
                       ),
                     ),
@@ -1177,7 +1177,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 onPressed: () => _applySNCorrections(result.correctedVehicle!),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
+                  foregroundColor: GlassLiquidTheme.textPrimary,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 child: Text(
@@ -1695,24 +1695,29 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          // Not transparent: this screen is pushed as its own route, so
+          // there is no screen left behind it painting a background --
+          // "transparent" here was a plain black bar across the app bar,
+          // the one strip the body's own gradient Container (below)
+          // doesn't reach.
+          backgroundColor: GlassLiquidTheme.currentBackground,
           appBar: AppBar(
             title: Text(
               widget.type == InvoiceType.quotation ? 'Create Quotation' : 'Create Invoice',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: GlassLiquidTheme.textPrimary,
               ),
             ),
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              icon: Icon(Icons.arrow_back, color: GlassLiquidTheme.textPrimary),
               onPressed: () => Navigator.of(context).pop(),
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.save, color: Colors.white),
+                icon: Icon(Icons.save, color: GlassLiquidTheme.textPrimary),
                 onPressed: _saveInvoice,
               ),
             ],
@@ -1750,11 +1755,11 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _saveInvoice,
-            backgroundColor: Colors.white.withOpacity(0.14),
-            icon: const Icon(Icons.save, color: Colors.white),
+            backgroundColor: GlassLiquidTheme.surfaceChip,
+            icon: Icon(Icons.save, color: GlassLiquidTheme.textPrimary),
             label: Text(
               widget.type == InvoiceType.quotation ? 'Save Quotation' : 'Save Invoice',
-              style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600),
             ),
           ),
         );
@@ -1789,17 +1794,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -1807,14 +1812,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.payments, color: Colors.white),
+                Icon(Icons.payments, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Text(
                   'Phase 1 - Upfront Costs',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
                 const Spacer(),
@@ -1891,7 +1896,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 _applyPhaseTwoDefaultFromSelections();
                               });
                             },
-                            title: Text('C&F Mombasa', style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
+                            title: Text('C&F Mombasa', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12)),
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
                             dense: true,
@@ -1933,7 +1938,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 _applyPhaseTwoDefaultFromSelections();
                               });
                             },
-                            title: Text('Clearance', style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
+                            title: Text('Clearance', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12)),
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
                             dense: true,
@@ -1975,7 +1980,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 _applyPhaseTwoDefaultFromSelections();
                               });
                             },
-                            title: Text('C&F Kampala', style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
+                            title: Text('C&F Kampala', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontSize: 12)),
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
                             dense: true,
@@ -1999,13 +2004,13 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         title: Text(
                           'Phase 2',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
                           'Include settlement in calculation and PDF',
-                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
+                          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                         ),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
@@ -2029,13 +2034,13 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         title: Text(
                           'Duty free',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
                           'Only registration fee, stamp duty and reg form',
-                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
+                          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                         ),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
@@ -2060,13 +2065,13 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         title: Text(
                           'Include tax to URA',
                           style: GoogleFonts.poppins(
-                            color: Colors.white,
+                            color: GlassLiquidTheme.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
                           'Include URA taxes in invoice (untick to exclude)',
-                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
+                          style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                         ),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
@@ -2093,12 +2098,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('C&F Mombasa (Japan → Mombasa)', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('C&F Mombasa (Japan → Mombasa)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCell(
                           TextFormField(
                             controller: _cfMombasaController,
                             enabled: _tickCfMombasa,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             onChanged: (value) {
                               if (_tickCfMombasa) {
@@ -2110,31 +2115,31 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               disabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             ),
                           ),
                         ),
-                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(cfMsaValue)}', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(cfMsaValue)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('Clearance Mombasa → Kampala', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('Clearance Mombasa → Kampala', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCell(
                           TextFormField(
                             controller: _clearanceMsaToKlaController,
                             enabled: _tickClearance,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             onChanged: (value) {
                               if (_tickClearance) {
@@ -2146,31 +2151,31 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               disabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             ),
                           ),
                         ),
-                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(clearanceValue)}', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(clearanceValue)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('C&F Kampala (Japan → Kampala)', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('C&F Kampala (Japan → Kampala)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCell(
                           TextFormField(
                             controller: _cfKampalaController,
                             enabled: _tickCfKampala,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             onChanged: (value) {
                               if (_tickCfKampala) {
@@ -2182,30 +2187,30 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               disabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             ),
                           ),
                         ),
-                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(cfKlaValue)}', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(cfKlaValue)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('TT Charges', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('TT Charges', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCell(
                           TextFormField(
                             controller: _ttOverrideController,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             onChanged: (value) {
                               setState(() {
@@ -2215,17 +2220,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             ),
                           ),
                         ),
-                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(ttUsd * ratePhase1)}', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('${NumberFormat('#,##0.00').format(ttUsd * ratePhase1)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
@@ -2234,7 +2239,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Exchange Rate (UGX/USD)', style: GoogleFonts.poppins(color: Colors.white70)),
+                              Text('Exchange Rate (UGX/USD)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
                               const SizedBox(height: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -2271,7 +2276,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             ],
                           ),
                         ),
-                        _buildTableCell(Text('1.00', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('1.00', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         _buildTableCell(
                           Row(
                             children: [
@@ -2281,8 +2286,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   enabled: !_isExchangeRatePhase1Locked,
                                   style: GoogleFonts.poppins(
                                     color: _isExchangeRatePhase1Locked 
-                                        ? Colors.white.withOpacity(0.6) 
-                                        : Colors.white,
+                                        ? GlassLiquidTheme.textSecondary 
+                                        : GlassLiquidTheme.textPrimary,
                                   ),
                                   keyboardType: TextInputType.number,
                                   onChanged: (value) {
@@ -2293,15 +2298,15 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   decoration: InputDecoration(
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     disabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.surfaceChip),
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   ),
@@ -2338,7 +2343,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('First Installment Total', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('First Installment Total', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                       Text(
                         'UGX ${NumberFormat('#,##0.00').format(firstInstallment)}',
                         style: GoogleFonts.poppins(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 16),
@@ -2399,17 +2404,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -2417,14 +2422,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.assignment_turned_in, color: Colors.white),
+                Icon(Icons.assignment_turned_in, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Text(
                   'Phase 2 - Settlement',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
               ],
@@ -2444,32 +2449,32 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     TableRow(
                       children: [
                         _buildTableHeader('Settlement Component'),
-                        _buildTableCellRight(Text('UGX', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.white))),
+                        _buildTableCellRight(Text('UGX', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('Taxes payable to URA', style: GoogleFonts.poppins(color: Colors.white70))),
-                        _buildTableCellRight(Text('${NumberFormat('#,##0').format(uraTaxes)}', style: GoogleFonts.poppins(color: Colors.white))),
+                        _buildTableCell(Text('Taxes payable to URA', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                        _buildTableCellRight(Text('${NumberFormat('#,##0').format(uraTaxes)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                       ],
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('Number Plate', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('Number Plate', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCellRight(
                           TextFormField(
                             controller: _numberPlateController,
                             enabled: _includePhaseTwo,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -2484,21 +2489,21 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('3rd Party Insurance', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('3rd Party Insurance', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCellRight(
                           TextFormField(
                             controller: _thirdPartyInsuranceController,
                             enabled: _includePhaseTwo,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -2513,21 +2518,21 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('Agent Fees (Registration Process)', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('Agent Fees (Registration Process)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCellRight(
                           TextFormField(
                             controller: _agentFeesController,
                             enabled: _includePhaseTwo,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -2542,7 +2547,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     ),
                     TableRow(
                       children: [
-                        _buildTableCell(Text('Registration Process', style: GoogleFonts.poppins(color: Colors.white70))),
+                        _buildTableCell(Text('Registration Process', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                         _buildTableCellRight(Text('${NumberFormat('#,##0').format(regProcess)}', style: GoogleFonts.poppins(color: Colors.orange, fontWeight: FontWeight.bold))),
                       ],
                     ),
@@ -2562,7 +2567,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Registration Process (Total)', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                          Text('Registration Process (Total)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                           Text(
                             'UGX ${NumberFormat('#,##0').format(secondInstallment)}',
                             style: GoogleFonts.poppins(color: Colors.purple, fontWeight: FontWeight.bold, fontSize: 16),
@@ -2573,7 +2578,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Grand Total (Phase 1 + Phase 2)', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                          Text('Grand Total (Phase 1 + Phase 2)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
                           Text(
                             'UGX ${NumberFormat('#,##0').format(secondInstallment + _phaseOneTotal())}',
                             style: GoogleFonts.poppins(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 18),
@@ -2611,7 +2616,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             children: [
               const Icon(Icons.info_outline, color: Color(0xFF667EEA)),
               const SizedBox(width: 12),
-              Text('Technical Breakdown', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+              Text('Technical Breakdown', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: GlassLiquidTheme.textPrimary)),
             ],
           ),
           const SizedBox(height: 12),
@@ -2705,25 +2710,25 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         hintStyle: GoogleFonts.poppins(color: Colors.white38),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
-        focusedBorder: const OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xFFFFFAF0)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05),
-        prefixIcon: const Icon(Icons.attach_money, color: Color(0xFFFFFAF0), size: 18),
+        fillColor: GlassLiquidTheme.surfacePanel,
+        prefixIcon: Icon(Icons.attach_money, color: GlassLiquidTheme.textSecondary, size: 18),
       ),
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
     );
@@ -2735,7 +2740,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.poppins(color: Colors.white70)),
+        Text(label, style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
         Text(
           () {
             if (label.toLowerCase().contains('year')) {
@@ -2744,7 +2749,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             final formatted = moneyFmt.format(amount);
             return currency.isEmpty ? formatted : '$currency $formatted';
           }(),
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -2755,17 +2760,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Widget _buildInvoiceHeaderTable() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -2773,14 +2778,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.receipt_long, color: Colors.white),
+                Icon(Icons.receipt_long, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Text(
                   'Invoice Information',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
               ],
@@ -2803,14 +2808,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                          border: Border.all(color: GlassLiquidTheme.borderStandard),
                             borderRadius: BorderRadius.circular(8),
-                          color: Colors.white.withOpacity(0.1),
+                          color: GlassLiquidTheme.surfacePanel,
                         ),
                         child: Text(
                           widget.invoice?.invoiceNumber ?? 'Auto-generated',
                           style: GoogleFonts.poppins(
-                            color: Colors.white.withOpacity(0.8),
+                            color: GlassLiquidTheme.textSecondary,
                             fontSize: 14,
                           ),
                         ),
@@ -2820,16 +2825,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     _buildTableCell(
                       TextFormField(
                         controller: _invoiceDateController,
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Auto-set from current date',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -2848,16 +2853,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                           Expanded(
                             child: TextFormField(
                               controller: _dueDateController,
-                              style: GoogleFonts.poppins(color: Colors.white),
+                              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                               decoration: InputDecoration(
                                 hintText: 'YYYY-MM-DD (default: +5 working days)',
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               ),
@@ -2932,17 +2937,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Widget _buildCustomerInformationTable() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -2950,14 +2955,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.person, color: Colors.white),
+                Icon(Icons.person, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Text(
                   'Customer Information',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
               ],
@@ -2979,7 +2984,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     _buildTableCell(
                       TextFormField(
                         controller: _customerNameController,
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return 'Please enter customer name';
@@ -2989,11 +2994,11 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         decoration: InputDecoration(
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -3003,18 +3008,18 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     _buildTableCell(
                       TextFormField(
                         controller: _customerEmailController,
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           hintText: 'N/A',
                           hintStyle: GoogleFonts.poppins(color: Colors.white54),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -3028,16 +3033,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     _buildTableCell(
                       TextFormField(
                         controller: _customerPhoneController,
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         keyboardType: TextInputType.phone,
                         decoration: InputDecoration(
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -3047,18 +3052,18 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     _buildTableCell(
                       TextFormField(
                         controller: _customerAddressController,
-                        style: GoogleFonts.poppins(color: Colors.white),
+                        style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                         maxLines: 2,
                         decoration: InputDecoration(
                           hintText: 'N/A',
                           hintStyle: GoogleFonts.poppins(color: Colors.white54),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                            borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -3081,7 +3086,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         text,
         style: GoogleFonts.poppins(
           fontWeight: FontWeight.w600,
-          color: Colors.white70,
+          color: GlassLiquidTheme.textSecondary,
           fontSize: 14,
         ),
       ),
@@ -3108,17 +3113,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Widget _buildVehicleDetailsTable() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -3126,14 +3131,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.directions_car, color: Colors.white),
+                Icon(Icons.directions_car, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Text(
                   'Vehicle Details',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                 ),
               ],
@@ -3147,9 +3152,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0A0E21),
+                    color: GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: GlassLiquidTheme.surfacePanel),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3161,7 +3166,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             'Search URA Database',
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                             ),
                           ),
                           ElevatedButton.icon(
@@ -3190,7 +3195,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: GlassLiquidTheme.accentBlue,
-                              foregroundColor: Colors.white,
+                              foregroundColor: GlassLiquidTheme.textPrimary,
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
                           ),
@@ -3201,7 +3206,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         'Select vehicle from the official URA database to auto-populate details and calculate accurate taxes.',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.white70,
+                          color: GlassLiquidTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -3232,15 +3237,15 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: TextEditingController(text: _selectedMake ?? ''),
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3254,17 +3259,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 flex: 2,
                                 child: TextFormField(
                                   controller: _modelController,
-                                  style: GoogleFonts.poppins(color: Colors.white),
+                                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                   decoration: InputDecoration(
                                     hintText: 'e.g. 120i',
                                     hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 12),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   ),
@@ -3272,22 +3277,22 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                               ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                                child: Text(' / ', style: GoogleFonts.poppins(color: Colors.white70)),
+                                child: Text(' / ', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
                               ),
                               Expanded(
                                 child: TextFormField(
                                   controller: _modelSuffixController,
-                                  style: GoogleFonts.poppins(color: Colors.white),
+                                  style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                   decoration: InputDecoration(
                                     hintText: 'Optional',
                                     hintStyle: GoogleFonts.poppins(color: Colors.white38, fontSize: 12),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                      borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   ),
@@ -3304,16 +3309,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: TextEditingController(text: _selectedYear?.toString() ?? ''),
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3323,16 +3328,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: TextEditingController(text: _selectedEngineCC?.toString() ?? ''),
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3346,16 +3351,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: TextEditingController(text: _selectedCifUSD?.toString() ?? ''),
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3365,15 +3370,15 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: _snVerificationController,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3387,16 +3392,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           TextFormField(
                             controller: _chassisNoController,
-                            style: GoogleFonts.poppins(color: Colors.white),
+                            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                             decoration: InputDecoration(
                               hintText: 'Enter chassis/VIN',
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -3412,7 +3417,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           Container(
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white.withOpacity(0.3)),
+                              border: Border.all(color: GlassLiquidTheme.borderStandard),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: DropdownButtonHideUnderline(
@@ -3420,7 +3425,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 value: _selectedFuelType,
                                 isExpanded: true,
                                 dropdownColor: Colors.grey[800],
-                                style: GoogleFonts.poppins(color: Colors.white),
+                                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                 items: _fuelTypeOptions.map((String fuelType) {
                                   return DropdownMenuItem<String>(
                                     value: fuelType,
@@ -3445,7 +3450,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           Container(
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white.withOpacity(0.3)),
+                              border: Border.all(color: GlassLiquidTheme.borderStandard),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: DropdownButtonHideUnderline(
@@ -3453,7 +3458,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 value: _selectedTransmission,
                                 isExpanded: true,
                                 dropdownColor: Colors.grey[800],
-                                style: GoogleFonts.poppins(color: Colors.white),
+                                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                 items: _transmissionOptions.map((String transmission) {
                                   return DropdownMenuItem<String>(
                                     value: transmission,
@@ -3482,7 +3487,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           Container(
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white.withOpacity(0.3)),
+                              border: Border.all(color: GlassLiquidTheme.borderStandard),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: DropdownButtonHideUnderline(
@@ -3490,7 +3495,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 value: _selectedVehicleClass,
                                 isExpanded: true,
                                 dropdownColor: Colors.grey[800],
-                                style: GoogleFonts.poppins(color: Colors.white),
+                                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                 items: _vehicleTypeOptions.map((String vt) {
                                   return DropdownMenuItem<String>(
                                     value: vt,
@@ -3529,16 +3534,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   child: TextFormField(
                                     controller: _importDutyPctController,
                                     keyboardType: TextInputType.number,
-                                    style: GoogleFonts.poppins(color: Colors.white),
+                                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                     decoration: InputDecoration(
                                       hintText: 'Import Duty %',
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     ),
@@ -3550,16 +3555,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                   child: TextFormField(
                                     controller: _envLevyPctController,
                                     keyboardType: TextInputType.number,
-                                    style: GoogleFonts.poppins(color: Colors.white),
+                                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                     decoration: InputDecoration(
                                       hintText: 'Environmental (Surcharge) %',
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     ),
@@ -3582,7 +3587,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                               Expanded(
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                                    border: Border.all(color: GlassLiquidTheme.borderStandard),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -3590,7 +3595,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                       value: _isCustomColor ? 'Custom...' : _selectedColor,
                                       isExpanded: true,
                                       dropdownColor: Colors.grey[800],
-                                      style: GoogleFonts.poppins(color: Colors.white),
+                                      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                       items: [
                                         ..._colorOptions.map((c) => DropdownMenuItem<String>(
                                               value: c,
@@ -3630,16 +3635,16 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _customColorController,
-                                    style: GoogleFonts.poppins(color: Colors.white),
+                                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                     decoration: InputDecoration(
                                       hintText: 'Enter custom color',
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                       ),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     ),
@@ -3656,7 +3661,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         _buildTableCell(
                           Container(
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white.withOpacity(0.3)),
+                              border: Border.all(color: GlassLiquidTheme.borderStandard),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: DropdownButtonHideUnderline(
@@ -3664,7 +3669,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                                 value: _selectedCountryCode,
                                 isExpanded: true,
                                 dropdownColor: Colors.grey[800],
-                                style: GoogleFonts.poppins(color: Colors.white),
+                                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                                 items: _countryOptions.map((m) {
                                   return DropdownMenuItem<String>(
                                     value: m['code']!,
@@ -3716,18 +3721,18 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text('Make: $_selectedMake', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Model: $_selectedModel', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Year: $_selectedYear', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
+                        Text('Make: $_selectedMake', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Model: $_selectedModel', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Year: $_selectedYear', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
                   if (_selectedEngineCC != null)
-                    Text('Engine: ${_selectedEngineCC}cc', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Fuel Type: $_selectedFuelType', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Transmission: $_selectedTransmission', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
+                    Text('Engine: ${_selectedEngineCC}cc', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Fuel Type: $_selectedFuelType', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Transmission: $_selectedTransmission', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
                         if (_chassisNoController.text.trim().isNotEmpty)
-                          Text('Chassis No.: ${_chassisNoController.text.trim()}', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Vehicle Type: $_selectedVehicleClass', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Color: ${_isCustomColor ? _customColorController.text : _selectedColor}', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
-                        Text('Country of Origin: ${_countryOptions.firstWhere((c) => c['code'] == _selectedCountryCode)['label']}', style: GoogleFonts.poppins(fontSize: 14, color: Colors.white)),
+                          Text('Chassis No.: ${_chassisNoController.text.trim()}', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Vehicle Type: $_selectedVehicleClass', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Color: ${_isCustomColor ? _customColorController.text : _selectedColor}', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
+                        Text('Country of Origin: ${_countryOptions.firstWhere((c) => c['code'] == _selectedCountryCode)['label']}', style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary)),
                   if (_selectedSerialNumber != null)
                     Container(
                       margin: const EdgeInsets.only(top: 4),
@@ -3818,9 +3823,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
@@ -3834,14 +3839,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       children: [
           Row(
             children: [
-              const Icon(Icons.category, color: Color(0xFFFFFAF0)),
+              Icon(Icons.category, color: GlassLiquidTheme.textSecondary),
               const SizedBox(width: 12),
         Text(
                 'Vehicle Classification',
           style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
           ),
         ),
             ],
@@ -3850,7 +3855,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           Text(
             'Select the vehicle class for accurate tax calculation:',
             style: GoogleFonts.poppins(
-              color: Colors.white70,
+              color: GlassLiquidTheme.textSecondary,
               fontSize: 14,
             ),
           ),
@@ -3859,24 +3864,24 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             value: _selectedVehicleClass,
             decoration: InputDecoration(
               labelText: 'Vehicle Class',
-              labelStyle: GoogleFonts.poppins(color: Colors.white70),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: GlassLiquidTheme.surfacePanel,
             ),
-            dropdownColor: const Color(0xFF1A1F3A),
-            style: GoogleFonts.poppins(color: Colors.white),
+            dropdownColor: GlassLiquidTheme.surfacePanel,
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             items: const [
               DropdownMenuItem(value: 'Car', child: Text('Car')),
               DropdownMenuItem(value: 'Light Truck', child: Text('Light Truck')),
@@ -3904,23 +3909,23 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               initialValue: _selectedTonnage?.toString() ?? '',
               decoration: InputDecoration(
                 labelText: 'Tonnage (required for trucks)',
-                labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                 ),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.05),
+                fillColor: GlassLiquidTheme.surfacePanel,
               ),
-              style: GoogleFonts.poppins(color: Colors.white),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
               keyboardType: TextInputType.number,
               validator: (value) {
                 if (_selectedVehicleClass != 'Car' && (value == null || value.isEmpty)) {
@@ -3942,23 +3947,23 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'Import Duty %',
-                      labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                      labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.05),
+                      fillColor: GlassLiquidTheme.surfacePanel,
                     ),
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     onChanged: (_) => setState(() => _calculateTax()),
                   ),
                 ),
@@ -3969,23 +3974,23 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'Environmental (Surcharge) %',
-                      labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                      labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                       ),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.05),
+                      fillColor: GlassLiquidTheme.surfacePanel,
                     ),
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                     onChanged: (_) => setState(() => _calculateTax()),
                   ),
                 ),
@@ -4021,17 +4026,17 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
+              color: GlassLiquidTheme.surfacePanel,
+              border: Border.all(color: GlassLiquidTheme.borderStandard),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -4039,7 +4044,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.calculate, color: Colors.white),
+                Icon(Icons.calculate, color: GlassLiquidTheme.textPrimary),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4049,26 +4054,26 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                   ),
                     ),
                     Text(
                       'Exchange Rate: ${NumberFormat('#,##0.00').format(double.tryParse(_exchangeRateController.text) ?? 3834.56)} UGX/USD',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
                 const Spacer(),
                 if (_isCalculatingTax)
-                  const SizedBox(
+                  SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
                     ),
                   ),
               ],
@@ -4082,9 +4087,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white.withOpacity(0.2)),
+                    border: Border.all(color: GlassLiquidTheme.surfaceChip),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -4096,7 +4101,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white70,
+                              color: GlassLiquidTheme.textSecondary,
                             ),
                           ),
                           const Spacer(),
@@ -4143,26 +4148,26 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                               enabled: !_isExchangeRateLocked,
                               style: GoogleFonts.poppins(
                                 color: _isExchangeRateLocked 
-                                    ? Colors.white.withOpacity(0.6) 
-                                    : Colors.white,
+                                    ? GlassLiquidTheme.textSecondary 
+                                    : GlassLiquidTheme.textPrimary,
                               ),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: InputDecoration(
                                 labelText: 'UGX per USD',
-                                labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                                labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                                 hintText: '3834.56',
                                 hintStyle: GoogleFonts.poppins(color: Colors.white54),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                                  borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                                 ),
                                 disabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                  borderSide: BorderSide(color: GlassLiquidTheme.surfaceChip),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -4189,7 +4194,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     label: Text('Calculate Tax', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
+                      foregroundColor: GlassLiquidTheme.textPrimary,
                               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -4211,46 +4216,46 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       TableRow(
                         children: [
                           _buildTableHeader('Tax Component'),
-                          _buildTableCellRight(Text('UGX', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.white))),
+                          _buildTableCellRight(Text('UGX', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       if (!_dutyFree) ...[
                       TableRow(
                         children: [
-                          _buildTableCell(Text('CIF', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(cv)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('CIF', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(cv)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('Import Declaration Fees (1%)', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(idf)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('Import Declaration Fees (1%)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(idf)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
                           _buildTableCell(Text('Import Duty ('
                               '{${_selectedVehicleClass == 'Car' ? '25' : (_importDutyPctController.text.isEmpty ? '25' : _importDutyPctController.text)}%}'
-                              ')', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(importDuty)}', style: GoogleFonts.poppins(color: Colors.white))),
+                              ')', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(importDuty)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('VAT (18%)', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(vat)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('VAT (18%)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(vat)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('WHT (6%)', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(wht)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('WHT (6%)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(wht)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('Infrastructure Levy (1.5%)', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(infra)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('Infrastructure Levy (1.5%)', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(infra)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       if (isEnvLevyApplicable)
@@ -4258,27 +4263,27 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                           children: [
                             _buildTableCell(Text('Environmental Levy ('
                                 '{${_selectedVehicleClass == 'Car' ? '50' : (_envLevyPctController.text.isEmpty ? '50' : _envLevyPctController.text)}%}'
-                                ')', style: GoogleFonts.poppins(color: Colors.white70))),
-                            _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(envLevy)}', style: GoogleFonts.poppins(color: Colors.white))),
+                                ')', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                            _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(envLevy)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                           ],
                         ),
                       ],
                       TableRow(
                         children: [
-                          _buildTableCell(Text('Registration Fee', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(regFee)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('Registration Fee', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(regFee)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('Stamp Duty', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(stamp)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('Stamp Duty', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(stamp)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                       TableRow(
                         children: [
-                          _buildTableCell(Text('Registration Form', style: GoogleFonts.poppins(color: Colors.white70))),
-                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(regForm)}', style: GoogleFonts.poppins(color: Colors.white))),
+                          _buildTableCell(Text('Registration Form', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
+                          _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(regForm)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
                       ),
                     ],
@@ -4295,7 +4300,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(_dutyFree ? 'Duty fees' : 'Total Taxes & Fees', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text(_dutyFree ? 'Duty fees' : 'Total Taxes & Fees', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                         Text(
                           'UGX ${NumberFormat('#,##0.00').format(totalTaxes)}',
                           style: GoogleFonts.poppins(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16),
@@ -4307,7 +4312,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'URA taxes are excluded for this invoice.\nTax components are not calculated.',
-                    style: GoogleFonts.poppins(color: Colors.white70, fontSize: 13),
+                    style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -4331,7 +4336,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         children: [
           Text(
             label,
-            style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+            style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary),
           ),
           Text(
             () {
@@ -4344,7 +4349,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -4368,7 +4373,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             flex: 4,
             child: Text(
               label,
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+              style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary),
             ),
           ),
           // USD center
@@ -4378,7 +4383,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               alignment: Alignment.center,
               child: Text(
                 showCurrencyPrefix ? 'USD ${moneyFmt.format(usd)}' : moneyFmt.format(usd),
-                style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+                style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary),
               ),
             ),
           ),
@@ -4389,7 +4394,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               alignment: Alignment.centerRight,
               child: Text(
                 showCurrencyPrefix ? 'UGX ${moneyFmt.format(ugx)}' : moneyFmt.format(ugx),
-                style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+                style: GoogleFonts.poppins(fontSize: 14, color: GlassLiquidTheme.textPrimary),
               ),
             ),
           ),
@@ -4402,9 +4407,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: GlassLiquidTheme.surfaceChip),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
@@ -4418,14 +4423,14 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.flash_on, color: Color(0xFFFFFAF0)),
+              Icon(Icons.flash_on, color: GlassLiquidTheme.textSecondary),
               const SizedBox(width: 12),
               Text(
                 'Quick Actions',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ],
@@ -4437,12 +4442,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _isCalculatingTax ? null : _calculateTax,
                   icon: _isCalculatingTax 
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
                         ),
                       )
                     : const Icon(Icons.calculate, size: 18),
@@ -4452,7 +4457,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.orange,
-                    foregroundColor: Colors.white,
+                    foregroundColor: GlassLiquidTheme.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -4492,7 +4497,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                   label: Text('Clear Form', style: GoogleFonts.poppins(fontSize: 12)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                    foregroundColor: GlassLiquidTheme.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -4527,29 +4532,29 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
-      style: GoogleFonts.poppins(color: Colors.white),
+      style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.white70),
-        prefixIcon: Icon(icon, color: const Color(0xFFFFFAF0)),
+        labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+        prefixIcon: Icon(icon, color: GlassLiquidTheme.textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+          borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+          borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Colors.red),
         ),
         filled: true,
-        fillColor: const Color(0xFF0A0E21),
+        fillColor: GlassLiquidTheme.surfacePanel,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
@@ -4564,29 +4569,29 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           child: TextFormField(
             initialValue: '+256', // Uganda country code
             keyboardType: TextInputType.phone,
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               labelText: 'Code',
-              labelStyle: GoogleFonts.poppins(color: Colors.white70),
-              prefixIcon: const Icon(Icons.flag, color: Color(0xFFFFFAF0)),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+              prefixIcon: Icon(Icons.flag, color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Colors.red),
               ),
               filled: true,
-              fillColor: const Color(0xFF0A0E21),
+              fillColor: GlassLiquidTheme.surfacePanel,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
           ),
@@ -4597,29 +4602,29 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           child: TextFormField(
             controller: _customerPhoneController,
             keyboardType: TextInputType.phone,
-            style: GoogleFonts.poppins(color: Colors.white),
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             decoration: InputDecoration(
               labelText: 'Phone Number',
-              labelStyle: GoogleFonts.poppins(color: Colors.white70),
-              prefixIcon: const Icon(Icons.phone, color: Color(0xFFFFFAF0)),
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+              prefixIcon: Icon(Icons.phone, color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Colors.red),
               ),
               filled: true,
-              fillColor: const Color(0xFF0A0E21),
+              fillColor: GlassLiquidTheme.surfacePanel,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
           ),

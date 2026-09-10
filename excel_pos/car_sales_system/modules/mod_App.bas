@@ -34,6 +34,13 @@ End Sub
 ''' workbook behaves like an app rather than a pile of tabs. ReadMe,
 ''' TaxBreakdown and Settings stay reachable at all times -- Settings in
 ''' particular has to be usable before sign-in, to fix a bad file path.
+'''
+''' xlSheetVeryHidden, not xlSheetHidden: a plain hidden sheet is two clicks
+''' away from anyone (right-click a tab -> Unhide), no sign-in and no macro
+''' access required. Very-hidden can only be revealed from the VBA editor,
+''' which is the actual gate a copy of this file sitting on a shared OneDrive
+''' needs -- someone opening it without the password should not be able to
+''' see the last person's dashboard just by unhiding a sheet.
 Private Sub ShowOnly(ByVal name As String)
     ThisWorkbook.Worksheets(name).Visible = xlSheetVisible
     ThisWorkbook.Worksheets(name).Activate
@@ -42,7 +49,7 @@ Private Sub ShowOnly(ByVal name As String)
     workflow = Array(SH_LOGIN, SH_DASH, SH_QUOTE)
     For Each sheetName In workflow
         If sheetName <> name Then
-            ThisWorkbook.Worksheets(sheetName).Visible = xlSheetHidden
+            ThisWorkbook.Worksheets(sheetName).Visible = xlSheetVeryHidden
         End If
     Next sheetName
 End Sub
@@ -162,7 +169,44 @@ Public Sub Logout()
     mUser = ""
     mRole = ""
     mLoadedInvoiceId = 0
+    ClearSensitiveData
     ShowOnly SH_LOGIN
+End Sub
+
+' ---------------------------------------------------------------- privacy
+'
+' A copy of this workbook is, in practice, the one thing that does end up
+' shared between machines -- e.g. everyone's Excel signed into the same
+' company account, saving to the same OneDrive. The database never follows
+' it (mod_Paths always resolves to whatever PC is running Excel right now),
+' but these two sheets get real customer names, vehicles and amounts written
+' into their cells by RefreshDashboard/SaveQuotation, and Excel happily saves
+' whatever was last on screen as part of the file. Nothing used to clear that
+' before the file could be saved and handed to the next machine.
+
+''' Wipes every cell Login/RefreshDashboard/NewQuotation/SaveQuotation ever
+''' wrote a customer name, vehicle, or amount into.
+Public Sub ClearSensitiveData()
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets(SH_DASH)
+    ws.Range("A8:H399").ClearContents
+    ws.Range("B4").ClearContents             ' "Signed in as"
+
+    With ThisWorkbook.Worksheets(SH_QUOTE)
+        .Range("B5:B7").ClearContents        ' customer
+        .Range("B10:B14").ClearContents      ' vehicle text
+        .Range("E10:E14").ClearContents      ' engine..CIF
+        .Range("B18:B21").ClearContents      ' first installment USD
+        .Range("D27:D29").ClearContents      ' second installment
+    End With
+End Sub
+
+''' Called from ThisWorkbook's Workbook_BeforeClose (see README setup step
+''' 4). Belt-and-braces alongside Logout: this is what catches the X button,
+''' a crash-recovery reopen, or OneDrive's own AutoSave firing while someone
+''' is still signed in and never got to click Logout at all.
+Public Sub WorkbookClosing()
+    ClearSensitiveData
 End Sub
 
 Private Function EnsureDb() As Boolean

@@ -365,7 +365,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
               // Mode toggle
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -511,10 +511,10 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
       width: 32,
       height: 32,
       decoration: BoxDecoration(
-        color: isActive ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.2),
+        color: isActive ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.surfaceChip,
         shape: BoxShape.circle,
         border: Border.all(
-          color: isActive ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.3),
+          color: isActive ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.borderStandard,
           width: 2,
         ),
       ),
@@ -534,7 +534,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
   Widget _buildProgressLine(bool isActive) {
     return Container(
       height: 2,
-      color: isActive ? GlassLiquidTheme.accentBlue : Colors.white.withOpacity(0.2),
+      color: isActive ? GlassLiquidTheme.accentBlue : GlassLiquidTheme.surfaceChip,
     );
   }
 
@@ -594,9 +594,9 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
+            border: Border.all(color: GlassLiquidTheme.surfaceChip),
           ),
           child: DropdownButtonFormField<String>(
             value: _selectedModel,
@@ -667,9 +667,9 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
+            border: Border.all(color: GlassLiquidTheme.surfaceChip),
           ),
           child: DropdownButtonFormField<int>(
             value: _selectedYear,
@@ -740,9 +740,9 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
+            border: Border.all(color: GlassLiquidTheme.surfaceChip),
           ),
           child: DropdownButtonFormField<int>(
             value: _selectedEngineSize,
@@ -864,7 +864,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -917,7 +917,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -947,7 +947,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
   Widget _buildSearchBar() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -1066,7 +1066,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -1098,7 +1098,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
   Widget _buildPriceFilter(String label, double? value, Function(double?) onChanged) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.3)),
       ),
@@ -1165,7 +1165,7 @@ class _MagicLookupWizardState extends State<MagicLookupWizard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GlassLiquidTheme.accentBlue.withOpacity(0.2)),
       ),

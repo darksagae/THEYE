@@ -117,7 +117,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             color: GlassLiquidTheme.textPrimary,
           ),
         ),
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         elevation: 0,
       ),
       body: Row(
@@ -146,9 +146,9 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A1F3A),
+                color: GlassLiquidTheme.surfaceDialog,
                 border: Border(
-                  left: BorderSide(color: Colors.white.withOpacity(0.1)),
+                  left: BorderSide(color: GlassLiquidTheme.surfacePanel),
                 ),
               ),
               child: _selectedVehicle == null
@@ -196,7 +196,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         children: [
@@ -233,7 +233,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF667EEA),
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -274,9 +274,9 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,12 +319,12 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
             child: ElevatedButton.icon(
               onPressed: _isLoading ? null : _searchVehicles,
               icon: _isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
                       ),
                     )
                   : const Icon(Icons.search),
@@ -334,7 +334,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF667EEA),
-                foregroundColor: Colors.white,
+                foregroundColor: GlassLiquidTheme.textPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -363,14 +363,14 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
         labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
         hintStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textDisabled, fontSize: 12),
         filled: true,
-        fillColor: const Color(0xFF0A0E21),
+        fillColor: GlassLiquidTheme.surfacePanel,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+          borderSide: BorderSide(color: GlassLiquidTheme.surfacePanel),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -396,9 +396,9 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +431,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
                     border: Border.all(
                       color: isSelected
                           ? const Color(0xFF667EEA)
-                          : Colors.white.withOpacity(0.05),
+                          : GlassLiquidTheme.surfacePanel,
                     ),
                   ),
                   child: ListTile(
@@ -472,7 +472,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
           Icon(
             Icons.search,
             size: 80,
-            color: Colors.white.withOpacity(0.2),
+            color: GlassLiquidTheme.surfaceChip,
           ),
           const SizedBox(height: 16),
           Text(
@@ -527,7 +527,7 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.directions_car, color: Colors.white, size: 32),
+              Icon(Icons.directions_car, color: GlassLiquidTheme.textPrimary, size: 32),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -599,9 +599,9 @@ class _UraSearchScreenState extends State<UraSearchScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0E21),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

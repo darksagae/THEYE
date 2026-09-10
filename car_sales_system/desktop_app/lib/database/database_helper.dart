@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 import 'migration_helper.dart';
 import 'package:path/path.dart' as path;
 
@@ -10,6 +11,12 @@ class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
 
+  /// Whether [_database] was opened while a guest session was active. Read
+  /// alongside [GuestSession.isActive] on every access so a sign-in or
+  /// sign-out that happens after the database was already opened is not
+  /// missed -- see [database].
+  static bool _openedAsGuest = false;
+
   DatabaseHelper._internal();
 
   factory DatabaseHelper() {
@@ -19,7 +26,18 @@ class DatabaseHelper {
   static DatabaseHelper get instance => _instance;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
+    if (_database != null && _openedAsGuest == GuestSession.isActive) {
+      return _database!;
+    }
+    // Either nothing is open yet, or a guest signed in or out since the
+    // connection now cached was opened. Reopening picks up whichever path
+    // resolvePaths() now points at -- see its own guest check -- instead of
+    // silently continuing to read and write the wrong database.
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+    _openedAsGuest = GuestSession.isActive;
     _database = await _initDatabase();
     return _database!;
   }
@@ -33,30 +51,55 @@ class DatabaseHelper {
     await _ensureInvoicesSchema(db);
   }
 
+  /// Where car_sales_system.db lives on this platform, and the directory
+  /// that holds it -- the same per-platform logic [_initDatabase] uses to
+  /// open it, pulled out so anything that needs the live file's path (the
+  /// backup service copying it, say) doesn't have to duplicate it.
+  static Future<({String dir, String path})> resolvePaths() async {
+    // A guest is a colleague from another site, signed in at this machine.
+    // Their records must never land beside the machine owner's, and this is
+    // the one place every other path in this file already funnels through --
+    // the same reasoning `TheyeStorage.databaseFile()` uses for the other
+    // four products that share guest mode with this one.
+    if (GuestSession.isActive) {
+      final scratch = GuestSession.scratchDatabaseFile('car_sales_system');
+      return (dir: path.dirname(scratch), path: scratch);
+    }
+
+    String dbPath;
+    String dbDir;
+
+    if (Platform.isLinux) {
+      // Use app-specific directory on Linux to avoid conflicts with other systems
+      // that might use sales_system.db in the home directory
+      final homeDir = Platform.environment['HOME'] ?? '/tmp';
+      dbDir = path.join(homeDir, '.local', 'share', 'uk.sevenvoid.car_sales_system');
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    } else if (Platform.isWindows) {
+      // Use AppData\Local for Windows (more reliable than getDatabasesPath)
+      final appDataDir = Platform.environment['LOCALAPPDATA'] ??
+                        Platform.environment['APPDATA'] ??
+                        path.join(Platform.environment['USERPROFILE'] ?? 'C:\\Users\\Public', 'AppData', 'Local');
+      dbDir = path.join(appDataDir, 'THEYE_Car_Sales_System');
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    } else {
+      // For macOS and other platforms, use getDatabasesPath
+      dbDir = await getDatabasesPath();
+      dbPath = path.join(dbDir, 'car_sales_system.db');
+    }
+
+    return (dir: dbDir, path: dbPath);
+  }
+
+  /// The on-disk path of the live database file, resolved fresh every call.
+  static Future<String> get databaseFilePath async => (await resolvePaths()).path;
+
   Future<Database> _initDatabase() async {
     try {
-      String dbPath;
-      String dbDir;
+      final resolved = await resolvePaths();
+      final dbDir = resolved.dir;
+      final dbPath = resolved.path;
 
-      if (Platform.isLinux) {
-        // Use app-specific directory on Linux to avoid conflicts with other systems
-        // that might use sales_system.db in the home directory
-        final homeDir = Platform.environment['HOME'] ?? '/tmp';
-        dbDir = path.join(homeDir, '.local', 'share', 'uk.sevenvoid.car_sales_system');
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      } else if (Platform.isWindows) {
-        // Use AppData\Local for Windows (more reliable than getDatabasesPath)
-        final appDataDir = Platform.environment['LOCALAPPDATA'] ??
-                          Platform.environment['APPDATA'] ??
-                          path.join(Platform.environment['USERPROFILE'] ?? 'C:\\Users\\Public', 'AppData', 'Local');
-        dbDir = path.join(appDataDir, 'THEYE_Car_Sales_System');
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      } else {
-        // For macOS and other platforms, use getDatabasesPath
-        dbDir = await getDatabasesPath();
-        dbPath = path.join(dbDir, 'car_sales_system.db');
-      }
-      
       // CRITICAL: Ensure the directory exists before opening the database
       final dbDirectory = Directory(dbDir);
       if (!await dbDirectory.exists()) {

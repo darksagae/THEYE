@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:theye_ui/theme.dart';
 
 import '../../services/company/branding_push_service.dart';
 import '../../services/company/company_config.dart';
@@ -189,11 +190,11 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Text('THEYE Setup',
                 style: TextStyle(
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.bold)),
           ),
@@ -234,7 +235,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                       fontSize: 13,
                       color: skipped
                           ? Colors.white24
-                          : (active ? Colors.white : Colors.white54),
+                          : (active ? GlassLiquidTheme.textPrimary : Colors.white54),
                       fontStyle: skipped ? FontStyle.italic : FontStyle.normal,
                     ),
                   ),
@@ -276,8 +277,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title,
-                style: const TextStyle(
-                    color: Colors.white,
+                style: TextStyle(
+                    color: GlassLiquidTheme.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.bold)),
             if (subtitle != null)
@@ -285,7 +286,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(subtitle,
                     style:
-                        const TextStyle(color: Colors.white60, fontSize: 13)),
+                        TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 13)),
               ),
             const SizedBox(height: 24),
             child,
@@ -303,13 +304,13 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   Widget _welcomeStep() => _stepShell(
         title: 'Welcome to your Car Sales System',
         subtitle: 'Powered by 7VoidLabs · theye.7void.uk',
-        child: const Text(
+        child: Text(
           'Before you start, answer a few questions so the system carries your '
           'company\'s name, logo, invoice design, bank details and contacts.\n\n'
           'Everything you enter here appears on your invoices, quotations, '
           'demand letters, e-mails and WhatsApp messages — so fill it '
           'carefully. You can change any answer later in Settings.',
-          style: TextStyle(color: Colors.white70, height: 1.5),
+          style: TextStyle(color: GlassLiquidTheme.textSecondary, height: 1.5),
         ),
       );
 
@@ -491,12 +492,12 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             child: ListTile(
               leading:
                   const Icon(Icons.design_services, color: Colors.amberAccent),
-              title: const Text('Want something unique? — 7VoidLabs',
-                  style: TextStyle(color: Colors.white)),
-              subtitle: const Text(
+              title: Text('Want something unique? — 7VoidLabs',
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+              subtitle: Text(
                   'Tap to contact the developer and get a custom invoice '
                   'format designed for your company.',
-                  style: TextStyle(color: Colors.white60)),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary)),
               onTap: () async {
                 final ok = await DeveloperContact.instance
                     .requestCustomInvoiceFormat();
@@ -654,7 +655,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                   height: 70,
                   margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                       borderRadius: BorderRadius.circular(6)),
                   child: Image.file(File(_profile.signatureImagePath),
                       fit: BoxFit.contain),
@@ -716,8 +717,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         child: Column(children: [
           SwitchListTile(
             value: _profile.websiteEnabled,
-            title: const Text('I want a website',
-                style: TextStyle(color: Colors.white)),
+            title: Text('I want a website',
+                style: TextStyle(color: GlassLiquidTheme.textPrimary)),
             onChanged: (v) => setState(() => _profile.websiteEnabled = v),
           ),
           if (_profile.websiteEnabled)
@@ -780,7 +781,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
               child: Text(k, style: const TextStyle(color: Colors.white54))),
           Expanded(
               child: Text(v.isEmpty ? '—' : v,
-                  style: const TextStyle(color: Colors.white))),
+                  style: TextStyle(color: GlassLiquidTheme.textPrimary))),
         ]),
       );
 
@@ -804,8 +805,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
         leading: Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
             color: selected ? Colors.lightBlueAccent : Colors.white38),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        subtitle: Text(body, style: const TextStyle(color: Colors.white60)),
+        title: Text(title, style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+        subtitle: Text(body, style: TextStyle(color: GlassLiquidTheme.textSecondary)),
       ),
     );
   }

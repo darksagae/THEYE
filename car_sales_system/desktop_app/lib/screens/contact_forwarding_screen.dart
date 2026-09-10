@@ -148,7 +148,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
               ),
             ),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              icon: Icon(Icons.arrow_back, color: GlassLiquidTheme.textPrimary),
               onPressed: () {
                 if (widget.onClose != null) {
                   widget.onClose!();
@@ -159,7 +159,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
+                icon: Icon(Icons.refresh, color: GlassLiquidTheme.textPrimary),
                 onPressed: _loadContacts,
               ),
             ],
@@ -169,7 +169,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
               gradient: themeProvider.backgroundGradient,
             ),
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                ? Center(child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary))
                 : _contacts.isEmpty
                     ? _buildEmptyState()
                     : RefreshIndicator(
@@ -196,7 +196,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
           Icon(
             FontAwesomeIcons.userGroup,
             size: 64,
-            color: Colors.white.withOpacity(0.5),
+            color: GlassLiquidTheme.textTertiary,
           ),
           const SizedBox(height: 16),
           Text(
@@ -244,9 +244,9 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                     color: GlassLiquidTheme.accentBlue.withOpacity(0.3),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     FontAwesomeIcons.user,
-                    color: Colors.white,
+                    color: GlassLiquidTheme.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -269,7 +269,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                           Icon(
                             FontAwesomeIcons.phone,
                             size: 12,
-                            color: Colors.white70,
+                            color: GlassLiquidTheme.textSecondary,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -323,7 +323,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                       label: Text('Acknowledge', style: GoogleFonts.poppins(fontSize: 12)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: GlassLiquidTheme.accentBlue,
-                        foregroundColor: Colors.white,
+                        foregroundColor: GlassLiquidTheme.textPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
@@ -346,7 +346,7 @@ class _ContactForwardingScreenState extends State<ContactForwardingScreen> {
                       backgroundColor: conversationStarted
                           ? Colors.green
                           : GlassLiquidTheme.accentGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: GlassLiquidTheme.textPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                     ),
                   ),

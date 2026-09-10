@@ -109,7 +109,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: GlassLiquidTheme.textPrimary),
             onPressed: _loadData,
           ),
         ],
@@ -129,7 +129,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _overdueInvoices.isNotEmpty ? _sendBulkDemandLetters : null,
         backgroundColor: _overdueInvoices.isNotEmpty ? const Color(0xFF667EEA) : Colors.grey,
-        icon: const Icon(Icons.send, color: Colors.white),
+        icon: Icon(Icons.send, color: GlassLiquidTheme.textPrimary),
         label: Text(
           'Send All',
           style: GoogleFonts.poppins(
@@ -160,9 +160,9 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
       child: Row(
         children: [
@@ -176,7 +176,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -188,7 +188,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           Container(
             width: 1,
             height: 40,
-            color: Colors.white.withOpacity(0.3),
+            color: GlassLiquidTheme.borderStandard,
           ),
           Expanded(
             child: _buildStatItem(
@@ -209,7 +209,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
       children: [
         FaIcon(
           icon,
-          color: Colors.white.withOpacity(0.8),
+          color: GlassLiquidTheme.textSecondary,
           size: 20,
         ),
         const SizedBox(height: 8),
@@ -242,9 +242,9 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+            border: Border.all(color: GlassLiquidTheme.borderStandard),
           ),
           child: TextField(
             onChanged: (value) {
@@ -259,18 +259,18 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
               prefixIcon: const Icon(Icons.search, color: Color(0xFF667EEA)),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFF667EEA)),
               ),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: GlassLiquidTheme.surfacePanel,
             ),
           ),
         ),
@@ -358,10 +358,10 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
+            color: isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.borderStandard,
           ),
         ),
         child: InkWell(
@@ -447,8 +447,8 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
                 ),
                 const SizedBox(width: 12),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert, color: Colors.white),
-                  color: const Color(0xFF1A1F3A),
+                  icon: Icon(Icons.more_vert, color: GlassLiquidTheme.textPrimary),
+                  color: GlassLiquidTheme.surfaceDialog,
                   onSelected: (value) => _handleMenuAction(value, invoice, customer),
                   itemBuilder: (context) => [
                     PopupMenuItem(
@@ -501,7 +501,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Invoice Details',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
@@ -609,7 +609,7 @@ class _EnhancedDemandLettersScreenState extends State<EnhancedDemandLettersScree
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Send Bulk Demand Letters',
           style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),

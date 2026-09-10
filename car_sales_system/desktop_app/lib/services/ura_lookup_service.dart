@@ -141,26 +141,33 @@ class UraLookupService {
       whereArgs: [databaseMonth],
     );
     
-    // Insert new entries
-    final batch = db.batch();
-    for (var entry in entries) {
-      batch.insert('ura_cif_database', {
-        'hsc_code': entry['hsc_code'],
-        'country_origin': entry['country_origin'],
-        'make': entry['make'],
-        'model': entry['model'],
-        'year': entry['year'],
-        'engine_cc': entry['engine_cc'],
-        'description': entry['description'],
-        'cif_usd': entry['cif_usd'],
-        'database_month': databaseMonth,
-        'downloaded_at': DateTime.now().toIso8601String(),
-        'is_active': 1,
-      });
-      importedCount++;
+    // Insert new entries. Batched in chunks (rather than one single batch of
+    // possibly 30k+ rows) so a full monthly database re-import stays quick
+    // and doesn't build one enormous statement list in memory.
+    const chunkSize = 500;
+    for (var start = 0; start < entries.length; start += chunkSize) {
+      final chunk = entries.skip(start).take(chunkSize);
+      final batch = db.batch();
+      for (var entry in chunk) {
+        batch.insert('ura_cif_database', {
+          'serial_number': entry['serial_number'],
+          'hsc_code': entry['hsc_code'],
+          'country_origin': entry['country_origin'],
+          'make': entry['make'],
+          'model': entry['model'],
+          'year': entry['year'],
+          'engine_cc': entry['engine_cc'],
+          'description': entry['description'],
+          'cif_usd': entry['cif_usd'],
+          'database_month': databaseMonth,
+          'downloaded_at': DateTime.now().toIso8601String(),
+          'is_active': 1,
+        });
+        importedCount++;
+      }
+      await batch.commit(noResult: true);
     }
-    
-    await batch.commit(noResult: true);
+
     return importedCount;
   }
 
@@ -414,6 +421,43 @@ class UraLookupService {
     ''');
     
     return results.map((r) => r['year'] as int).toList();
+  }
+
+  /// Free-text search that requires every word in [query] to appear
+  /// *somewhere* across make/model/description/serial_number, in any order
+  /// -- so "Toyota Premio 2015" matches a row whose description reads
+  /// "Toyota Premio X sedan, model NZT260, 2015, 1500 cc" even though that
+  /// exact phrase never appears contiguously. [advancedSearch]'s
+  /// `searchQuery` does a single whole-string LIKE, which is too strict for
+  /// this kind of query-as-you-type lookup.
+  Future<List<UraVehicle>> freeTextSearch(String query, {int limit = 200}) async {
+    final words = query
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return [];
+
+    final db = await _dbHelper.database;
+
+    String whereClause = 'is_active = 1';
+    final whereArgs = <dynamic>[];
+    for (final word in words) {
+      whereClause += ' AND (UPPER(make) LIKE UPPER(?) OR UPPER(model) LIKE UPPER(?) '
+          'OR UPPER(description) LIKE UPPER(?) OR UPPER(serial_number) LIKE UPPER(?))';
+      final pattern = '%$word%';
+      whereArgs.addAll([pattern, pattern, pattern, pattern]);
+    }
+
+    final results = await db.query(
+      'ura_cif_database',
+      where: whereClause,
+      whereArgs: whereArgs,
+      orderBy: 'make ASC, model ASC, year DESC',
+      limit: limit,
+    );
+
+    return results.map((map) => UraVehicle.fromMap(map)).toList();
   }
 
   /// Advanced search with multiple criteria (for Magic Lookup Wizard)

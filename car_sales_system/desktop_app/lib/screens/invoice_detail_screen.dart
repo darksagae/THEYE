@@ -103,7 +103,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   _buildHeader(context),
                   Expanded(
                     child: _isLoading
-                        ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                        ? Center(child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary))
                         : SingleChildScrollView(
                             padding: const EdgeInsets.all(24),
                             child: Column(
@@ -151,10 +151,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
             ),
             padding: const EdgeInsets.all(12),
@@ -163,9 +163,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               child: InkWell(
                 onTap: () => Navigator.pop(context),
                 borderRadius: BorderRadius.circular(12),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ),
@@ -249,10 +249,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           child: Container(
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
             ),
             padding: const EdgeInsets.all(20),
@@ -274,10 +274,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           child: Container(
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
             ),
             padding: const EdgeInsets.all(20),
@@ -302,10 +302,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -326,7 +326,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Colors.white.withOpacity(0.2),
+                  backgroundColor: GlassLiquidTheme.surfaceChip,
                   radius: 32,
                   backgroundImage: _invoice.customer!.profileImage.isNotEmpty
                       ? FileImage(File(_invoice.customer!.profileImage))
@@ -403,10 +403,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -433,10 +433,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       margin: const EdgeInsets.only(bottom: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
+                    color: GlassLiquidTheme.surfaceChip,
           width: 1,
                   ),
                 ),
@@ -514,10 +514,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -600,10 +600,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -706,10 +706,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -948,7 +948,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         builder: (context) => WillPopScope(
           onWillPop: () async => false, // Prevent closing during processing
           child: AlertDialog(
-            backgroundColor: const Color(0xFF1A1F3A),
+            backgroundColor: GlassLiquidTheme.surfaceDialog,
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1167,27 +1167,73 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
+  /// Sends (or resends) the invoice by email.
+  ///
+  /// Always asks for the recipient address rather than requiring one on
+  /// file for the customer, pre-filled with theirs when there is one --
+  /// same flexibility the mobile app's own resend dialog already offers,
+  /// and this is the only way this product could send to a second address
+  /// (a customer's own copy, an address typed at the counter because the
+  /// one on file bounced) or to a customer with no email recorded at all.
   Future<void> _sendEmailInvoice(BuildContext context, Invoice invoice) async {
-    try {
-      if (!isRealCustomerEmail(invoice.customer?.email)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Customer email is required for sending invoice',
-              style: GoogleFonts.poppins(),
-            ),
-            backgroundColor: Colors.orange,
-          ),
+    final onFile = invoice.customer?.email;
+    final recipient = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final controller = TextEditingController(
+          text: isRealCustomerEmail(onFile) ? onFile : '',
         );
-        return;
-      }
+        return AlertDialog(
+          backgroundColor: GlassLiquidTheme.surfaceDialog,
+          title: Text(
+            'Send invoice by email',
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
+            decoration: InputDecoration(
+              labelText: 'Recipient email',
+              hintText: 'customer@example.com',
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+            ),
+            onSubmitted: (v) => Navigator.pop(dialogContext, v.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: Text('Send', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
+            ),
+          ],
+        );
+      },
+    );
+    if (recipient == null || recipient.isEmpty) return;
+    if (!isRealCustomerEmail(recipient)) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Enter a valid email address', style: GoogleFonts.poppins()),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
+    try {
       final emailService = EmailService();
-      
+
       // Note: Email queue system doesn't require SMTP configuration
       // The check is skipped when using queue (useQueue: true by default)
 
       // Show loading indicator
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -1204,8 +1250,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
       // Send email with PDF attachment
       final success = await emailService.sendInvoiceEmail(
-        recipientEmail: invoice.customer!.email,
-        recipientName: invoice.customer!.name,
+        recipientEmail: recipient,
+        recipientName: invoice.customer?.name ?? 'Customer',
         invoiceNumber: invoice.invoiceNumber,
         invoiceDate: UgandaFormatters.formatDate(invoice.invoiceDate),
         totalAmount: invoice.totalAmount,
@@ -1248,10 +1294,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -1303,7 +1349,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: GlassLiquidTheme.surfaceChip,
                       width: 1,
                     ),
                   ),
@@ -1363,9 +1409,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const FaIcon(
+                      icon: FaIcon(
                         FontAwesomeIcons.xmark,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                   ],
@@ -1417,11 +1463,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+        borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -1472,7 +1518,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.save_outlined, color: Colors.white70, size: 20),
+                icon: Icon(Icons.save_outlined, color: GlassLiquidTheme.textSecondary, size: 20),
                 onPressed: _invoice.id == null
                     ? null
                     : () async {
@@ -1508,10 +1554,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -1567,10 +1613,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -1727,10 +1773,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -1844,7 +1890,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       children: [
         Icon(
           isSelected ? Icons.check_circle : Icons.circle_outlined,
-          color: isSelected ? Colors.green : Colors.white.withOpacity(0.3),
+          color: isSelected ? Colors.green : GlassLiquidTheme.borderStandard,
           size: 20,
         ),
         const SizedBox(width: 8),
@@ -1880,10 +1926,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),

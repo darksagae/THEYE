@@ -96,7 +96,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       children: [
         IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: GlassLiquidTheme.textPrimary),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -273,18 +273,18 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
         prefixIcon: Icon(icon, color: GlassLiquidTheme.textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+          borderSide: BorderSide(color: GlassLiquidTheme.textTertiary),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: GlassLiquidTheme.surfacePanel,
       ),
     );
   }
@@ -299,7 +299,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                side: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
             ),
             child: Text(
@@ -320,17 +320,17 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.14),
+                color: GlassLiquidTheme.surfaceChip,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.25)),
+                border: Border.all(color: GlassLiquidTheme.borderStandard),
               ),
               child: Center(
                 child: _isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           strokeWidth: 2,
                         ),
                       )

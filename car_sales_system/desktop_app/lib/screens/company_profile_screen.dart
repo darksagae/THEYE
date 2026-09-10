@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:theye_ui/theme.dart';
 
 import '../services/auth_service.dart';
 import '../services/company/branding_push_service.dart';
@@ -71,11 +72,11 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _card,
-        title: const Text('Remove logo?', style: TextStyle(color: Colors.white)),
-        content: const Text(
+        title: Text('Remove logo?', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
+        content: Text(
           'Screens and invoices will show your company initials until you '
           'upload a new logo.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: GlassLiquidTheme.textSecondary),
         ),
         actions: [
           TextButton(
@@ -179,7 +180,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: _bg,
-        foregroundColor: Colors.white,
+        foregroundColor: GlassLiquidTheme.textPrimary,
         title: Text('Company profile',
             style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
       ),
@@ -305,7 +306,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               children: [
                 Text('Company logo',
                     style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
@@ -315,7 +316,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                           'invoice watermark.'
                       : 'No logo set — screens show your initials. '
                           '${CompanyConfig.logoSpec}',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
@@ -375,7 +376,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               color: Colors.white10,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.lock_outline, color: Colors.white70),
+            child: Icon(Icons.lock_outline, color: GlassLiquidTheme.textSecondary),
           ),
           const SizedBox(width: 20),
           Expanded(
@@ -384,7 +385,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               children: [
                 Text('Access passcode',
                     style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
@@ -392,7 +393,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                   'Asked for once per visit to Payments, Demand Letters, '
                   'Reminders or Reports. This is the one place it can be '
                   'changed, and only an admin account can change it.',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 if (_isAdmin)
@@ -441,7 +442,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               color: Colors.white10,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.receipt_long, color: Colors.white70),
+            child: Icon(Icons.receipt_long, color: GlassLiquidTheme.textSecondary),
           ),
           const SizedBox(width: 20),
           Expanded(
@@ -450,14 +451,14 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               children: [
                 Text('Invoice format',
                     style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text(
                   'Every invoice, quote and receipt is built in this layout. '
                   'Currently: ${info.title}.',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                  style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
@@ -517,7 +518,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
         children: [
           Text('System mode',
               style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -528,7 +529,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                     'the meantime.'
                 : 'Change this any time; nothing you have recorded is lost '
                     'either way.',
-            style: const TextStyle(color: Colors.white60, fontSize: 12),
+            style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 14),
           for (final (mode, title, body) in options)
@@ -570,12 +571,12 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w600)),
+                        style: TextStyle(
+                            color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(body,
                         style:
-                            const TextStyle(color: Colors.white60, fontSize: 12)),
+                            TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12)),
                   ],
                 ),
               ),
@@ -597,7 +598,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         initialValue: initial,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: GlassLiquidTheme.textPrimary),
         keyboardType: keyboardType,
         validator: validator,
         onChanged: onChanged,

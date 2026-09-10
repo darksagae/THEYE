@@ -25,13 +25,35 @@ import 'widgets/machine_lock_overlay.dart';
 import 'services/company/company_config.dart';
 import 'services/company/branding_push_service.dart';
 import 'screens/setup/setup_wizard_screen.dart';
+import 'theme/charcoal_palette.dart';
+import 'utils/ura_data_seeder.dart';
+import 'services/backup_service.dart';
+import 'services/guest_profile_snapshot.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Hand GlassLiquidTheme this product's own palette pair before anything
+  // reads a colour from it. Without this call it silently runs on the
+  // shared navy default -- every screen still paints, brightness still
+  // switches, so nothing *looks* broken until you compare it to what
+  // `CharcoalPalettes` actually specifies: `theme/charcoal_palette.dart`
+  // was pure dead code, read only by its own unit test, for as long as
+  // this call was missing.
+  GlassLiquidTheme.configure(dark: CharcoalPalettes.dark, light: CharcoalPalettes.light);
+
   // Load the per-company profile first — branding and feature gates
   // everywhere else depend on it.
   final setupDone = await CompanyConfig.instance.load();
+
+  // Recovers this machine's own profile fields (name, email, phone, photo)
+  // if a guest session never signed out of -- the app was closed, or it
+  // crashed, while a visitor's name was in these fields. Safe on every
+  // launch: a session that ended normally leaves nothing to restore. The
+  // scratch database needs no equivalent call -- GuestSession.isActive
+  // starts false on every fresh process, so DatabaseHelper opens this
+  // machine's own database regardless of what a previous run left behind.
+  await GuestProfileSnapshot.restore();
 
   // Warm the logo cache so the title bar and login screen paint the company's
   // logo on the first frame instead of flashing the initials placeholder.
@@ -40,6 +62,21 @@ void main() async {
   // Initialize database factory for Linux/Desktop
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+
+  // One-time (per bundled database month) import of the URA vehicle
+  // database into the local indexed table, so the vehicle lookup panel in
+  // the invoice form searches instantly instead of re-parsing an 8MB PDF on
+  // every query. No-ops after the first successful run; never blocks the
+  // splash/login screen from appearing.
+  unawaited(UraDataSeeder.seedIfNeeded());
+
+  // Daily local backup (database copy + full Excel workbook) so an offline
+  // install -- which has exactly one copy of its data, on one machine -- has
+  // something to restore from if that machine dies. Runs for hybrid
+  // companies too, as a second safety net alongside the cloud sync. Checks
+  // whether one is overdue and writes it in the background; never blocks
+  // startup, and does nothing on a machine that already backed up today.
+  if (setupDone) unawaited(BackupService.start());
 
   // Cloud/remote services only make sense once setup is done and the company
   // chose an online mode. An "Offline only" install starts none of them: no
@@ -155,7 +192,18 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
             ChangeNotifierProvider(create: (_) => DemandLetterProvider()),
             ChangeNotifierProvider(create: (_) => PaymentReminderProvider()),
           ],
-      child: MaterialApp(
+      child: Consumer<ThemeProvider>(
+        // `theme:` below is built once from whatever GlassLiquidTheme
+        // happened to hold at that moment, not read live -- without this
+        // Consumer, MaterialApp is built exactly once (its own state is
+        // never told to rebuild by ThemeProvider.notifyListeners()) and
+        // every Material-driven surface -- TextField fills, buttons, the
+        // colour scheme -- is stuck on whichever brightness `configure()`
+        // picked before ThemeProvider ever ran, forever, however many
+        // times the user later switches Theme. Each screen's own glass
+        // panels look fine already: they read GlassLiquidTheme.x directly
+        // inside their own build(), which reruns on every rebuild anyway.
+        builder: (context, themeProvider, _) => MaterialApp(
         navigatorKey: SessionTimeoutService.navigatorKey,
         title: CompanyConfig.instance.profile.companyName.isEmpty
             ? 'THEYE Car Sales System'
@@ -165,13 +213,13 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           primarySwatch: Colors.blue,
           primaryColor: GlassLiquidTheme.accentBlue,
           scaffoldBackgroundColor: GlassLiquidTheme.currentBackground,
-          textTheme: GoogleFonts.poppinsTextTheme(
-            ThemeData.dark().textTheme,
-          ),
+          textTheme: GlassLiquidTheme.isDark
+              ? GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme)
+              : GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme),
           visualDensity: VisualDensity.adaptivePlatformDensity,
           colorScheme: ColorScheme.fromSeed(
             seedColor: GlassLiquidTheme.accentBlue,
-            brightness: Brightness.dark,
+            brightness: GlassLiquidTheme.brightness,
             primary: GlassLiquidTheme.accentBlue,
             secondary: GlassLiquidTheme.accentGreen,
             surface: GlassLiquidTheme.glassPrimary,
@@ -189,7 +237,12 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: GlassLiquidTheme.glassPrimary,
+            // Not glassPrimary: ThemeProvider repoints that to its own
+            // adjustable background-gradient stop (see
+            // GlassLiquidTheme.updateBackgroundColors), which for this
+            // product's light theme is a grey -- every field in the app
+            // was filling with that grey rather than this palette's white.
+            fillColor: GlassLiquidTheme.surfacePanel,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
               borderSide: BorderSide(color: GlassLiquidTheme.glassBorder),
@@ -220,6 +273,7 @@ class _SalesSystemAppState extends State<SalesSystemApp> with WidgetsBindingObse
         home: widget.setupComplete
             ? const RootGate()
             : const SetupWizardScreen(),
+        ),
       ),
     );
   }

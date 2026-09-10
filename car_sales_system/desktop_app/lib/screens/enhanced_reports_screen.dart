@@ -83,7 +83,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
             elevation: 0,
             actions: [
               IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
+                icon: Icon(Icons.refresh, color: GlassLiquidTheme.textPrimary),
                 onPressed: _loadAnalytics,
               ),
             ],
@@ -170,7 +170,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.date_range, color: isHover ? Colors.black : const Color(0xFFFFFAF0)),
+                Icon(Icons.date_range, color: isHover ? Colors.black : GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Date Range',
@@ -225,11 +225,15 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: ColorScheme.dark(
-                  primary: GlassLiquidTheme.textPrimary,
-                  onPrimary: GlassLiquidTheme.textPrimary,
-                  surface: Color(0xFF1A1F3A),
-                  onSurface: Colors.white,
+                colorScheme: ColorScheme.light(
+                  // Was ColorScheme.dark with onPrimary/onSurface both
+                  // equal to primary/surface -- the selected-date circle
+                  // and the calendar page both had their own text colour
+                  // matching their own fill.
+                  primary: GlassLiquidTheme.accentBlue,
+                  onPrimary: Colors.white,
+                  surface: GlassLiquidTheme.surfaceDialog,
+                  onSurface: GlassLiquidTheme.textPrimary,
                 ),
               ),
               child: child!,
@@ -243,9 +247,9 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.white.withOpacity(0.3)),
+          border: Border.all(color: GlassLiquidTheme.borderStandard),
           borderRadius: BorderRadius.circular(8),
-          color: Colors.white.withOpacity(0.05),
+          color: GlassLiquidTheme.surfacePanel,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,7 +309,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.analytics, color: isHover ? Colors.black : const Color(0xFFFFFAF0)),
+                Icon(Icons.analytics, color: isHover ? Colors.black : GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Report Type',
@@ -332,10 +336,10 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.1),
+                    color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.3),
+                      color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.borderStandard,
                     ),
                   ),
                   child: Text(
@@ -500,7 +504,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.bar_chart, color: isHover ? Colors.black : const Color(0xFFFFFAF0)),
+                Icon(Icons.bar_chart, color: isHover ? Colors.black : GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Detailed Analysis',
@@ -759,7 +763,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.download, color: isHover ? Colors.black : const Color(0xFFFFFAF0)),
+                Icon(Icons.download, color: isHover ? Colors.black : GlassLiquidTheme.textPrimary),
               const SizedBox(width: 12),
               Text(
                 'Export Options',
@@ -802,7 +806,7 @@ class _EnhancedReportsScreenState extends State<EnhancedReportsScreen> {
   Widget _buildExportButton(String title, IconData icon, Color color, VoidCallback onPressed) {
     return ElevatedButton.icon(
       onPressed: onPressed,
-      icon: FaIcon(icon, color: Colors.white),
+      icon: FaIcon(icon, color: GlassLiquidTheme.textPrimary),
       label: Text(
         title,
         style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),

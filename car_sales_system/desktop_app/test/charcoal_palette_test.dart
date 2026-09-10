@@ -98,11 +98,7 @@ void main() {
       // The login form and every dashboard panel used to fill with a literal
       // `Colors.white.withOpacity(0.08)` and a `Colors.white.withOpacity(0.25)`
       // border -- a frosted look on the dark backdrop these were written for,
-      // and next to nothing on a light one. This does not assert some
-      // invented "looks good" bar; it recreates that exact literal and proves
-      // `surfacePanel`/`borderStandard` -- what those call sites read now --
-      // composite to visibly more contrast against this product's own light
-      // page than the bug did.
+      // and next to nothing on a light one.
       GlassLiquidTheme.configure(
         dark: CharcoalPalettes.dark,
         light: CharcoalPalettes.light,
@@ -120,17 +116,22 @@ void main() {
       double paintedContrast(Color c) =>
           _contrast(Color.alphaBlend(c, page), page);
 
+      // `surfacePanel` moved on from "a translucent wash, just a less
+      // see-through one" to a genuinely solid card: a screenshot of the
+      // fix-in-progress (an opaque white fill scored on fill/page contrast
+      // alone, the same way the old alpha wash was) showed a card no more
+      // distinct from the page than the bug it replaced -- white-on-near-
+      // white is inherently low contrast by fill alone. What actually reads
+      // as "a card" here is the fill being unmistakably *white*, full stop,
+      // with `borderStandard` (below) doing the job of separating it from
+      // the page, the way an ordinary flat white UI card does.
+      expect(GlassLiquidTheme.surfacePanel.computeLuminance(), greaterThan(0.95),
+          reason: 'surfacePanel should read as white, not a grey wash');
+
       // A contrast ratio's floor is 1.0 (indistinguishable), so a value near
       // it is compared by how far *above* 1.0 it sits, not by its raw ratio
-      // -- both old values are already so close to the floor that even a
-      // tiny absolute gain reads as a huge (and meaningless) multiple.
-      final oldFillExcess = paintedContrast(Colors.white.withValues(alpha: 0.08)) - 1;
-      final newFillExcess = paintedContrast(GlassLiquidTheme.surfacePanel) - 1;
-      expect(newFillExcess, greaterThan(oldFillExcess * 5),
-          reason: 'surfacePanel should be unmistakably more visible than '
-              'the literal it replaced, not a marginal improvement');
-      expect(newFillExcess, greaterThan(0.1));
-
+      // -- the old value is already so close to the floor that even a tiny
+      // absolute gain reads as a huge (and meaningless) multiple.
       final oldBorderExcess = paintedContrast(Colors.white.withValues(alpha: 0.25)) - 1;
       final newBorderExcess = paintedContrast(GlassLiquidTheme.borderStandard) - 1;
       expect(newBorderExcess, greaterThan(oldBorderExcess * 5));

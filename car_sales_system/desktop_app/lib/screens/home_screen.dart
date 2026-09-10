@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:theye_pos/cloud.dart' show GuestSession;
 import '../providers/sales_provider.dart';
 import '../services/cloud_api_service.dart';
 import 'package:theye_ui/theme.dart';
@@ -23,6 +24,7 @@ import 'enhanced_reports_screen.dart';
 import 'theme_screen.dart';
 import 'contact_forwarding_screen.dart';
 import 'company_profile_screen.dart';
+import 'settings_screen.dart';
 import '../utils/access_gate.dart';
 import '../services/whatsapp_message_tracking_service.dart';
 import '../models/standard_items.dart';
@@ -36,7 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 /// Payments, Demand Letters, Reminders, and Reports -- the code itself is
 /// [AccessGate], set from Company Profile.
-const List<int> _kLockedNavIndices = [3, 4, 5, 6];
+const List<int> _kLockedNavIndices = [3, 4, 5, 6, 11];
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _animationController;
@@ -145,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         backgroundColor: Colors.grey[900],
         title: Text(
           'Edit Profile',
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -158,14 +160,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     CircleAvatar(
                       radius: 50,
-                      backgroundColor: Colors.white.withOpacity(0.2),
+                      backgroundColor: GlassLiquidTheme.surfaceChip,
                       backgroundImage: _profileImagePath != null 
                           ? FileImage(File(_profileImagePath!)) 
                           : null,
                       child: _profileImagePath == null
-                          ? const FaIcon(
+                          ? FaIcon(
                               FontAwesomeIcons.user,
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               size: 40,
                             )
                           : null,
@@ -179,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           color: Colors.blue,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
+                        child: Icon(Icons.camera_alt, color: GlassLiquidTheme.textPrimary, size: 20),
                       ),
                     ),
                   ],
@@ -189,12 +191,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Username field
               TextField(
                 controller: nameController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Username',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -207,14 +209,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Phone field
               TextField(
                 controller: phoneController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Phone Number',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   hintText: 'e.g., 0751234567',
                   hintStyle: GoogleFonts.poppins(color: Colors.white38),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -228,12 +230,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               // Email field
               TextField(
                 controller: emailController,
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Email',
-                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
+                  labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -250,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: Colors.white70),
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
             ),
           ),
           TextButton(
@@ -305,9 +307,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     _buildSidebar(),
                     Expanded(
-                      child: FadeTransition(
-                        opacity: _fadeAnimation,
-                        child: _buildMainContent(),
+                      child: Column(
+                        children: [
+                          // Says out loud whose records are on screen. For
+                          // the visitor, so they do not mistake this for the
+                          // host's own takings; for the owner walking past,
+                          // so they know somebody else is signed in at their
+                          // counter. Neither can tell from the data alone --
+                          // that is the point of the scratch database.
+                          if (GuestSession.isActive) const _GuestBanner(),
+                          Expanded(
+                            child: FadeTransition(
+                              opacity: _fadeAnimation,
+                              child: _buildMainContent(),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -331,15 +346,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.25),
+                  color: GlassLiquidTheme.borderStandard,
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -374,8 +389,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             });
           },
           borderRadius: BorderRadius.circular(20),
-          hoverColor: Colors.white.withOpacity(0.06),
-          splashColor: Colors.white.withOpacity(0.1),
+          hoverColor: GlassLiquidTheme.surfacePanel,
+          splashColor: GlassLiquidTheme.surfacePanel,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -386,9 +401,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
+                      color: GlassLiquidTheme.surfacePanel,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+                      border: Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,14 +416,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               style: GoogleFonts.poppins(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: GlassLiquidTheme.textPrimary,
                               ),
                             ),
                             Text(
                               'Vehicle Sales Management',
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                               ),
                             ),
                           ],
@@ -437,6 +452,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       {'icon': FontAwesomeIcons.palette, 'title': 'Theme', 'index': 7},
       {'icon': FontAwesomeIcons.whatsapp, 'title': 'WhatsApp', 'index': 8},
       {'icon': FontAwesomeIcons.building, 'title': 'Company Profile', 'index': 10},
+      {'icon': FontAwesomeIcons.gear, 'title': 'Settings', 'index': 11},
       // Design Lab disabled — invoice PDF unchanged (still uses same layout)
       // {'icon': FontAwesomeIcons.flask, 'title': 'Design Lab', 'index': 9},
     ];
@@ -478,11 +494,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     decoration: BoxDecoration(
                       color: (_hoveredNavIndex == item['index'])
                           ? const Color(0xFFFFF1E6)
-                          : (isSelected ? Colors.white.withOpacity(0.14) : Colors.transparent),
+                          : (isSelected ? GlassLiquidTheme.surfaceChip : Colors.transparent),
                       borderRadius: BorderRadius.circular(12),
                       border: (_hoveredNavIndex == item['index'])
                           ? Border.all(color: const Color(0xFFFFE4C7), width: 1)
-                          : (isSelected ? Border.all(color: Colors.white.withOpacity(0.4), width: 1) : null),
+                          : (isSelected ? Border.all(color: GlassLiquidTheme.borderStandard, width: 1) : null),
                       boxShadow: (_hoveredNavIndex == item['index'])
                           ? [
                               BoxShadow(
@@ -494,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           : (isSelected
                               ? [
                                   BoxShadow(
-                                    color: Colors.white.withOpacity(0.15),
+                                    color: GlassLiquidTheme.surfaceChip,
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -507,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           item['icon'] as IconData,
                           color: (_hoveredNavIndex == item['index'])
                               ? Colors.black
-                              : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                              : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                           size: 20,
                         ),
                         const SizedBox(width: 12),
@@ -516,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           style: GoogleFonts.poppins(
                             color: (_hoveredNavIndex == item['index'])
                                 ? Colors.black
-                                : (isSelected ? Colors.white : Colors.white.withOpacity(0.7)),
+                                : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                             fontWeight: (isSelected || _hoveredNavIndex == item['index'])
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -547,9 +563,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+              border: Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
             ),
             child: Row(
               children: [
@@ -557,14 +573,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: Colors.white.withOpacity(0.2),
+                      backgroundColor: GlassLiquidTheme.surfaceChip,
                       backgroundImage: _profileImagePath != null 
                           ? FileImage(File(_profileImagePath!)) 
                           : null,
                       child: _profileImagePath == null
-                          ? const FaIcon(
+                          ? FaIcon(
                               FontAwesomeIcons.user,
-                              color: Colors.white,
+                              color: GlassLiquidTheme.textPrimary,
                               size: 20,
                             )
                           : null,
@@ -578,7 +594,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           color: Colors.blue,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.edit, color: Colors.white, size: 12),
+                        child: Icon(Icons.edit, color: GlassLiquidTheme.textPrimary, size: 12),
                       ),
                     ),
                   ],
@@ -591,7 +607,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Text(
                         _userName,
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: GlassLiquidTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -599,7 +615,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Text(
                         _userEmail,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.7),
+                          color: GlassLiquidTheme.textSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -610,13 +626,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             FaIcon(
                               FontAwesomeIcons.phone,
                               size: 10,
-                              color: Colors.white.withOpacity(0.7),
+                              color: GlassLiquidTheme.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               _userPhone!,
                               style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.7),
+                                color: GlassLiquidTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -626,9 +642,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
-                const FaIcon(
+                FaIcon(
                   FontAwesomeIcons.pencil,
-                  color: Colors.white70,
+                  color: GlassLiquidTheme.textSecondary,
                   size: 14,
                 ),
               ],
@@ -672,10 +688,47 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             return const GlassDashboardScreen();
           case 10:
             return const CompanyProfileScreen();
+          case 11:
+            return const SettingsScreen();
           default:
             return const GlassDashboardScreen();
         }
       },
+    );
+  }
+}
+
+/// The strip across the top of a borrowed counter.
+class _GuestBanner extends StatelessWidget {
+  const _GuestBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: GlassLiquidTheme.spacingMedium,
+        vertical: GlassLiquidTheme.spacingSmall,
+      ),
+      color: GlassLiquidTheme.warning.withOpacity(0.16),
+      child: Row(
+        children: [
+          Icon(Icons.person_pin_circle_outlined,
+              size: 18, color: GlassLiquidTheme.warning),
+          const SizedBox(width: GlassLiquidTheme.spacingSmall),
+          Expanded(
+            child: Text(
+              'Visitor: ${GuestSession.username ?? ''} — these are your own '
+              'records, fetched to this computer. Signing out deletes them '
+              "from here. This computer's own records are untouched.",
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: GlassLiquidTheme.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

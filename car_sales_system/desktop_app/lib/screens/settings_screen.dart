@@ -20,8 +20,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0A0A), // Pure black background
+        decoration: BoxDecoration(
+          color: GlassLiquidTheme.currentBackground,
         ),
         child: SafeArea(
           child: Padding(
@@ -33,7 +33,7 @@ class SettingsScreen extends StatelessWidget {
             Icon(
               Icons.settings,
                       size: 32,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
             ),
                     const SizedBox(width: 12),
             Text(
@@ -41,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                     ),
                   ],
@@ -299,33 +299,33 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        title: const Text('Machine Portal Settings', style: TextStyle(color: Colors.white)),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
+        title: Text('Machine Portal Settings', style: TextStyle(color: GlassLiquidTheme.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: idController,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              style: TextStyle(color: GlassLiquidTheme.textPrimary),
+              decoration: InputDecoration(
                 labelText: 'Machine ID (e.g. M001)',
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: pwdController,
               obscureText: true,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              style: TextStyle(color: GlassLiquidTheme.textPrimary),
+              decoration: InputDecoration(
                 labelText: 'Machine Password',
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: TextStyle(color: GlassLiquidTheme.textSecondary),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Relay URL: https://theye.7void.uk',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: GlassLiquidTheme.textSecondary, fontSize: 12),
             ),
           ],
         ),
@@ -388,7 +388,7 @@ class SettingsScreen extends StatelessWidget {
                       style: GoogleFonts.poppins(
                 fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: GlassLiquidTheme.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -397,7 +397,7 @@ class SettingsScreen extends StatelessWidget {
                       description,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.white70,
+                        color: GlassLiquidTheme.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -406,7 +406,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               Icon(
                 Icons.arrow_forward_ios,
-                color: Colors.white60,
+                color: GlassLiquidTheme.textSecondary,
                 size: 16,
               ),
             ],

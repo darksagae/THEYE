@@ -91,7 +91,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          // Not transparent: pushed as its own route, nothing behind it to
+          // show through -- see the identical fix in invoice_form_screen.dart.
+          backgroundColor: GlassLiquidTheme.currentBackground,
           appBar: AppBar(
             title: Text(
               widget.payment != null ? 'Edit Payment' : 'Add Payment',
@@ -104,7 +106,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              icon: Icon(Icons.arrow_back, color: GlassLiquidTheme.textPrimary),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -148,9 +150,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,20 +179,20 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
               ),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: GlassLiquidTheme.surfacePanel,
             ),
-            dropdownColor: const Color(0xFF1A1F3A),
+            dropdownColor: GlassLiquidTheme.surfacePanel,
             style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
             itemHeight: 60,
             selectedItemBuilder: (BuildContext context) {
@@ -279,9 +281,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,9 +333,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,10 +369,10 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.1),
+                    color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.3),
+                      color: isSelected ? const Color(0xFFFFFAF0) : GlassLiquidTheme.borderStandard,
                     ),
                   ),
                   child: Row(
@@ -378,7 +380,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     children: [
                       Icon(
                         _getPaymentMethodIcon(method),
-                        color: isSelected ? Colors.black : Colors.white.withOpacity(0.7),
+                        color: isSelected ? Colors.black : GlassLiquidTheme.textSecondary,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
@@ -404,9 +406,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,20 +438,20 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
               border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
               ),
               focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: GlassLiquidTheme.surfacePanel,
                   ),
-                  dropdownColor: const Color(0xFF1A1F3A),
+                  dropdownColor: GlassLiquidTheme.surfacePanel,
                   style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
                   items: PaymentStatus.values.map((status) {
                     return DropdownMenuItem<PaymentStatus>(
@@ -474,9 +476,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.white.withOpacity(0.3)),
+                border: Border.all(color: GlassLiquidTheme.borderStandard),
                       borderRadius: BorderRadius.circular(8),
-                      color: Colors.white.withOpacity(0.05),
+                      color: GlassLiquidTheme.surfacePanel,
               ),
               child: Row(
                 children: [
@@ -504,9 +506,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F3A),
+        color: GlassLiquidTheme.surfaceDialog,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: GlassLiquidTheme.surfacePanel),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,18 +558,18 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         prefixIcon: Icon(icon, color: GlassLiquidTheme.textPrimary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFFFFFAF0)),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05),
+        fillColor: GlassLiquidTheme.surfacePanel,
       ),
       validator: validator,
     );
@@ -581,13 +583,13 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
         onPressed: _isSaving ? null : _savePayment,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.green,
-          foregroundColor: Colors.white,
+          foregroundColor: GlassLiquidTheme.textPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
         child: _isSaving
-            ? const CircularProgressIndicator(color: Colors.white)
+            ? CircularProgressIndicator(color: GlassLiquidTheme.textPrimary)
             : Text(
                 widget.payment != null ? 'Update Payment' : 'Save Payment',
                 style: GoogleFonts.poppins(
@@ -608,12 +610,16 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: GlassLiquidTheme.textPrimary,
-              onPrimary: GlassLiquidTheme.textPrimary,
-              surface: Color(0xFF1A1F3A),
-              onSurface: Colors.white,
-            ),
+            colorScheme: ColorScheme.light(
+                  // Was ColorScheme.dark with onPrimary/onSurface both
+                  // equal to primary/surface -- the selected-date circle
+                  // and the calendar page both had their own text colour
+                  // matching their own fill.
+                  primary: GlassLiquidTheme.accentBlue,
+                  onPrimary: Colors.white,
+                  surface: GlassLiquidTheme.surfaceDialog,
+                  onSurface: GlassLiquidTheme.textPrimary,
+                ),
           ),
           child: child!,
         );

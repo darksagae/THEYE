@@ -57,7 +57,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           ).then((_) => _loadVehicles());
         },
         backgroundColor: Colors.green,
-        child: const FaIcon(FontAwesomeIcons.plus, color: Colors.white),
+        child: FaIcon(FontAwesomeIcons.plus, color: GlassLiquidTheme.textPrimary),
       ),
     );
   }
@@ -65,7 +65,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   Widget _buildHeader() {
     return Row(
       children: [
-        Icon(FontAwesomeIcons.car, size: 32, color: Colors.white),
+        Icon(FontAwesomeIcons.car, size: 32, color: GlassLiquidTheme.textPrimary),
         const SizedBox(width: 12),
         Text(
           'Vehicle Inventory',
@@ -81,7 +81,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: GlassLiquidTheme.surfaceChip,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -106,9 +106,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
+                color: GlassLiquidTheme.surfacePanel,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.2)),
+                border: Border.all(color: GlassLiquidTheme.surfaceChip),
               ),
               child: TextField(
                 onChanged: (value) => vehicleProvider.searchVehicles(value),
@@ -121,7 +121,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   border: InputBorder.none,
                   prefixIcon: FaIcon(
                     FontAwesomeIcons.magnifyingGlass,
-                    color: Colors.white.withOpacity(0.6),
+                    color: GlassLiquidTheme.textSecondary,
                     size: 16,
                   ),
                 ),
@@ -134,7 +134,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: GlassLiquidTheme.surfacePanel,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: DropdownButtonHideUnderline(
@@ -190,8 +190,8 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     return Consumer<VehicleProvider>(
       builder: (context, vehicleProvider, child) {
         if (vehicleProvider.isLoading) {
-          return const Center(
-            child: CircularProgressIndicator(color: Colors.white),
+          return Center(
+            child: CircularProgressIndicator(color: GlassLiquidTheme.textPrimary),
           );
         }
 
@@ -203,7 +203,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                 FaIcon(
                   FontAwesomeIcons.car,
                   size: 64,
-                  color: Colors.white.withOpacity(0.5),
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 const SizedBox(height: 16),
                 Text(

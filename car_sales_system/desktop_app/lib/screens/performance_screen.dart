@@ -68,7 +68,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const FaIcon(FontAwesomeIcons.arrowLeft, color: Colors.white),
+          icon: FaIcon(FontAwesomeIcons.arrowLeft, color: GlassLiquidTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -119,7 +119,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         children: [
           Icon(
             FontAwesomeIcons.gauge,
-            color: Colors.white,
+            color: GlassLiquidTheme.textPrimary,
             size: 28,
           ),
           const SizedBox(width: 16),
@@ -136,7 +136,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             onPressed: _loadPerformanceData,
             icon: FaIcon(
               FontAwesomeIcons.arrowsRotate,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           ),
         ],
@@ -208,10 +208,10 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isSlow ? Colors.red.withOpacity(0.1) : Colors.white.withOpacity(0.05),
+        color: isSlow ? Colors.red.withOpacity(0.1) : GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isSlow ? Colors.red.withOpacity(0.3) : Colors.white.withOpacity(0.1),
+          color: isSlow ? Colors.red.withOpacity(0.3) : GlassLiquidTheme.surfacePanel,
         ),
       ),
       child: Column(

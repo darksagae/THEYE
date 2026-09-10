@@ -88,9 +88,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           ).then((_) => _loadInvoices());
         },
         backgroundColor: Colors.orange,
-        child: const FaIcon(
+        child: FaIcon(
           FontAwesomeIcons.plus,
-          color: Colors.white,
+          color: GlassLiquidTheme.textPrimary,
         ),
       ),
         );
@@ -104,10 +104,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.receipt,
               size: 28,
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
             const SizedBox(width: 12),
             Text(
@@ -131,7 +131,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.receipt_long, color: Colors.white),
+              icon: Icon(Icons.receipt_long, color: GlassLiquidTheme.textPrimary),
             ),
             const SizedBox(width: 8),
             Consumer<InvoiceProvider>(
@@ -139,9 +139,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
+                    color: GlassLiquidTheme.surfaceChip,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.2)),
+                    border: Border.all(color: GlassLiquidTheme.surfaceChip),
                   ),
                   child: Text(
                     '${invoiceProvider.invoices.length} invoices',
@@ -171,9 +171,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 0),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: GlassLiquidTheme.surfacePanel,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.25)),
+                border: Border.all(color: GlassLiquidTheme.borderStandard),
               ),
               child: TextField(
                 onChanged: (value) => invoiceProvider.searchInvoices(value),
@@ -184,18 +184,18 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   prefixIcon: const Icon(Icons.search, color: Color(0xFF667EEA)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    borderSide: BorderSide(color: GlassLiquidTheme.borderStandard),
                   ),
                   focusedBorder: const OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(8)),
                     borderSide: BorderSide(color: Color(0xFF667EEA)),
                   ),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: GlassLiquidTheme.surfacePanel,
                 ),
               ),
             ),
@@ -209,9 +209,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     return Consumer<InvoiceProvider>(
       builder: (context, invoiceProvider, child) {
         if (invoiceProvider.isLoading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(
-              color: Colors.white,
+              color: GlassLiquidTheme.textPrimary,
             ),
           );
         }
@@ -224,7 +224,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 FaIcon(
                   FontAwesomeIcons.fileInvoice,
                   size: 64,
-                  color: Colors.white.withOpacity(0.5),
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -261,7 +261,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 FaIcon(
                   FontAwesomeIcons.fileInvoice,
                   size: 64,
-                  color: Colors.white.withOpacity(0.5),
+                  color: GlassLiquidTheme.textTertiary,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -306,10 +306,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: isHover ? const Color(0xFFFFFAF0) : Colors.white.withOpacity(0.08),
+          color: isHover ? const Color(0xFFFFFAF0) : GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isHover ? const Color(0xFFFFF1E6) : Colors.white.withOpacity(0.25),
+            color: isHover ? const Color(0xFFFFF1E6) : GlassLiquidTheme.borderStandard,
           ),
         ),
         child: InkWell(
@@ -386,7 +386,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                           decoration: BoxDecoration(
                             color: (isHover ? Colors.black : _getStatusColor(invoice.status)).withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.2)),
+                            border: Border.all(color: GlassLiquidTheme.surfaceChip),
                           ),
                           child: Text(
                             _getStatusText(invoice.status),
@@ -487,7 +487,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3A),
+        backgroundColor: GlassLiquidTheme.surfaceDialog,
         title: Text(
           'Delete Invoice',
           style: GoogleFonts.poppins(

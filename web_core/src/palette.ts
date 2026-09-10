@@ -38,6 +38,18 @@ export interface GlassPalette {
   glassPrimary: string;
   glassSecondary: string;
   glassAccent: string;
+  /**
+   * The page-ground wash `.glass-layout` tints itself with — a web-only
+   * token, with no Dart twin, because `GlassLiquidTheme` never uses
+   * `glassAccent` for a background: on desktop that field is reserved for
+   * `ColorScheme.primary` and a button's fill, which is exactly why it must
+   * stay dark in charcoal light (`#3F3F46`, white text sits on it). Reusing
+   * that same dark value to tint the *page* in light mode painted a black
+   * smear across an otherwise white app. For navy this equals `glassAccent`
+   * — the two jobs happen to want the same colour there — so navy's wash is
+   * unchanged; only charcoal light answers the two questions differently.
+   */
+  glassWash: string;
   glassBorder: string;
   glassOverlay: string;
 
@@ -91,7 +103,7 @@ export interface GlassPalette {
 
 /** Every token name, so the CSS emitter cannot silently miss one. */
 export const TOKENS: (keyof GlassPalette)[] = [
-  "background", "glassPrimary", "glassSecondary", "glassAccent",
+  "background", "glassPrimary", "glassSecondary", "glassAccent", "glassWash",
   "glassBorder", "glassOverlay",
   "surfaceWash", "surfaceSunken", "surfaceSubtle", "surfacePanel",
   "surfaceChip", "surfaceSelected", "surfaceDisabled", "surfaceDialog",
@@ -113,6 +125,7 @@ export const navyDark: GlassPalette = {
   glassPrimary: "#1A1A2E",
   glassSecondary: "#16213E",
   glassAccent: "#2A2A3E",
+  glassWash: "#2A2A3E",
   glassBorder: "#4A5568",
   glassOverlay: white(0.102),
   surfaceWash: white(0.03),
@@ -167,6 +180,7 @@ export const navyLight: GlassPalette = {
   glassPrimary: "#FFFFFF",
   glassSecondary: "#E9EDF6",
   glassAccent: "#DCE3F0",
+  glassWash: "#DCE3F0",
   glassBorder: "#CBD5E1",
   glassOverlay: black(0.078),
   surfaceWash: black(0.022),
@@ -222,6 +236,11 @@ export const charcoalDark: GlassPalette = {
   glassPrimary: "#1C1C1C",
   glassSecondary: "#2A2A2A",
   glassAccent: "#3A3A3A",
+  // Same value as glassAccent above: on a near-black background a dark grey
+  // wash is already right, so dark mode's ground is unchanged by glassWash
+  // existing at all. Left un-overridden it would fall through to navyDark's
+  // `...navyDark` spread and paint charcoal's dark mode with navy's blue.
+  glassWash: "#3A3A3A",
   accentBlue: "#D4D4D8",
   primaryActionFill: white(0.16),
   primaryActionBorder: white(0.42),
@@ -236,6 +255,12 @@ export const charcoalLight: GlassPalette = {
   glassPrimary: "#FFFFFF",
   glassSecondary: "#EBEBEB",
   glassAccent: "#3F3F46",
+  // glassAccent stays that dark on purpose (see the interface doc comment on
+  // glassWash) — it is the elevated button's fill. The page ground needs a
+  // different answer: the same pale warm grey as glassBorder, light enough
+  // that the diagonal wash under the cards reads as "car sales' grey", not
+  // as a shadow.
+  glassWash: "#D4D4D8",
   glassBorder: "#D4D4D8",
   accentBlue: "#52525B",
   primaryActionFill: black(0.1),

@@ -142,6 +142,7 @@ flutter:
     - assets/fonts/
     - assets/login/
     - assets/app_icon/
+    - assets/ura_database/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

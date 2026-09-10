@@ -90,10 +90,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
             ),
             padding: const EdgeInsets.all(12),
@@ -102,9 +102,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               child: InkWell(
                 onTap: () => Navigator.pop(context),
                 borderRadius: BorderRadius.circular(12),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                 ),
               ),
             ),
@@ -134,10 +134,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
               ),
             ),
             padding: const EdgeInsets.all(12),
@@ -146,9 +146,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               child: InkWell(
                 onTap: () => _showEditDialog(context),
                 borderRadius: BorderRadius.circular(12),
-                child: const FaIcon(
+                child: FaIcon(
                   FontAwesomeIcons.pen,
-                  color: Colors.white,
+                  color: GlassLiquidTheme.textPrimary,
                   size: 16,
                 ),
               ),
@@ -163,10 +163,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -178,7 +178,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               GestureDetector(
                 onTap: () => _showImageOptions(),
                 child: CircleAvatar(
-                  backgroundColor: Colors.white.withOpacity(0.2),
+                  backgroundColor: GlassLiquidTheme.surfaceChip,
                   radius: 32,
                   backgroundImage: _customer.profileImage.isNotEmpty 
                       ? FileImage(File(_customer.profileImage))
@@ -276,10 +276,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -374,10 +374,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(24),
@@ -512,10 +512,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         backgroundColor: Colors.transparent,
         content: Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: GlassLiquidTheme.surfacePanel,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.white.withOpacity(0.25),
+              color: GlassLiquidTheme.borderStandard,
             ),
           ),
           padding: const EdgeInsets.all(24),
@@ -562,7 +562,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         decoration: BoxDecoration(
-          color: GlassLiquidTheme.glassPrimary,
+          // Not glassPrimary: ThemeProvider repoints that to its own
+          // adjustable gradient stop, a grey for this product's light
+          // theme rather than this palette's white.
+          color: GlassLiquidTheme.surfacePanel,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -573,7 +576,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               height: 4,
               margin: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.3),
+                color: GlassLiquidTheme.borderStandard,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

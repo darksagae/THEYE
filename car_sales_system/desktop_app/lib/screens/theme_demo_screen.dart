@@ -25,10 +25,10 @@ class ThemeDemoScreen extends StatelessWidget {
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
+                        color: GlassLiquidTheme.surfacePanel,
                         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.25),
+                          color: GlassLiquidTheme.borderStandard,
                         ),
                       ),
                       padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -104,10 +104,10 @@ class ThemeDemoScreen extends StatelessWidget {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.25),
+                    color: GlassLiquidTheme.borderStandard,
                   ),
                 ),
                 padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -140,10 +140,10 @@ class ThemeDemoScreen extends StatelessWidget {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.25),
+                    color: GlassLiquidTheme.borderStandard,
                   ),
                 ),
                 padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),
@@ -181,10 +181,10 @@ class ThemeDemoScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: GlassLiquidTheme.surfacePanel,
         borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusLarge),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: GlassLiquidTheme.borderStandard,
         ),
       ),
       padding: const EdgeInsets.all(GlassLiquidTheme.spacingLarge),

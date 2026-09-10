@@ -27,10 +27,16 @@ export default async function Home() {
               Create an account
             </button>
           </Link>
+          <Link href="/buy">
+            <button type="button" className="secondary">
+              Get a licence
+            </button>
+          </Link>
         </div>
         <p className="muted" style={{ marginTop: 14 }}>
-          Creating an account needs the licence key issued with your purchase.
-          Don&apos;t have a system yet?{" "}
+          Creating an account needs a licence key, and{" "}
+          <Link href="/buy">you can issue yourself one now</Link>. Don&apos;t
+          have a system yet?{" "}
           <a href="https://theye.7void.uk">Browse the products</a>.
         </p>
       </section>

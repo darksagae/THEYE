@@ -47,7 +47,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: GlassLiquidTheme.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -58,7 +58,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         : 'Create your local account',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Colors.white.withOpacity(0.7),
+                      color: GlassLiquidTheme.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -99,7 +99,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     height: 48,
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _handleSignup,
-                      child: _isLoading ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2) : const Text('Create Account'),
+                      child: _isLoading ? CircularProgressIndicator(color: GlassLiquidTheme.textPrimary, strokeWidth: 2) : const Text('Create Account'),
                     ),
                   ),
                 ],
