@@ -224,14 +224,18 @@ void main() {
       await _settle(tester);
       await _capture(tester, terminalKey, '${out.path}/order_terminal.png');
 
-      // --------------------------------------------- 2. the ticket, expanded
+      // ------------------------------------------------ 2. the card's faces
       //
-      // Reached the way a person reaches it: tap the summary card. Its icon
-      // is the one place Icons.receipt_long appears before the ticket screen
-      // itself is open.
-      await tester.tap(find.byIcon(Icons.receipt_long));
-      await _settle(tester);
+      // Picking the ticket already switched the card to it, so this shot is
+      // the Ticket face. Then swap to Pay, which is the whole point of the
+      // card: same place on screen, different half of the job.
       await _capture(tester, terminalKey, '${out.path}/ticket_detail.png');
+
+      await tester.tap(find.text('Pay'));
+      await _settle(tester);
+      await _capture(tester, terminalKey, '${out.path}/ticket_pay.png');
+      await tester.tap(find.text('Ticket'));
+      await _settle(tester);
 
       // Back to the terminal, and switch the grid to Large tiles -- read
       // once, in initState, so this needs a fresh screen rather than a live
