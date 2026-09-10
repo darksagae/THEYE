@@ -33,9 +33,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
-Widget _app(Widget home, {required GlobalKey boundaryKey}) => MaterialApp(
+Widget _app(
+  Widget home, {
+  required GlobalKey boundaryKey,
+  Brightness brightness = Brightness.dark,
+}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: GlassLiquidTheme.materialTheme(Brightness.dark),
+  theme: GlassLiquidTheme.materialTheme(brightness),
   home: Scaffold(
     // The page colour goes inside the boundary, not outside it. The Scaffold
     // paints its own background behind the boundary, so a capture taken at
@@ -312,6 +316,37 @@ void main() {
         settingsKey,
         '${out.path}/menu_display_setting.png',
       );
+
+      // ------------------------------------------------- 5. the light theme
+      //
+      // Both halves have to move together: materialTheme() paints the
+      // scaffold from the palette it is handed, while every
+      // GlassLiquidTheme.textPrimary / surface* getter reads the static
+      // palette applyBrightness sets. Change one without the other and the
+      // page is one theme's text on the other theme's ground -- which is
+      // exactly how the first round of these screenshots went wrong.
+      GlassLiquidTheme.applyBrightness(Brightness.light);
+      await db.setMenuTileSize('comfortable');
+
+      tester.view.physicalSize = const Size(1720, 940);
+      final lightKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          const RestaurantHome(),
+          boundaryKey: lightKey,
+          brightness: Brightness.light,
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text(order.ticketNo));
+      await _settle(tester);
+      await _capture(tester, lightKey, '${out.path}/light_terminal.png');
+
+      await tester.tap(find.text('Pay'));
+      await _settle(tester);
+      await _capture(tester, lightKey, '${out.path}/light_pay.png');
+
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
 
       await db.close();
     });
