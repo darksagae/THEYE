@@ -53,7 +53,11 @@ void main() {
     if (!out.existsSync()) out.createSync(recursive: true);
 
     sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+    // The isolate-hopping default factory deadlocks inside testWidgets --
+    // its replies arrive on a real isolate port, which the fake-async zone
+    // pump() drives never gets to flush. No-isolate runs the same calls
+    // in-process instead.
+    databaseFactory = databaseFactoryFfiNoIsolate;
     final tmp = Directory.systemTemp.createTempSync('rest_shot_');
     RestaurantDatabase.debugDatabasePath = '${tmp.path}/test.db';
     final db = RestaurantDatabase.instance;
