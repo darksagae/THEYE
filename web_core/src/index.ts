@@ -26,4 +26,5 @@ export * from "./auth-routes.ts";
 export * from "./control-routes.ts";
 export * from "./components/sign-in.tsx";
 export * from "./components/recovery-setup.tsx";
+export * from "./components/branding-setup.tsx";
 export * from "./components/record-expense.tsx";

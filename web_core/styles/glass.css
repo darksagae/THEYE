@@ -75,59 +75,22 @@ body {
 }
 
 /*
- * nsb's `.admin-layout`: four radial gradients over a diagonal linear one, so
- * the ground under the cards is never a flat colour and the blur has something
- * to pick up.
+ * The ground is one flat colour: `--glass-background`, per product per
+ * brightness, nothing mixed in.
  *
- * The tints come only from tokens a product palette actually overrides —
- * `focusAccent`, `glassWash`, `glassBorder`, `accentBlue`. Drawing them from
- * the rainbow accents instead put teal and purple washes under car sales,
- * which has been grey since the day it shipped and overrides none of those.
- * The test below is what keeps that from coming back.
- *
- * `glassWash`, not `glassAccent`: the two used to be the same token, which
- * was fine for navy (its accent is a pale wash colour already) and painted a
- * black smear across car sales in light mode, because charcoal's glassAccent
- * is deliberately near-black — it is the elevated button's fill, not
- * anything meant to tint a page. See the field's doc comment in palette.ts.
+ * It used to be nsb's `.admin-layout` treatment — four radial gradients over
+ * a diagonal linear one, so the ground was never flat and the card's blur had
+ * something to pick up. That read as uneven rather than as "glass" once every
+ * product shared one black-and-white identity: a page is either a flat
+ * charcoal ground with translucent cards lifted off it, or it is a wash of
+ * soft colour blobs, and it was asked to stop being the second one. The
+ * card's own gradient (`.glass-card`, below) still carries the glass
+ * affordance — the sheen, the blur, the lift — so glass is not gone, only
+ * the page underneath it is calm now.
  */
 .glass-layout {
   min-height: 100vh;
-  background-image:
-    radial-gradient(
-      at 12% 8%,
-      color-mix(in srgb, var(--glass-focus-accent) 14%, transparent) 0px,
-      transparent 55%
-    ),
-    radial-gradient(
-      at 88% 4%,
-      color-mix(in srgb, var(--glass-wash) 34%, transparent) 0px,
-      transparent 50%
-    ),
-    radial-gradient(
-      at 72% 82%,
-      color-mix(in srgb, var(--glass-border) 38%, transparent) 0px,
-      transparent 55%
-    ),
-    radial-gradient(
-      at 4% 92%,
-      color-mix(in srgb, var(--glass-accent-blue) 12%, transparent) 0px,
-      transparent 50%
-    ),
-    /* The mid stop is `--glass-wash`, not `--glass-secondary`. Secondary sits
-       a shade off the background, which left a near-white ground under
-       near-white cards and the glass had nothing to pick up — the whole
-       treatment read as a flat page with hairlines on it. Wash is the
-       darker of the two in every palette and is what gives the cards an edge
-       to stand on, without reaching for the button-fill token that also
-       happens to be named "accent". */
-    linear-gradient(
-      145deg,
-      var(--glass-background) 0%,
-      color-mix(in srgb, var(--glass-wash) 55%, var(--glass-background)) 55%,
-      var(--glass-background) 100%
-    );
-  background-attachment: fixed;
+  background: var(--glass-background);
 }
 
 /* ============================================================== the card */

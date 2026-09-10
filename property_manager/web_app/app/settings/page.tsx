@@ -1,4 +1,4 @@
-import { GlassCard, GlassGrid, GlassKpiCard, branches , RecoverySetup } from "@theye/web-core";
+import { GlassCard, GlassGrid, GlassKpiCard, branches, RecoverySetup, BrandingSetup } from "@theye/web-core";
 
 import { Page } from "../../lib/page.tsx";
 import { PRODUCT_NAME } from "../../lib/product.ts";
@@ -15,7 +15,16 @@ export const dynamic = "force-dynamic";
  */
 export default async function Settings() {
   return (
-    <Page path="/settings" load={(s) => branches(s)}>
+    <Page
+      path="/settings"
+      load={(s) => branches(s)}
+      after={(who) => (
+        <>
+          <RecoverySetup role={who.role} />
+          <BrandingSetup role={who.role} />
+        </>
+      )}
+    >
       {(sites, who) => (
         <>
           <GlassGrid>
@@ -47,7 +56,6 @@ export default async function Settings() {
             )}
           </GlassCard>
 
-          <RecoverySetup role={who.role} />
         </>
       )}
     </Page>

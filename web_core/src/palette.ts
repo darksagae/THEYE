@@ -39,15 +39,13 @@ export interface GlassPalette {
   glassSecondary: string;
   glassAccent: string;
   /**
-   * The page-ground wash `.glass-layout` tints itself with — a web-only
-   * token, with no Dart twin, because `GlassLiquidTheme` never uses
-   * `glassAccent` for a background: on desktop that field is reserved for
-   * `ColorScheme.primary` and a button's fill, which is exactly why it must
-   * stay dark in charcoal light (`#3F3F46`, white text sits on it). Reusing
-   * that same dark value to tint the *page* in light mode painted a black
-   * smear across an otherwise white app. For navy this equals `glassAccent`
-   * — the two jobs happen to want the same colour there — so navy's wash is
-   * unchanged; only charcoal light answers the two questions differently.
+   * Formerly the page-ground wash `.glass-layout` tinted itself with, back
+   * when the ground was four radial gradients over a diagonal one rather
+   * than the flat `glassBackground` it is now. Kept defined — it is still a
+   * real, distinct colour in every palette, `glassAccent`'s light-mode twin
+   * rather than its dark one — in case a future panel wants that wash
+   * without touching the page ground again. Nothing in `glass.css` reads it
+   * today.
    */
   glassWash: string;
   glassBorder: string;

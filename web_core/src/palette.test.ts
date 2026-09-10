@@ -62,40 +62,26 @@ describe("the stylesheet and the tokens agree", () => {
     assert.equal(cssName("textPrimary"), "--glass-text-primary");
   });
 
-  test("the page ground uses only tokens a product overrides", () => {
-    // Car sales overrides five colours and is grey everywhere else. Tinting
-    // the layout with accentTeal and accentPurple put a teal and a purple wash
-    // under it — inherited from navy, overridden by nothing, and visible.
+  test("the page ground is one flat colour and nothing else", () => {
+    // Used to be four radial gradients over a diagonal one, tinted from
+    // whichever accents a product happened to inherit rather than override —
+    // which is how a teal and a purple wash once ended up under car sales,
+    // grey everywhere else and overriding neither. Asked to be uniform
+    // instead: the ground is exactly `--glass-background`, full stop.
     const rule = css.slice(
       css.indexOf(".glass-layout {"),
       css.indexOf("/* ============================================================== the card */"),
     );
-    const allowed = new Set([
-      "--glass-focus-accent",
-      "--glass-wash",
-      "--glass-border",
-      "--glass-accent-blue",
-      "--glass-background",
-      "--glass-secondary",
-    ]);
     const used = [...rule.matchAll(/var\((--glass-[a-z0-9-]+)/g)].map((m) => m[1]);
-    assert.deepEqual(
-      [...new Set(used)].filter((v) => !allowed.has(v)),
-      [],
-    );
-    // And charcoal genuinely answers all four differently, or the rule above
-    // would be satisfied by tokens it happens to share with navy.
-    for (const v of ["focusAccent", "glassWash", "glassBorder", "accentBlue"] as const) {
-      assert.notEqual(charcoalLight[v], navyLight[v], v);
-    }
+    assert.deepEqual([...new Set(used)], ["--glass-background"]);
+    assert.equal(/gradient/.test(rule), false, "the page ground must not be a gradient");
   });
 
-  // The token that actually painted the light-mode smear: glassWash must not
-  // merely differ from navy's, it must be nowhere near black, or the bug the
-  // test above exists for is back under a new name.
-  test("charcoal light's page wash is not a shade of black", () => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(charcoalLight.glassWash.slice(i, i + 2), 16));
-    assert.ok(r > 180 && g > 180 && b > 180, `glassWash ${charcoalLight.glassWash} is too dark for a light-mode page ground`);
+  // charcoal light's ground is now the whole story for how car sales (and
+  // now everyone) differs from navy in daylight — it must actually be its
+  // own colour, not inherited unchanged through the `...navyLight` spread.
+  test("charcoal light's ground is its own colour, not navy's", () => {
+    assert.notEqual(charcoalLight.background, navyLight.background);
   });
 
   test("a number is never broken across lines", () => {
