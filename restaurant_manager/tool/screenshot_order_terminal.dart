@@ -7,6 +7,15 @@
 // Writes PNGs to build/screenshots/. A developer tool, not shipped code --
 // see tool/render_bill.dart and secondary_manager/tool/seed_demo.dart for
 // the same pattern used elsewhere in this repo.
+//
+// It exits non-zero on a good run, and the four PNGs are still correct.
+// google_fonts throws when it cannot fetch RobotoMono, which runtime
+// fetching being off guarantees; _loadMono below registers the font itself
+// so the key caps render properly regardless. The throw arrives on an
+// unawaited Future, so it reaches the zone's uncaught handler rather than
+// FlutterError.onError or takeException, and a widget test cannot silence
+// that without stubbing the whole asset bundle. Judge this tool by the
+// PNGs, not the exit code.
 // ignore_for_file: avoid_print
 
 import 'dart:io';
@@ -18,8 +27,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
+import 'package:restaurant_manager/screens/home.dart';
 import 'package:restaurant_manager/screens/menu_display_section.dart';
-import 'package:restaurant_manager/screens/order_terminal_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
@@ -34,10 +43,7 @@ Widget _app(Widget home, {required GlobalKey boundaryKey}) => MaterialApp(
     // text and glass built for a dark page sitting on white.
     body: RepaintBoundary(
       key: boundaryKey,
-      child: Container(
-        color: GlassLiquidTheme.currentBackground,
-        child: home,
-      ),
+      child: Container(color: GlassLiquidTheme.currentBackground, child: home),
     ),
   ),
 );
@@ -60,6 +66,40 @@ Future<void> _loadIcons() async {
     return;
   }
   print('material icon font not found -- icons will render as boxes');
+}
+
+/// RobotoMono, which the shortcut bar sets its key caps in.
+///
+/// google_fonts fetches this at runtime in the real app and caches it, but
+/// runtime fetching is off here (it would hang the test), so the key caps
+/// fall back to the glyphless test font and every F-key renders as a solid
+/// white block -- which also widens the cap enough to ellipsize the label
+/// beside it. A real copy ships inside the pub cache; borrowing it is a
+/// screenshot-fidelity measure and touches nothing the product ships.
+Future<void> _loadMono() async {
+  final matches = Directory('/root/.pub-cache/hosted/pub.dev')
+      .listSync()
+      .whereType<Directory>()
+      .map(
+        (d) => File(
+          '${d.path}/extension/devtools/build/assets/packages/'
+          'devtools_app_shared/fonts/Roboto_Mono/RobotoMono-Medium.ttf',
+        ),
+      )
+      .where((f) => f.existsSync());
+  if (matches.isEmpty) {
+    print('RobotoMono not found -- shortcut key caps will render as blocks');
+    return;
+  }
+  final bytes = matches.first.readAsBytesSync().buffer.asByteData();
+  // Registered under the family the *TextStyle* carries, which is not the
+  // asset name the fetch error quotes: google_fonts styles resolve to
+  // '<family>_<variant>' (RobotoMono_600 for the w600 the key caps ask
+  // for), while the missing-asset message names RobotoMono-SemiBold. Load
+  // the former and the caps render even though the fetch still complains.
+  for (final family in ['RobotoMono_600', 'RobotoMono_regular']) {
+    await (FontLoader(family)..addFont(Future.value(bytes))).load();
+  }
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -107,6 +147,7 @@ void main() {
     // rather than fails; see the note on tester.runAsync in flutter_test.
     await tester.runAsync(() async {
       await _loadIcons();
+      await _loadMono();
       // Every GlassLiquidTheme.textPrimary / surface* getter reads a single
       // static palette, and it defaults to navyDark regardless of what
       // materialTheme() is handed. Left unset, this rendered navy-dark's
@@ -157,14 +198,21 @@ void main() {
       await db.addLine(orderId: order.orderId, menuItemId: menuIds[0]);
       await db.addLine(orderId: order.orderId, menuItemId: menuIds[3]);
 
-      tester.view.physicalSize = const Size(1440, 860);
+      tester.view.physicalSize = const Size(1720, 940);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
       // ----------------------------------------------------- 1. the terminal
+      //
+      // The whole shell, not the bare screen. RestaurantHome is what a
+      // person actually launches: PosShell draws the tab rail down the left
+      // and Tally's shortcut bar down the right, and a screenshot of
+      // OrderTerminalScreen on its own cuts off both -- which reads as a
+      // product missing its navigation rather than a screenshot missing its
+      // frame.
       final terminalKey = GlobalKey();
       await tester.pumpWidget(
-        _app(const OrderTerminalScreen(), boundaryKey: terminalKey),
+        _app(const RestaurantHome(), boundaryKey: terminalKey),
       );
       await _settle(tester);
 
@@ -191,7 +239,7 @@ void main() {
       await db.setMenuTileSize('large');
       final largeKey = GlobalKey();
       await tester.pumpWidget(
-        _app(const OrderTerminalScreen(), boundaryKey: largeKey),
+        _app(const RestaurantHome(), boundaryKey: largeKey),
       );
       await _settle(tester);
       await _capture(tester, largeKey, '${out.path}/order_terminal_large.png');
