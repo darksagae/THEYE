@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function SignupForm() {
+export default function SignupForm({ initialKey = "" }: { initialKey?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +49,14 @@ export default function SignupForm() {
           autoCapitalize="characters"
           spellCheck={false}
           className="mono"
+          defaultValue={initialKey}
           required
         />
-        <small>Issued by 7VoidLabs with your purchase.</small>
+        <small>
+          {initialKey
+            ? "Carried over from your purchase."
+            : "Issued with your purchase."}
+        </small>
       </label>
       <label className="field">
         <span>Company name</span>

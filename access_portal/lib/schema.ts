@@ -12,6 +12,62 @@ import type { Sql } from "./db.ts";
  * `(branch, <pk>)`. See [provisionCompanyDatabase].
  */
 
+/**
+ * The order book, kept separately so it can be applied on its own.
+ *
+ * Everything else here is created by `POST /api/admin/migrate`, which is
+ * behind `ADMIN_SECRET` — fine for tables that exist before the first
+ * customer does. These do not: a buyer arriving at a freshly deployed
+ * portal must be able to complete a purchase without anybody having run
+ * anything first, or the self-serve flow is self-serve right up until the
+ * moment it needs us. `orders.ts` applies this list once per instance, and
+ * every statement is `IF NOT EXISTS`, so doing so costs nothing after the
+ * first time.
+ */
+export const ORDERS_DDL: string[] = [
+  // A purchase, from the moment somebody asks for a system to the moment they
+  // hold the key that unlocks it.
+  //
+  // This exists so that buying does not go through a person. Before it, every
+  // sale meant 7VoidLabs running `POST /api/admin/keys` by hand and sending
+  // the key on by e-mail or WhatsApp — which is fine for the first customer
+  // and impossible for the hundredth, and which means nobody can buy at two in
+  // the morning.
+  //
+  // The row is the audit trail of that automation: what was asked for, what
+  // was charged, which provider took the money, what it called the
+  // transaction, and which key was handed back. `reference` is the buyer's
+  // side of it — the thing they quote when something goes wrong — and is
+  // deliberately not the primary key, so the id stays private.
+  //
+  // `license_key` is set only at fulfilment. An order with a NULL key that is
+  // marked paid is the shape of a failure worth alerting on: money taken,
+  // nothing delivered.
+  `CREATE TABLE IF NOT EXISTS orders (
+     id           bigserial PRIMARY KEY,
+     reference    text NOT NULL UNIQUE,
+     product      text NOT NULL,
+     company_name text NOT NULL,
+     email        text NOT NULL,
+     amount       bigint NOT NULL DEFAULT 0,
+     currency     text NOT NULL DEFAULT 'UGX',
+     provider     text NOT NULL DEFAULT 'none',
+     provider_ref text NOT NULL DEFAULT '',
+     status       text NOT NULL DEFAULT 'pending',
+     license_key  text REFERENCES license_keys(key) ON DELETE SET NULL,
+     created_at   timestamptz NOT NULL DEFAULT now(),
+     paid_at      timestamptz,
+     fulfilled_at timestamptz
+   )`,
+  // Both indexes serve the rate limiter, which counts recent orders per buyer
+  // before it will start another. Without them that count is a sequential scan
+  // on the one table every checkout touches.
+  `CREATE INDEX IF NOT EXISTS orders_email_recent
+     ON orders (lower(email), created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS orders_status
+     ON orders (status, created_at DESC)`,
+];
+
 export const CONTROL_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS companies (
      id          bigserial PRIMARY KEY,
@@ -116,6 +172,7 @@ export const CONTROL_DDL: string[] = [
      expires_at   timestamptz,
      created_at   timestamptz NOT NULL DEFAULT now()
    )`,
+  ...ORDERS_DDL,
   // Which machines are allowed to push, and which account each one syncs as.
   //
   // A till holds no database credential now — it binds once with the manager's
