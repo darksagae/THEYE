@@ -1,11 +1,21 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:excel/excel.dart' hide Border;
+import 'package:path_provider/path_provider.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:intl/intl.dart';
 import 'package:theye_ui/theme.dart';
 import '../widgets/glass_container.dart';
+import '../database/database_helper.dart';
+import '../models/invoice.dart';
+import '../models/vehicle.dart';
+import '../services/company/company_config.dart';
 import '../services/data_management/data_management_service.dart';
 import '../services/backup_service.dart';
+import '../services/vehicle_service.dart';
 import '../utils/uganda_formatters.dart';
 
 class DataManagementScreen extends StatefulWidget {
@@ -978,25 +988,48 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     );
   }
 
+  /// Marks a vehicle Sold once an invoice exists for it.
+  ///
+  /// The button used to claim this happened unconditionally -- "This would
+  /// update vehicle statuses based on sales. For now, just show a success
+  /// message" -- without reading or writing a single row. A vehicle is
+  /// considered sold once any non-cancelled invoice references it
+  /// (`invoices.vehicleId`); a cancelled sale leaves the vehicle as it was,
+  /// same as a car that came back off a fallen-through deal.
   void _updateVehicleStatus() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Checking vehicle statuses against invoices...'),
+        backgroundColor: GlassLiquidTheme.accentBlue,
+      ),
+    );
+
     try {
+      final db = await DatabaseHelper().database;
+      final rows = await db.rawQuery('''
+        SELECT DISTINCT vehicleId FROM invoices
+        WHERE vehicleId IS NOT NULL AND status != ${InvoiceStatus.cancelled.index}
+      ''');
+
+      var updated = 0;
+      for (final row in rows) {
+        final vehicleId = row['vehicleId'] as int?;
+        if (vehicleId == null) continue;
+        final vehicle = await VehicleService().getVehicleById(vehicleId);
+        if (vehicle == null || vehicle.status == VehicleStatus.sold) continue;
+        await VehicleService().updateVehicleStatus(vehicleId, VehicleStatus.sold);
+        updated++;
+      }
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Updating vehicle statuses...'),
-          backgroundColor: GlassLiquidTheme.accentBlue,
+          content: Text(updated == 0
+              ? 'Every vehicle status already matches its invoices'
+              : 'Marked $updated vehicle${updated == 1 ? '' : 's'} Sold'),
+          backgroundColor: Colors.green,
         ),
       );
-
-      // This would update vehicle statuses based on sales
-      // For now, just show a success message
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Vehicle statuses updated successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1059,24 +1092,49 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     }
   }
 
+  /// Shows real numbers from [VehicleService.getVehicleStatistics] in a
+  /// dialog. The button used to skip straight from "Generating..." to
+  /// "generated successfully!" without reading the database at all.
   void _showVehicleAnalytics() async {
     try {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Generating vehicle analytics...'),
-          backgroundColor: GlassLiquidTheme.accentBlue,
+      final stats = await VehicleService().getVehicleStatistics();
+      if (!mounted) return;
+
+      final statusCounts = stats['statusCounts'] as Map<String, int>;
+      final usd = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: GlassLiquidTheme.surfaceDialog,
+          title: Text('Vehicle Analytics',
+              style: GoogleFonts.poppins(
+                  color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _statRow('Total vehicles', '${stats['total']}'),
+                _statRow('In stock', '${statusCounts['inStock'] ?? 0}'),
+                _statRow('Reserved', '${statusCounts['reserved'] ?? 0}'),
+                _statRow('Sold', '${statusCounts['sold'] ?? 0}'),
+                _statRow('Out of stock', '${statusCounts['outOfStock'] ?? 0}'),
+                const Divider(height: 24),
+                _statRow('Average price (in stock)', usd.format(stats['averagePrice'])),
+                _statRow('Total inventory value (in stock)', usd.format(stats['totalValue'])),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Close', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
+            ),
+          ],
         ),
       );
-
-      // This would show vehicle analytics
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Vehicle analytics generated successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1089,24 +1147,89 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     }
   }
 
+  Widget _statRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label,
+              style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary, fontSize: 13)),
+          Text(value,
+              style: GoogleFonts.poppins(
+                  color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  /// Writes an Excel workbook of what is actually still on the lot --
+  /// in-stock and reserved vehicles, not the whole vehicles table -- and
+  /// opens it. The button used to claim this unconditionally, without
+  /// writing a file: "This would generate an inventory report."
   void _generateInventoryReport() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Generating inventory report...'),
+        backgroundColor: GlassLiquidTheme.accentBlue,
+      ),
+    );
+
     try {
+      final vehicles = (await VehicleService().getAllVehicles())
+          .where((v) => v.status == VehicleStatus.inStock || v.status == VehicleStatus.reserved)
+          .toList();
+
+      final workbook = Excel.createExcel();
+      final sheet = workbook['Inventory'];
+      const headers = [
+        'Stock No', 'Make', 'Model', 'Year', 'Color', 'Mileage',
+        'Price (USD)', 'Price (UGX)', 'Status', 'Added',
+      ];
+      for (var c = 0; c < headers.length; c++) {
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: 0)).value =
+            TextCellValue(headers[c]);
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: 0)).cellStyle =
+            CellStyle(bold: true);
+      }
+      for (var r = 0; r < vehicles.length; r++) {
+        final v = vehicles[r];
+        final row = r + 1;
+        final values = [
+          v.stockNo, v.make, v.model, v.year.toString(), v.color, v.mileage.toString(),
+          v.priceUSD.toStringAsFixed(0), v.priceUGX.toStringAsFixed(0),
+          v.status.name, UgandaFormatters.formatDate(v.createdAt),
+        ];
+        for (var c = 0; c < values.length; c++) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: row)).value =
+              TextCellValue(values[c]);
+        }
+      }
+      if (workbook.sheets.containsKey('Sheet1')) workbook.delete('Sheet1');
+
+      final bytes = workbook.save();
+      if (bytes == null) throw Exception('Failed to generate the workbook');
+
+      final directory = await getApplicationDocumentsDirectory();
+      final fileName =
+          '${CompanyConfig.instance.fileSlug}_Inventory_${DateTime.now().millisecondsSinceEpoch}.xlsx';
+      final filePath = '${directory.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes);
+
+      if (!mounted) return;
+      try {
+        await OpenFilex.open(filePath);
+      } catch (_) {
+        // Saved either way; the snackbar below still names where it went.
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Generating inventory report...'),
-          backgroundColor: GlassLiquidTheme.accentBlue,
+          content: Text(vehicles.isEmpty
+              ? 'Nothing in stock right now -- an empty inventory report was still saved to: $filePath'
+              : 'Inventory report (${vehicles.length} vehicle${vehicles.length == 1 ? '' : 's'}) saved to: $filePath'),
+          backgroundColor: Colors.green,
         ),
       );
-
-      // This would generate an inventory report
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Inventory report generated successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

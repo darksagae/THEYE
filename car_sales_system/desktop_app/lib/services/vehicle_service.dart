@@ -184,18 +184,20 @@ class VehicleService {
       statusCounts[row['status'] as String] = row['count'] as int;
     }
     
-    // Get average price
+    // Get average price. `priceUSD` -- the column is not called `price`, and
+    // this whole method has never been called from anywhere, so nothing ever
+    // hit the "no such column" exception that used to be here.
     final avgResult = await db.rawQuery('''
-      SELECT AVG(price) as avgPrice 
-      FROM vehicles 
+      SELECT AVG(priceUSD) as avgPrice
+      FROM vehicles
       WHERE isActive = 1 AND status = 'inStock'
     ''');
     final avgPrice = avgResult.first['avgPrice'] as double? ?? 0.0;
-    
+
     // Get total value
     final valueResult = await db.rawQuery('''
-      SELECT SUM(price) as totalValue 
-      FROM vehicles 
+      SELECT SUM(priceUSD) as totalValue
+      FROM vehicles
       WHERE isActive = 1 AND status = 'inStock'
     ''');
     final totalValue = valueResult.first['totalValue'] as double? ?? 0.0;
