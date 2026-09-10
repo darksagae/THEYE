@@ -14,6 +14,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
@@ -25,20 +26,57 @@ import 'package:theye_ui/theye_ui.dart';
 
 Widget _app(Widget home, {required GlobalKey boundaryKey}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: GlassLiquidTheme.materialTheme(Brightness.light),
-  home: Scaffold(body: RepaintBoundary(key: boundaryKey, child: home)),
+  theme: GlassLiquidTheme.materialTheme(Brightness.dark),
+  home: Scaffold(
+    // The page colour goes inside the boundary, not outside it. The Scaffold
+    // paints its own background behind the boundary, so a capture taken at
+    // the boundary came back transparent -- and every screenshot then showed
+    // text and glass built for a dark page sitting on white.
+    body: RepaintBoundary(
+      key: boundaryKey,
+      child: Container(
+        color: GlassLiquidTheme.currentBackground,
+        child: home,
+      ),
+    ),
+  ),
 );
 
+/// The real Material icon font, so icons are icons and not tofu boxes.
+///
+/// flutter_test swaps in a test font that has no glyphs, which turns every
+/// Icon in a screenshot into an empty square -- easy to misread as the icon
+/// having gone missing from the screen.
+Future<void> _loadIcons() async {
+  for (final dir in [
+    '/root/flutter/bin/cache/artifacts/material_fonts',
+    '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts',
+  ]) {
+    final f = File('$dir/MaterialIcons-Regular.otf');
+    if (!f.existsSync()) continue;
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(f.readAsBytesSync().buffer.asByteData()));
+    await loader.load();
+    return;
+  }
+  print('material icon font not found -- icons will render as boxes');
+}
+
 Future<void> _settle(WidgetTester tester) async {
-  // Inside tester.runAsync, pump(duration) still only advances the fake
-  // frame clock -- it does not wait for the real database Future _load()
-  // is awaiting. A real delay does, and the pump after it picks up
-  // whatever setState that real work triggered while we waited.
+  // Two different clocks have to be waited on here, and each needs its own
+  // kind of wait. The database Futures _load() awaits run on real time, so
+  // only a real delay lets them finish; the widgets' entrance and hover
+  // animations run on the fake frame clock, which only pump(duration)
+  // advances. Waiting on just one leaves the other mid-flight -- a real
+  // delay alone caught every animation frozen part-way, which is what made
+  // the first round of these screenshots look half-faded.
   await tester.pump();
   await Future<void>.delayed(const Duration(milliseconds: 400));
   await tester.pump();
   await Future<void>.delayed(const Duration(milliseconds: 400));
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String path) async {
@@ -58,9 +96,7 @@ void main() {
   // same thing first.
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  testWidgets('order terminal, ticket detail and menu display', (
-    tester,
-  ) async {
+  testWidgets('order terminal, ticket detail and menu display', (tester) async {
     final out = Directory('build/screenshots');
     if (!out.existsSync()) out.createSync(recursive: true);
 
@@ -70,6 +106,14 @@ void main() {
     // unawaited, from initState) never gets a reply and the test hangs
     // rather than fails; see the note on tester.runAsync in flutter_test.
     await tester.runAsync(() async {
+      await _loadIcons();
+      // Every GlassLiquidTheme.textPrimary / surface* getter reads a single
+      // static palette, and it defaults to navyDark regardless of what
+      // materialTheme() is handed. Left unset, this rendered navy-dark's
+      // near-white text and near-transparent surfaces onto a light
+      // scaffold -- the washed-out, barely-there screens of the first run.
+      GlassLiquidTheme.applyBrightness(Brightness.dark);
+
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfiNoIsolate;
       final tmp = Directory.systemTemp.createTempSync('rest_shot_');
@@ -150,11 +194,7 @@ void main() {
         _app(const OrderTerminalScreen(), boundaryKey: largeKey),
       );
       await _settle(tester);
-      await _capture(
-        tester,
-        largeKey,
-        '${out.path}/order_terminal_large.png',
-      );
+      await _capture(tester, largeKey, '${out.path}/order_terminal_large.png');
       await db.setMenuTileSize('comfortable');
 
       // ------------------------------------------------- 4. Settings section

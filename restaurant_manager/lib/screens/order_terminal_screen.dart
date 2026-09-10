@@ -953,10 +953,18 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
           constraints: const BoxConstraints(maxWidth: 480),
           child: GlassPanel(
             child: Column(
+              // Hugs the ticket rather than the screen. Stretched, a
+              // two-line ticket left a hand's depth of empty panel below
+              // Order more.
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
+                // Sized to the lines it has, not to the screen. Expanded
+                // held a two-line ticket's buttons a third of a metre below
+                // its items with nothing in between.
+                Flexible(
                   child: ListView(
+                    shrinkWrap: true,
                     children: [
                       for (final l in _lines)
                         _TicketLine(
@@ -1019,6 +1027,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                 ),
                 const SizedBox(height: GlassLiquidTheme.spacingSmall),
                 GlassButton(
+                  backgroundColor: GlassLiquidTheme.accentBlue,
                   onPressed: _send,
                   child: const Text('Send to kitchen'),
                 ),
@@ -1037,6 +1046,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                   children: [
                     Expanded(
                       child: GlassButton(
+                        backgroundColor: GlassLiquidTheme.success,
                         onPressed: _settle,
                         child: Text(
                           _paid > 0 ? 'Settle the rest' : 'Settle bill',
