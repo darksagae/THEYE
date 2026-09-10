@@ -15,6 +15,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:restaurant_manager/db/restaurant_manager_database.dart';
 import 'package:restaurant_manager/screens/menu_display_section.dart';
 import 'package:restaurant_manager/screens/order_terminal_screen.dart';
@@ -45,6 +46,11 @@ Future<void> _capture(WidgetTester tester, GlobalKey key, String path) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Mandatory: without it every GoogleFonts.poppins call in this tree
+  // reaches for the network and the test hangs rather than fails -- see
+  // shared/theye_ui/test/glass_gallery_golden_test.dart, which hit the
+  // same thing first.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   testWidgets('order terminal, ticket detail and menu display', (
     tester,
