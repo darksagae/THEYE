@@ -1167,27 +1167,73 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
+  /// Sends (or resends) the invoice by email.
+  ///
+  /// Always asks for the recipient address rather than requiring one on
+  /// file for the customer, pre-filled with theirs when there is one --
+  /// same flexibility the mobile app's own resend dialog already offers,
+  /// and this is the only way this product could send to a second address
+  /// (a customer's own copy, an address typed at the counter because the
+  /// one on file bounced) or to a customer with no email recorded at all.
   Future<void> _sendEmailInvoice(BuildContext context, Invoice invoice) async {
-    try {
-      if (!isRealCustomerEmail(invoice.customer?.email)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Customer email is required for sending invoice',
-              style: GoogleFonts.poppins(),
-            ),
-            backgroundColor: Colors.orange,
-          ),
+    final onFile = invoice.customer?.email;
+    final recipient = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final controller = TextEditingController(
+          text: isRealCustomerEmail(onFile) ? onFile : '',
         );
-        return;
-      }
+        return AlertDialog(
+          backgroundColor: GlassLiquidTheme.surfaceDialog,
+          title: Text(
+            'Send invoice by email',
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
+            decoration: InputDecoration(
+              labelText: 'Recipient email',
+              hintText: 'customer@example.com',
+              labelStyle: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary),
+            ),
+            onSubmitted: (v) => Navigator.pop(dialogContext, v.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: Text('Send', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary)),
+            ),
+          ],
+        );
+      },
+    );
+    if (recipient == null || recipient.isEmpty) return;
+    if (!isRealCustomerEmail(recipient)) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Enter a valid email address', style: GoogleFonts.poppins()),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
+    try {
       final emailService = EmailService();
-      
+
       // Note: Email queue system doesn't require SMTP configuration
       // The check is skipped when using queue (useQueue: true by default)
 
       // Show loading indicator
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -1204,8 +1250,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
       // Send email with PDF attachment
       final success = await emailService.sendInvoiceEmail(
-        recipientEmail: invoice.customer!.email,
-        recipientName: invoice.customer!.name,
+        recipientEmail: recipient,
+        recipientName: invoice.customer?.name ?? 'Customer',
         invoiceNumber: invoice.invoiceNumber,
         invoiceDate: UgandaFormatters.formatDate(invoice.invoiceDate),
         totalAmount: invoice.totalAmount,

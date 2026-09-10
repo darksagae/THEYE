@@ -27,6 +27,37 @@ class CloudLoginResult {
   const CloudLoginResult.failure(this.error, {this.code}) : ok = false, freshMachineBind = false;
 }
 
+/// Step one of security-question recovery: the question itself, or why not.
+class RecoveryQuestionResult {
+  final bool ok;
+  final String? question;
+  final String? error;
+
+  const RecoveryQuestionResult.success(this.question)
+      : ok = true,
+        error = null;
+  const RecoveryQuestionResult.failure(this.error)
+      : ok = false,
+        question = null;
+}
+
+/// Step two: the answer was right (and here is the username to sign in
+/// with) or wrong (and here is how many tries are left before a lockout).
+class RecoveryAnswerResult {
+  final bool ok;
+  final String? username;
+  final String? error;
+  final int? attemptsRemaining;
+
+  const RecoveryAnswerResult.success(this.username)
+      : ok = true,
+        error = null,
+        attemptsRemaining = null;
+  const RecoveryAnswerResult.failure(this.error, {this.attemptsRemaining})
+      : ok = false,
+        username = null;
+}
+
 class CloudApiService {
   static final CloudApiService _instance = CloudApiService._internal();
   factory CloudApiService() => _instance;
@@ -188,28 +219,90 @@ class CloudApiService {
     }
   }
 
-  Future<String?> requestPasswordReset({required String username}) async {
-    if (_offline) return _offlineMessage;
+  /// Step one of "I've forgotten my password": the question set for the
+  /// account signed up under [identifier] (an email address -- the one
+  /// identifier nobody forgets, same reasoning `nsb`'s own recovery flow
+  /// uses and the one `web_core`'s SignIn component already asks for).
+  ///
+  /// Replaces the old `requestPasswordReset`, which posted to
+  /// `/api/auth/forgot-password` -- a route access_portal never had, so
+  /// every "Forgot Password?" click was a guaranteed failure dressed up as
+  /// "an administrator will reset it," which nothing on the admin side ever
+  /// acted on either.
+  Future<RecoveryQuestionResult> recoveryQuestion({
+    required String identifier,
+  }) async {
+    if (_offline) return const RecoveryQuestionResult.failure(_offlineMessage);
     try {
-      final machine = await _machinePayload();
       final res = await http.post(
-        Uri.parse('$_base/api/auth/forgot-password'),
+        Uri.parse('$_base/api/auth/recover'),
+        headers: await _headers(),
+        body: jsonEncode({'identifier': identifier}),
+      );
+      final body = res.body.isNotEmpty
+          ? jsonDecode(res.body) as Map<String, dynamic>?
+          : null;
+      if (res.statusCode != 200 || body == null) {
+        return RecoveryQuestionResult.failure(
+          body?['error']?.toString() ?? 'Request failed',
+        );
+      }
+      final question = body['question']?.toString() ?? '';
+      if (question.isEmpty) {
+        return const RecoveryQuestionResult.failure(
+          'The portal did not send a question back',
+        );
+      }
+      return RecoveryQuestionResult.success(question);
+    } catch (e) {
+      return const RecoveryQuestionResult.failure('Could not reach cloud server');
+    }
+  }
+
+  /// Step two: the answer to [recoveryQuestion]'s question, and the new
+  /// password to set if it is right.
+  ///
+  /// What this resets is the **portal** account -- the web, the control
+  /// app, and binding a machine -- not the counter login, which is this
+  /// machine's own credential in [AuthService]'s local table. That is why
+  /// [GlassLoginScreen]'s sign-in already tries the cloud whenever the local
+  /// password fails: the next sign-in with the new password picks it up and
+  /// updates the counter credential to match, the same path a machine
+  /// re-bind or an admin's own reset already goes through.
+  Future<RecoveryAnswerResult> recoveryAnswer({
+    required String identifier,
+    required String answer,
+    required String newPassword,
+  }) async {
+    if (_offline) return const RecoveryAnswerResult.failure(_offlineMessage);
+    try {
+      final res = await http.post(
+        Uri.parse('$_base/api/auth/recover'),
         headers: await _headers(),
         body: jsonEncode({
-          'username': username,
-          'source': 'sales_system',
-          ...machine,
+          'identifier': identifier,
+          'answer': answer,
+          'newPassword': newPassword,
         }),
       );
       final body = res.body.isNotEmpty
           ? jsonDecode(res.body) as Map<String, dynamic>?
           : null;
-      if (res.statusCode != 200) {
-        return body?['error']?.toString() ?? 'Request failed';
+      if (res.statusCode != 200 || body == null) {
+        return RecoveryAnswerResult.failure(
+          body?['error']?.toString() ?? 'Request failed',
+          attemptsRemaining: (body?['attemptsRemaining'] as num?)?.toInt(),
+        );
       }
-      return null;
+      final username = body['username']?.toString() ?? '';
+      if (username.isEmpty) {
+        return const RecoveryAnswerResult.failure(
+          'The portal did not send a username back',
+        );
+      }
+      return RecoveryAnswerResult.success(username);
     } catch (e) {
-      return 'Could not reach cloud server';
+      return const RecoveryAnswerResult.failure('Could not reach cloud server');
     }
   }
 
