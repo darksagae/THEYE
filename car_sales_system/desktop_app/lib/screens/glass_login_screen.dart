@@ -576,8 +576,14 @@ class _GlassLoginScreenState extends State<GlassLoginScreen>
       child: GlassButton(
         onPressed: _isLoading ? null : _handleLogin,
         isEnabled: !_isLoading,
-        backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.2),
-        borderColor: GlassLiquidTheme.accentBlue.withOpacity(0.5),
+        // Was a 20%-opacity fill under white text -- white-on-near-white,
+        // unreadable on the light theme this product ships in. Every other
+        // primary action in the app (Data Management's exports, the invoice
+        // form's save button, main.dart's own ElevatedButtonThemeData) uses
+        // solid accentBlue for exactly this reason; this was the one button
+        // that didn't.
+        backgroundColor: GlassLiquidTheme.accentBlue,
+        borderColor: GlassLiquidTheme.accentBlue,
         child: _isLoading
             ? const SizedBox(
                 height: 20,

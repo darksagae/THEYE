@@ -69,14 +69,25 @@ class GlassContainer extends StatelessWidget {
             offset: const Offset(0, 8),
           ),
         ],
-        gradient: gradient ?? LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            GlassLiquidTheme.surfaceChip,
-            GlassLiquidTheme.surfaceSubtle,
-          ],
-        ),
+        // BoxDecoration ignores `color` outright whenever `gradient` is
+        // non-null -- so the default gradient below used to paint over
+        // every caller's `backgroundColor` unless that caller *also* passed
+        // its own gradient, which GlassButton has no parameter to do. That
+        // silently defeated the whole point of the `color` line above: a
+        // solid accentBlue "Sign In" button rendered as this pale default
+        // gradient instead, with white text on top of it unreadable. Only
+        // fall back to the gradient when nobody asked for a solid color.
+        gradient: gradient ??
+            (backgroundColor == null
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      GlassLiquidTheme.surfaceChip,
+                      GlassLiquidTheme.surfaceSubtle,
+                    ],
+                  )
+                : null),
       ),
       child: enableBlur
           ? ClipRRect(
