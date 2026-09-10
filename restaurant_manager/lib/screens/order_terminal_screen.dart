@@ -854,8 +854,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
                                 ? GridView.builder(
                                     gridDelegate:
                                         SliverGridDelegateWithMaxCrossAxisExtent(
-                                          maxCrossAxisExtent:
-                                              _tileGeometry.$1,
+                                          maxCrossAxisExtent: _tileGeometry.$1,
                                           mainAxisExtent: _tileGeometry.$2,
                                           crossAxisSpacing: 10,
                                           mainAxisSpacing: 10,
@@ -1194,10 +1193,13 @@ class _TicketSummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: GlassLiquidTheme.accentBlue.withValues(alpha: 0.10),
+          // Neutral fill. A blue wash across a full-width card read as a
+          // navy band; the accent now lives on the icon and the edge, which
+          // is enough to say "tap me" without colouring the whole strip.
+          color: GlassLiquidTheme.surfaceChip,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
           border: Border.all(
-            color: GlassLiquidTheme.accentBlue.withValues(alpha: 0.35),
+            color: GlassLiquidTheme.accentBlue.withValues(alpha: 0.45),
           ),
         ),
         child: Row(

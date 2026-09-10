@@ -285,8 +285,14 @@ class _GlassButtonState extends State<GlassButton>
                     vertical: GlassLiquidTheme.spacingMedium,
                   ),
               borderRadius: widget.borderRadius,
-              backgroundColor:
-                  widget.backgroundColor ?? GlassLiquidTheme.glassSecondary,
+              // No navy fallback. glassSecondary is the palette's navy
+              // stop, and while GlassContainer was discarding
+              // backgroundColor this default was inert -- an uncoloured
+              // button drew the neutral surface glass. Honouring the colour
+              // turned every plain button navy at once. A button that names
+              // no colour wants the neutral glass it always had, and passing
+              // null is how that is asked for.
+              backgroundColor: widget.backgroundColor,
               borderColor: widget.borderColor ?? GlassLiquidTheme.glassBorder,
               enableBlur: true,
               // Lighter than a panel's. Seven stacked buttons each casting the
@@ -405,7 +411,10 @@ class GlassInputField extends StatelessWidget {
 
   Widget _field() {
     return GlassContainer(
-      backgroundColor: backgroundColor ?? GlassLiquidTheme.glassPrimary,
+      // Neutral for the same reason as GlassButton above: glassPrimary is a
+      // navy stop, and this default only began painting once the colour was
+      // honoured.
+      backgroundColor: backgroundColor,
       borderColor: borderColor ?? GlassLiquidTheme.glassBorder,
       borderRadius: borderRadius,
       enableBlur: true,
