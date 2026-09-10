@@ -224,13 +224,22 @@ void main() {
       // a dense list: there is little of it.
       await db.chooseDepartments(['restaurant']);
 
+      // Real photographs, not coloured placeholders: the whole argument for
+      // a picture-led grid is that a waiter recognises the dish by sight, and
+      // a gradient with the name written on it proves nothing about that.
+      // They are CC0 and public-domain shots from Wikimedia Commons, listed
+      // in sample_photos/SOURCES.txt.
       const dishes = [
+        ('Beef Burger', 24000.0, 'mains'),
+        ('Club Sandwich', 20000.0, 'mains'),
+        ('Pizza', 35000.0, 'mains'),
+        ('Chicken Wings', 26000.0, 'mains'),
+        ('Hot Dog', 15000.0, 'mains'),
         ('Grilled Tilapia', 38000.0, 'mains'),
-        ('Beef Pilau', 26000.0, 'mains'),
-        ('Chicken Skewers', 22000.0, 'mains'),
-        ('Passion Juice', 9000.0, 'drinks'),
-        ('Rolex Wrap', 12000.0, 'snacks'),
-        ('Garden Salad', 15000.0, 'starters'),
+        ('French Fries', 8000.0, 'sides'),
+        ('Garden Salad', 12000.0, 'starters'),
+        ('Chocolate Cake', 11000.0, 'desserts'),
+        ('Passion Juice', 6000.0, 'drinks'),
       ];
       final photoDir = Directory('tool/sample_photos');
       final menuIds = <int>[];
@@ -246,7 +255,7 @@ void main() {
 
       final order = await db.openOrder(kind: 'dine_in', operator: 'manager');
       await db.addLine(orderId: order.orderId, menuItemId: menuIds[0]);
-      await db.addLine(orderId: order.orderId, menuItemId: menuIds[3]);
+      await db.addLine(orderId: order.orderId, menuItemId: menuIds[9]);
 
       tester.view.physicalSize = const Size(1720, 940);
       tester.view.devicePixelRatio = 1.0;

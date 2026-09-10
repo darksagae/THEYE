@@ -1,0 +1,27 @@
+Seed photographs for tool/screenshot_order_terminal.dart, from Wikimedia
+Commons. Developer seed data only -- nothing here is shipped in a build.
+
+Only licences carrying no attribution obligation were taken, CC0 and public
+domain, so these can sit in the repo unconditionally. The provenance is
+recorded anyway, because "where did this photograph come from" is a question
+that gets asked later and answered badly from memory.
+
+  beef_burger.jpg      Public domain  File:Cheeseburger.jpg
+  chicken_wings.jpg    CC0            File:Boneless chicken wings and fries.jpg
+  chocolate_cake.jpg   CC0            File:Piece of chocolate cake on a white
+                                      plate decorated with chocolate sauce.jpg
+  club_sandwich.jpg    CC0            File:Vg Toasted Club Sandwich - T @ The
+                                      Dials 2025-04-12.jpg
+  french_fries.jpg     CC0            File:French Fries.JPG
+  garden_salad.jpg     CC0            File:Caesar Salad - Purezza 2023-11-22.jpg
+  grilled_tilapia.jpg  CC0            File:Plated grilled fish.jpg
+  hot_dog.jpg          CC0            File:Hot dog with two sausages,
+                                      2025-11-29.jpg
+  passion_juice.jpg    Public domain  File:Orange juice 1 edit1.jpg
+  pizza.jpg            CC0            File:Tomato onion pizza.jpg
+
+Three were picked and thrown back before these stuck, which is worth knowing
+if the set is ever regenerated: a Commons search for "salad bowl" returns a
+Metropolitan Museum photograph of an antique porcelain bowl, "french fries"
+returns a branded carton, and "hot dog" returns a 60-metre novelty sausage at
+a fair. Name the food, not the vessel, and look at what comes back.
