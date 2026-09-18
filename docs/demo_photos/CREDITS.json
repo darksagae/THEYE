@@ -91,11 +91,27 @@
     "source": "https://stocksnap.io/photo/lemon-juice-VWZSB0VCZ8",
     "title": "Lemon Juice"
   },
+  "restaurant_manager/grilled-tilapia": {
+    "licence": "pdm",
+    "pinned": true,
+    "query": "grilled tilapia fish",
+    "source": "https://www.flickr.com/photos/42751184@N06/53664020134",
+    "title": "Grilled Fish",
+    "url": "https://live.staticflickr.com/65535/53664020134_3716760900_b.jpg"
+  },
   "restaurant_manager/matoke-groundnut": {
     "licence": "cc0",
     "query": "cooked green banana",
     "source": "https://www.rawpixel.com/image/5974860/green-bananas-for-cooking",
     "title": "Green bananas for cooking"
+  },
+  "restaurant_manager/pilau-with-beef": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "pilaf rice",
+    "source": "https://www.rawpixel.com/image/8735076/savory-rice-pilaf",
+    "title": "Savory Rice Pilaf",
+    "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAzL2ZsNTE2NjgwNTU3NjEtaW1hZ2UuanBn.jpg"
   },
   "restaurant_manager/soda": {
     "licence": "cc0",

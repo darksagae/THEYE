@@ -42,6 +42,7 @@ dist/
 # The reviewable form is the single page scripts/build_screenshot_gallery.py
 # folds them into.
 docs/screenshots/
+docs/screenshots_4k/
 gallery.html
 
 # Locally built release artifacts. The Linux AppImages and tarballs are built

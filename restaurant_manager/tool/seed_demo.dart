@@ -104,12 +104,12 @@ Future<void> _photographDishes(RestaurantDatabase db, List<int> menu) async {
   // grilled tilapia showed a picture of chicken luwombo, and the coffee at the
   // end fell off and showed its initials.
   const slugs = <String?>[
-    null, //                0  Pilau with beef -- nothing usable in the public
-    //                         domain
-    null, //                1  Grilled tilapia -- likewise
+    'pilau-with-beef', //   0  Pilau with beef
+    'grilled-tilapia', //   1  Grilled tilapia
     'chicken-luwombo', //   2  Chicken luwombo
     'matoke-groundnut', //  3  Matoke and groundnut
-    null, //                4  Rolex
+    null, //                4  Rolex -- still nothing usable in the public
+    //                         domain for a chapati-egg wrap
     'chips-masala', //      5  Chips masala
     'soda', //              6  Soda
     'bottled-water', //     7  Bottled water

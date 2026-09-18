@@ -69,6 +69,7 @@ LONG_EDGE = 600
 # never heard of.
 WANTED = {
     'restaurant_manager': [
+        ('pilau-with-beef', 'pilaf rice', ['pilaf','pilau','rice']),
         ('grilled-tilapia', 'grilled tilapia fish', ['tilapia','fish']),
         ('chicken-luwombo', 'chicken stew bowl', ['chicken','stew']),
         ('matoke-groundnut', 'cooked green banana', ['banana','plantain','matoke']),
@@ -143,6 +144,24 @@ PINNED = {
         'url': 'https://live.staticflickr.com/65535/52556563265_1d8e116d9e_b.jpg',
         'title': 'Coffee', 'licence': 'cc0',
         'source': 'https://www.flickr.com/photos/196222237@N08/52556563265',
+    },
+    # "grilled tilapia fish" turns up almost nothing on Openverse, and what
+    # it does turn up under that title is a USDA plate of fried tofu. This is
+    # the one plated, lit, watermark-free grilled fish fillet the broader
+    # "grilled fish" search found.
+    'restaurant_manager/grilled-tilapia': {
+        'url': 'https://live.staticflickr.com/65535/53664020134_3716760900_b.jpg',
+        'title': 'Grilled Fish', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/42751184@N06/53664020134',
+    },
+    # No archive has a photograph titled for a Uganda-style beef pilau. This
+    # is spiced rice with no beef pieces visible in this particular bowl --
+    # close enough to stand in for the dish on a menu tile, and honestly
+    # closer to it than initials are.
+    'restaurant_manager/pilau-with-beef': {
+        'url': 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAzL2ZsNTE2NjgwNTU3NjEtaW1hZ2UuanBn.jpg',
+        'title': 'Savory Rice Pilaf', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8735076/savory-rice-pilaf',
     },
 }
 
