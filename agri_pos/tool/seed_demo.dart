@@ -44,10 +44,13 @@ void main() {
     p.currency = 'UGX';
     p.receiptFooter = 'Seed is not returnable once the packet is opened.';
     p.setupComplete = true;
-    await PosConfig.instance.save();
-    await PosConfig.instance.importLoginImage(
+    // The config method only copies the file and hands back where it landed;
+    // it does not touch the profile itself, so the caller is the one that
+    // has to record the path before saving.
+    p.loginImagePath = await PosConfig.instance.importLoginImage(
       '../docs/demo_photos/agri_pos/login.jpg',
     );
+    await PosConfig.instance.save();
 
     final db = PosDatabase.instance;
     final d = await db.db;
