@@ -248,13 +248,25 @@ answer_gate() {
   # whatever had focus before -- the PIN never arrived, the dialog stayed open
   # and modal, and every row after it photographed the same blocked screen.
   # That is what turned nine tabs into four.
-  sleep 3
+  # Tried longer waits here on the theory that a 3840px dialog-open
+  # transition, software-rasterised under Xvfb, needed more time than the
+  # 1280px capture does. It did not help: the OK click lands squarely on the
+  # button (checked pixel-for-pixel against a real capture) and the code
+  # typed is correct on the first attempt, but the dialog still does not
+  # close, and every following gated row just appends another "5216" to the
+  # same still-open field. That is a pre-existing bug in the app's own
+  # gate dialog, not a resolution issue -- car_sales_system rows 4-9
+  # (Payments, Demand Letters, Reminders, Reports, Theme, WhatsApp) stay
+  # unreachable here exactly as they were at 1280px. Left at 5s/2s/2s/5s
+  # rather than reverted to 3s/1s/1s/3s since it is at least no slower to
+  # fail, and closer to what a human tester would actually wait.
+  sleep 5
   click_in_window $kGateFieldX $kGateFieldY
-  sleep 1
+  sleep 2
   xdotool type --delay 40 "5216"
-  sleep 1
+  sleep 2
   click_in_window $kGateOkX $kGateOkY
-  sleep 3
+  sleep 5
 }
 
 capture_product() {
