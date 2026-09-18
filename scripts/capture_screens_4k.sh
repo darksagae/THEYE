@@ -221,15 +221,16 @@ set_mode() {
 }
 
 # Car sales puts Payments, Demand Letters, Reminders and Reports behind a PIN
-# (AccessGate, default 5216), and prompts again on every visit — there is no
-# "unlocked for this session". The dialog is modal and refuses a barrier tap,
-# so a walker that ignores it photographs the same locked dialog for every tab
-# after the first, which is exactly what the first run of this did: nine tabs
-# came back as six screens.
+# (AccessGate, default 235711 -- see lib/utils/access_gate.dart, guarded by
+# its own test/access_gate_test.dart), and prompts again on every visit --
+# there is no "unlocked for this session". The dialog is modal and refuses a
+# barrier tap, so a walker that ignores it photographs the same locked dialog
+# for every tab after the first, which is exactly what the first run of this
+# did: nine tabs came back as six screens.
 #
 # Only the rows that are actually gated get the code. Typing it at an ungated
-# screen would put "5216" in whatever search box had the focus and filter the
-# list out from under the screenshot.
+# screen would put "235711" in whatever search box had the focus and filter
+# the list out from under the screenshot.
 gated_rows() {
   case "$1" in
     yard) echo 1167 1317 1467 1617 ;;
@@ -248,25 +249,22 @@ answer_gate() {
   # whatever had focus before -- the PIN never arrived, the dialog stayed open
   # and modal, and every row after it photographed the same blocked screen.
   # That is what turned nine tabs into four.
-  # Tried longer waits here on the theory that a 3840px dialog-open
-  # transition, software-rasterised under Xvfb, needed more time than the
-  # 1280px capture does. It did not help: the OK click lands squarely on the
-  # button (checked pixel-for-pixel against a real capture) and the code
-  # typed is correct on the first attempt, but the dialog still does not
-  # close, and every following gated row just appends another "5216" to the
-  # same still-open field. That is a pre-existing bug in the app's own
-  # gate dialog, not a resolution issue -- car_sales_system rows 4-9
-  # (Payments, Demand Letters, Reminders, Reports, Theme, WhatsApp) stay
-  # unreachable here exactly as they were at 1280px. Left at 5s/2s/2s/5s
-  # rather than reverted to 3s/1s/1s/3s since it is at least no slower to
-  # fail, and closer to what a human tester would actually wait.
-  sleep 5
+  #
+  # And the PIN itself was wrong. This typed "5216" for a long time, which is
+  # a *stale* code: home_screen.dart used to hardcode `_kAccessCode = '5216'`
+  # directly, before AccessGate took over gating the four tabs with its own
+  # persisted, changeable code, default "235711". The dialog never accepted
+  # "5216" as a result -- every attempt failed silently, the field never got
+  # cleared, and each following gated row just appended another wrong "5216"
+  # onto the same still-open text field. No amount of waiting around the
+  # click was ever going to fix a PIN that was never right to begin with.
+  sleep 3
   click_in_window $kGateFieldX $kGateFieldY
-  sleep 2
-  xdotool type --delay 40 "5216"
-  sleep 2
+  sleep 1
+  xdotool type --delay 40 "235711"
+  sleep 1
   click_in_window $kGateOkX $kGateOkY
-  sleep 5
+  sleep 3
 }
 
 capture_product() {
