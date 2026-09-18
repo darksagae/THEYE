@@ -176,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Pupils',
                 value: '${summary.students}',
                 icon: Icons.groups_outlined,
-                colour: GlassLiquidTheme.accentBlue,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: '${summary.classes} classes',
                 openTab: 'Pupils',
               ),
@@ -184,7 +184,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Subjects',
                 value: '${summary.subjects}',
                 icon: Icons.menu_book_outlined,
-                colour: GlassLiquidTheme.accentPurple,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
                 openTab: 'Exams',
               ),
@@ -192,7 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Present today',
                 value: rollTaken == 0 ? '—' : '${summary.presentToday}',
                 icon: Icons.how_to_reg_outlined,
-                colour: GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 // "Roll not taken" and "nobody came" are different facts.
                 badge: rollTaken == 0
                     ? 'Roll not taken'
@@ -204,7 +204,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Marks entered',
                 value: '${summary.marksEntered}',
                 icon: Icons.edit_note_outlined,
-                colour: GlassLiquidTheme.accentBlue,
+                colour: GlassLiquidTheme.textPrimary,
                 badge:
                     '${summary.classesWithMarks} of ${summary.classes} classes',
                 openTab: 'Exams',
@@ -213,7 +213,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Fees billed',
                 value: _money.format(summary.feesBilled),
                 icon: Icons.receipt_long_outlined,
-                colour: GlassLiquidTheme.accentPurple,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
                 openTab: 'Fee Desk',
               ),
@@ -221,7 +221,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Fees collected',
                 value: _money.format(summary.feesCollected),
                 icon: Icons.payments_outlined,
-                colour: GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: summary.feesBilled <= 0
                     ? null
                     : '${(summary.feesCollected / summary.feesBilled * 100).round()}'
@@ -232,9 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Outstanding',
                 value: _money.format(outstanding < 0 ? 0 : outstanding),
                 icon: Icons.account_balance_wallet_outlined,
-                colour: outstanding > 0
-                    ? GlassLiquidTheme.accentOrange
-                    : GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
                 openTab: 'Fee Desk',
               ),

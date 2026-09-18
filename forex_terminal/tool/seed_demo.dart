@@ -44,6 +44,9 @@ void main() {
     p.vatRate = 0;
     p.setupComplete = true;
     await PosConfig.instance.save();
+    await PosConfig.instance.importLoginImage(
+      '../docs/demo_photos/forex_terminal/login.jpg',
+    );
 
     final db = ForexDatabase.instance;
     final d = await db.db;

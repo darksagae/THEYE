@@ -168,32 +168,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Out today',
                 value: '$dueToday',
                 icon: Icons.send_outlined,
-                colour: GlassLiquidTheme.accentBlue,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: '${_queue.length} queued in all',
               ),
               (
                 title: 'Drafts',
                 value: '$drafts',
                 icon: Icons.edit_note_outlined,
-                colour: GlassLiquidTheme.accentPurple,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
               ),
               (
                 title: 'Needs a retry',
                 value: '$broken',
                 icon: Icons.error_outline,
-                colour: broken > 0
-                    ? GlassLiquidTheme.accentOrange
-                    : GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: broken > 0 ? 'on the Queue' : null,
               ),
               (
                 title: 'Connections',
                 value: '${_accounts.length - unhealthy}',
                 icon: Icons.link,
-                colour: unhealthy > 0
-                    ? GlassLiquidTheme.accentOrange
-                    : GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: unhealthy > 0 ? '$unhealthy not healthy' : 'all healthy',
               ),
             ])

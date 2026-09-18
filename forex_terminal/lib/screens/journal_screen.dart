@@ -84,9 +84,7 @@ class _JournalScreenState extends State<JournalScreen> {
                   title: 'Realised, live',
                   value: _money.format(real),
                   icon: Icons.account_balance_wallet_outlined,
-                  color: real >= 0
-                      ? GlassLiquidTheme.accentGreen
-                      : GlassLiquidTheme.accentRed,
+                  color: GlassLiquidTheme.textPrimary,
                   badge: '${_winners(false)} of ${_count(false)} up',
                 ),
               ),

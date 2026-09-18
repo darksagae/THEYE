@@ -69,6 +69,7 @@ LONG_EDGE = 600
 # never heard of.
 WANTED = {
     'restaurant_manager': [
+        ('login', 'restaurant dining room interior', ['restaurant','dining','table']),
         ('pilau-with-beef', 'pilaf rice', ['pilaf','pilau','rice']),
         ('grilled-tilapia', 'grilled tilapia fish', ['tilapia','fish']),
         ('chicken-luwombo', 'chicken stew bowl', ['chicken','stew']),
@@ -81,6 +82,7 @@ WANTED = {
         ('coffee', 'cup of coffee', ['coffee']),
     ],
     'pharma_pos': [
+        ('login', 'pharmacy shelves medicine', ['pharmacy','medicine','shelf']),
         ('paracetamol', 'white tablets pills', ['tablet','pill']),
         ('ibuprofen', 'ibuprofen tablets', ['ibuprofen','tablet','pill']),
         ('amoxicillin', 'capsules medicine', ['capsule']),
@@ -94,6 +96,7 @@ WANTED = {
         ('syringes', 'medical syringe', ['syringe']),
     ],
     'supermarket_pos': [
+        ('login', 'supermarket grocery aisle shelves', ['supermarket','grocery','aisle','shelf']),
         ('rice', 'white rice grains', ['rice']),
         ('posho', 'maize flour', ['flour','maize','meal']),
         ('sugar', 'white sugar', ['sugar']),
@@ -108,6 +111,7 @@ WANTED = {
         ('washing-powder', 'laundry detergent powder', ['detergent','washing powder','laundry']),
     ],
     'agri_pos': [
+        ('login', 'farm field crops agriculture', ['farm','field','crop']),
         ('maize-seed', 'corn kernels', ['maize','corn']),
         ('bean-seed', 'kidney beans dried', ['bean']),
         ('dap-fertiliser', 'fertilizer', ['fertilizer','fertiliser']),
@@ -120,12 +124,44 @@ WANTED = {
         ('vaccine', 'glass vial medicine', ['vial','vaccine','ampoule']),
     ],
     'car_sales_system': [
+        ('login', 'car dealership showroom lot', ['dealership','showroom','car lot','cars']),
         ('toyota-prado', 'toyota land cruiser prado', ['prado','land cruiser','toyota']),
         ('subaru-forester', 'subaru forester', ['forester','subaru']),
         ('mitsubishi-pajero', 'mitsubishi pajero', ['pajero','mitsubishi']),
         ('toyota-wish', 'toyota minivan', ['toyota','van','minivan']),
         ('honda-fit', 'honda fit hatchback', ['honda','fit','jazz']),
         ('toyota-coaster', 'toyota coaster bus', ['coaster','bus','toyota']),
+    ],
+    # These eight have no catalogue of their own -- their "stock" is pupils,
+    # members, tenants or trades, which is exactly the case this script's
+    # module docstring explains never gets a photograph. A single login-panel
+    # picture of the place or the desk, not a person, is a different thing.
+    'produce_system': [
+        ('login', 'fresh vegetables market crates', ['vegetable','produce','market','crate']),
+    ],
+    'movie_box': [
+        ('login', 'cinema theatre seats screen', ['cinema','theatre','theater','screen']),
+    ],
+    'school_manager': [
+        ('login', 'empty primary school classroom', ['classroom','school','desk']),
+    ],
+    'secondary_manager': [
+        ('login', 'secondary school building exterior', ['school','building']),
+    ],
+    'campus_manager': [
+        ('login', 'university campus building', ['university','campus','college']),
+    ],
+    'property_manager': [
+        ('login', 'modern house exterior real estate', ['house','property','home','building']),
+    ],
+    'membership_manager': [
+        ('login', 'gym fitness equipment interior', ['gym','fitness','equipment']),
+    ],
+    'social_manager': [
+        ('login', 'laptop computer desk office', ['laptop','computer','desk','office']),
+    ],
+    'forex_terminal': [
+        ('login', 'stock market candlestick chart', ['chart','candlestick','trading','market','stock']),
     ],
 }
 
@@ -138,6 +174,74 @@ WANTED = {
 # search is not consulted for it again. Reviewed, reproducible, and the reason
 # `--candidates` exists.
 PINNED = {
+    # First pull for "pharmacy shelves medicine" was a hand-painted museum
+    # vase with a running dog on it -- of no pharmacy whatsoever. This is an
+    # apothecary's own shelf of labelled bottles; old-fashioned, but it is
+    # actually medicine on actually a pharmacy shelf, and no one is in it.
+    'pharma_pos/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJwaGFybWFjeV9tZWRpY2luZV9ibGVzc195b3UtaW1hZ2Uta3ljZno3ZGcuanBn.jpg',
+        'title': 'Pharmacy shelf, medicine bottles', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/6046140/free-photo-image-pharmacy-medicine-bottles',
+    },
+    # First pull was a Volvo showroom -- another company's trademark on our
+    # demo login screen. This is an ordinary car park with no dealership
+    # signage at all, just cars.
+    'car_sales_system/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg3MTM1NDItaW1hZ2Uta3d2eGd5NmIuanBn.jpg',
+        'title': 'Vehicles, transportation, automobile photo', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/5401542/free-photo-image-cars-parking-lot-aerial',
+    },
+    # First pull was a real bingo hall with its own signage plastered over a
+    # former cinema's facade -- not a cinema, and somebody else's branding.
+    # This is the inside of an actual auditorium: red seats, nobody in them.
+    'movie_box/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxODU3MTI4LXdpa2ltZWRpYS1pbWFnZS1rb3dka2RqYy5qcGc.jpg',
+        'title': 'Theatre seats, rows', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8577128/free-photo-image-cinema-theatre-seats',
+    },
+    # First pull was a close crop of a beach hut's roofline -- nothing like
+    # a house. This is an ordinary residential street, no one on it.
+    'property_manager/login': {
+        'url': 'https://cdn.stocksnap.io/img-thumbs/960w/JDQIGEGDBB.jpg',
+        'title': 'Suburban Street', 'licence': 'cc0',
+        'source': 'https://stocksnap.io/photo/suburban-street-JDQIGEGDBB',
+    },
+    # "supermarket grocery aisle shelves" turns up nothing titled for an
+    # aisle; this is a supermarket's vegetable section, close enough for a
+    # login-panel picture of the place.
+    'supermarket_pos/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmwyMzIyMjM4MDU2NC1pbWFnZS1reWNqcXdzeC5qcGc.jpg',
+        'title': 'Vegetables in a supermarket', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/3524223/free-photo-image-supermarket-vegetables-food',
+    },
+    # "farm field crops agriculture" returns dated agency stills with people
+    # working the land; this is an empty field of a real crop, no one in it.
+    'agri_pos/login': {
+        'url': 'https://live.staticflickr.com/65535/2288311189_fb0cb14fa3.jpg',
+        'title': 'Rapeseed and sky, Yellow Mellow', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/16210667@N02/2288311189',
+    },
+    # "vegetable market stall" search proper: this one is exactly that, and
+    # nobody is in the frame.
+    'produce_system/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzk2MjQyLXdpa2ltZWRpYS1pbWFnZS1rb3dib2JtZS5qcGc.jpg',
+        'title': 'Colorful fruit vegetables market stall', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8506742/free-photo-image-fruit-vegetable-market',
+    },
+    # "empty primary school classroom" finds nothing plain; this is rows of
+    # empty tables and chairs set up for exams, which reads as a classroom
+    # closely enough and has no one in it.
+    'school_manager/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA1L2ZsNjc2NjU2ODk4NS1pbWFnZS1rd2tmbmVpcS5qcGc.jpg',
+        'title': 'Exam hall tables chairs', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/3617879/free-photo-image-classroom-school-desk',
+    },
+    # A literal title match for once.
+    'secondary_manager/login': {
+        'url': 'https://live.staticflickr.com/65535/55394969103_e4a2c61d55_b.jpg',
+        'title': 'Secondary School Building', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/statelibraryofsouthaustralia/55394969103',
+    },
     # Search + title filter returns three wartime photographs and a Kermit
     # meme for this; the fifth was the only real cup of coffee in it.
     'restaurant_manager/coffee': {
@@ -162,6 +266,15 @@ PINNED = {
         'url': 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAzL2ZsNTE2NjgwNTU3NjEtaW1hZ2UuanBn.jpg',
         'title': 'Savory Rice Pilaf', 'licence': 'cc0',
         'source': 'https://www.rawpixel.com/image/8735076/savory-rice-pilaf',
+    },
+    # "malaria medicine tablets" turns up wartime propaganda posters and
+    # public-health campaign photos, never a plain capsule. This is a
+    # generic blue/white capsule -- close enough for a shelf photo, and it
+    # is what the box would actually contain.
+    'pharma_pos/antimalarial': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJjYXBzdWxlX3doaXRlX2JsdWVfcGlsbC1pbWFnZS1reWJlNWUxZC5qcGc.jpg',
+        'title': 'Medicine capsule', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/6040294/medicine-capsule-free-public-domain-cc0-photo',
     },
 }
 

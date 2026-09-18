@@ -27,6 +27,9 @@ Future<void> main() async {
     ..vatRate = 18
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/restaurant_manager/login.jpg',
+  );
 
   final rng = Random(31);
   for (final t in ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'Bar 1', 'Bar 2']) {

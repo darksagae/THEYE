@@ -174,7 +174,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Students',
                 value: '${summary.students}',
                 icon: Icons.groups_outlined,
-                colour: GlassLiquidTheme.accentBlue,
+                colour: GlassLiquidTheme.textPrimary,
                 badge:
                     '${summary.oLevelStudents} O  ·  '
                     '${summary.aLevelStudents} A',
@@ -183,21 +183,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Classes',
                 value: '${summary.classes}',
                 icon: Icons.meeting_room_outlined,
-                colour: GlassLiquidTheme.accentPurple,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: '${summary.subjects} subjects',
               ),
               (
                 title: 'Teachers',
                 value: '${summary.teachers}',
                 icon: Icons.school_outlined,
-                colour: GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
               ),
               (
                 title: 'Present today',
                 value: rollTaken == 0 ? '—' : '${summary.presentToday}',
                 icon: Icons.how_to_reg_outlined,
-                colour: GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 // "Roll not taken" and "nobody came" are different facts.
                 badge: rollTaken == 0
                     ? 'Roll not taken'
@@ -208,21 +208,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Marks entered',
                 value: '${summary.marksEntered}',
                 icon: Icons.edit_note_outlined,
-                colour: GlassLiquidTheme.accentBlue,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: summary.termName.isEmpty ? null : summary.termName,
               ),
               (
                 title: 'Fees billed',
                 value: _money.format(billed),
                 icon: Icons.receipt_long_outlined,
-                colour: GlassLiquidTheme.accentPurple,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
               ),
               (
                 title: 'Fees collected',
                 value: _money.format(collected),
                 icon: Icons.payments_outlined,
-                colour: GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: billed <= 0
                     ? null
                     : '${(collected / billed * 100).round()}% of billed',
@@ -231,9 +231,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'Outstanding',
                 value: _money.format(outstanding < 0 ? 0 : outstanding),
                 icon: Icons.account_balance_wallet_outlined,
-                colour: outstanding > 0
-                    ? GlassLiquidTheme.accentOrange
-                    : GlassLiquidTheme.accentGreen,
+                colour: GlassLiquidTheme.textPrimary,
                 badge: null,
               ),
             ])

@@ -207,12 +207,12 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                   Container(
                     padding: const EdgeInsets.all(GlassLiquidTheme.spacingSmall),
                     decoration: BoxDecoration(
-                      color: GlassLiquidTheme.accentBlue.withOpacity(0.2),
+                      color: GlassLiquidTheme.textPrimary.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusSmall),
                     ),
                     child: FaIcon(
                       FontAwesomeIcons.chartLine,
-                      color: GlassLiquidTheme.accentBlue,
+                      color: GlassLiquidTheme.textPrimary,
                       size: 24,
                     ),
                   ),
@@ -240,16 +240,16 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                       vertical: GlassLiquidTheme.spacingSmall,
                     ),
                     decoration: BoxDecoration(
-                      color: GlassLiquidTheme.accentGreen.withOpacity(0.2),
+                      color: GlassLiquidTheme.textPrimary.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusMedium),
                       border: Border.all(
-                        color: GlassLiquidTheme.accentGreen.withOpacity(0.3),
+                        color: GlassLiquidTheme.textPrimary.withOpacity(0.3),
                       ),
                     ),
                     child: Text(
                       DateTime.now().toString().split(' ')[0],
                       style: GlassLiquidTheme.bodyMedium.copyWith(
-                        color: GlassLiquidTheme.accentGreen,
+                        color: GlassLiquidTheme.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -282,7 +282,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             title: 'Customers',
                             value: customerProvider.customers.length.toString(),
                             icon: FontAwesomeIcons.users,
-                            color: GlassLiquidTheme.accentBlue,
+                            color: GlassLiquidTheme.textPrimary,
                             animationDelay: 0,
                             onTap: () => widget.onOpenTab?.call(1),
                           ),
@@ -293,7 +293,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             title: 'Vehicles',
                             value: vehicleProvider.vehicles.length.toString(),
                             icon: FontAwesomeIcons.car,
-                            color: GlassLiquidTheme.accentGreen,
+                            color: GlassLiquidTheme.textPrimary,
                             animationDelay: 100,
                             onTap: () => widget.onOpenTab?.call(8),
                           ),
@@ -308,7 +308,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             title: 'Invoices',
                             value: invoiceProvider.invoices.length.toString(),
                             icon: FontAwesomeIcons.fileInvoice,
-                            color: GlassLiquidTheme.accentOrange,
+                            color: GlassLiquidTheme.textPrimary,
                             animationDelay: 200,
                             onTap: () => widget.onOpenTab?.call(2),
                           ),
@@ -319,7 +319,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                             title: 'Payments',
                             value: paymentProvider.payments.length.toString(),
                             icon: FontAwesomeIcons.creditCard,
-                            color: GlassLiquidTheme.accentPurple,
+                            color: GlassLiquidTheme.textPrimary,
                             animationDelay: 300,
                             onTap: () => widget.onOpenTab?.call(3),
                           ),
@@ -372,7 +372,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                   subtitle: 'Invoice #${invoice.invoiceNumber}',
                   date: invoice.createdAt,
                   icon: FontAwesomeIcons.fileInvoice,
-                  color: GlassLiquidTheme.accentOrange,
+                  color: GlassLiquidTheme.textPrimary,
                 ));
               }
               
@@ -390,7 +390,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                   subtitle: 'UGX ${_formatNumber(payment.amount)} - Invoice #${invoice.invoiceNumber.isNotEmpty ? invoice.invoiceNumber : payment.id}',
                   date: payment.paymentDate,
                   icon: FontAwesomeIcons.moneyBill,
-                  color: GlassLiquidTheme.accentGreen,
+                  color: GlassLiquidTheme.textPrimary,
                 ));
               }
               
@@ -404,7 +404,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                   subtitle: customer.name,
                   date: customer.createdAt,
                   icon: FontAwesomeIcons.userPlus,
-                  color: GlassLiquidTheme.accentBlue,
+                  color: GlassLiquidTheme.textPrimary,
                 ));
               }
               
@@ -418,7 +418,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                   subtitle: vehicle.name,
                   date: vehicle.createdAt,
                   icon: FontAwesomeIcons.car,
-                  color: GlassLiquidTheme.accentGreen,
+                  color: GlassLiquidTheme.textPrimary,
                 ));
               }
               
@@ -530,7 +530,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                 child: GlassQuickActionCard(
                   title: 'Add Customer',
                   icon: FontAwesomeIcons.userPlus,
-                  color: GlassLiquidTheme.accentBlue,
+                  color: GlassLiquidTheme.textPrimary,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -546,7 +546,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                 child: GlassQuickActionCard(
                   title: 'Create Invoice',
                   icon: FontAwesomeIcons.fileInvoice,
-                  color: GlassLiquidTheme.accentOrange,
+                  color: GlassLiquidTheme.textPrimary,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -566,7 +566,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                 child: GlassQuickActionCard(
                   title: 'Add Vehicle',
                   icon: FontAwesomeIcons.car,
-                  color: GlassLiquidTheme.accentGreen,
+                  color: GlassLiquidTheme.textPrimary,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -582,7 +582,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
                 child: GlassQuickActionCard(
                   title: 'View Reports',
                   icon: FontAwesomeIcons.chartBar,
-                  color: GlassLiquidTheme.accentPurple,
+                  color: GlassLiquidTheme.textPrimary,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -619,7 +619,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
               title: 'Sales Progress',
               progress: maxValue > 0 ? (totalInvoices / (maxValue * 2)).clamp(0.0, 1.0) : 0.0,
               progressText: '${totalInvoices} invoices',
-              color: GlassLiquidTheme.accentBlue,
+              color: GlassLiquidTheme.textPrimary,
               icon: FontAwesomeIcons.chartLine,
             ),
             const SizedBox(height: GlassLiquidTheme.spacingMedium),
@@ -627,7 +627,7 @@ class _GlassDashboardScreenState extends State<GlassDashboardScreen>
               title: 'Customer Growth',
               progress: maxValue > 0 ? (totalCustomers / (maxValue * 2)).clamp(0.0, 1.0) : 0.0,
               progressText: '${totalCustomers} customers',
-              color: GlassLiquidTheme.accentGreen,
+              color: GlassLiquidTheme.textPrimary,
               icon: FontAwesomeIcons.users,
             ),
           ],

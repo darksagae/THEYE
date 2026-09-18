@@ -29,6 +29,9 @@ void main() {
       ..taxId = '1000987654'
       ..setupComplete = true;
     await config.save();
+    await config.importLoginImage(
+      '../docs/demo_photos/campus_manager/login.jpg',
+    );
 
     final db = CampusDatabase.instance;
     Ledger.configure(

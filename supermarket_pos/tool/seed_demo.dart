@@ -44,6 +44,9 @@ void main() {
     p.receiptFooter = 'Thank you. Please keep your receipt for exchanges.';
     p.setupComplete = true;
     await PosConfig.instance.save();
+    await PosConfig.instance.importLoginImage(
+      '../docs/demo_photos/supermarket_pos/login.jpg',
+    );
 
     final db = PosDatabase.instance;
     final d = await db.db;

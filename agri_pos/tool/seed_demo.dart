@@ -45,6 +45,9 @@ void main() {
     p.receiptFooter = 'Seed is not returnable once the packet is opened.';
     p.setupComplete = true;
     await PosConfig.instance.save();
+    await PosConfig.instance.importLoginImage(
+      '../docs/demo_photos/agri_pos/login.jpg',
+    );
 
     final db = PosDatabase.instance;
     final d = await db.db;
@@ -214,20 +217,24 @@ void main() {
 Future<void> _photographStock(List<int> ids) async {
   // Parallel to the products list above, by position.
   const slugs = <String?>[
-    'maize-seed',
-    'bean-seed',
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    'watering-can',
-    null,
-    null,
-    null,
+    'maize-seed', //           0  Maize seed Longe 10H
+    'bean-seed', //            1  Bean seed NABE 15
+    'dap-fertiliser', //       2  DAP fertiliser
+    // Still nothing usable in the public domain for these -- a fertilizer
+    // search turns up a tractor spraying a field, not a bag; a knapsack
+    // sprayer search turns up a garden hose nozzle; a vaccine search turns
+    // up press photos of a person being jabbed. All worse than initials.
+    null, //                   3  Urea
+    null, //                   4  NPK 17-17-17
+    null, //                   5  Rocket 44 EC (pesticide)
+    null, //                   6  Dudu Acelamectin (pesticide)
+    null, //                   7  Layers mash
+    null, //                   8  Broiler starter
+    null, //                   9  Knapsack sprayer
+    'watering-can', //        10  Watering can
+    null, //                  11  Newcastle vaccine
+    null, //                  12  Oxytetracycline
+    null, //                  13  Copper fungicide
   ];
 
   final root = Directory.current.path;

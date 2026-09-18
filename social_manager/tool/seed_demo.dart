@@ -44,6 +44,9 @@ Future<void> main() async {
     ..vatRate = 0
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/social_manager/login.jpg',
+  );
 
   final rng = Random(4);
   final now = DateTime.now();

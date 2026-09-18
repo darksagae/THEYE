@@ -30,6 +30,9 @@ Future<void> main() async {
     ..vatRate = 0
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/school_manager/login.jpg',
+  );
 
   final rng = Random(7);
   // Name and gender together, so the register does not read as nonsense. A

@@ -5,6 +5,20 @@
     "source": "https://www.rawpixel.com/image/3303991/free-photo-image-seeds-market-bag-basket",
     "title": "Large sacks various beans seeds"
   },
+  "agri_pos/dap-fertiliser": {
+    "licence": "pdm",
+    "query": "fertilizer",
+    "source": "https://www.flickr.com/photos/193079646@N03/52281786662",
+    "title": "Nature's Fertilizer"
+  },
+  "agri_pos/login": {
+    "licence": "pdm",
+    "pinned": true,
+    "query": "farm field crops agriculture",
+    "source": "https://www.flickr.com/photos/16210667@N02/2288311189",
+    "title": "Rapeseed and sky, Yellow Mellow",
+    "url": "https://live.staticflickr.com/65535/2288311189_fb0cb14fa3.jpg"
+  },
   "agri_pos/maize-seed": {
     "licence": "cc0",
     "query": "corn kernels",
@@ -16,6 +30,20 @@
     "query": "watering can",
     "source": "https://www.flickr.com/photos/196406308@N04/52647335760",
     "title": "135 Giant Rabbit Gardener (2) - Watering Can"
+  },
+  "campus_manager/login": {
+    "licence": "cc0",
+    "query": "university campus building",
+    "source": "https://stocksnap.io/photo/harbad-university-1D180509DF",
+    "title": "Harbad University"
+  },
+  "car_sales_system/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "car dealership showroom lot",
+    "source": "https://www.rawpixel.com/image/5401542/free-photo-image-cars-parking-lot-aerial",
+    "title": "Vehicles, transportation, automobile photo",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg3MTM1NDItaW1hZ2Uta3d2eGd5NmIuanBn.jpg"
   },
   "car_sales_system/mitsubishi-pajero": {
     "licence": "cc0",
@@ -35,6 +63,46 @@
     "source": "https://www.flickr.com/photos/198128242@N04/54320894383",
     "title": "1991-1999 Toyota Previa"
   },
+  "forex_terminal/login": {
+    "licence": "cc0",
+    "query": "stock market candlestick chart",
+    "source": "https://www.flickr.com/photos/43480069@N02/51804147044",
+    "title": "Winter holiday's stocks"
+  },
+  "membership_manager/login": {
+    "licence": "cc0",
+    "query": "gym fitness equipment interior",
+    "source": "https://stocksnap.io/photo/gym-interior-LNCLN1NE6K",
+    "title": "Gym Interior"
+  },
+  "movie_box/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "cinema theatre seats screen",
+    "source": "https://www.rawpixel.com/image/8577128/free-photo-image-cinema-theatre-seats",
+    "title": "Theatre seats, rows",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxODU3MTI4LXdpa2ltZWRpYS1pbWFnZS1rb3dka2RqYy5qcGc.jpg"
+  },
+  "pharma_pos/amoxicillin": {
+    "licence": "cc0",
+    "query": "capsules medicine",
+    "source": "https://stocksnap.io/photo/pills-capsules-KB4HNNXYGX",
+    "title": "Pills Capsules"
+  },
+  "pharma_pos/antimalarial": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "malaria medicine tablets",
+    "source": "https://www.rawpixel.com/image/6040294/medicine-capsule-free-public-domain-cc0-photo",
+    "title": "Medicine capsule",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJjYXBzdWxlX3doaXRlX2JsdWVfcGlsbC1pbWFnZS1reWJlNWUxZC5qcGc.jpg"
+  },
+  "pharma_pos/cough-syrup": {
+    "licence": "cc0",
+    "query": "medicine bottle liquid",
+    "source": "https://www.flickr.com/photos/200781279@N05/53862055951",
+    "title": "Screw Top for a Bottle (Schraubflasche) c. 1660\u201380"
+  },
   "pharma_pos/gloves": {
     "licence": "pdm",
     "query": "latex examination gloves",
@@ -47,6 +115,14 @@
     "source": "https://www.rawpixel.com/image/6042418/photo-image-public-domain-blue-doctor",
     "title": "Pile Ibuprofen tablets"
   },
+  "pharma_pos/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "pharmacy shelves medicine",
+    "source": "https://www.rawpixel.com/image/6046140/free-photo-image-pharmacy-medicine-bottles",
+    "title": "Pharmacy shelf, medicine bottles",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJwaGFybWFjeV9tZWRpY2luZV9ibGVzc195b3UtaW1hZ2Uta3ljZno3ZGcuanBn.jpg"
+  },
   "pharma_pos/paracetamol": {
     "licence": "cc0",
     "query": "white tablets pills",
@@ -58,6 +134,28 @@
     "query": "medical syringe",
     "source": "https://www.rawpixel.com/image/9027390/reel",
     "title": "Vintage medical syringe tool"
+  },
+  "pharma_pos/thermometer": {
+    "licence": "pdm",
+    "query": "thermometer",
+    "source": "https://www.flickr.com/photos/70994841@N07/32712862463",
+    "title": "Love's Thermometer - How is your temperature?"
+  },
+  "produce_system/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "fresh vegetables market crates",
+    "source": "https://www.rawpixel.com/image/8506742/free-photo-image-fruit-vegetable-market",
+    "title": "Colorful fruit vegetables market stall",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzk2MjQyLXdpa2ltZWRpYS1pbWFnZS1rb3dib2JtZS5qcGc.jpg"
+  },
+  "property_manager/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "modern house exterior real estate",
+    "source": "https://stocksnap.io/photo/suburban-street-JDQIGEGDBB",
+    "title": "Suburban Street",
+    "url": "https://cdn.stocksnap.io/img-thumbs/960w/JDQIGEGDBB.jpg"
   },
   "restaurant_manager/bottled-water": {
     "licence": "cc0",
@@ -99,6 +197,12 @@
     "title": "Grilled Fish",
     "url": "https://live.staticflickr.com/65535/53664020134_3716760900_b.jpg"
   },
+  "restaurant_manager/login": {
+    "licence": "cc0",
+    "query": "restaurant dining room interior",
+    "source": "https://www.flickr.com/photos/7633518@N08/54740220101",
+    "title": "Dining room"
+  },
   "restaurant_manager/matoke-groundnut": {
     "licence": "cc0",
     "query": "cooked green banana",
@@ -118,6 +222,28 @@
     "query": "soda bottle drink",
     "source": "https://www.flickr.com/photos/96541566@N06/54342416177",
     "title": "CocaCola_Blak_aluminum_bottle_02"
+  },
+  "school_manager/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "empty primary school classroom",
+    "source": "https://www.rawpixel.com/image/3617879/free-photo-image-classroom-school-desk",
+    "title": "Exam hall tables chairs",
+    "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA1L2ZsNjc2NjU2ODk4NS1pbWFnZS1rd2tmbmVpcS5qcGc.jpg"
+  },
+  "secondary_manager/login": {
+    "licence": "pdm",
+    "pinned": true,
+    "query": "secondary school building exterior",
+    "source": "https://www.flickr.com/photos/statelibraryofsouthaustralia/55394969103",
+    "title": "Secondary School Building",
+    "url": "https://live.staticflickr.com/65535/55394969103_e4a2c61d55_b.jpg"
+  },
+  "social_manager/login": {
+    "licence": "cc0",
+    "query": "laptop computer desk office",
+    "source": "https://stocksnap.io/photo/macbook-laptop-DWLWL9USBG",
+    "title": "Macbook Laptop"
   },
   "supermarket_pos/bar-soap": {
     "licence": "cc0",
@@ -148,6 +274,20 @@
     "query": "cooking oil bottle",
     "source": "https://www.rawpixel.com/image/5927777/photo-image-background-public-domain-black",
     "title": "Free olive oil bottle garlic"
+  },
+  "supermarket_pos/eggs": {
+    "licence": "pdm",
+    "query": "tray of eggs",
+    "source": "https://www.flickr.com/photos/54430347@N04/51765852872",
+    "title": "Tray where salmon fry are stored after hatching out of their eggs"
+  },
+  "supermarket_pos/login": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "supermarket grocery aisle shelves",
+    "source": "https://www.rawpixel.com/image/3524223/free-photo-image-supermarket-vegetables-food",
+    "title": "Vegetables in a supermarket",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmwyMzIyMjM4MDU2NC1pbWFnZS1reWNqcXdzeC5qcGc.jpg"
   },
   "supermarket_pos/milk": {
     "licence": "cc0",
