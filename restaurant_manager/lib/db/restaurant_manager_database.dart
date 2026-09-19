@@ -393,6 +393,30 @@ class RestaurantDatabase {
   Future<void> setAllowMixedTickets(bool allow) =>
       _setSetting('allow_mixed_tickets', allow ? 'yes' : 'no');
 
+  /// How big a dish's picture shows on the Order Terminal's picture grid.
+  ///
+  /// A machine setting, not a company one -- like the desktop's own theme,
+  /// two tills in one kitchen might reasonably differ. Most houses run one
+  /// department and a menu of a few dozen dishes at most, so there is little
+  /// cost to showing them large; a house running a long, mixed menu can pick
+  /// Compact to fit more of it on screen at once. `comfortable` is the
+  /// default -- unchanged from the grid's original fixed size.
+  static const tileSizes = <String, String>{
+    'compact': 'Compact',
+    'comfortable': 'Comfortable',
+    'large': 'Large',
+  };
+
+  Future<String> menuTileSize() async =>
+      await _setting('menu_tile_size') ?? 'comfortable';
+
+  Future<void> setMenuTileSize(String size) {
+    if (!tileSizes.containsKey(size)) {
+      throw ArgumentError('Not a tile size this product offers: $size');
+    }
+    return _setSetting('menu_tile_size', size);
+  }
+
   /// Whether the owner has been through the department question yet.
   Future<bool> departmentsChosen() async =>
       await _setting('departments_chosen') == 'yes';

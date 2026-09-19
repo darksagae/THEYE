@@ -17,13 +17,15 @@ void main() {
 
     test('text', () {
       expect(GlassLiquidTheme.textPrimary, const Color(0xFFFFFFFF));
-      expect(GlassLiquidTheme.textSecondary, const Color(0xFFE2E8F0));
-      expect(GlassLiquidTheme.textTertiary, const Color(0xFF94A3B8));
-      expect(GlassLiquidTheme.textDisabled, const Color(0xFF64748B));
+      expect(GlassLiquidTheme.textSecondary, const Color(0xFFE4E4E7));
+      expect(GlassLiquidTheme.textTertiary, const Color(0xFFA1A1AA));
+      expect(GlassLiquidTheme.textDisabled, const Color(0xFF71717A));
     });
 
     test('accents', () {
-      expect(GlassLiquidTheme.accentBlue, const Color(0xFF3B82F6));
+      // Named blue, coloured silver: the house has no blue in it, and
+      // hundreds of call sites read this name.
+      expect(GlassLiquidTheme.accentBlue, const Color(0xFFD4D4D8));
       expect(GlassLiquidTheme.accentGreen, const Color(0xFF10B981));
       expect(GlassLiquidTheme.accentPurple, const Color(0xFF8B5CF6));
       expect(GlassLiquidTheme.accentOrange, const Color(0xFFF59E0B));
@@ -37,11 +39,11 @@ void main() {
       expect(GlassLiquidTheme.success, const Color(0xFF10B981));
       expect(GlassLiquidTheme.warning, const Color(0xFFF59E0B));
       expect(GlassLiquidTheme.error, const Color(0xFFEF4444));
-      expect(GlassLiquidTheme.info, const Color(0xFF3B82F6));
+      expect(GlassLiquidTheme.info, const Color(0xFFA3A3A3));
     });
 
     test('glass effects', () {
-      expect(GlassLiquidTheme.glassBorder, const Color(0xFF4A5568));
+      expect(GlassLiquidTheme.glassBorder, const Color(0xFF4A4A4A));
       expect(GlassLiquidTheme.glassOverlay, const Color(0x1AFFFFFF));
       expect(GlassLiquidTheme.glassShadow, const Color(0x33000000));
       expect(GlassLiquidTheme.glassShadowLarge, const Color(0x66000000));
@@ -72,7 +74,7 @@ void main() {
       );
       expect(
         GlassLiquidTheme.surfaceDialog,
-        const Color(0xFF12141C).withValues(alpha: 0.88),
+        const Color(0xFF141414).withValues(alpha: 0.88),
       );
     });
 
@@ -89,8 +91,8 @@ void main() {
     });
 
     test('hover keeps the cream-and-black language', () {
-      expect(GlassLiquidTheme.hoverFill, const Color(0xFFFFFAF0));
-      expect(GlassLiquidTheme.hoverBorder, const Color(0xFFFFF1E6));
+      expect(GlassLiquidTheme.hoverFill, const Color(0xFF10B981));
+      expect(GlassLiquidTheme.hoverBorder, const Color(0xFF34D399));
       expect(GlassLiquidTheme.hoverForeground, Colors.black);
       expect(GlassLiquidTheme.hoverForegroundMuted, Colors.black87);
       expect(
@@ -136,12 +138,12 @@ void main() {
     });
 
     test('hover inverts rather than disappearing', () {
-      // Cream on near-white is a hover state nobody can see. The warmth is the
-      // constant; the side it sits on flips.
+      // The hover green on near-white is a hover state nobody can see. The
+      // hue is the constant; the side it sits on flips.
       expect(
         GlassLiquidTheme.hoverFill.computeLuminance(),
         lessThan(0.2),
-        reason: 'a light page must warm to ink, not to cream',
+        reason: 'a light page must go to deep green, not to the light one',
       );
       expect(
         GlassLiquidTheme.hoverForeground.computeLuminance(),
@@ -179,7 +181,7 @@ void main() {
     test('configure swaps both sides without forking the theme', () {
       // This is how car sales keeps its charcoal look: four colours changed on
       // the shared palette, not a second copy of the file.
-      final charcoal = GlassPalettes.navyDark.copyWith(
+      final charcoal = GlassPalettes.neutralDark.copyWith(
         glassPrimary: const Color(0xFF1C1C1C),
         glassSecondary: const Color(0xFF2A2A2A),
         glassAccent: const Color(0xFF3A3A3A),
@@ -189,7 +191,7 @@ void main() {
         info: const Color(0xFFA3A3A3),
       );
 
-      GlassLiquidTheme.configure(dark: charcoal, light: GlassPalettes.navyLight);
+      GlassLiquidTheme.configure(dark: charcoal, light: GlassPalettes.neutralLight);
       GlassLiquidTheme.applyBrightness(Brightness.dark);
 
       expect(GlassLiquidTheme.accentBlue, const Color(0xFFD4D4D8));
@@ -201,8 +203,8 @@ void main() {
     test('a neutral primary action, which agri and pharma chose on purpose',
         () {
       // Their own comment: "neutral, matching the home cards (no blue)".
-      final neutral = GlassPalettes.navyDark.withNeutralPrimaryAction();
-      GlassLiquidTheme.configure(dark: neutral, light: GlassPalettes.navyLight);
+      final neutral = GlassPalettes.neutralDark.withNeutralPrimaryAction();
+      GlassLiquidTheme.configure(dark: neutral, light: GlassPalettes.neutralLight);
       GlassLiquidTheme.applyBrightness(Brightness.dark);
 
       expect(
@@ -212,11 +214,17 @@ void main() {
       expect(GlassLiquidTheme.primaryActionFill.b, 1.0, reason: 'not blue');
     });
 
-    test('the default primary action is the accent', () {
+    test('the default primary action is neutral too, now', () {
+      // It used to be the blue accent at 0.25, and withNeutralPrimaryAction
+      // was how agri and pharma opted out of it. With no blue left in the
+      // house the default *is* the neutral one, so the extension has become
+      // a no-op rather than an escape hatch -- kept because it still says
+      // what those two products mean, and would matter again if a preset
+      // ever brought a coloured action back.
       GlassLiquidTheme.applyBrightness(Brightness.dark);
       expect(
         GlassLiquidTheme.primaryActionFill,
-        const Color(0xFF3B82F6).withValues(alpha: 0.25),
+        Colors.white.withValues(alpha: 0.16),
       );
     });
   });

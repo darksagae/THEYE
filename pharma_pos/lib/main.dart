@@ -46,8 +46,8 @@ void main() async {
   // library; now it is a palette the shared widgets read, so the look survives
   // without the copy.
   GlassLiquidTheme.configure(
-    dark: GlassPalettes.navyDark.withNeutralPrimaryAction(),
-    light: GlassPalettes.navyLight.withNeutralPrimaryAction(),
+    dark: GlassPalettes.neutralDark.withNeutralPrimaryAction(),
+    light: GlassPalettes.neutralLight.withNeutralPrimaryAction(),
   );
 
   // The online replica. The allowlist lives in db/cloud_tables.dart,

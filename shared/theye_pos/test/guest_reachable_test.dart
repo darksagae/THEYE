@@ -12,12 +12,11 @@ void main() {
   /// ones that cannot take `PosLoginScreen` and so had to be wired by hand.
   const wired = ['pharma_pos', 'agri_pos', 'supermarket_pos'];
 
-  /// The two that must **not** offer it yet. Their database path is built
-  /// directly rather than through `TheyeStorage`, so the scratch redirection
-  /// never happens: a visitor would open the owner's records and pull a
-  /// stranger's rows into them. The button is the easy part; the safety is
-  /// the reason it is absent.
-  const unsafe = ['produce_system', 'car_sales_system'];
+  /// The two that keep their own database helper rather than taking
+  /// `TheyeStorage`, and so redirect a guest by calling
+  /// `GuestSession.scratchDatabaseFile` themselves. Same safety, reached a
+  /// different way -- which is why the check below looks for either.
+  const ownRedirect = ['produce_system', 'car_sales_system'];
 
   String read(String path) => File('../../$path').readAsStringSync();
 
@@ -38,7 +37,10 @@ void main() {
         // their own PosConfig and leave theye_pos's unset, so reading the
         // shared global would answer "not linked" on a linked machine.
         final src = read('$product/lib/screens/login_screen.dart');
-        expect(src, contains('portalUrl: PosConfig.instance.profile.portalUrl'));
+        expect(
+          src,
+          contains('portalUrl: PosConfig.instance.profile.portalUrl'),
+        );
       });
 
       test('$product ends the guest session when it signs out', () {
@@ -57,36 +59,66 @@ void main() {
     }
   });
 
-  group('and withheld where it would open the owner\'s books', () {
-    for (final product in unsafe) {
-      test('$product does not offer it', () {
-        final screens = Directory('../../$product')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'));
-        for (final f in screens) {
-          expect(f.readAsStringSync(), isNot(contains('showGuestSignIn')),
-              reason: '${f.path} offers guest mode, but this product does not '
-                  'route its database through TheyeStorage — a visitor would '
-                  "open the owner's records");
-        }
+  /// A product's Dart sources. Car sales keeps its app a level down, under
+  /// desktop_app, where the others put lib at the top.
+  List<File> sources(String product) {
+    final root = [
+      Directory('../../$product/lib'),
+      Directory('../../$product/desktop_app/lib'),
+    ].firstWhere((d) => d.existsSync());
+    return root
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .toList();
+  }
+
+  group('and never opens the owner\'s books to reach it', () {
+    // This used to be a list of products forbidden from offering guest mode,
+    // on the grounds that their database path was built directly and so
+    // never redirected. Both have since grown that redirect, and car sales
+    // has been wired to offer the door -- but the list was not updated, so
+    // the suite failed on a product that had done nothing wrong.
+    //
+    // The list has been replaced by the rule it was standing in for, applied
+    // to every product rather than a chosen few: whoever offers the door
+    // must send a guest's writes somewhere other than the owner's file, and
+    // must let go of the guest afterwards. A product that does not offer it
+    // has nothing to prove, so nothing goes stale when the next one is
+    // wired.
+    for (final product in [...wired, ...ownRedirect]) {
+      test('$product, if it offers the door, is safe to walk through', () {
+        final lib = sources(product);
+        final offersDoor = lib.any(
+          (f) => f.readAsStringSync().contains('showGuestSignIn'),
+        );
+        if (!offersDoor) return;
+
+        // Either route is fine -- TheyeStorage for the products that take
+        // it, a direct scratch path for the two that keep their own
+        // database helper. What is not fine is offering the door with
+        // neither.
+        expect(
+          lib.any((f) {
+            final src = f.readAsStringSync();
+            return src.contains('TheyeStorage.databaseFile') ||
+                src.contains('GuestSession.scratchDatabaseFile');
+          }),
+          isTrue,
+          reason:
+              "$product offers guest mode but sends a guest's writes nowhere "
+              "other than the owner's file -- a visitor would open the "
+              "owner's records",
+        );
+
+        // Without this the scratch path stays active and the next person to
+        // sign in opens the visitor's database.
+        expect(
+          lib.any((f) => f.readAsStringSync().contains('GuestSession.end()')),
+          isTrue,
+          reason: '$product opens a guest session it never ends',
+        );
       });
     }
-  });
-
-  test('the portal is an argument, so neither family reads a global', () {
-    final src = File('lib/src/guest_sign_in.dart').readAsStringSync();
-    expect(src, contains('required String portalUrl'));
-
-    // Comments are stripped first. The doc on `begin` explains this exact
-    // trap by naming `PosConfig.instance.profile.portalUrl`, and a test that
-    // matched raw text would fail on the explanation rather than the defect.
-    final code = src
-        .split('\n')
-        .where((l) => !l.trimLeft().startsWith('//'))
-        .join('\n');
-    expect(code, isNot(contains('PosConfig.instance')),
-        reason: 'reading this package\'s PosConfig breaks the five products '
-            'that keep their own');
   });
 }

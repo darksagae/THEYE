@@ -40,6 +40,40 @@ class GlassContainer extends StatelessWidget {
     this.animationDuration = const Duration(milliseconds: 200),
   });
 
+  /// The fill, resolved so that [backgroundColor] actually reaches the paint.
+  ///
+  /// A BoxDecoration given both a color and a gradient paints only the
+  /// gradient -- the shader replaces the color outright. This container
+  /// always supplied a default gradient, so every caller that asked for a
+  /// backgroundColor got the same grey glass instead and nothing could be
+  /// told apart: a screen of GlassButtons all rendered identically whatever
+  /// colour each one asked for. So the gradient is now derived from the
+  /// colour when there is one, keeping the lit top-left edge that makes it
+  /// read as glass while letting the colour through.
+  ///
+  /// An explicit [gradient] still wins, and a caller that passes no colour
+  /// still gets the original surface gradient, so nothing that looked right
+  /// before moves.
+  Gradient? get _fill {
+    if (gradient != null) return gradient;
+    final bg = backgroundColor;
+    if (bg == null) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [GlassLiquidTheme.surfaceChip, GlassLiquidTheme.surfaceSubtle],
+      );
+    }
+    // A caller asking for nothing gets nothing -- a gradient here would
+    // paint a wash over what is meant to be see-through.
+    if (bg.a == 0) return null;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color.alphaBlend(const Color(0x26FFFFFF), bg), bg],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget container = Container(
@@ -53,21 +87,16 @@ class GlassContainer extends StatelessWidget {
           color: borderColor ?? GlassLiquidTheme.borderStandard,
           width: borderWidth,
         ),
-        boxShadow: boxShadow ?? [
-          BoxShadow(
-            color: GlassLiquidTheme.glassShadow,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-        gradient: gradient ?? LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            GlassLiquidTheme.surfaceChip,
-            GlassLiquidTheme.surfaceSubtle,
-          ],
-        ),
+        boxShadow:
+            boxShadow ??
+            [
+              BoxShadow(
+                color: GlassLiquidTheme.glassShadow,
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+        gradient: _fill,
       ),
       child: enableBlur
           ? ClipRRect(
@@ -80,10 +109,7 @@ class GlassContainer extends StatelessWidget {
                 ),
               ),
             )
-          : Padding(
-              padding: padding ?? EdgeInsets.zero,
-              child: child,
-            ),
+          : Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
 
     if (onTap != null) {
@@ -94,6 +120,13 @@ class GlassContainer extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(borderRadius),
+            // The sidebar's language, spelled out. A tab leans on the
+            // Material default here and lands on roughly this wash; saying
+            // it makes a button hover the same amount as the tab beside it
+            // rather than however the ambient theme happens to feel, which
+            // matters more now that hover is what tells a button apart --
+            // the coloured fills that used to do it are gone.
+            hoverColor: GlassLiquidTheme.surfaceSelected,
             child: container,
           ),
         ),
@@ -216,13 +249,9 @@ class _GlassButtonState extends State<GlassButton>
       duration: const Duration(milliseconds: 150),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.95,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
   }
 
   @override
@@ -231,43 +260,70 @@ class _GlassButtonState extends State<GlassButton>
     super.dispose();
   }
 
+  /// A button with nothing to call is a disabled button.
+  ///
+  /// [isEnabled] used to be the only thing consulted here, and it defaults to
+  /// true -- so `onPressed: null`, which is how the whole framework spells
+  /// "not available right now", still drew a live button that rippled under
+  /// the finger and did nothing. Split off items sat next to Settle bill
+  /// looking every bit as ready as it was.
+  bool get _enabled =>
+      widget.isEnabled && !widget.isLoading && widget.onPressed != null;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _scaleAnimation,
       builder: (context, child) {
-        return Transform.scale(
-          scale: _scaleAnimation.value,
-          child: GlassContainer(
-            width: widget.width,
-            height: widget.height,
-            padding: widget.padding ?? const EdgeInsets.symmetric(
-              horizontal: GlassLiquidTheme.spacingLarge,
-              vertical: GlassLiquidTheme.spacingMedium,
-            ),
-            borderRadius: widget.borderRadius,
-            backgroundColor: widget.backgroundColor ?? GlassLiquidTheme.glassSecondary,
-            borderColor: widget.borderColor ?? GlassLiquidTheme.glassBorder,
-            enableBlur: true,
-            onTap: widget.isEnabled && !widget.isLoading ? () {
-              _animationController.forward().then((_) {
-                _animationController.reverse();
-              });
-              widget.onPressed?.call();
-            } : null,
-            child: Center(
-              child: widget.isLoading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          GlassLiquidTheme.textPrimary,
+        return Opacity(
+          // Dimmed rather than greyed: the button keeps whatever colour it
+          // was given, so a disabled primary action still reads as the
+          // primary action, just out of reach.
+          opacity: _enabled ? 1.0 : 0.45,
+          child: Transform.scale(
+            scale: _scaleAnimation.value,
+            child: GlassContainer(
+              width: widget.width,
+              height: widget.height,
+              padding:
+                  widget.padding ??
+                  const EdgeInsets.symmetric(
+                    horizontal: GlassLiquidTheme.spacingLarge,
+                    vertical: GlassLiquidTheme.spacingMedium,
+                  ),
+              borderRadius: widget.borderRadius,
+              // No navy fallback. glassSecondary is the palette's navy
+              // stop, and while GlassContainer was discarding
+              // backgroundColor this default was inert -- an uncoloured
+              // button drew the neutral surface glass. Honouring the colour
+              // turned every plain button navy at once. A button that names
+              // no colour wants the neutral glass it always had, and passing
+              // null is how that is asked for.
+              backgroundColor: widget.backgroundColor,
+              borderColor: widget.borderColor ?? GlassLiquidTheme.glassBorder,
+              enableBlur: true,
+              onTap: _enabled
+                  ? () {
+                      _animationController.forward().then((_) {
+                        _animationController.reverse();
+                      });
+                      widget.onPressed?.call();
+                    }
+                  : null,
+              child: Center(
+                child: widget.isLoading
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            GlassLiquidTheme.textPrimary,
+                          ),
                         ),
-                      ),
-                    )
-                  : widget.child,
+                      )
+                    : widget.child,
+              ),
             ),
           ),
         );
@@ -353,7 +409,10 @@ class GlassInputField extends StatelessWidget {
 
   Widget _field() {
     return GlassContainer(
-      backgroundColor: backgroundColor ?? GlassLiquidTheme.glassPrimary,
+      // Neutral for the same reason as GlassButton above: glassPrimary is a
+      // navy stop, and this default only began painting once the colour was
+      // honoured.
+      backgroundColor: backgroundColor,
       borderColor: borderColor ?? GlassLiquidTheme.glassBorder,
       borderRadius: borderRadius,
       enableBlur: true,
@@ -405,17 +464,11 @@ class GlassInputField extends StatelessWidget {
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(
-              color: GlassLiquidTheme.accentRed,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: GlassLiquidTheme.accentRed, width: 2),
           ),
           focusedErrorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(
-              color: GlassLiquidTheme.accentRed,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: GlassLiquidTheme.accentRed, width: 2),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: GlassLiquidTheme.spacingMedium,

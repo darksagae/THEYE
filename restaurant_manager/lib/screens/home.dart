@@ -6,6 +6,7 @@ import 'package:theye_pos/theye_pos.dart';
 import '../db/restaurant_manager_database.dart';
 import 'departments_screen.dart';
 import 'kitchen_screen.dart';
+import 'menu_display_section.dart';
 import 'menu_screen.dart';
 import 'order_terminal_screen.dart';
 import 'rooms_screen.dart';
@@ -98,7 +99,10 @@ class RestaurantHome extends StatelessWidget {
         (
           label: 'Settings',
           icon: FontAwesomeIcons.gear,
-          screen: PosSettingsScreen(database: () => db.db),
+          screen: PosSettingsScreen(
+            database: () => db.db,
+            extraSections: const [MenuDisplaySection()],
+          ),
           managerOnly: true,
         ),
         if (features.isOn('audit'))

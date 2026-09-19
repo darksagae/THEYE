@@ -3,7 +3,12 @@ import 'package:theye_ui/theme.dart';
 
 /// Car sales' charcoal identity, expressed as data rather than as a fork.
 ///
-/// This product never used the navy that the other twelve ship. Its panels are
+/// This product never used the navy the other twelve used to ship, and since
+/// the house dropped blue altogether the shared palette has arrived at these
+/// same greys -- so most of what is below now restates the default rather
+/// than departing from it. It is kept because it still says what this
+/// product's identity *is*, and would go on saying it if the shared palette
+/// moved again. Its panels are
 /// neutral greys, its accent is a silver kept under the name `accentBlue`
 /// because 385 call sites read that name, and its `info` is a mid grey rather
 /// than a blue. Those are the only differences — five colours in dark, plus the
@@ -16,9 +21,9 @@ class CharcoalPalettes {
   ///
   /// Every value here is the exact literal from the deleted
   /// `lib/widgets/glass_liquid_theme.dart`; everything not listed was already
-  /// identical to the shared navy palette and is inherited rather than
+  /// identical to the shared palette and is inherited rather than
   /// restated.
-  static final GlassPalette dark = GlassPalettes.navyDark.copyWith(
+  static final GlassPalette dark = GlassPalettes.neutralDark.copyWith(
     glassPrimary: const Color(0xFF1C1C1C),
     glassSecondary: const Color(0xFF2A2A2A),
     glassAccent: const Color(0xFF3A3A3A),
@@ -43,9 +48,10 @@ class CharcoalPalettes {
   ///
   /// A third thing, found by screenshotting the dashboard rather than reading
   /// the theme: `surfacePanel`/`surfaceChip`/`surfaceSubtle`/`surfaceDialog`
-  /// were still `navyLight`'s originals -- faint *black* washes over a light
+  /// were still the shared light palette's originals -- faint *black* washes
   /// background, each just a few percent of alpha apart from `background`
-  /// itself. On `navyLight`'s own bluish `0xFFF4F6FB` that reads as a card;
+  /// over a light background. On the old bluish `0xFFF4F6FB` that read as a
+  /// card;
   /// on this product's neutral `0xFFF5F5F5` every one of them landed within a
   /// couple of RGB units of the page and of each other -- card, header and
   /// page all the same flat grey, which is what "cloudy" was describing.
@@ -60,7 +66,7 @@ class CharcoalPalettes {
   /// moving onto `surfacePanel` alongside this fix rather than a palette
   /// change alone: `glassPrimary`/`glassSecondary` are the one pair of
   /// tokens in this whole palette a card cannot trust.
-  static final GlassPalette light = GlassPalettes.navyLight.copyWith(
+  static final GlassPalette light = GlassPalettes.neutralLight.copyWith(
     background: const Color(0xFFF5F5F5),
     glassPrimary: const Color(0xFFFFFFFF),
     glassSecondary: const Color(0xFFEBEBEB),

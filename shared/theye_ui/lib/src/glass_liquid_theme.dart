@@ -18,9 +18,9 @@ class GlassLiquidTheme {
   // dark values are unchanged, so the roughly one thousand call sites reading
   // `GlassLiquidTheme.accentBlue` never noticed.
 
-  static GlassPalette _palette = GlassPalettes.navyDark;
-  static GlassPalette _dark = GlassPalettes.navyDark;
-  static GlassPalette _light = GlassPalettes.navyLight;
+  static GlassPalette _palette = GlassPalettes.neutralDark;
+  static GlassPalette _dark = GlassPalettes.neutralDark;
+  static GlassPalette _light = GlassPalettes.neutralLight;
 
   /// Which pair of palettes this product uses. Call once, before `runApp`.
   ///
@@ -62,10 +62,10 @@ class GlassLiquidTheme {
   }
 
   // Background Colors (Dynamic - updated by ThemeProvider)
-  static Color _currentBackground = GlassPalettes.navyDark.background;
-  static Color _glassPrimary = GlassPalettes.navyDark.glassPrimary;
-  static Color _glassSecondary = GlassPalettes.navyDark.glassSecondary;
-  static Color _glassAccent = GlassPalettes.navyDark.glassAccent;
+  static Color _currentBackground = GlassPalettes.neutralDark.background;
+  static Color _glassPrimary = GlassPalettes.neutralDark.glassPrimary;
+  static Color _glassSecondary = GlassPalettes.neutralDark.glassSecondary;
+  static Color _glassAccent = GlassPalettes.neutralDark.glassAccent;
 
   // Glass Effect Colors
   static Color get glassBorder => _palette.glassBorder;
@@ -288,8 +288,8 @@ class GlassLiquidTheme {
   /// this in `tearDown`; without the palette reset, a test that flipped to
   /// light would leak that brightness into every test after it.
   static void resetToDefault() {
-    _dark = GlassPalettes.navyDark;
-    _light = GlassPalettes.navyLight;
+    _dark = GlassPalettes.neutralDark;
+    _light = GlassPalettes.neutralLight;
     _palette = _dark;
     _resetBackgroundsFromPalette();
   }

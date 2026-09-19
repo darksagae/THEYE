@@ -27,7 +27,12 @@ void main() {
       expect(GlassLiquidTheme.glassPrimary, const Color(0xFF1C1C1C));
       expect(GlassLiquidTheme.glassSecondary, const Color(0xFF2A2A2A));
       expect(GlassLiquidTheme.glassAccent, const Color(0xFF3A3A3A));
-      expect(GlassLiquidTheme.glassBorder, const Color(0xFF4A5568));
+      // Inherited, not chosen here -- and it used to be the shared
+      // palette's blue-grey slate, the one bluish thing left in a
+      // charcoal product. The house has since dropped blue and the
+      // shared border went neutral, so this product gets what it
+      // always wanted without asking for it.
+      expect(GlassLiquidTheme.glassBorder, const Color(0xFF4A4A4A));
       // Named blue, coloured silver — deliberately, across 385 call sites.
       expect(GlassLiquidTheme.accentBlue, const Color(0xFFD4D4D8));
       expect(GlassLiquidTheme.info, const Color(0xFFA3A3A3));
@@ -40,17 +45,17 @@ void main() {
       );
       GlassLiquidTheme.applyBrightness(Brightness.dark);
 
-      expect(GlassLiquidTheme.accentGreen, GlassPalettes.navyDark.accentGreen);
+      expect(GlassLiquidTheme.accentGreen, GlassPalettes.neutralDark.accentGreen);
       expect(
         GlassLiquidTheme.accentOrange,
-        GlassPalettes.navyDark.accentOrange,
+        GlassPalettes.neutralDark.accentOrange,
       );
-      expect(GlassLiquidTheme.textPrimary, GlassPalettes.navyDark.textPrimary);
+      expect(GlassLiquidTheme.textPrimary, GlassPalettes.neutralDark.textPrimary);
       expect(
         GlassLiquidTheme.textSecondary,
-        GlassPalettes.navyDark.textSecondary,
+        GlassPalettes.neutralDark.textSecondary,
       );
-      expect(GlassLiquidTheme.error, GlassPalettes.navyDark.error);
+      expect(GlassLiquidTheme.error, GlassPalettes.neutralDark.error);
     });
 
     test('light keeps the button fill dark enough for its white label', () {
