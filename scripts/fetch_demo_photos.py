@@ -114,14 +114,26 @@ WANTED = {
         ('login', 'farm field crops agriculture', ['farm','field','crop']),
         ('maize-seed', 'corn kernels', ['maize','corn']),
         ('bean-seed', 'kidney beans dried', ['bean']),
-        ('dap-fertiliser', 'fertilizer', ['fertilizer','fertiliser']),
-        ('urea', 'urea fertilizer', ['urea','fertilizer','fertiliser']),
-        ('npk', 'fertilizer sack', ['fertilizer','fertiliser','sack','bag']),
-        ('pesticide', 'spray bottle garden', ['spray','pesticide','insecticide']),
-        ('layers-mash', 'poultry feed grain', ['feed','poultry','grain','wheat']),
-        ('knapsack-sprayer', 'knapsack sprayer', ['sprayer','spray']),
         ('watering-can', 'watering can', ['watering can','can']),
-        ('vaccine', 'glass vial medicine', ['vial','vaccine','ampoule']),
+        # No CC0/PDM photograph exists of a 50kg fertiliser sack (DAP, Urea,
+        # NPK all show initials for this reason -- a former 'dap-fertiliser'
+        # slug here was a title-filter false positive, "Nature's Fertilizer",
+        # an unrelated hiking-trail sign that had "fertilizer" in its title
+        # and nothing else to do with the product), a knapsack sprayer, or
+        # blue copper-fungicide powder -- searched under a dozen phrasings
+        # each, nothing but wrong subjects (salmon, saints, graffiti
+        # removal). Those rows keep the initials fallback.
+        # These three are pinned (searches turn up nothing worth a title
+        # filter): a grocer's sacks of grain and beans, a rack of amber
+        # dropper bottles, and three antique apothecary bottles. Generic
+        # rather than exact-product photographs, reused across the several
+        # catalogue rows that are visually the same kind of thing (any bag
+        # of granular fertiliser or feed looks like any other in a photo;
+        # the same is true of a bottle of liquid chemical or medicine) --
+        # true to what the row *is* without claiming to be that exact SKU.
+        ('grain-sacks', 'bag of grain', ['sack','bag','grain']),
+        ('medicine-bottles', 'brown glass bottle', ['bottle']),
+        ('chemical-bottles', 'brown glass bottle', ['bottle']),
     ],
     'car_sales_system': [
         ('login', 'car dealership showroom lot', ['dealership','showroom','car lot','cars']),
@@ -220,6 +232,37 @@ PINNED = {
         'url': 'https://live.staticflickr.com/65535/2288311189_fb0cb14fa3.jpg',
         'title': 'Rapeseed and sky, Yellow Mellow', 'licence': 'pdm',
         'source': 'https://www.flickr.com/photos/16210667@N02/2288311189',
+    },
+    # A market stall's sacks of beans and grain -- stands in for any bagged
+    # feed row (layers mash, broiler starter): no CC0 photograph of the
+    # specific product exists, but this is genuinely a real photograph of
+    # bagged grain, not a stock illustration.
+    # Not the same photo as bean-seed.jpg's own sacks (which already used
+    # "Large sacks various beans seeds") -- this one for a visibly different
+    # row of open sacks, so two unrelated catalogue rows don't show pixel-
+    # identical pictures next to each other on the same POS grid.
+    'agri_pos/grain-sacks': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMTU5MDU3LWltYWdlLWt3dnc4ZTE2LmpwZw.jpg',
+        'title': 'Free variety beans, lentils, bags', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/1159057/free-photo-image-beans-lentils-bag',
+    },
+    # A rack of amber dropper bottles -- stands in for a veterinary medicine
+    # row (Newcastle vaccine, Oxytetracycline). First searches for "vaccine"
+    # or "medicine vial" return museum art and Getty stills of people being
+    # jabbed; this is genuinely bottled medicine, nobody in frame.
+    'agri_pos/medicine-bottles': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2MTE1MzYtaW1hZ2Uta3d2eG56bjIuanBn.jpg',
+        'title': 'Free medicine bottles image', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/611536/free-photo-image-medicine-bottle-pharmacy',
+    },
+    # Three coloured glass bottles -- stands in for a liquid-pesticide row
+    # (Rocket 44 EC, Dudu Acelamectin). "Pesticide bottle" and "insecticide"
+    # return a WWII mortar shell and NGO field photographs with people in
+    # them; this is real glass bottles of liquid, nothing else in frame.
+    'agri_pos/chemical-bottles': {
+        'url': 'https://cdn.stocksnap.io/img-thumbs/960w/0CPMDNMOIV.jpg',
+        'title': 'Clear, green and amber glass bottles', 'licence': 'cc0',
+        'source': 'https://stocksnap.io/photo/glass-bottles-0CPMDNMOIV',
     },
     # "vegetable market stall" search proper: this one is exactly that, and
     # nobody is in the frame.

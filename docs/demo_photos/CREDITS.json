@@ -5,11 +5,21 @@
     "source": "https://www.rawpixel.com/image/3303991/free-photo-image-seeds-market-bag-basket",
     "title": "Large sacks various beans seeds"
   },
-  "agri_pos/dap-fertiliser": {
-    "licence": "pdm",
-    "query": "fertilizer",
-    "source": "https://www.flickr.com/photos/193079646@N03/52281786662",
-    "title": "Nature's Fertilizer"
+  "agri_pos/chemical-bottles": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "brown glass bottle",
+    "source": "https://stocksnap.io/photo/glass-bottles-0CPMDNMOIV",
+    "title": "Clear, green and amber glass bottles",
+    "url": "https://cdn.stocksnap.io/img-thumbs/960w/0CPMDNMOIV.jpg"
+  },
+  "agri_pos/grain-sacks": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "bag of grain",
+    "source": "https://www.rawpixel.com/image/1159057/free-photo-image-beans-lentils-bag",
+    "title": "Free variety beans, lentils, bags",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMTU5MDU3LWltYWdlLWt3dnc4ZTE2LmpwZw.jpg"
   },
   "agri_pos/login": {
     "licence": "pdm",
@@ -24,6 +34,14 @@
     "query": "corn kernels",
     "source": "https://www.rawpixel.com/image/6039371/dried-corn-kernels-free-public-domain-cc0-photo",
     "title": "Dried corn kernels"
+  },
+  "agri_pos/medicine-bottles": {
+    "licence": "cc0",
+    "pinned": true,
+    "query": "brown glass bottle",
+    "source": "https://www.rawpixel.com/image/611536/free-photo-image-medicine-bottle-pharmacy",
+    "title": "Free medicine bottles image",
+    "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2MTE1MzYtaW1hZ2Uta3d2eG56bjIuanBn.jpg"
   },
   "agri_pos/watering-can": {
     "licence": "cc0",

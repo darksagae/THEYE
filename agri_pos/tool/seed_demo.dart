@@ -222,21 +222,30 @@ Future<void> _photographStock(List<int> ids) async {
   const slugs = <String?>[
     'maize-seed', //           0  Maize seed Longe 10H
     'bean-seed', //            1  Bean seed NABE 15
-    'dap-fertiliser', //       2  DAP fertiliser
-    // Still nothing usable in the public domain for these -- a fertilizer
-    // search turns up a tractor spraying a field, not a bag; a knapsack
-    // sprayer search turns up a garden hose nozzle; a vaccine search turns
-    // up press photos of a person being jabbed. All worse than initials.
+    // No CC0 photograph of an actual 50kg fertiliser sack exists -- a
+    // former 'dap-fertiliser' entry here was a title-filter false
+    // positive ("Nature's Fertilizer", an unrelated hiking-trail sign),
+    // worse than initials because it was actively wrong rather than
+    // merely absent. All three fertiliser rows keep the initials fallback
+    // until a real one turns up. Below that: reused across rows that are
+    // visually the same *kind* of thing -- any bottle of liquid chemical
+    // or bagged feed looks like any other in a photograph, and a real shop
+    // photographs the category, not every SKU. Still no CC0 photograph
+    // exists of a knapsack sprayer or of blue copper-fungicide powder
+    // specifically -- searched a dozen phrasings each, nothing but wrong
+    // subjects (a garden hose nozzle, cattle in a dipping chute). Those
+    // two keep initials too.
+    null, //                   2  DAP fertiliser
     null, //                   3  Urea
     null, //                   4  NPK 17-17-17
-    null, //                   5  Rocket 44 EC (pesticide)
-    null, //                   6  Dudu Acelamectin (pesticide)
-    null, //                   7  Layers mash
-    null, //                   8  Broiler starter
+    'chemical-bottles', //     5  Rocket 44 EC (pesticide)
+    'chemical-bottles', //     6  Dudu Acelamectin (pesticide)
+    'grain-sacks', //          7  Layers mash
+    'grain-sacks', //          8  Broiler starter
     null, //                   9  Knapsack sprayer
     'watering-can', //        10  Watering can
-    null, //                  11  Newcastle vaccine
-    null, //                  12  Oxytetracycline
+    'medicine-bottles', //    11  Newcastle vaccine
+    'medicine-bottles', //    12  Oxytetracycline
     null, //                  13  Copper fungicide
   ];
 
