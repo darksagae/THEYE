@@ -89,7 +89,6 @@ class CatalogueImport {
 
     final db = MovieBoxDatabase.instance;
     final categories = await db.categories();
-    final movies = categories.where((c) => c.name == 'Movies').firstOrNull;
 
     final tmdb = TmdbClient(apiKey: MovieBoxConfig.instance.profile.tmdbApiKey);
 
@@ -119,7 +118,7 @@ class CatalogueImport {
         if (await enrich(title, tmdb)) enriched++;
         try {
           final id = await db.upsertTitle(title);
-          if (movies != null) await db.assignCategory(id, movies.id!);
+          await _assignCategories(db, id, title, categories);
           added++;
         } on ArgumentError {
           skipped++;
@@ -130,6 +129,35 @@ class CatalogueImport {
     }
 
     return ImportResult(added: added, skipped: skipped, enriched: enriched);
+  }
+
+  /// Puts a title on its shelves: its primary one (Movies or TV Series, by
+  /// [MediaTitle.kind]) plus Anime or Kids when TMDB's own genres say so.
+  ///
+  /// These are overlays, not a replacement -- a Studio Ghibli film sits in
+  /// both Movies and Anime, the way an operator's own eye would file it.
+  /// Short has no TMDB signal to key off (genre and runtime don't say a
+  /// video is a "short"), so it stays a manual shelf for now.
+  static Future<void> _assignCategories(
+    MovieBoxDatabase db,
+    int titleId,
+    MediaTitle title,
+    List<Category> categories,
+  ) async {
+    Category? byName(String name) =>
+        categories.where((c) => c.name == name).firstOrNull;
+
+    final primary = byName(title.isSeries ? 'TV Series' : 'Movies');
+    if (primary != null) await db.assignCategory(titleId, primary.id!);
+
+    if (title.genres.contains('Animation')) {
+      final anime = byName('Anime');
+      if (anime != null) await db.assignCategory(titleId, anime.id!);
+    }
+    if (title.genres.contains('Family')) {
+      final kids = byName('Kids');
+      if (kids != null) await db.assignCategory(titleId, kids.id!);
+    }
   }
 
   /// Fills the gaps in [title] from TMDB, in place. Returns whether anything
@@ -146,11 +174,21 @@ class CatalogueImport {
   /// whose connection is down still gets its scan, just without artwork.
   static Future<bool> enrich(MediaTitle title, TmdbClient tmdb) async {
     if (!tmdb.enabled) return false;
-    final match = await tmdb.search(
+    var match = await tmdb.search(
       title.name,
       year: title.year,
       series: title.isSeries,
     );
+
+    // A folder scan never marks anything as a series up front -- there is no
+    // season/episode structure to read yet, so every title starts out a
+    // plain movie. Before giving up, try the TV side of TMDB too: a real
+    // series in the library should land on its own shelf rather than
+    // silently sitting in Movies for want of a second guess.
+    if (match == null && !title.isSeries) {
+      match = await tmdb.search(title.name, year: title.year, series: true);
+      if (match != null) title.kind = TitleKind.series;
+    }
     if (match == null) return false;
 
     var changed = false;
@@ -211,6 +249,7 @@ class CatalogueImport {
     }
 
     final db = MovieBoxDatabase.instance;
+    final categories = await db.categories();
     final tmdb = TmdbClient(apiKey: MovieBoxConfig.instance.profile.tmdbApiKey);
     var added = 0;
     var skipped = 0;
@@ -233,10 +272,15 @@ class CatalogueImport {
         backdropPath: raw['backdrop'] as String?,
         sourcePath: raw['path'] as String?,
         sourceUri: raw['uri'] as String?,
+        // The manifest is the operator's own word on what a title is --
+        // trusted outright, the same way its poster or synopsis is, rather
+        // than left for TMDB to guess at.
+        kind: raw['kind'] == 'series' ? TitleKind.series : TitleKind.movie,
       );
       if (await enrich(title, tmdb)) enriched++;
       try {
-        await db.upsertTitle(title);
+        final id = await db.upsertTitle(title);
+        await _assignCategories(db, id, title, categories);
         added++;
       } on ArgumentError {
         // A malformed entry should not abort the whole import — count it and
