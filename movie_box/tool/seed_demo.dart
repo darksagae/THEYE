@@ -13,7 +13,7 @@ Future<void> main() async {
   final config = MovieBoxConfig.instance;
   await config.load();
   config.profile
-    ..operatorName = 'Kampala Film Club'
+    ..operatorName = 'Theye Cinema'
     ..catalogueSource = CatalogueSource.folderScan
     ..cataloguePath = '/tmp/demo_library'
     ..setupComplete = true;
