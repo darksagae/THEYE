@@ -715,12 +715,12 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: isHovered
                   ? const Color(0xFFFFF1E6)
-                  : (isSelected ? Colors.white.withOpacity(0.14) : Colors.transparent),
+                  : (isSelected ? GlassLiquidTheme.surfaceChip : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
               border: isHovered
                   ? Border.all(color: const Color(0xFFFFE4C7), width: 1)
                   : (isSelected
-                      ? Border.all(color: Colors.white.withOpacity(0.4), width: 1)
+                      ? Border.all(color: GlassLiquidTheme.borderStandard, width: 1)
                       : null),
               boxShadow: isHovered
                   ? [
@@ -733,7 +733,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   : (isSelected
                       ? [
                           BoxShadow(
-                            color: Colors.white.withOpacity(0.15),
+                            color: GlassLiquidTheme.surfaceChip,
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -746,7 +746,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon,
                   color: isHovered
                       ? Colors.black
-                      : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
+                      : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -849,7 +849,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           children: [
                             FaIcon(FontAwesomeIcons.phone,
-                                size: 10, color: Colors.white.withOpacity(0.7)),
+                                size: 10, color: GlassLiquidTheme.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               _userPhone!,

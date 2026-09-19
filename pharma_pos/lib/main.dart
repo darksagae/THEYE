@@ -56,6 +56,11 @@ void main() async {
       surfaceSubtle: Colors.white,
       surfaceDialog: Colors.white,
       glassOverlay: Colors.white,
+      // Left a step off white, not whitened alongside the four above: this
+      // is what an input field or a selected nav row sits on *inside* an
+      // already-white card, and left at neutralLight's default (a 7% black
+      // wash) it read as a dark pill against the now-solid-white card.
+      surfaceChip: const Color(0xFFF3F4F6),
     ),
   );
 

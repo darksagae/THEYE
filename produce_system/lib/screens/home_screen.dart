@@ -544,14 +544,14 @@ class _HomeScreenState extends State<HomeScreen> {
               color: isHovered
                   ? const Color(0xFFFFF1E6)
                   : (isSelected
-                        ? Colors.white.withOpacity(0.14)
+                        ? GlassLiquidTheme.surfaceChip
                         : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
               border: isHovered
                   ? Border.all(color: const Color(0xFFFFE4C7), width: 1)
                   : (isSelected
                         ? Border.all(
-                            color: Colors.white.withOpacity(0.4),
+                            color: GlassLiquidTheme.borderStandard,
                             width: 1,
                           )
                         : null),
@@ -566,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   : (isSelected
                         ? [
                             BoxShadow(
-                              color: Colors.white.withOpacity(0.15),
+                              color: GlassLiquidTheme.surfaceChip,
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -581,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? Colors.black
                       : (isSelected
                             ? GlassLiquidTheme.textPrimary
-                            : Colors.white.withOpacity(0.7)),
+                            : GlassLiquidTheme.textSecondary),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -703,7 +703,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             FaIcon(
                               FontAwesomeIcons.phone,
                               size: 10,
-                              color: Colors.white.withOpacity(0.7),
+                              color: GlassLiquidTheme.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(

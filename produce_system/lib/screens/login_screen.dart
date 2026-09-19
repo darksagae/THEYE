@@ -499,15 +499,19 @@ class _LoginScreenState extends State<LoginScreen>
       child: GlassButton(
         onPressed: _isLoading ? null : _handleLogin,
         isEnabled: !_isLoading,
-        backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.2),
-        borderColor: GlassLiquidTheme.accentBlue.withOpacity(0.5),
+        // Was a 20%-opacity fill under textPrimary text -- washed-out grey
+        // on the light theme's white card, and near-invisible in dark mode
+        // too. Solid accentBlue with white text, the same fix car sales'
+        // login button already made for the same reason.
+        backgroundColor: GlassLiquidTheme.accentBlue,
+        borderColor: GlassLiquidTheme.accentBlue,
         child: _isLoading
-            ? SizedBox(
+            ? const SizedBox(
                 height: 20,
                 width: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
             : Row(
@@ -517,13 +521,13 @@ class _LoginScreenState extends State<LoginScreen>
                     'Sign In',
                     style: GlassLiquidTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: GlassLiquidTheme.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(width: GlassLiquidTheme.spacingSmall),
-                  FaIcon(
+                  const FaIcon(
                     FontAwesomeIcons.arrowRight,
-                    color: GlassLiquidTheme.textPrimary,
+                    color: Colors.white,
                     size: 16,
                   ),
                 ],
