@@ -30,6 +30,21 @@ void main() async {
     },
   );
 
+  // neutralLight's surfacePanel is a faint black wash, meant for glass
+  // floating over imagery -- over this till's plain light page it read as
+  // grey rather than a card. Solid white, the same fix car_sales_system's
+  // charcoal palette already made for the same reason. (Dark mode already
+  // looked right, since it's the same neutralDark this defaults to.)
+  GlassLiquidTheme.configure(
+    dark: GlassPalettes.neutralDark,
+    light: GlassPalettes.neutralLight.copyWith(
+      surfacePanel: Colors.white,
+      surfaceSubtle: Colors.white,
+      surfaceDialog: Colors.white,
+      glassOverlay: Colors.white,
+    ),
+  );
+
   // The online replica. The allowlist lives in db/cloud_tables.dart,
   // next to the schema it describes and where a test can read it.
   CloudSync.configure(

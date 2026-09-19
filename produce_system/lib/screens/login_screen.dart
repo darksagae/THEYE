@@ -270,9 +270,9 @@ class _LoginScreenState extends State<LoginScreen>
         width: 450,
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
+          color: GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusXXLarge),
-          border: Border.all(color: Colors.white.withOpacity(0.25)),
+          border: Border.all(color: GlassLiquidTheme.borderStandard),
           boxShadow: [
             BoxShadow(
               color: GlassLiquidTheme.glassShadowLarge,
