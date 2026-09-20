@@ -180,10 +180,16 @@ class ArchiveOrgSource {
   Future<ImportOutcome> addAll(
     List<ArchiveItem> items, {
     void Function(int done, int total)? onProgress,
+    // Movies by default -- the shelf every Discover-added item has always
+    // landed on. A caller browsing a collection that is obviously something
+    // else (Archive's own `classic_tv`, say) can name the shelves that
+    // actually fit instead; naming more than one files the same item on
+    // several shelves at once, the way a kids' cartoon is a Short too.
+    List<String> shelves = const ['Movies'],
   }) async {
     final db = MovieBoxDatabase.instance;
     final categories = await db.categories();
-    final movies = categories.where((c) => c.name == 'Movies').toList();
+    final targets = categories.where((c) => shelves.contains(c.name)).toList();
 
     var added = 0;
     var skipped = 0;
@@ -196,7 +202,9 @@ class ArchiveOrgSource {
             await cacheThumbnail(items[i]) ?? items[i].thumbnailUrl;
         try {
           final id = await db.upsertTitle(title);
-          if (movies.isNotEmpty) await db.assignCategory(id, movies.first.id!);
+          for (final shelf in targets) {
+            await db.assignCategory(id, shelf.id!);
+          }
           added++;
         } on ArgumentError {
           skipped++;
