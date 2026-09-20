@@ -98,7 +98,19 @@ void main() {
 const _demoDenylist = [
   'sex', 'nudist', 'nude', 'nudity', 'molest', 'nazi', 'concentration camp',
   'wehrmacht', 'wochenschau', 'rape', 'incest', 'snuff', 'porn', 'erotic',
-  'striptease', 'brothel', 'prostitut',
+  'striptease', 'brothel', 'prostitut', 'teaserama', 'burlesque', 'pin-up',
+  'pinup', 'girlie',
+];
+
+/// Exact titles caught by hand rather than by keyword: a euphemism the
+/// denylist above doesn't happen to contain ("Teaserama" is 1955 burlesque
+/// footage with no flagged word in its name), or a generic bucket label that
+/// isn't really a single title at all ("Public Domain Movies" is a
+/// compilation upload, not a film called that).
+const _demoNameDenylist = [
+  'the naked witch',
+  'public domain movies',
+  'recurring dinosaur infestation films',
 ];
 
 /// A tell for an unauthorized modern reupload rather than a genuine
@@ -111,5 +123,6 @@ const _reuploadTells = ['1080p', 'ai upscale', 'ai-upscale', 'remastered'];
 bool _isSafeForDemo(ArchiveItem item) {
   final text = '${item.name} ${item.synopsis}'.toLowerCase();
   return !_demoDenylist.any(text.contains) &&
-      !_reuploadTells.any(text.contains);
+      !_reuploadTells.any(text.contains) &&
+      !_demoNameDenylist.contains(item.name.trim().toLowerCase());
 }
