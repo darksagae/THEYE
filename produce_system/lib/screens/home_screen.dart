@@ -16,6 +16,7 @@ import '../db/produce_database.dart';
 import '../models/models.dart';
 import 'history_screen.dart';
 import 'login_screen.dart';
+import 'poe_tab.dart';
 import 'settings_screen.dart';
 import 'trucks_tab.dart';
 import 'package:theye_ui/theme.dart';
@@ -207,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<(String, IconData, Widget)> get _tabs => [
+    ('POE', FontAwesomeIcons.clipboardList, const PoeTab()),
     (
       'Offloading',
       FontAwesomeIcons.truckRampBox,
@@ -235,6 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
   };
 
   static const _aliases = <String, List<String>>{
+    'POE': ['point of entry', 'entry', 'sheet', 'farmers', 'sellers'],
     'Offloading': ['in', 'intake', 'receive', 'unload', 'weigh in'],
     'Onloading': ['out', 'dispatch', 'load', 'weigh out'],
     'Trucks': ['history', 'lorries', 'vehicles', 'weighbridge', 'tickets'],

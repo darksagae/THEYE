@@ -1,7 +1,6 @@
 // Screenshots of produce_system as it stands now -- sign-in (light and
-// dark) plus the Offloading, Onloading, Trucks and Settings tabs, after the
-// sidebar-tab and Sign In button fixes (see "Fix invisible sidebar tabs and
-// washed-out Sign In button on the four tills").
+// dark), the POE tab and one POE sheet seeded cell for cell from the yard's
+// own Excel sheet, then the Offloading, Onloading, Trucks and Settings tabs.
 //
 //   flutter test tool/screenshot_produce.dart
 //
@@ -14,7 +13,7 @@
 // throws on an unawaited Future when it cannot fetch a family runtime
 // fetching is off for, which reaches the zone's uncaught handler after every
 // screenshot is already on disk.
-// ignore_for_file: avoid_print
+// ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -33,6 +32,7 @@ import 'package:produce_system/config/produce_config.dart';
 import 'package:produce_system/db/produce_database.dart';
 import 'package:produce_system/screens/home_screen.dart';
 import 'package:produce_system/screens/login_screen.dart';
+import 'package:produce_system/screens/poe_sheet_screen.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
@@ -264,6 +264,39 @@ void main() {
         }
       }
 
+      // JUDE YELLOW exactly as the yard's Excel sheet has it: 2157 kg at 2900,
+      // 15 bags of labour at 1500, net 6,232,800. Left open so the sheet
+      // shows the editable price and the Register button.
+      Future<int> poeSheet(String name, List<double> kg, double price,
+          {bool registered = false, int daysAgo = 0}) async {
+        final started = now.subtract(Duration(days: daysAgo, hours: 1));
+        final id = await d.insert('poe_sheets', {
+          'name': name,
+          'price_per_kg': price,
+          'labor_per_bag': 1500,
+          'operator': 'manager',
+          'started_at': started.toIso8601String(),
+          'registered_at': registered ? started.toIso8601String() : null,
+          'status': registered ? 'registered' : 'open',
+        });
+        for (var i = 0; i < kg.length; i++) {
+          await d.insert('poe_bags', {'sheet_id': id, 'position': i, 'kg': kg[i]});
+        }
+        return id;
+      }
+
+      final jude = await poeSheet('JUDE YELLOW', [
+        145, 115, 156, 154, 123, //
+        134, 133, 129, 178, 134, //
+        142, 156, 154, 137, 167, //
+      ], 2900);
+      await poeSheet('MUHINDO BEANS', [
+        98, 104, 111, 97, 102, 108, 99, 101, //
+      ], 3400, registered: true, daysAgo: 1);
+      await poeSheet('KABUGHO MAIZE', [
+        151, 149, 160, 147, 158, 152, 149, 155, 150, 146, 161, 153, //
+      ], 1150, registered: true, daysAgo: 2);
+
       Session.instance
         ..username = 'manager'
         ..role = 'manager';
@@ -302,6 +335,10 @@ void main() {
         ),
       );
       await _settle(tester);
+      await _capture(tester, homeKey, '${out.path}/produce_poe.png');
+
+      await tester.tap(find.text('Offloading').first);
+      await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_offloading.png');
 
       await tester.tap(find.text('Onloading').first);
@@ -315,6 +352,18 @@ void main() {
       await tester.tap(find.text('Settings').first);
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_settings.png');
+
+      // ------------------------------------------------ one POE sheet
+      final sheetKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          PoeSheetScreen(sheetId: jude),
+          boundaryKey: sheetKey,
+          brightness: Brightness.light,
+        ),
+      );
+      await _settle(tester);
+      await _capture(tester, sheetKey, '${out.path}/produce_poe_sheet.png');
 
       await d.close();
     });

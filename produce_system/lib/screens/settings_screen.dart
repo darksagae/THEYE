@@ -263,6 +263,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ]),
+              const SizedBox(height: 10),
+              TextFormField(
+                initialValue: p.poeLaborPerBag.toStringAsFixed(0),
+                keyboardType: TextInputType.number,
+                style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary),
+                decoration: _fieldDecoration(
+                    'POE labor per bag — flat, deducted from the seller'),
+                onChanged: (v) => p.poeLaborPerBag = double.tryParse(v) ?? 1500,
+              ),
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,

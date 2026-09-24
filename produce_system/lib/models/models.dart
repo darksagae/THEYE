@@ -45,3 +45,39 @@ class TruckTotals {
     return out;
   }
 }
+
+/// One Point of Entry sheet's numbers, computed exactly as the yard's Excel
+/// sheet computes them.
+///
+/// `cells` is indexed by position on the sheet — five to a column, columns
+/// left to right — and an empty cell is 0, as it is in the spreadsheet.
+class PoeTotals {
+  static const int perColumn = 5;
+
+  final List<double> cells;
+  final double pricePerKg;
+  final double laborPerBag;
+
+  PoeTotals(this.cells, {required this.pricePerKg, required this.laborPerBag});
+
+  /// The underlined figure under each column.
+  List<double> columnTotals(int columns) => [
+        for (var c = 0; c < columns; c++)
+          [
+            for (var r = 0; r < perColumn; r++)
+              if (c * perColumn + r < cells.length) cells[c * perColumn + r],
+          ].fold(0.0, (a, w) => a + w),
+      ];
+
+  double get total => cells.fold(0.0, (a, w) => a + w);
+
+  /// Only a cell with a weight in it is a bag.
+  int get bags => cells.where((w) => w > 0).length;
+
+  double get labor => bags * laborPerBag;
+
+  double get totalCash => total * pricePerKg;
+
+  /// What the seller takes home: labour comes out of their cash.
+  double get net => totalCash - labor;
+}

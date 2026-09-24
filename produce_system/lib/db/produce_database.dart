@@ -27,8 +27,11 @@ class ProduceDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: _create,
+        onUpgrade: (d, from, to) async {
+          if (from < 2) await _createPoe(d);
+        },
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
     );
@@ -70,6 +73,7 @@ class ProduceDatabase {
         position INTEGER NOT NULL,
         kg REAL NOT NULL
       )''');
+    await _createPoe(d);
     await d.execute('''
       CREATE TABLE audit_log(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +90,36 @@ class ProduceDatabase {
       'active': 1,
       'created_at': DateTime.now().toIso8601String(),
     });
+  }
+
+  /// Point of Entry: one sheet per seller's delivery, laid out the way the
+  /// yard already keeps it in Excel — bag weights in columns of five, then
+  /// Total, Price, Bags, Labor, Total cash and Net.
+  ///
+  /// A cell is a row keyed by its position on the sheet. Clearing a cell sets
+  /// it to 0 rather than deleting it, exactly as the spreadsheet shows an
+  /// empty column as 0 — and because a delete never reaches the cloud copy,
+  /// which would otherwise keep a bag the yard had taken off.
+  Future<void> _createPoe(Database d) async {
+    await d.execute('''
+      CREATE TABLE poe_sheets(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        price_per_kg REAL NOT NULL DEFAULT 0,
+        labor_per_bag REAL NOT NULL DEFAULT 0,
+        operator TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        registered_at TEXT,
+        status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','registered'))
+      )''');
+    await d.execute('''
+      CREATE TABLE poe_bags(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sheet_id INTEGER NOT NULL REFERENCES poe_sheets(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        kg REAL NOT NULL DEFAULT 0,
+        UNIQUE(sheet_id, position)
+      )''');
   }
 
   Future<void> audit(String operator, String action, [String details = '']) async {

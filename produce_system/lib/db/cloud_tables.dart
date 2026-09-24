@@ -21,4 +21,8 @@ const List<CloudTable> cloudTables = [
   CloudTable('audit_log', appendOnly: true),
   CloudTable('trucks'),
   CloudTable('bag_weights', appendOnly: true),
+  // Neither is append-only: a sheet is registered after it is opened, and a
+  // cell is corrected in place.
+  CloudTable('poe_sheets'),
+  CloudTable('poe_bags'),
 ];
