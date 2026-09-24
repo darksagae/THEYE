@@ -9,25 +9,36 @@ import 'package:provider/provider.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
+import '../db/ledgers.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
 
-/// One Point of Entry sheet, laid out as the yard keeps it in Excel: the
-/// seller's name over columns of five bag weights, the column total
-/// underlined beneath each, then Total, Price, Bags, Labor, Total cash, Net.
+/// One Point of Entry sheet, laid out as the yard keeps it in Excel: the name
+/// over columns of five bag weights, the column total underlined beneath
+/// each, then Total, Price, Bags, Labor, Total cash and Net.
 ///
 /// Typing works the way it does in the spreadsheet — a weight and Enter moves
-/// down the column, and from the bottom of one column to the top of the next.
-class PoeSheetScreen extends StatefulWidget {
+/// down the column, from the bottom of one column to the top of the next, and
+/// a new column is always waiting past the last one in use.
+class PoeSheetEditor extends StatefulWidget {
   final int sheetId;
   final bool readOnly;
-  const PoeSheetScreen({super.key, required this.sheetId, this.readOnly = false});
+
+  /// Called once the sheet has been saved and filed.
+  final VoidCallback? onSaved;
+
+  const PoeSheetEditor({
+    super.key,
+    required this.sheetId,
+    this.readOnly = false,
+    this.onSaved,
+  });
 
   @override
-  State<PoeSheetScreen> createState() => _PoeSheetScreenState();
+  State<PoeSheetEditor> createState() => _PoeSheetEditorState();
 }
 
-class _PoeSheetScreenState extends State<PoeSheetScreen> {
+class _PoeSheetEditorState extends State<PoeSheetEditor> {
   /// Columns per band. The yard's sheet has six; a seventh column starts a
   /// second band of six underneath rather than running off the screen.
   static const _band = 6;
@@ -35,6 +46,8 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
   static const _cellHeight = 40.0;
 
   final _money = NumberFormat('#,##0');
+  final _name = TextEditingController();
+  final _nameFocus = FocusNode(debugLabel: 'POE name');
   final _price = TextEditingController();
   final List<TextEditingController> _cellText = [];
   final List<FocusNode> _cellFocus = [];
@@ -42,6 +55,14 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
   Map<String, dynamic>? _sheet;
   List<double> _cells = [];
   int? _focused;
+
+  /// Everyone who still owes, for matching the sheet to a loan.
+  Map<String, double> _owed = {};
+
+  /// The loan this delivery is set against. Picked from the name until the
+  /// operator chooses for themselves.
+  String? _trader;
+  bool _traderChosen = false;
 
   bool get _locked => widget.readOnly || _sheet?['status'] == 'registered';
 
@@ -53,11 +74,14 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
 
   @override
   void dispose() {
-    // Back mid-entry must not lose the weight being typed. Neither the focus
-    // listener nor hasFocus can catch it — the cell's field has already
+    // Leaving mid-entry must not lose the weight being typed. Neither the
+    // focus listener nor hasFocus can catch it — the cell's field has already
     // detached its node — but _focused still names the cell, and _saveCell
     // reads the text before its first await.
     if (_focused != null) _saveCell(_focused!);
+    _savePrice(reload: false);
+    _name.dispose();
+    _nameFocus.dispose();
     _price.dispose();
     for (final c in _cellText) {
       c.dispose();
@@ -72,20 +96,24 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
     final d = await ProduceDatabase.instance.db;
     final s = await d.query('poe_sheets',
         where: 'id = ?', whereArgs: [widget.sheetId]);
-    final rows = await d.query('poe_bags',
-        where: 'sheet_id = ?', whereArgs: [widget.sheetId]);
-    final size = rows.fold<int>(
-        0, (m, r) => max(m, (r['position'] as int) + 1));
-    final cells = List<double>.filled(size, 0);
-    for (final r in rows) {
-      cells[r['position'] as int] = (r['kg'] as num).toDouble();
-    }
+    final cells = await Ledgers.cells(d, widget.sheetId);
+    final balances = await Ledgers.loanBalances(d);
     if (!mounted) return;
     setState(() {
       _sheet = s.first;
       _cells = cells;
+      _owed = {
+        for (final e in balances.entries)
+          if (e.value > 0) e.key: e.value,
+      };
+      if (_name.text.isEmpty) _name.text = _sheet!['name'] as String;
       final price = (_sheet!['price_per_kg'] as num).toDouble();
       if (_price.text.isEmpty && price > 0) _price.text = _fmt(price);
+      if (_locked) {
+        _trader = _sheet!['trader'] as String?;
+      } else if (!_traderChosen) {
+        _trader = matchTrader(_name.text, _owed.keys);
+      }
     });
     _syncCellFields();
   }
@@ -101,6 +129,8 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
 
   int get _cellCount => _columns * PoeTotals.perColumn;
 
+  int get _firstEmpty => _cells.lastIndexWhere((w) => w > 0) + 1;
+
   void _syncCellFields() {
     while (_cellText.length < _cellCount) {
       final i = _cellText.length;
@@ -109,7 +139,8 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
       f.addListener(() {
         if (!mounted) return;
         if (!f.hasFocus) _saveCell(i);
-        setState(() => _focused = f.hasFocus ? i : (_focused == i ? null : _focused));
+        setState(() =>
+            _focused = f.hasFocus ? i : (_focused == i ? null : _focused));
       });
       _cellFocus.add(f);
     }
@@ -152,110 +183,158 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
     await _saveCell(i);
     if (!mounted) return;
     final next = i + 1;
-    if (next >= _cellFocus.length) {
-      setState(_syncCellFields);
-    }
+    if (next >= _cellFocus.length) setState(_syncCellFields);
     if (next < _cellFocus.length) _cellFocus[next].requestFocus();
   }
 
-  Future<void> _savePrice() async {
+  Future<void> _saveName(String value) async {
+    if (_locked) return;
+    final d = await ProduceDatabase.instance.db;
+    await d.update('poe_sheets', {'name': value.trim().toUpperCase()},
+        where: 'id = ?', whereArgs: [widget.sheetId]);
+  }
+
+  void _nameChanged(String value) {
+    _saveName(value);
+    if (!_traderChosen) {
+      setState(() => _trader = matchTrader(value, _owed.keys));
+    }
+  }
+
+  Future<void> _savePrice({bool reload = true}) async {
+    if (_locked || _sheet == null) return;
     final d = await ProduceDatabase.instance.db;
     await d.update('poe_sheets', {'price_per_kg': _parse(_price.text)},
         where: 'id = ?', whereArgs: [widget.sheetId]);
-    await _load();
+    if (reload && mounted) await _load();
   }
 
-  Future<void> _register() async {
-    for (var i = 0; i < _cellFocus.length; i++) {
-      if (_cellFocus[i].hasFocus) await _saveCell(i);
-    }
-    final totals = _totals;
-    if (totals.bags == 0) {
-      _toast('Enter at least one bag weight before registering');
-      return;
-    }
-    if (_parse(_price.text) <= 0) {
-      _toast('Enter the price per kg before registering');
-      return;
-    }
-    await _savePrice();
-    final d = await ProduceDatabase.instance.db;
-    await d.update(
-      'poe_sheets',
-      {
-        'status': 'registered',
-        'registered_at': DateTime.now().toIso8601String(),
-      },
-      where: 'id = ?',
-      whereArgs: [widget.sheetId],
+  PoeTotals get _totals {
+    final base = PoeTotals(
+      _cells,
+      pricePerKg: _parse(_price.text),
+      laborPerBag: (_sheet!['labor_per_bag'] as num).toDouble(),
     );
+    final loan = _locked
+        ? (_sheet!['loan_settled'] as num).toDouble()
+        : (_trader == null ? 0.0 : base.settleable(_owed[_trader] ?? 0));
+    return PoeTotals(_cells,
+        pricePerKg: base.pricePerKg,
+        laborPerBag: base.laborPerBag,
+        loan: loan);
+  }
+
+  Future<void> _save() async {
+    if (_focused != null) await _saveCell(_focused!);
+    await _saveName(_name.text);
+    await _savePrice(reload: false);
+    if (!mounted) return;
+    final name = _name.text.trim().toUpperCase();
+    final t = _totals;
+    final problem = Ledgers.whyNotSavable(name, t);
+    if (problem != null) {
+      _toast(problem);
+      if (name.isEmpty) _nameFocus.requestFocus();
+      return;
+    }
+    final p = ProduceConfig.instance.profile;
+    final choice = await showDialog<FiledAs>(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        icon: FontAwesomeIcons.floppyDisk,
+        title: 'Save $name',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${t.bags} bags · ${_money.format(t.total)} kg · '
+              'Net ${p.currency} ${_money.format(t.net)}',
+              style: GoogleFonts.poppins(
+                  fontSize: 14, color: GlassLiquidTheme.textPrimary),
+            ),
+            if (t.loan > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Settles ${p.currency} ${_money.format(t.loan)} of '
+                '$_trader\'s loan',
+                style: GoogleFonts.poppins(
+                    fontSize: 13, color: GlassLiquidTheme.accentOrange),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              'Where do these goods go? Choose Pending if you are not sure '
+              'yet — it can be filed later.',
+              style: GoogleFonts.poppins(
+                  fontSize: 13, color: GlassLiquidTheme.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          GlassDialogButton(
+              label: 'Cancel', onPressed: () => Navigator.pop(ctx)),
+          GlassDialogButton(
+            label: 'Pending',
+            icon: FontAwesomeIcons.hourglassHalf,
+            onPressed: () => Navigator.pop(ctx, FiledAs.pending),
+          ),
+          GlassDialogButton(
+            label: 'Onloading',
+            icon: FontAwesomeIcons.truckFast,
+            onPressed: () => Navigator.pop(ctx, FiledAs.onloading),
+          ),
+          GlassDialogButton(
+            primary: true,
+            label: 'Offloading',
+            icon: FontAwesomeIcons.truckRampBox,
+            onPressed: () => Navigator.pop(ctx, FiledAs.offloading),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final d = await ProduceDatabase.instance.db;
+    final settled = await Ledgers.saveSheet(d,
+        sheetId: widget.sheetId,
+        filedAs: choice,
+        operator: Session.instance.username,
+        trader: _trader);
     await ProduceDatabase.instance.audit(
       Session.instance.username,
-      'poe_registered',
-      '${_sheet!['name']} ${totals.bags} bags, net ${_money.format(totals.net)}',
+      'poe_saved',
+      '$name → ${choice.name}, ${t.bags} bags, net ${_money.format(t.net)}'
+          '${settled > 0 ? ', settled ${_money.format(settled)} of $_trader' : ''}',
     );
     if (!mounted) return;
-    _toast('Sheet registered and saved');
-    Navigator.pop(context, true);
+    _toast('$name saved to ${_label(choice)}');
+    widget.onSaved?.call();
   }
 
   void _toast(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  PoeTotals get _totals => PoeTotals(
-        _cells,
-        pricePerKg: _parse(_price.text),
-        laborPerBag: (_sheet!['labor_per_bag'] as num).toDouble(),
-      );
-
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, _) => Scaffold(
-        body: Container(
-          decoration: BoxDecoration(gradient: themeProvider.backgroundGradient),
-          child: SafeArea(child: _buildBody()),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody() {
     if (_sheet == null) return const Center(child: CircularProgressIndicator());
-    final s = _sheet!;
-    return GlassScreen(
-      header: GlassHeader(
-        icon: FontAwesomeIcons.clipboardList,
-        title: 'POE · ${s['name']}',
-        pill: _locked ? 'Registered' : 'Open',
-        actions: [
-          GlassActionButton(
-            icon: FontAwesomeIcons.arrowLeft,
-            label: 'Back',
-            onPressed: () => Navigator.pop(context),
-          ),
-          if (!_locked)
-            GlassActionButton(
-              icon: FontAwesomeIcons.check,
-              label: 'Register sheet',
-              onPressed: _register,
-            ),
-        ],
-      ),
-      child: SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          GlassPanel(child: _buildGrid(s['name'] as String)),
-          const SizedBox(height: 16),
-          GlassPanel(child: _buildSummary()),
-        ]),
-      ),
+    return SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GlassPanel(child: _buildGrid()),
+        const SizedBox(height: 16),
+        GlassPanel(child: _buildSummary()),
+      ]),
     );
   }
 
-  Widget _buildGrid(String name) {
-    final totals = _totals;
-    final columnTotals = totals.columnTotals(_columns);
+  Widget _buildGrid() {
+    final columnTotals = _totals.columnTotals(_columns);
     final bands = _columns ~/ _band;
+    final nameStyle = GoogleFonts.poppins(
+      fontSize: 17,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.5,
+      color: GlassLiquidTheme.textPrimary,
+    );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: FocusTraversalGroup(
@@ -265,16 +344,39 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
             width: _cellWidth * _band,
-            child: Text(
-              name.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-                color: GlassLiquidTheme.textPrimary,
+            child: Row(children: [
+              Expanded(
+                child: _locked
+                    ? Text(_name.text,
+                        textAlign: TextAlign.center, style: nameStyle)
+                    : TextField(
+                        controller: _name,
+                        focusNode: _nameFocus,
+                        autofocus: _name.text.isEmpty,
+                        textAlign: TextAlign.center,
+                        textCapitalization: TextCapitalization.characters,
+                        style: nameStyle,
+                        decoration: InputDecoration.collapsed(
+                          hintText: 'NAME — e.g. JUDE YELLOW',
+                          hintStyle: nameStyle.copyWith(
+                              color: GlassLiquidTheme.textTertiary),
+                        ),
+                        onChanged: _nameChanged,
+                        onSubmitted: (_) {
+                          final i = _firstEmpty;
+                          if (i < _cellFocus.length) {
+                            _cellFocus[i].requestFocus();
+                          }
+                        },
+                      ),
               ),
-            ),
+              if (!_locked)
+                GlassActionButton(
+                  icon: FontAwesomeIcons.floppyDisk,
+                  label: 'Save — next client',
+                  onPressed: _save,
+                ),
+            ]),
           ),
           const SizedBox(height: 10),
           for (var b = 0; b < bands; b++) ...[
@@ -303,7 +405,7 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
 
   BoxDecoration _gridLines({bool selected = false}) => BoxDecoration(
         color: selected
-            ? GlassLiquidTheme.accentGreen.withOpacity(0.08)
+            ? GlassLiquidTheme.accentGreen.withValues(alpha: 0.08)
             : Colors.transparent,
         border: selected
             ? Border.all(color: GlassLiquidTheme.accentGreen, width: 2)
@@ -332,7 +434,8 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
               child: TextField(
                 controller: _cellText[i],
                 focusNode: _cellFocus[i],
-                autofocus: i == _cells.lastIndexWhere((w) => w > 0) + 1 &&
+                autofocus: _name.text.isNotEmpty &&
+                    i == _firstEmpty &&
                     _focused == null,
                 textAlign: TextAlign.right,
                 style: style,
@@ -371,6 +474,7 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
     final t = _totals;
     final p = ProduceConfig.instance.profile;
     final labourRate = (_sheet!['labor_per_bag'] as num).toDouble();
+    final showLoan = t.loan > 0 || (!_locked && _owed.isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         width: 460,
@@ -395,8 +499,8 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
-                    decoration: const InputDecoration.collapsed(
-                        hintText: 'per kg'),
+                    decoration:
+                        const InputDecoration.collapsed(hintText: 'per kg'),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _savePrice(),
                     onTapOutside: (_) => _savePrice(),
@@ -406,6 +510,12 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
           _summaryRow('Labor', Text(_money.format(t.labor), style: _value())),
           _summaryRow(
               'Total cash', Text(_money.format(t.totalCash), style: _value())),
+          if (t.loan > 0)
+            _summaryRow(
+              'Loan · $_trader',
+              Text(_money.format(t.loan),
+                  style: _value(color: GlassLiquidTheme.accentOrange)),
+            ),
           _summaryRow(
             'Net',
             Text(
@@ -419,12 +529,48 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
         ]),
       ),
       const SizedBox(height: 10),
+      if (showLoan && !_locked) ...[
+        _loanPicker(p.currency),
+        const SizedBox(height: 10),
+      ],
       Text(
         'Total cash = Total × Price · Labor = Bags × '
-        '${_money.format(labourRate)} · Net = Total cash − Labor '
-        '(${p.currency})',
+        '${_money.format(labourRate)} · Net = Total cash − Labor'
+        '${t.loan > 0 ? ' − Loan' : ''} (${p.currency})',
         style: GoogleFonts.poppins(
             fontSize: 11, color: GlassLiquidTheme.textTertiary),
+      ),
+    ]);
+  }
+
+  /// Which outstanding loan these goods pay off — found from the name on the
+  /// sheet, and changeable when the name does not say.
+  Widget _loanPicker(String currency) {
+    final style = GoogleFonts.poppins(
+        fontSize: 13, color: GlassLiquidTheme.textPrimary);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Text('Settles the loan of  ',
+          style: GoogleFonts.poppins(
+              fontSize: 13, color: GlassLiquidTheme.textSecondary)),
+      DropdownButton<String?>(
+        value: _trader,
+        style: style,
+        dropdownColor: GlassLiquidTheme.surfaceDialog,
+        underline: Container(height: 1, color: GlassLiquidTheme.borderStandard),
+        items: [
+          DropdownMenuItem<String?>(value: null, child: Text('No loan', style: style)),
+          for (final e in _owed.entries)
+            DropdownMenuItem<String?>(
+              value: e.key,
+              child: Text(
+                  '${e.key} — owes $currency ${_money.format(e.value)}',
+                  style: style),
+            ),
+        ],
+        onChanged: (v) => setState(() {
+          _trader = v;
+          _traderChosen = true;
+        }),
       ),
     ]);
   }
@@ -444,6 +590,7 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: _gridLines(),
           child: Text(label,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                   fontSize: 15, color: GlassLiquidTheme.textPrimary)),
         ),
@@ -456,4 +603,95 @@ class _PoeSheetScreenState extends State<PoeSheetScreen> {
           child: value,
         ),
       ]);
+}
+
+String _label(FiledAs f) => switch (f) {
+      FiledAs.offloading => 'Offloading',
+      FiledAs.onloading => 'Onloading',
+      FiledAs.pending => 'Pending',
+    };
+
+/// A saved POE sheet on its own screen — opened from Offloading, Onloading or
+/// the pending list. A pending sheet can be filed from here.
+class PoeSheetScreen extends StatefulWidget {
+  final int sheetId;
+  const PoeSheetScreen({super.key, required this.sheetId});
+
+  @override
+  State<PoeSheetScreen> createState() => _PoeSheetScreenState();
+}
+
+class _PoeSheetScreenState extends State<PoeSheetScreen> {
+  Map<String, dynamic>? _sheet;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final d = await ProduceDatabase.instance.db;
+    final s = await d.query('poe_sheets',
+        where: 'id = ?', whereArgs: [widget.sheetId]);
+    if (mounted) setState(() => _sheet = s.first);
+  }
+
+  Future<void> _file(FiledAs to) async {
+    final d = await ProduceDatabase.instance.db;
+    await Ledgers.fileSheet(d, widget.sheetId, to);
+    await ProduceDatabase.instance.audit(Session.instance.username,
+        'poe_filed', '${_sheet!['name']} → ${to.name}');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${_sheet!['name']} filed to ${_label(to)}')));
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _sheet;
+    final filed = s?['filed_as'] as String?;
+    final pending = s != null && (filed == null || filed == 'pending');
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) => Scaffold(
+        body: Container(
+          decoration: BoxDecoration(gradient: themeProvider.backgroundGradient),
+          child: SafeArea(
+            child: s == null
+                ? const Center(child: CircularProgressIndicator())
+                : GlassScreen(
+                    header: GlassHeader(
+                      icon: FontAwesomeIcons.clipboardList,
+                      title: 'POE · ${s['name']}',
+                      pill: pending
+                          ? 'Pending'
+                          : _label(FiledAs.values.byName(filed!)),
+                      actions: [
+                        GlassActionButton(
+                          icon: FontAwesomeIcons.arrowLeft,
+                          label: 'Back',
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                        if (pending) ...[
+                          GlassActionButton(
+                            icon: FontAwesomeIcons.truckRampBox,
+                            label: 'File as Offloading',
+                            onPressed: () => _file(FiledAs.offloading),
+                          ),
+                          GlassActionButton(
+                            icon: FontAwesomeIcons.truckFast,
+                            label: 'File as Onloading',
+                            onPressed: () => _file(FiledAs.onloading),
+                          ),
+                        ],
+                      ],
+                    ),
+                    child: PoeSheetEditor(sheetId: widget.sheetId, readOnly: true),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }

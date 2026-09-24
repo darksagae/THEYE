@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../config/produce_config.dart';
 
 class Session {
@@ -58,7 +60,11 @@ class PoeTotals {
   final double pricePerKg;
   final double laborPerBag;
 
-  PoeTotals(this.cells, {required this.pricePerKg, required this.laborPerBag});
+  /// What these goods pay off of a loan the trader was advanced.
+  final double loan;
+
+  PoeTotals(this.cells,
+      {required this.pricePerKg, required this.laborPerBag, this.loan = 0});
 
   /// The underlined figure under each column.
   List<double> columnTotals(int columns) => [
@@ -78,6 +84,44 @@ class PoeTotals {
 
   double get totalCash => total * pricePerKg;
 
-  /// What the seller takes home: labour comes out of their cash.
-  double get net => totalCash - labor;
+  /// What the seller takes home: labour, and any loan these goods settle,
+  /// come out of their cash.
+  double get net => totalCash - labor - loan;
+
+  /// How much of an outstanding loan these goods can settle: all of it, or
+  /// as much as the goods are worth after labour when they fall short — the
+  /// rest stays owed.
+  double settleable(double balance) =>
+      max(0, min(balance, totalCash - labor));
 }
+
+/// The loan holder a POE sheet belongs to, read off the name on the sheet.
+///
+/// The sheet carries whatever the operator will remember — "JUDE YELLOW" for
+/// Jude's yellow beans — so a holder matches when the sheet's name is theirs,
+/// or starts with theirs followed by a space. The longest match wins, so
+/// "JUDE K" is not mistaken for "JUDE".
+String? matchTrader(String sheetName, Iterable<String> holders) {
+  final name = normalisePerson(sheetName);
+  String? best;
+  for (final h in holders) {
+    if (h.isEmpty) continue;
+    if ((name == h || name.startsWith('$h ')) &&
+        (best == null || h.length > best.length)) {
+      best = h;
+    }
+  }
+  return best;
+}
+
+/// One spelling per person, so "jude ", "Jude" and "JUDE" are one ledger.
+String normalisePerson(String raw) =>
+    raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ');
+
+/// A saved sheet's net from a row carrying `total_kg` and `bags` sums, so a
+/// list can show it without loading every cell.
+double poeRowNet(Map<String, Object?> s) =>
+    ((s['total_kg'] as num) * (s['price_per_kg'] as num) -
+            (s['bags'] as int) * (s['labor_per_bag'] as num) -
+            ((s['loan_settled'] as num?) ?? 0))
+        .toDouble();

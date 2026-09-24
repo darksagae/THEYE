@@ -32,4 +32,24 @@ void main() {
     expect(t.total, 301);
     expect(t.columnTotals(1), [301]);
   });
+
+  test('a loan comes out of the net; a short delivery settles what it can',
+      () {
+    expect(jude.settleable(2000000), 2000000);
+    final withLoan = PoeTotals(jude.cells,
+        pricePerKg: 2900, laborPerBag: 1500, loan: 2000000);
+    expect(withLoan.net, 4232800);
+    // Goods worth 6,232,800 after labour cannot settle a 7,000,000 loan.
+    expect(jude.settleable(7000000), 6232800);
+    expect(jude.settleable(0), 0);
+  });
+
+  test('the sheet name finds its loan holder', () {
+    const holders = ['JUDE', 'JUDE K', 'MUHINDO'];
+    expect(matchTrader('JUDE YELLOW', holders), 'JUDE');
+    expect(matchTrader('jude k maize', holders), 'JUDE K');
+    expect(matchTrader('Muhindo', holders), 'MUHINDO');
+    expect(matchTrader('JUDEX BEANS', holders), isNull);
+    expect(matchTrader('KABUGHO', holders), isNull);
+  });
 }

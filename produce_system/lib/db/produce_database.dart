@@ -27,10 +27,11 @@ class ProduceDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: _create,
         onUpgrade: (d, from, to) async {
           if (from < 2) await _createPoe(d);
+          if (from < 3) await _createLedgers(d);
         },
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
@@ -74,6 +75,7 @@ class ProduceDatabase {
         kg REAL NOT NULL
       )''');
     await _createPoe(d);
+    await _createLedgers(d);
     await d.execute('''
       CREATE TABLE audit_log(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,6 +121,44 @@ class ProduceDatabase {
         position INTEGER NOT NULL,
         kg REAL NOT NULL DEFAULT 0,
         UNIQUE(sheet_id, position)
+      )''');
+  }
+
+  /// Where a saved POE sheet was filed, the loans traders are advanced, and
+  /// the day's expenses.
+  ///
+  /// `filed_as` is null while a sheet is still being recorded, then
+  /// offloading, onloading or pending. `trader` names the loan the delivery
+  /// was set against and `loan_settled` how much of it the goods paid off.
+  ///
+  /// `expenses` is the same shape as theye_pos's core table, so the portal's
+  /// month-to-date expense figure reads it without being told this product
+  /// exists. Both new tables are only ever inserted into: a loan is settled
+  /// by a new entry, never by editing the one that gave it.
+  Future<void> _createLedgers(Database d) async {
+    await d.execute('ALTER TABLE poe_sheets ADD COLUMN filed_as TEXT');
+    await d.execute('ALTER TABLE poe_sheets ADD COLUMN trader TEXT');
+    await d.execute(
+        'ALTER TABLE poe_sheets ADD COLUMN loan_settled REAL NOT NULL DEFAULT 0');
+    await d.execute('''
+      CREATE TABLE expenses(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        description TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        amount REAL NOT NULL,
+        operator TEXT NOT NULL,
+        at TEXT NOT NULL
+      )''');
+    await d.execute('''
+      CREATE TABLE loan_entries(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        person TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('given','settled','repaid')),
+        amount REAL NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        poe_sheet_id INTEGER REFERENCES poe_sheets(id),
+        operator TEXT NOT NULL,
+        at TEXT NOT NULL
       )''');
   }
 

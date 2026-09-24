@@ -72,13 +72,15 @@ void main() {
 
     await tester.pumpWidget(ChangeNotifierProvider(
       create: (_) => ThemeProvider()..setThemeMode(ThemeMode.light),
-      child: MaterialApp(home: PoeSheetScreen(sheetId: sheet)),
+      child: MaterialApp(
+          home: Scaffold(body: PoeSheetEditor(sheetId: sheet))),
     ));
     await settle();
     expect(find.text('6,232,800'), findsOneWidget);
 
-    // Cells are built column by column, so TextField n is position n.
-    await tester.enterText(find.byType(TextField).at(15), '150');
+    // The name comes first, then the cells column by column, so TextField
+    // n + 1 is position n.
+    await tester.enterText(find.byType(TextField).at(16), '150');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle();
 
@@ -87,7 +89,7 @@ void main() {
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'POE cell 16');
 
     // Clearing a cell keeps its row at 0 rather than deleting it.
-    await tester.enterText(find.byType(TextField).at(0), '');
+    await tester.enterText(find.byType(TextField).at(1), '');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle();
     expect(find.text('6,247,300'), findsOneWidget); // 2162 × 2900 − 15 × 1500
@@ -100,7 +102,7 @@ void main() {
     expect(rows!.map((r) => r['kg']), [0, 150]);
 
     // A weight typed but not yet entered is kept when the sheet is closed.
-    await tester.enterText(find.byType(TextField).at(16), '133');
+    await tester.enterText(find.byType(TextField).at(17), '133');
     await tester.pumpWidget(const SizedBox());
     await settle();
     final kept = await tester.runAsync(() async =>

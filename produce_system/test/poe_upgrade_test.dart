@@ -45,7 +45,8 @@ void main() {
           .rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'"))
         r['name'] as String,
     };
-    expect(tables, containsAll(['poe_sheets', 'poe_bags']));
+    expect(tables,
+        containsAll(['poe_sheets', 'poe_bags', 'expenses', 'loan_entries']));
     expect((await d.query('trucks')).single['truck_plate'], 'UAX 442K');
 
     final sheet = await d.insert('poe_sheets', {

@@ -14,6 +14,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import 'expenses_loans_tab.dart';
 import 'history_screen.dart';
 import 'login_screen.dart';
 import 'poe_tab.dart';
@@ -220,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const TrucksTab(kind: 'onloading'),
     ),
     ('Trucks', FontAwesomeIcons.truck, const HistoryScreen()),
+    ('Expenses & Loans', FontAwesomeIcons.wallet, const ExpensesLoansTab()),
     ('Settings', FontAwesomeIcons.gear, const SettingsScreen()),
   ];
 
@@ -241,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'Offloading': ['in', 'intake', 'receive', 'unload', 'weigh in'],
     'Onloading': ['out', 'dispatch', 'load', 'weigh out'],
     'Trucks': ['history', 'lorries', 'vehicles', 'weighbridge', 'tickets'],
+    'Expenses & Loans': ['expenses', 'loans', 'advances', 'spending', 'money'],
     'Settings': ['configure', 'setup', 'staff', 'preferences'],
   };
 
@@ -602,6 +605,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           : FontWeight.normal,
                       fontSize: 14,
                     ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

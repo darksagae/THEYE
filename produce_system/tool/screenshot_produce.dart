@@ -1,6 +1,7 @@
 // Screenshots of produce_system as it stands now -- sign-in (light and
-// dark), the POE tab and one POE sheet seeded cell for cell from the yard's
-// own Excel sheet, then the Offloading, Onloading, Trucks and Settings tabs.
+// dark), the POE tab with a sheet seeded cell for cell from the yard's own
+// Excel sheet, Offloading and Onloading for today, Trucks, Expenses, Loans
+// and one trader's loan history, and Settings.
 //
 //   flutter test tool/screenshot_produce.dart
 //
@@ -29,10 +30,11 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:produce_system/config/produce_config.dart';
+import 'package:produce_system/db/ledgers.dart';
 import 'package:produce_system/db/produce_database.dart';
 import 'package:produce_system/screens/home_screen.dart';
+import 'package:produce_system/screens/loan_person_screen.dart';
 import 'package:produce_system/screens/login_screen.dart';
-import 'package:produce_system/screens/poe_sheet_screen.dart';
 import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
@@ -264,44 +266,73 @@ void main() {
         }
       }
 
-      // JUDE YELLOW exactly as the yard's Excel sheet has it: 2157 kg at 2900,
-      // 15 bags of labour at 1500, net 6,232,800. Left open so the sheet
-      // shows the editable price and the Register button.
+      // A morning at the POE, saved through the same Ledgers calls the
+      // screens make. KATO and MUHINDO were advanced money to buy for the
+      // yard; their goods settle it as they are saved. JUDE YELLOW is left
+      // open -- exactly as the yard's Excel sheet has it, 2157 kg at 2900 --
+      // and matches JUDE's loan by name.
+      await Ledgers.giveLoan(d,
+          person: 'JUDE', amount: 2000000, operator: 'manager',
+          note: 'to buy yellow beans in Bwera');
+      await Ledgers.giveLoan(d,
+          person: 'KATO', amount: 3500000, operator: 'manager',
+          note: 'maize from Kisinga');
+      await Ledgers.giveLoan(d,
+          person: 'MUHINDO', amount: 1000000, operator: 'manager');
+
       Future<int> poeSheet(String name, List<double> kg, double price,
-          {bool registered = false, int daysAgo = 0}) async {
-        final started = now.subtract(Duration(days: daysAgo, hours: 1));
-        final id = await d.insert('poe_sheets', {
-          'name': name,
-          'price_per_kg': price,
-          'labor_per_bag': 1500,
-          'operator': 'manager',
-          'started_at': started.toIso8601String(),
-          'registered_at': registered ? started.toIso8601String() : null,
-          'status': registered ? 'registered' : 'open',
-        });
+          {FiledAs? filed, String? trader}) async {
+        final id = await Ledgers.activeSheet(d,
+            operator: 'manager', laborPerBag: 1500);
+        await d.update('poe_sheets', {'name': name, 'price_per_kg': price},
+            where: 'id = ?', whereArgs: [id]);
         for (var i = 0; i < kg.length; i++) {
           await d.insert('poe_bags', {'sheet_id': id, 'position': i, 'kg': kg[i]});
+        }
+        if (filed != null) {
+          await Ledgers.saveSheet(d,
+              sheetId: id, filedAs: filed, operator: 'manager', trader: trader);
         }
         return id;
       }
 
-      final jude = await poeSheet('JUDE YELLOW', [
+      await poeSheet('MUHINDO BEANS', [
+        98, 104, 111, 97, 102, 108, 99, 101, //
+      ], 3400, filed: FiledAs.offloading, trader: 'MUHINDO');
+      await poeSheet('KATO MAIZE', [
+        151, 149, 160, 147, 158, 152, 149, 155, 150, 146, 161, 153, //
+      ], 1150, filed: FiledAs.offloading, trader: 'KATO');
+      await poeSheet('KABUGHO SOYA', [
+        132, 128, 141, 137, 129, 133, //
+      ], 2200, filed: FiledAs.onloading);
+      await poeSheet('BWAMBALE G-NUTS', [
+        88, 92, 90, 86, //
+      ], 4800, filed: FiledAs.pending);
+      await poeSheet('JUDE YELLOW', [
         145, 115, 156, 154, 123, //
         134, 133, 129, 178, 134, //
         142, 156, 154, 137, 167, //
       ], 2900);
-      await poeSheet('MUHINDO BEANS', [
-        98, 104, 111, 97, 102, 108, 99, 101, //
-      ], 3400, registered: true, daysAgo: 1);
-      await poeSheet('KABUGHO MAIZE', [
-        151, 149, 160, 147, 158, 152, 149, 155, 150, 146, 161, 153, //
-      ], 1150, registered: true, daysAgo: 2);
+
+      final spentAt = DateTime(now.year, now.month, now.day, 8, 40);
+      for (final (what, amount, minutes) in [
+        ('Fuel for the lorry', 80000.0, 0),
+        ('Lunch for the loaders', 45000.0, 210),
+        ('Scale calibration', 30000.0, 260),
+      ]) {
+        await d.insert('expenses', {
+          'description': what,
+          'amount': amount,
+          'operator': 'manager',
+          'at': spentAt.add(Duration(minutes: minutes)).toIso8601String(),
+        });
+      }
 
       Session.instance
         ..username = 'manager'
         ..role = 'manager';
 
-      tester.view.physicalSize = const Size(1720, 940);
+      tester.view.physicalSize = const Size(1720, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
@@ -317,7 +348,7 @@ void main() {
         await _capture(tester, key, '${out.path}/produce_login_$suffix.png');
       }
 
-      // ----------------------------------------------------- the four tabs
+      // ------------------------------------------------------------ the tabs
       //
       // Light, not dark: BackdropFilter's glass panels are designed to blur
       // a rich backdrop, and a flat LinearGradient behind them in a still
@@ -337,33 +368,36 @@ void main() {
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_poe.png');
 
-      await tester.tap(find.text('Offloading').first);
+      for (final (tab, file) in [
+        ('Offloading', 'produce_offloading'),
+        ('Onloading', 'produce_onloading'),
+        ('Trucks', 'produce_trucks'),
+        ('Expenses & Loans', 'produce_expenses'),
+      ]) {
+        await tester.tap(find.text(tab).first);
+        await _settle(tester);
+        await _capture(tester, homeKey, '${out.path}/$file.png');
+      }
+      await tester.tap(find.text('Loans'));
       await _settle(tester);
-      await _capture(tester, homeKey, '${out.path}/produce_offloading.png');
-
-      await tester.tap(find.text('Onloading').first);
-      await _settle(tester);
-      await _capture(tester, homeKey, '${out.path}/produce_onloading.png');
-
-      await tester.tap(find.text('Trucks').first);
-      await _settle(tester);
-      await _capture(tester, homeKey, '${out.path}/produce_trucks.png');
+      await _capture(tester, homeKey, '${out.path}/produce_loans.png');
 
       await tester.tap(find.text('Settings').first);
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_settings.png');
 
-      // ------------------------------------------------ one POE sheet
-      final sheetKey = GlobalKey();
+      // Pumped on its own: opened from the list it is a pushed route, drawn
+      // outside the home screen's capture boundary.
+      final loanKey = GlobalKey();
       await tester.pumpWidget(
         _app(
-          PoeSheetScreen(sheetId: jude),
-          boundaryKey: sheetKey,
+          const LoanPersonScreen(person: 'KATO'),
+          boundaryKey: loanKey,
           brightness: Brightness.light,
         ),
       );
       await _settle(tester);
-      await _capture(tester, sheetKey, '${out.path}/produce_poe_sheet.png');
+      await _capture(tester, loanKey, '${out.path}/produce_loan_kato.png');
 
       await d.close();
     });

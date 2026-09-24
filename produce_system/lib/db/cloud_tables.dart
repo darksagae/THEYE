@@ -14,8 +14,8 @@ import 'package:theye_pos/cloud.dart';
 /// trucks is not append-only: a truck is registered after it is opened, which
 /// changes its status and stamps registered_at.
 const List<CloudTable> cloudTables = [
-  // Almost none of the core set exists here. This product keeps no books, no
-  // shifts and no expenses — it weighs trucks — and its `accounts` is the
+  // Almost none of the core set exists here. This product keeps no books and
+  // no shifts — it weighs produce — and its `accounts` is the
   // staff table rather than a chart of accounts, which is why it is absent
   // rather than merely unlisted.
   CloudTable('audit_log', appendOnly: true),
@@ -25,4 +25,6 @@ const List<CloudTable> cloudTables = [
   // cell is corrected in place.
   CloudTable('poe_sheets'),
   CloudTable('poe_bags'),
+  CloudTable('expenses', appendOnly: true),
+  CloudTable('loan_entries', appendOnly: true),
 ];
