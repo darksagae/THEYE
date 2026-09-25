@@ -30,6 +30,12 @@ class _ExpensesLoansTabState extends State<ExpensesLoansTab> {
 
   @override
   Widget build(BuildContext context) {
+    // Who owes the yard, and whom the yard owes, is the manager's business
+    // alone — a granted Expenses tab does not come with it, so staff get the
+    // expenses screen with no switcher to find.
+    if (!Session.instance.seesLoans) {
+      return const _ExpensesView(switcher: SizedBox.shrink());
+    }
     final switcher = _Switcher(
       loans: _loans,
       onChanged: (v) => setState(() => _loans = v),
@@ -255,6 +261,10 @@ class _LoansView extends StatefulWidget {
 }
 
 class _LoansViewState extends State<_LoansView> {
+  /// Money the yard advanced, and money the yard took, kept apart: a trader
+  /// can owe for maize money while the yard owes them for a delivery, and
+  /// one figure netting them off would hide both.
+  LoanSide _side = LoanSide.lent;
   List<Map<String, dynamic>> _people = [];
 
   @override
@@ -273,10 +283,13 @@ class _LoansViewState extends State<_LoansView> {
              SUM(CASE kind WHEN 'given' THEN amount ELSE -amount END) AS owed,
              MAX(at) AS last
         FROM loan_entries
+       WHERE direction = ?
        GROUP BY person
-       ORDER BY (owed > 0) DESC, last DESC''');
+       ORDER BY (owed > 0) DESC, last DESC''', [_side.name]);
     if (mounted) setState(() => _people = rows);
   }
+
+  bool get _lent => _side == LoanSide.lent;
 
   @override
   Widget build(BuildContext context) {
@@ -287,14 +300,25 @@ class _LoansViewState extends State<_LoansView> {
       header: GlassHeader(
         icon: FontAwesomeIcons.wallet,
         title: 'Expenses & Loans',
-        pill: '$currency ${_money.format(owed)} owed',
+        pill: _lent
+            ? '$currency ${_money.format(owed)} owed to us'
+            : '$currency ${_money.format(owed)} we owe',
         actions: [
           widget.switcher,
+          _SideSwitch(
+            side: _side,
+            onChanged: (v) {
+              setState(() => _side = v);
+              _load();
+            },
+          ),
           GlassActionButton(
             icon: FontAwesomeIcons.handHoldingDollar,
-            label: 'Give a loan',
+            label: _lent ? 'Give a loan' : 'Record money taken',
             onPressed: () async {
-              if (await showLoanDialog(context, kind: 'given',
+              if (await showLoanDialog(context,
+                  kind: 'given',
+                  side: _side,
                   known: [for (final p in _people) p['person'] as String])) {
                 _load();
               }
@@ -303,11 +327,14 @@ class _LoansViewState extends State<_LoansView> {
         ],
       ),
       child: _people.isEmpty
-          ? const GlassEmptyState(
+          ? GlassEmptyState(
               icon: FontAwesomeIcons.handHoldingDollar,
-              title: 'No loans yet',
-              subtitle: 'Money given to someone to buy goods for the business '
-                  'is recorded here, and settled when the goods reach the POE',
+              title: _lent ? 'Nothing lent out' : 'Nothing borrowed',
+              subtitle: _lent
+                  ? 'Money given to someone to buy goods for the business is '
+                      'recorded here, and settled when their goods reach the POE'
+                  : 'Money the business took is recorded here, and paid down '
+                      'when goods leave the store to whoever it was taken from',
             )
           : ListView(children: [
               for (final p in _people)
@@ -320,15 +347,16 @@ class _LoansViewState extends State<_LoansView> {
                   chips: [
                     (p['owed'] as num) > 0
                         ? GlassChip(
-                            label: 'OWES',
+                            label: _lent ? 'OWES US' : 'WE OWE',
                             color: GlassLiquidTheme.accentOrange)
                         : GlassChip(
                             label: 'SETTLED',
                             color: GlassLiquidTheme.accentGreen),
                   ],
-                  subtitle: 'Given ${_money.format(p['given'])} · '
+                  subtitle:
+                      '${_lent ? 'Given' : 'Taken'} ${_money.format(p['given'])} · '
                       'settled by goods ${_money.format(p['settled'])}'
-                      '${(p['repaid'] as num) > 0 ? ' · repaid ${_money.format(p['repaid'])}' : ''}'
+                      '${(p['repaid'] as num) > 0 ? ' · ${_lent ? 'repaid' : 'paid back'} ${_money.format(p['repaid'])}' : ''}'
                       ' · last ${DateFormat('d MMM').format(DateTime.parse(p['last'] as String))}',
                   trailing: Text(
                     '$currency ${_money.format(p['owed'])}',
@@ -341,8 +369,8 @@ class _LoansViewState extends State<_LoansView> {
                     await Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (_) =>
-                                LoanPersonScreen(person: p['person'] as String)));
+                            builder: (_) => LoanPersonScreen(
+                                person: p['person'] as String, side: _side)));
                     _load();
                   },
                 ),
@@ -351,7 +379,65 @@ class _LoansViewState extends State<_LoansView> {
   }
 }
 
-/// Give a loan, or record one paid back in cash. True when something was
+/// Which ledger is on screen: money out of the yard, or money into it.
+class _SideSwitch extends StatelessWidget {
+  final LoanSide side;
+  final ValueChanged<LoanSide> onChanged;
+  const _SideSwitch({required this.side, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String label, IconData icon, LoanSide value) {
+      final selected = side == value;
+      return InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => onChanged(value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? GlassLiquidTheme.surfacePanel : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+                color: selected
+                    ? GlassLiquidTheme.borderStandard
+                    : Colors.transparent),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            FaIcon(icon,
+                size: 13,
+                color: selected
+                    ? GlassLiquidTheme.textPrimary
+                    : GlassLiquidTheme.textTertiary),
+            const SizedBox(width: 8),
+            Text(label,
+                style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected
+                        ? GlassLiquidTheme.textPrimary
+                        : GlassLiquidTheme.textTertiary)),
+          ]),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: GlassLiquidTheme.surfaceChip,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: GlassLiquidTheme.borderStandard),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        option('We lent', FontAwesomeIcons.arrowUp, LoanSide.lent),
+        option('We borrowed', FontAwesomeIcons.arrowDown, LoanSide.borrowed),
+      ]),
+    );
+  }
+}
+
+/// Give a loan or record money the business took ([kind] `given`), or record
+/// either being paid back in cash ([kind] `repaid`). True when something was
 /// recorded.
 ///
 /// `known` are the people already on the books, offered as one tap so the
@@ -359,12 +445,14 @@ class _LoansViewState extends State<_LoansView> {
 Future<bool> showLoanDialog(
   BuildContext context, {
   required String kind,
+  LoanSide side = LoanSide.lent,
   String? person,
   double? owed,
   List<String> known = const [],
 }) async {
   final currency = ProduceConfig.instance.profile.currency;
   final giving = kind == 'given';
+  final lent = side == LoanSide.lent;
   final name = TextEditingController(text: person ?? '');
   final amount = TextEditingController();
   final note = TextEditingController();
@@ -376,7 +464,9 @@ Future<bool> showLoanDialog(
         icon: giving
             ? FontAwesomeIcons.handHoldingDollar
             : FontAwesomeIcons.moneyBillWave,
-        title: giving ? 'Give a loan' : 'Record a cash repayment',
+        title: giving
+            ? (lent ? 'Give a loan' : 'Record money the business took')
+            : (lent ? 'Record a cash repayment' : 'Pay some back in cash'),
         content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,8 +475,11 @@ Future<bool> showLoanDialog(
                 controller: name,
                 label: 'Person',
                 helper: giving
-                    ? 'The name you will write on their POE sheet, so their goods '
-                        'settle it'
+                    ? (lent
+                        ? 'The name you will write on their POE sheet, so their '
+                            'goods settle it'
+                        : 'The name on the POE sheet when goods leave the store '
+                            'to them, so it pays this down')
                     : null,
                 enabled: person == null,
                 autofocus: person == null,
@@ -413,13 +506,17 @@ Future<bool> showLoanDialog(
                 keyboardType: TextInputType.number,
                 errorText: amountError,
                 helper: owed != null
-                    ? 'Owes $currency ${_money.format(owed)}'
+                    ? (lent
+                        ? 'Owes $currency ${_money.format(owed)}'
+                        : 'We owe $currency ${_money.format(owed)}')
                     : null,
               ),
               GlassField(
                 controller: note,
                 label: giving ? 'What for' : 'Note',
-                hint: giving ? 'e.g. to buy maize in Bwera' : null,
+                hint: giving
+                    ? (lent ? 'e.g. to buy maize in Bwera' : 'e.g. cash for the season')
+                    : null,
                 helper: 'Optional',
               ),
             ]),
@@ -428,7 +525,9 @@ Future<bool> showLoanDialog(
               label: 'Cancel', onPressed: () => Navigator.pop(ctx, false)),
           GlassDialogButton(
             primary: true,
-            label: giving ? 'Give loan' : 'Record repayment',
+            label: giving
+                ? (lent ? 'Give loan' : 'Record money taken')
+                : 'Record repayment',
             icon: FontAwesomeIcons.floppyDisk,
             onPressed: () async {
               final who = normalisePerson(name.text);
@@ -446,14 +545,22 @@ Future<bool> showLoanDialog(
               final op = Session.instance.username;
               if (giving) {
                 await Ledgers.giveLoan(d,
-                    person: who, amount: value, operator: op, note: note.text);
+                    person: who,
+                    amount: value,
+                    operator: op,
+                    side: side,
+                    note: note.text);
               } else {
                 await Ledgers.repay(d,
-                    person: who, amount: value, operator: op, note: note.text);
+                    person: who,
+                    amount: value,
+                    operator: op,
+                    side: side,
+                    note: note.text);
               }
               await ProduceDatabase.instance.audit(op,
                   giving ? 'loan_given' : 'loan_repaid',
-                  '$who ${_money.format(value)}');
+                  '$who ${_money.format(value)} (${side.name})');
               if (ctx.mounted) Navigator.pop(ctx, true);
             },
           ),

@@ -8,13 +8,73 @@ class Session {
   int? accountId;
   String username = '';
   String role = '';
+
+  /// The tabs a manager has granted this staff account, beyond POE.
+  Set<String> tabs = {};
+
   bool get isManager => role == 'manager';
+
+  /// Whether the signed-in account may open [tab] (one of [TabAccess.ids]).
+  bool can(String tab) =>
+      isManager || tab == TabAccess.poe || tabs.contains(tab);
+
+  /// Loans — who owes the yard and whom the yard owes — are the manager's
+  /// alone, and cannot be granted.
+  bool get seesLoans => isManager;
 
   void clear() {
     accountId = null;
     username = '';
     role = '';
+    tabs = {};
   }
+}
+
+/// The tabs, by a name that does not change when a label does.
+class TabAccess {
+  TabAccess._();
+  static const poe = 'poe';
+  static const offloading = 'offloading';
+  static const onloading = 'onloading';
+  static const trucks = 'trucks';
+  static const expenses = 'expenses';
+  static const settings = 'settings';
+
+  /// What a manager can hand a staff account, with the label they see.
+  static const grantable = <(String, String)>[
+    (offloading, 'Offloading'),
+    (onloading, 'Onloading'),
+    (trucks, 'Trucks'),
+    (expenses, 'Expenses'),
+    (settings, 'Settings'),
+  ];
+
+  /// The tabs this account opens, in sidebar order.
+  ///
+  /// The sidebar is built from this rather than shown and then refused — a
+  /// tab that opens onto "you may not see this" is worse than a tab that is
+  /// not there. Kept out of the widget so it can be read at a glance and
+  /// tested without pumping a screen.
+  static List<(String, String)> visibleTo(Session session) => [
+        (poe, 'POE'),
+        (offloading, 'Offloading'),
+        (onloading, 'Onloading'),
+        (trucks, 'Trucks'),
+        // The loans inside Expenses are the manager's alone, so a staff
+        // member granted it gets the shorter name and the expenses only.
+        (expenses, session.seesLoans ? 'Expenses & Loans' : 'Expenses'),
+        (settings, 'Settings'),
+      ].where((t) => session.can(t.$1)).toList();
+
+  static Set<String> parse(String? raw) => {
+        for (final t in (raw ?? '').split(','))
+          if (grantable.any((g) => g.$1 == t.trim())) t.trim(),
+      };
+
+  static String encode(Set<String> tabs) => [
+        for (final g in grantable)
+          if (tabs.contains(g.$1)) g.$1,
+      ].join(',');
 }
 
 /// All the numbers for one truck's table, computed from its bag weights.

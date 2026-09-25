@@ -208,21 +208,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<(String, IconData, Widget)> get _tabs => [
-    ('POE', FontAwesomeIcons.clipboardList, const PoeTab()),
-    (
-      'Offloading',
+  /// The sidebar, filtered to what this account may open.
+  ///
+  /// The list itself is [TabAccess.visibleTo]; this only pairs each tab with
+  /// its icon and screen.
+  static const _screens = <String, (IconData, Widget)>{
+    TabAccess.poe: (FontAwesomeIcons.clipboardList, PoeTab()),
+    TabAccess.offloading: (
       FontAwesomeIcons.truckRampBox,
-      const TrucksTab(kind: 'offloading'),
+      TrucksTab(kind: 'offloading'),
     ),
-    (
-      'Onloading',
+    TabAccess.onloading: (
       FontAwesomeIcons.truckFast,
-      const TrucksTab(kind: 'onloading'),
+      TrucksTab(kind: 'onloading'),
     ),
-    ('Trucks', FontAwesomeIcons.truck, const HistoryScreen()),
-    ('Expenses & Loans', FontAwesomeIcons.wallet, const ExpensesLoansTab()),
-    ('Settings', FontAwesomeIcons.gear, const SettingsScreen()),
+    TabAccess.trucks: (FontAwesomeIcons.truck, HistoryScreen()),
+    TabAccess.expenses: (FontAwesomeIcons.wallet, ExpensesLoansTab()),
+    TabAccess.settings: (FontAwesomeIcons.gear, SettingsScreen()),
+  };
+
+  List<(String, IconData, Widget)> get _tabs => [
+    for (final (id, label) in TabAccess.visibleTo(Session.instance))
+      (label, _screens[id]!.$1, _screens[id]!.$2),
   ];
 
   /// The sidebar restated as sections the keyboard layer can bind.
@@ -244,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'Onloading': ['out', 'dispatch', 'load', 'weigh out'],
     'Trucks': ['history', 'lorries', 'vehicles', 'weighbridge', 'tickets'],
     'Expenses & Loans': ['expenses', 'loans', 'advances', 'spending', 'money'],
+    'Expenses': ['spending', 'money', 'costs'],
     'Settings': ['configure', 'setup', 'staff', 'preferences'],
   };
 
@@ -403,7 +411,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       _buildSidebar(),
-                      Expanded(child: _tabs[_index].$3),
+                      // Clamped: the sidebar is built from what this account
+                      // may open, and a manager signing out and a staff
+                      // member signing in leaves the old index past its end.
+                      Expanded(
+                        child: _tabs[_index.clamp(0, _tabs.length - 1)].$3,
+                      ),
                       if (_barVisible)
                         ShortcutButtonBar(
                           screenActions: ShortcutBus.instance.actions,

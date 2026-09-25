@@ -11,6 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import 'package:produce_system/db/ledgers.dart';
+import 'package:produce_system/models/models.dart';
 import 'package:produce_system/db/produce_database.dart';
 import 'package:produce_system/screens/poe_tab.dart';
 
@@ -41,6 +42,12 @@ void main() {
     tester.view.physicalSize = const Size(1600, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+
+    // Loans are the manager's: a staff session would be offered none.
+    Session.instance
+      ..username = 'manager'
+      ..role = 'manager';
+    addTearDown(Session.instance.clear);
 
     late Database d;
     late int sheet;
@@ -89,7 +96,7 @@ void main() {
     expect(saved!['filed_as'], 'offloading');
     expect(saved['loan_settled'], 2000000);
     final owed = await tester.runAsync(() => Ledgers.loanBalances(d));
-    expect(owed!['JUDE'], 0);
+    expect(owed!['JUDE']?.theyOwe, 0);
 
     // A new, empty sheet for whoever is next.
     expect(find.text('NAME — e.g. JUDE YELLOW'), findsOneWidget);

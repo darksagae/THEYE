@@ -27,11 +27,12 @@ class ProduceDatabase {
     _db = await databaseFactoryFfi.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onCreate: _create,
         onUpgrade: (d, from, to) async {
           if (from < 2) await _createPoe(d);
           if (from < 3) await _createLedgers(d);
+          if (from < 4) await _addAccessAndLoanSides(d);
         },
         onOpen: (d) => d.execute('PRAGMA foreign_keys = ON'),
       ),
@@ -76,6 +77,7 @@ class ProduceDatabase {
       )''');
     await _createPoe(d);
     await _createLedgers(d);
+    await _addAccessAndLoanSides(d);
     await d.execute('''
       CREATE TABLE audit_log(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -160,6 +162,24 @@ class ProduceDatabase {
         operator TEXT NOT NULL,
         at TEXT NOT NULL
       )''');
+  }
+
+  /// Which tabs a staff account may open beyond POE, and which way a loan
+  /// runs.
+  ///
+  /// `accounts.tabs` is a comma list the manager grants from Settings; empty
+  /// means POE only. A manager's is ignored — they open everything.
+  ///
+  /// `direction` is `lent` for money the yard advanced (they owe us, and
+  /// their goods coming in settle it) or `borrowed` for money the yard took
+  /// (we owe, and goods sold to them out of the store pay it down). Every
+  /// loan before this was one the yard gave, which is what the default says.
+  Future<void> _addAccessAndLoanSides(Database d) async {
+    await d.execute(
+        "ALTER TABLE accounts ADD COLUMN tabs TEXT NOT NULL DEFAULT ''");
+    await d.execute("ALTER TABLE loan_entries ADD COLUMN direction TEXT "
+        "NOT NULL DEFAULT 'lent' CHECK(direction IN ('lent','borrowed'))");
+    await d.execute('ALTER TABLE poe_sheets ADD COLUMN loan_direction TEXT');
   }
 
   Future<void> audit(String operator, String action, [String details = '']) async {

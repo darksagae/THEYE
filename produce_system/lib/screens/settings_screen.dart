@@ -45,6 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final password = TextEditingController(
         text: existing?['password_plain'] as String? ?? '');
     String role = existing?['role'] as String? ?? 'staff';
+    var tabs = TabAccess.parse(existing?['tabs'] as String?);
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -63,7 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             GlassField(
                 controller: username, label: 'Username', autofocus: true),
             GlassField(controller: password, label: 'Password'),
-            if (!selfOnly && _separated)
+            if (!selfOnly && _separated) ...[
               GlassSegmented<String>(
                 selected: role,
                 onChanged: (v) => setD(() => role = v),
@@ -72,6 +73,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ('manager', 'Manager', FontAwesomeIcons.userShield),
                 ],
               ),
+              // A manager opens everything, so there is nothing to grant.
+              if (role == 'staff') ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Can also open',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: GlassLiquidTheme.textPrimary),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'POE always. Loans stay with managers whatever is ticked.',
+                    style: GoogleFonts.poppins(
+                        fontSize: 11, color: GlassLiquidTheme.textTertiary),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final (id, label) in TabAccess.grantable)
+                    FilterChip(
+                      label: Text(label,
+                          style: GoogleFonts.poppins(fontSize: 12)),
+                      selected: tabs.contains(id),
+                      onSelected: (on) => setD(() {
+                        if (on) {
+                          tabs = {...tabs, id};
+                        } else {
+                          tabs = {...tabs}..remove(id);
+                        }
+                      }),
+                    ),
+                ]),
+              ],
+            ],
           ]),
           actions: [
             GlassDialogButton(
@@ -102,6 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'password_hash': hashPassword(p),
                     'password_plain': p,
                     'role': role,
+                    'tabs': TabAccess.encode(tabs),
                     'active': 1,
                     'created_at': DateTime.now().toIso8601String(),
                   });
@@ -113,6 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         'password_hash': hashPassword(p),
                         'password_plain': p,
                         'role': role,
+                        'tabs': TabAccess.encode(tabs),
                       },
                       where: 'id = ?',
                       whereArgs: [existing['id']]);
@@ -128,6 +170,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  /// What a staff account has been granted beyond POE, for their row in the
+  /// accounts list.
+  String _grantedLabel(Map<String, dynamic> account) {
+    final tabs = TabAccess.parse(account['tabs'] as String?);
+    if (tabs.isEmpty) return ' only';
+    return ', ${[
+      for (final (id, label) in TabAccess.grantable)
+        if (tabs.contains(id)) label,
+    ].join(', ')}';
   }
 
   Widget _sectionTitle(String text) => Padding(
@@ -323,7 +376,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : GlassLiquidTheme.accentBlue,
                 ),
               ],
-              subtitle: 'Password: ${a['password_plain']}',
+              subtitle: 'Password: ${a['password_plain']}'
+                  '${a['role'] == 'manager' ? ' · opens everything' : ' · POE${_grantedLabel(a)}'}',
               trailing: IconButton(
                   icon: const Icon(Icons.key),
                   onPressed: () => _editAccount(existing: a)),

@@ -59,14 +59,14 @@ void main() {
       () async {
     await Ledgers.giveLoan(d,
         person: 'jude', amount: 2000000, operator: 'manager', note: 'Bwera');
-    expect((await Ledgers.loanBalances(d))['JUDE'], 2000000);
+    expect((await Ledgers.loanBalances(d))['JUDE']?.theyOwe, 2000000);
 
     final id = await judeSheet();
     final settled = await Ledgers.saveSheet(d,
         sheetId: id, filedAs: FiledAs.pending, operator: 'manager',
         trader: 'JUDE');
     expect(settled, 2000000);
-    expect((await Ledgers.loanBalances(d))['JUDE'], 0);
+    expect((await Ledgers.loanBalances(d))['JUDE']?.theyOwe, 0);
 
     final history = await d.query('loan_entries',
         where: 'person = ?', whereArgs: ['JUDE'], orderBy: 'id');
@@ -87,9 +87,81 @@ void main() {
         sheetId: id, filedAs: FiledAs.offloading, operator: 'manager',
         trader: 'KATO');
     expect(settled, 6232800);
-    expect((await Ledgers.loanBalances(d))['KATO'], 767200);
+    expect((await Ledgers.loanBalances(d))['KATO']?.theyOwe, 767200);
 
     await Ledgers.repay(d, person: 'Kato', amount: 767200, operator: 'manager');
-    expect((await Ledgers.loanBalances(d))['KATO'], 0);
+    expect((await Ledgers.loanBalances(d))['KATO']?.theyOwe, 0);
+  });
+
+  test('a loan the yard took is paid down by goods out of the store', () async {
+    // The yard borrowed from SSALI and pays him back in produce.
+    await Ledgers.giveLoan(d,
+        person: 'SSALI', amount: 5000000, operator: 'manager',
+        side: LoanSide.borrowed, note: 'cash for the season');
+    final balance = (await Ledgers.loanBalances(d))['SSALI'];
+    expect(balance?.weOwe, 5000000);
+    expect(balance?.theyOwe, 0, reason: 'the other ledger is untouched');
+
+    final id = await judeSheet();
+    await d.update('poe_sheets', {'name': 'SSALI MAIZE'},
+        where: 'id = ?', whereArgs: [id]);
+    final settled = await Ledgers.saveSheet(d,
+        sheetId: id,
+        filedAs: FiledAs.onloading,
+        operator: 'manager',
+        trader: 'SSALI',
+        side: LoanSide.borrowed);
+    expect(settled, 6232800 > 5000000 ? 5000000 : 6232800);
+    expect((await Ledgers.loanBalances(d))['SSALI']?.weOwe, 0);
+
+    final s = (await d.query('poe_sheets', where: 'id = ?', whereArgs: [id])).single;
+    expect(s['loan_direction'], 'borrowed');
+    expect(await Ledgers.outstanding(d, LoanSide.borrowed), isNot(contains('SSALI')));
+  });
+
+  test('the two sides do not cancel each other out', () async {
+    await Ledgers.giveLoan(d,
+        person: 'BOTH', amount: 400000, operator: 'manager');
+    await Ledgers.giveLoan(d,
+        person: 'BOTH', amount: 250000, operator: 'manager',
+        side: LoanSide.borrowed);
+    final b = (await Ledgers.loanBalances(d))['BOTH'];
+    expect(b?.theyOwe, 400000);
+    expect(b?.weOwe, 250000);
+    expect((await Ledgers.outstanding(d, LoanSide.lent))['BOTH'], 400000);
+    expect((await Ledgers.outstanding(d, LoanSide.borrowed))['BOTH'], 250000);
+  });
+
+  test('a manager can set a staff-saved sheet against a loan afterwards',
+      () async {
+    await Ledgers.giveLoan(d,
+        person: 'NASSER', amount: 900000, operator: 'manager');
+    final id = await judeSheet();
+    // Saved by a staff member, who never saw the loans at all.
+    await Ledgers.saveSheet(d,
+        sheetId: id, filedAs: FiledAs.offloading, operator: 'staff1');
+    var s = (await d.query('poe_sheets', where: 'id = ?', whereArgs: [id])).single;
+    expect(s['trader'], isNull);
+    expect(s['loan_settled'], 0);
+
+    final settled = await Ledgers.settleSaved(d,
+        sheetId: id,
+        trader: 'NASSER',
+        side: LoanSide.lent,
+        operator: 'manager');
+    expect(settled, 900000);
+    expect((await Ledgers.loanBalances(d))['NASSER']?.theyOwe, 0);
+    s = (await d.query('poe_sheets', where: 'id = ?', whereArgs: [id])).single;
+    expect(s['trader'], 'NASSER');
+    expect(s['filed_as'], 'offloading', reason: 'filing is left alone');
+
+    // Settling twice would take the goods off two loans.
+    expect(
+        await Ledgers.settleSaved(d,
+            sheetId: id,
+            trader: 'NASSER',
+            side: LoanSide.lent,
+            operator: 'manager'),
+        0);
   });
 }

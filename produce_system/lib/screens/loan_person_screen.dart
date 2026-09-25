@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 import '../config/produce_config.dart';
+import '../db/ledgers.dart';
 import '../db/produce_database.dart';
 import 'expenses_loans_tab.dart';
 import 'poe_sheet_screen.dart';
@@ -15,7 +16,14 @@ import 'poe_sheet_screen.dart';
 /// what was still owed after each.
 class LoanPersonScreen extends StatefulWidget {
   final String person;
-  const LoanPersonScreen({super.key, required this.person});
+
+  /// Which ledger: money the yard advanced, or money the yard took.
+  final LoanSide side;
+  const LoanPersonScreen({
+    super.key,
+    required this.person,
+    this.side = LoanSide.lent,
+  });
 
   @override
   State<LoanPersonScreen> createState() => _LoanPersonScreenState();
@@ -23,6 +31,8 @@ class LoanPersonScreen extends StatefulWidget {
 
 class _LoanPersonScreenState extends State<LoanPersonScreen> {
   final _money = NumberFormat('#,##0');
+
+  bool get _lent => widget.side == LoanSide.lent;
 
   /// Newest first, each with the balance it left behind.
   List<({Map<String, dynamic> entry, double after})> _entries = [];
@@ -40,8 +50,8 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
       SELECT e.*, s.name AS sheet_name
         FROM loan_entries e
         LEFT JOIN poe_sheets s ON s.id = e.poe_sheet_id
-       WHERE e.person = ?
-       ORDER BY e.at, e.id''', [widget.person]);
+       WHERE e.person = ? AND e.direction = ?
+       ORDER BY e.at, e.id''', [widget.person, widget.side.name]);
     var balance = 0.0;
     final out = <({Map<String, dynamic> entry, double after})>[];
     for (final r in rows) {
@@ -68,9 +78,11 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
               header: GlassHeader(
                 icon: FontAwesomeIcons.handHoldingDollar,
                 title: widget.person,
-                pill: _owed > 0
-                    ? 'Owes $currency ${_money.format(_owed)}'
-                    : 'Settled',
+                pill: _owed <= 0
+                    ? 'Settled'
+                    : _lent
+                        ? 'Owes $currency ${_money.format(_owed)}'
+                        : 'We owe $currency ${_money.format(_owed)}',
                 actions: [
                   GlassActionButton(
                     icon: FontAwesomeIcons.arrowLeft,
@@ -79,10 +91,12 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
                   ),
                   GlassActionButton(
                     icon: FontAwesomeIcons.plus,
-                    label: 'Give more',
+                    label: _lent ? 'Give more' : 'Took more',
                     onPressed: () async {
                       if (await showLoanDialog(context,
-                          kind: 'given', person: widget.person)) {
+                          kind: 'given',
+                          side: widget.side,
+                          person: widget.person)) {
                         _load();
                       }
                     },
@@ -90,10 +104,11 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
                   if (_owed > 0)
                     GlassActionButton(
                       icon: FontAwesomeIcons.moneyBillWave,
-                      label: 'Repaid in cash',
+                      label: _lent ? 'Repaid in cash' : 'Paid back in cash',
                       onPressed: () async {
                         if (await showLoanDialog(context,
                             kind: 'repaid',
+                            side: widget.side,
                             person: widget.person,
                             owed: _owed)) {
                           _load();
@@ -120,9 +135,13 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
         .format(DateTime.parse(e['at'] as String));
     final note = (e['note'] as String?) ?? '';
     final title = switch (kind) {
-      'given' => 'Loan given${note.isEmpty ? '' : ' — $note'}',
-      'settled' => 'Settled by goods — ${e['sheet_name'] ?? note} POE sheet',
-      _ => 'Repaid in cash${note.isEmpty ? '' : ' — $note'}',
+      'given' => (_lent ? 'Loan given' : 'Money taken') +
+          (note.isEmpty ? '' : ' — $note'),
+      'settled' => _lent
+          ? 'Settled by goods — ${e['sheet_name'] ?? note} POE sheet'
+          : 'Paid down by goods — ${e['sheet_name'] ?? note} POE sheet',
+      _ => '${_lent ? 'Repaid' : 'Paid back'} in cash'
+          '${note.isEmpty ? '' : ' — $note'}',
     };
     final sheetId = e['poe_sheet_id'] as int?;
     return GlassListCard(
@@ -131,7 +150,8 @@ class _LoanPersonScreenState extends State<LoanPersonScreen> {
           given ? GlassLiquidTheme.accentOrange : GlassLiquidTheme.accentGreen,
       title: title,
       subtitle: '$when · ${e['operator']} · '
-          'owed after: $currency ${_money.format(after)}',
+          '${_lent ? 'owed after' : 'we owe after'}: '
+          '$currency ${_money.format(after)}',
       trailing: Text(
         '${given ? '+' : '−'} ${_money.format(e['amount'])}',
         style: GoogleFonts.poppins(

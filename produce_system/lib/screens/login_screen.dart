@@ -100,6 +100,10 @@ class _LoginScreenState extends State<LoginScreen>
       s.accountId = row['id'] as int;
       s.username = row['username'] as String;
       s.role = row['role'] as String;
+      // What the manager has granted this account beyond POE. Read at
+      // sign-in, so a grant takes effect the next time they sign in rather
+      // than under their hands mid-shift.
+      s.tabs = TabAccess.parse(row['tabs'] as String?);
       await ProduceDatabase.instance.audit(s.username, 'login', 'role=${s.role}');
 
       if (!mounted) return;

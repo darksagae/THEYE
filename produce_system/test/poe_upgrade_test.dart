@@ -31,6 +31,23 @@ void main() {
       options: OpenDatabaseOptions(
         version: 1,
         onCreate: (d, _) async {
+          await d.execute('''
+            CREATE TABLE accounts(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              username TEXT NOT NULL UNIQUE,
+              password_hash TEXT NOT NULL,
+              password_plain TEXT NOT NULL,
+              role TEXT NOT NULL CHECK(role IN ('staff','manager')),
+              active INTEGER NOT NULL DEFAULT 1,
+              created_at TEXT NOT NULL)''');
+          await d.insert('accounts', {
+            'username': 'manager',
+            'password_hash': 'x',
+            'password_plain': 'manager',
+            'role': 'manager',
+            'active': 1,
+            'created_at': '2026-09-01T08:00:00',
+          });
           await d.execute('CREATE TABLE trucks(id INTEGER PRIMARY KEY, '
               'truck_plate TEXT NOT NULL)');
           await d.insert('trucks', {'truck_plate': 'UAX 442K'});
@@ -48,6 +65,8 @@ void main() {
     expect(tables,
         containsAll(['poe_sheets', 'poe_bags', 'expenses', 'loan_entries']));
     expect((await d.query('trucks')).single['truck_plate'], 'UAX 442K');
+    // Existing staff keep their accounts, with nothing granted beyond POE.
+    expect((await d.query('accounts')).single['tabs'], '');
 
     final sheet = await d.insert('poe_sheets', {
       'name': 'JUDE YELLOW',

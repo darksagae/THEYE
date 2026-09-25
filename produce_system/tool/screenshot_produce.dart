@@ -32,10 +32,12 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:produce_system/config/produce_config.dart';
 import 'package:produce_system/db/ledgers.dart';
 import 'package:produce_system/db/produce_database.dart';
+// This product keeps its own Session and TabAccess; theye_pos exports a
+// Session of its own, which is the one the sidebar does *not* read.
+import 'package:produce_system/models/models.dart';
 import 'package:produce_system/screens/home_screen.dart';
 import 'package:produce_system/screens/loan_person_screen.dart';
 import 'package:produce_system/screens/login_screen.dart';
-import 'package:theye_pos/theye_pos.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 /// A scratch directory standing in for path_provider's real answer -- this
@@ -279,9 +281,14 @@ void main() {
           note: 'maize from Kisinga');
       await Ledgers.giveLoan(d,
           person: 'MUHINDO', amount: 1000000, operator: 'manager');
+      // The other way round: the yard took money from SSALI and pays him
+      // back in produce out of the store.
+      await Ledgers.giveLoan(d,
+          person: 'SSALI', amount: 5000000, operator: 'manager',
+          side: LoanSide.borrowed, note: 'cash for the season');
 
       Future<int> poeSheet(String name, List<double> kg, double price,
-          {FiledAs? filed, String? trader}) async {
+          {FiledAs? filed, String? trader, LoanSide side = LoanSide.lent}) async {
         final id = await Ledgers.activeSheet(d,
             operator: 'manager', laborPerBag: 1500);
         await d.update('poe_sheets', {'name': name, 'price_per_kg': price},
@@ -291,7 +298,11 @@ void main() {
         }
         if (filed != null) {
           await Ledgers.saveSheet(d,
-              sheetId: id, filedAs: filed, operator: 'manager', trader: trader);
+              sheetId: id,
+              filedAs: filed,
+              operator: 'manager',
+              trader: trader,
+              side: side);
         }
         return id;
       }
@@ -302,6 +313,10 @@ void main() {
       await poeSheet('KATO MAIZE', [
         151, 149, 160, 147, 158, 152, 149, 155, 150, 146, 161, 153, //
       ], 1150, filed: FiledAs.offloading, trader: 'KATO');
+      await poeSheet('SSALI MAIZE', [
+        148, 152, 139, 144, 151, 147, 143, //
+      ], 1200, filed: FiledAs.onloading, trader: 'SSALI',
+          side: LoanSide.borrowed);
       await poeSheet('KABUGHO SOYA', [
         132, 128, 141, 137, 129, 133, //
       ], 2200, filed: FiledAs.onloading);
@@ -382,9 +397,34 @@ void main() {
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_loans.png');
 
+      await tester.tap(find.text('We borrowed'));
+      await _settle(tester);
+      await _capture(tester, homeKey, '${out.path}/produce_loans_borrowed.png');
+
       await tester.tap(find.text('Settings').first);
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_settings.png');
+
+      // The same yard as a staff member sees it: POE, and the one tab the
+      // manager granted. No loans anywhere, and no loan picker on the sheet.
+      Session.instance
+        ..username = 'aisha'
+        ..role = 'staff'
+        ..tabs = TabAccess.parse('offloading');
+      final staffKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          const HomeScreen(key: ValueKey('staff')),
+          boundaryKey: staffKey,
+          brightness: Brightness.light,
+        ),
+      );
+      await _settle(tester);
+      await _capture(tester, staffKey, '${out.path}/produce_staff_poe.png');
+      Session.instance
+        ..username = 'manager'
+        ..role = 'manager'
+        ..tabs = {};
 
       // Pumped on its own: opened from the list it is a pushed route, drawn
       // outside the home screen's capture boundary.

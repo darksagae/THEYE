@@ -32,6 +32,23 @@ void main() {
         version: 2,
         onCreate: (d, _) async {
           await d.execute('''
+            CREATE TABLE accounts(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              username TEXT NOT NULL UNIQUE,
+              password_hash TEXT NOT NULL,
+              password_plain TEXT NOT NULL,
+              role TEXT NOT NULL CHECK(role IN ('staff','manager')),
+              active INTEGER NOT NULL DEFAULT 1,
+              created_at TEXT NOT NULL)''');
+          await d.insert('accounts', {
+            'username': 'manager',
+            'password_hash': 'x',
+            'password_plain': 'manager',
+            'role': 'manager',
+            'active': 1,
+            'created_at': '2026-09-01T08:00:00',
+          });
+          await d.execute('''
             CREATE TABLE poe_sheets(
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               name TEXT NOT NULL,
@@ -60,6 +77,8 @@ void main() {
     expect(s['name'], 'JUDE YELLOW');
     expect(s['filed_as'], isNull);
     expect(s['loan_settled'], 0);
+    expect(s['loan_direction'], isNull);
+    expect((await d.query('accounts')).single['tabs'], '');
     await d.insert('expenses', {
       'description': 'Fuel',
       'amount': 50000,
@@ -67,5 +86,14 @@ void main() {
       'at': DateTime.now().toIso8601String(),
     });
     expect((await d.query('expenses')).single['category'], 'general');
+    // Loans recorded before there were two sides are ones the yard gave.
+    await d.insert('loan_entries', {
+      'person': 'JUDE',
+      'kind': 'given',
+      'amount': 100000,
+      'operator': 'manager',
+      'at': DateTime.now().toIso8601String(),
+    });
+    expect((await d.query('loan_entries')).single['direction'], 'lent');
   });
 }

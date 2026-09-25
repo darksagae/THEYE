@@ -56,8 +56,14 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
   List<double> _cells = [];
   int? _focused;
 
-  /// Everyone who still owes, for matching the sheet to a loan.
+  /// Everyone with something outstanding on the side in view, for matching
+  /// the sheet to a loan. Empty for staff, who never see loans at all.
   Map<String, double> _owed = {};
+
+  /// Which way the loan runs: goods coming in from a trader the yard
+  /// advanced money to, or goods going out to someone the yard borrowed
+  /// from. Chosen on the sheet, because the same screen records both.
+  LoanSide _side = LoanSide.lent;
 
   /// The loan this delivery is set against. Picked from the name until the
   /// operator chooses for themselves.
@@ -97,15 +103,20 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
     final s = await d.query('poe_sheets',
         where: 'id = ?', whereArgs: [widget.sheetId]);
     final cells = await Ledgers.cells(d, widget.sheetId);
-    final balances = await Ledgers.loanBalances(d);
+    // A staff account never learns who owes the yard, so the lookup is not
+    // made at all rather than made and then hidden.
+    final side = _locked
+        ? LoanSide.from(s.first['loan_direction']) 
+        : _side;
+    final owed = Session.instance.seesLoans
+        ? await Ledgers.outstanding(d, side)
+        : <String, double>{};
     if (!mounted) return;
     setState(() {
       _sheet = s.first;
       _cells = cells;
-      _owed = {
-        for (final e in balances.entries)
-          if (e.value > 0) e.key: e.value,
-      };
+      _side = side;
+      _owed = owed;
       if (_name.text.isEmpty) _name.text = _sheet!['name'] as String;
       final price = (_sheet!['price_per_kg'] as num).toDouble();
       if (_price.text.isEmpty && price > 0) _price.text = _fmt(price);
@@ -256,8 +267,11 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
             if (t.loan > 0) ...[
               const SizedBox(height: 6),
               Text(
-                'Settles ${p.currency} ${_money.format(t.loan)} of '
-                '$_trader\'s loan',
+                _side == LoanSide.lent
+                    ? 'Settles ${p.currency} ${_money.format(t.loan)} of '
+                        '$_trader\'s loan'
+                    : 'Pays down ${p.currency} ${_money.format(t.loan)} we '
+                        'owe $_trader',
                 style: GoogleFonts.poppins(
                     fontSize: 13, color: GlassLiquidTheme.accentOrange),
               ),
@@ -299,7 +313,8 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
         sheetId: widget.sheetId,
         filedAs: choice,
         operator: Session.instance.username,
-        trader: _trader);
+        trader: _trader,
+        side: _side);
     await ProduceDatabase.instance.audit(
       Session.instance.username,
       'poe_saved',
@@ -474,7 +489,8 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
     final t = _totals;
     final p = ProduceConfig.instance.profile;
     final labourRate = (_sheet!['labor_per_bag'] as num).toDouble();
-    final showLoan = t.loan > 0 || (!_locked && _owed.isNotEmpty);
+    final showLoan =
+        Session.instance.seesLoans && (t.loan > 0 || _owed.isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         width: 460,
@@ -510,9 +526,15 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
           _summaryRow('Labor', Text(_money.format(t.labor), style: _value())),
           _summaryRow(
               'Total cash', Text(_money.format(t.totalCash), style: _value())),
+          // Shown to everyone when there is one, so Net always adds up on
+          // screen -- but only a manager is told whose loan it is. A staff
+          // member reading "Net" and paying that out must see the same
+          // figure the manager does.
           if (t.loan > 0)
             _summaryRow(
-              'Loan · $_trader',
+              Session.instance.seesLoans
+                  ? '${_side == LoanSide.lent ? 'Loan' : 'We owe'} · $_trader'
+                  : 'Deduction',
               Text(_money.format(t.loan),
                   style: _value(color: GlassLiquidTheme.accentOrange)),
             ),
@@ -536,7 +558,8 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
       Text(
         'Total cash = Total × Price · Labor = Bags × '
         '${_money.format(labourRate)} · Net = Total cash − Labor'
-        '${t.loan > 0 ? ' − Loan' : ''} (${p.currency})',
+        '${t.loan > 0 ? (Session.instance.seesLoans ? ' − Loan' : ' − Deduction') : ''} '
+        '(${p.currency})',
         style: GoogleFonts.poppins(
             fontSize: 11, color: GlassLiquidTheme.textTertiary),
       ),
@@ -545,34 +568,71 @@ class _PoeSheetEditorState extends State<PoeSheetEditor> {
 
   /// Which outstanding loan these goods pay off — found from the name on the
   /// sheet, and changeable when the name does not say.
+  ///
+  /// Both ways round: goods coming in from a trader the yard advanced money
+  /// to, and goods going out of the store to someone the yard borrowed from.
   Widget _loanPicker(String currency) {
     final style = GoogleFonts.poppins(
         fontSize: 13, color: GlassLiquidTheme.textPrimary);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Text('Settles the loan of  ',
-          style: GoogleFonts.poppins(
-              fontSize: 13, color: GlassLiquidTheme.textSecondary)),
-      DropdownButton<String?>(
-        value: _trader,
-        style: style,
-        dropdownColor: GlassLiquidTheme.surfaceDialog,
-        underline: Container(height: 1, color: GlassLiquidTheme.borderStandard),
-        items: [
-          DropdownMenuItem<String?>(value: null, child: Text('No loan', style: style)),
-          for (final e in _owed.entries)
+    final label = GoogleFonts.poppins(
+        fontSize: 13, color: GlassLiquidTheme.textSecondary);
+    final lent = _side == LoanSide.lent;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('These goods', style: label),
+        DropdownButton<LoanSide>(
+          value: _side,
+          style: style,
+          dropdownColor: GlassLiquidTheme.surfaceDialog,
+          underline:
+              Container(height: 1, color: GlassLiquidTheme.borderStandard),
+          items: [
+            DropdownMenuItem(
+                value: LoanSide.lent,
+                child: Text('settle a loan we gave', style: style)),
+            DropdownMenuItem(
+                value: LoanSide.borrowed,
+                child: Text('pay down money we took', style: style)),
+          ],
+          onChanged: (v) async {
+            if (v == null) return;
+            setState(() {
+              _side = v;
+              _trader = null;
+              _traderChosen = false;
+            });
+            await _load();
+          },
+        ),
+        Text(lent ? 'for' : 'from', style: label),
+        DropdownButton<String?>(
+          value: _trader,
+          style: style,
+          dropdownColor: GlassLiquidTheme.surfaceDialog,
+          underline:
+              Container(height: 1, color: GlassLiquidTheme.borderStandard),
+          items: [
             DropdownMenuItem<String?>(
-              value: e.key,
-              child: Text(
-                  '${e.key} — owes $currency ${_money.format(e.value)}',
-                  style: style),
-            ),
-        ],
-        onChanged: (v) => setState(() {
-          _trader = v;
-          _traderChosen = true;
-        }),
-      ),
-    ]);
+                value: null, child: Text('nobody', style: style)),
+            for (final e in _owed.entries)
+              DropdownMenuItem<String?>(
+                value: e.key,
+                child: Text(
+                    '${e.key} — ${lent ? 'owes' : 'we owe'} '
+                    '$currency ${_money.format(e.value)}',
+                    style: style),
+              ),
+          ],
+          onChanged: (v) => setState(() {
+            _trader = v;
+            _traderChosen = true;
+          }),
+        ),
+      ],
+    );
   }
 
   TextStyle _value({FontWeight weight = FontWeight.w500, Color? color}) =>

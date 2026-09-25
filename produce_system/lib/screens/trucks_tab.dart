@@ -257,7 +257,7 @@ class _TrucksTabState extends State<TrucksTab> {
                   subtitle:
                       '${_money.format(r.row['total_kg'])} kg · ${r.row['bags']} bags · '
                       'Net $currency ${_money.format(poeRowNet(r.row))}'
-                      '${((r.row['loan_settled'] as num?) ?? 0) > 0 ? ' · settled ${_money.format(r.row['loan_settled'])} of ${r.row['trader']}\'s loan' : ''}'
+                      '${Session.instance.seesLoans && ((r.row['loan_settled'] as num?) ?? 0) > 0 ? ' · settled ${_money.format(r.row['loan_settled'])} of ${r.row['trader']}\'s loan' : ''}'
                       ' · ${DateFormat('HH:mm').format(DateTime.parse(r.at))} · ${r.row['operator']}',
                   trailing: const Icon(Icons.visibility),
                   onTap: () async {
