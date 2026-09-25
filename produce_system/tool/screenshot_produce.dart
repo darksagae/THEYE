@@ -161,10 +161,17 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
+/// Pixels per logical pixel in the captured PNGs.
+///
+/// 1 for reading on screen; SHOT_SCALE=2 gives the ~300dpi plates the
+/// magazine's spreads are made from without a second capture tool.
+final double _scale =
+    double.tryParse(Platform.environment['SHOT_SCALE'] ?? '') ?? 1.0;
+
 Future<void> _capture(WidgetTester tester, GlobalKey key, String path) async {
   final boundary =
       key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-  final image = await boundary.toImage(pixelRatio: 1.0);
+  final image = await boundary.toImage(pixelRatio: _scale);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
   print('wrote $path');
