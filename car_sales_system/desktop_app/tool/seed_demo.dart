@@ -80,6 +80,16 @@ void main() {
     p.phone2 = '+256 772 610 445';
     p.email = 'sales@kyanjamotors.ug';
     p.setupComplete = true;
+    // Without these the invoice PDF's Bank Information block prints blank
+    // labels -- a proforma invoice with nowhere to pay is not what a real
+    // yard hands a customer.
+    p.bank.payee = 'Kyanja Motors Ltd';
+    p.bank.bankName = 'Stanbic Bank Uganda';
+    p.bank.bankAddress = 'Corporate Branch, Kampala';
+    p.bank.accountNumberUgx = '9030012345678';
+    p.bank.accountNumberUsd = '9030012345679';
+    p.bank.swiftCode = 'SBICUGKX';
+    p.bank.branchCode = '0201';
     await CompanyConfig.instance.save();
 
     final customers = CustomerService();

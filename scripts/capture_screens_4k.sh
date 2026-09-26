@@ -358,6 +358,14 @@ main() {
       # appeared, so that is what is checked.
       (cd "$ROOT/$seeddir" && timeout 600 flutter test tool/seed_demo.dart \
         >/dev/null 2>&1) || true
+      # Optional second pass: some products' base seeder only covers customers
+      # and stock, leaving Invoices/Payments/Reports etc at zero. Where a
+      # seed_invoices.dart exists it runs against that same real database
+      # right after, so those screens have something in them too.
+      if [ -f "$ROOT/$seeddir/tool/seed_invoices.dart" ]; then
+        (cd "$ROOT/$seeddir" && timeout 600 flutter test tool/seed_invoices.dart \
+          >/dev/null 2>&1) || true
+      fi
       local found=0
       for pth in "${paths[@]}"; do
         [ -f "$HOME/$pth" ] && found=1
