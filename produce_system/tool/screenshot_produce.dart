@@ -30,6 +30,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:produce_system/config/produce_config.dart';
+import 'package:produce_system/db/cloud_tables.dart';
 import 'package:produce_system/db/ledgers.dart';
 import 'package:produce_system/db/produce_database.dart';
 // This product keeps its own Session and TabAccess; theye_pos exports a
@@ -38,6 +39,7 @@ import 'package:produce_system/models/models.dart';
 import 'package:produce_system/screens/home_screen.dart';
 import 'package:produce_system/screens/loan_person_screen.dart';
 import 'package:produce_system/screens/login_screen.dart';
+import 'package:theye_pos/cloud.dart';
 import 'package:theye_ui/theye_ui.dart';
 
 /// A scratch directory standing in for path_provider's real answer -- this
@@ -231,6 +233,21 @@ void main() {
       await ProduceConfig.instance.save();
 
       final d = await ProduceDatabase.instance.db;
+
+      // Mirrors main.dart's own wiring, so the Cloud backup panel reads the
+      // same profile-backed getters the real app hands it -- this is the
+      // actual hybrid wiring, not a stand-in for it.
+      CloudSync.configure(
+        database: () async => d,
+        tables: cloudTables,
+        portalUrl: () => ProduceConfig.instance.profile.portalUrl,
+        token: () => ProduceConfig.instance.profile.cloudToken,
+        machineId: () => ProduceConfig.instance.profile.machineId,
+        enabled: () => ProduceConfig.instance.profile.usesCloud,
+        siteId: () => ProduceConfig.instance.profile.branchId,
+        siteName: () => ProduceConfig.instance.profile.branchName,
+      );
+
       final work = <(String, String, String, String, String, double, int)>[
         ('offloading', 'UAX 442K', 'Bwera Farmers Group',
             'Kasese Produce Buyers', 'Maize', 1150, 42),
@@ -411,6 +428,53 @@ void main() {
       await tester.tap(find.text('Settings').first);
       await _settle(tester);
       await _capture(tester, homeKey, '${out.path}/produce_settings.png');
+
+      // ----------------------------------------------- Cloud backup, both
+      // states -- offline (the default every install starts at) and hybrid
+      // (mode = both, with a portal address typed in and a machine linked).
+      await tester.dragUntilVisible(
+        find.text('Cloud backup'),
+        find.byType(Scrollable).first,
+        const Offset(0, -400),
+      );
+      await _settle(tester);
+      await _capture(tester, homeKey, '${out.path}/produce_cloud_offline.png');
+
+      await tester.tap(find.text('Also keep a cloud copy'));
+      await _settle(tester);
+      await tester.dragUntilVisible(
+        find.text('Cloud backup'),
+        find.byType(Scrollable).first,
+        const Offset(0, -400),
+      );
+      await _settle(tester);
+      // A realistic linked state, set directly rather than through a real
+      // network bind -- the field the live demo tools exercise for real.
+      ProduceConfig.instance.profile
+        ..portalUrl = 'https://kasese.7void.uk'
+        ..branchName = 'Kasese Yard'
+        ..branchId = 'kasese-yard'
+        ..machineId = 'kasese-yard-demo01'
+        ..cloudToken = 'demo-token';
+      await ProduceConfig.instance.save();
+      final hybridKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          const HomeScreen(key: ValueKey('hybrid')),
+          boundaryKey: hybridKey,
+          brightness: Brightness.light,
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('Settings').first);
+      await _settle(tester);
+      await tester.dragUntilVisible(
+        find.text('Cloud backup'),
+        find.byType(Scrollable).first,
+        const Offset(0, -400),
+      );
+      await _settle(tester);
+      await _capture(tester, hybridKey, '${out.path}/produce_cloud_hybrid.png');
 
       // The same yard as a staff member sees it: POE, and the one tab the
       // manager granted. No loans anywhere, and no loan picker on the sheet.
