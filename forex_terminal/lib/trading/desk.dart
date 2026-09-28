@@ -64,6 +64,19 @@ class TradingDesk {
   }
 
   StreamSubscription<List<Position>>? _mirror;
+  StreamSubscription<Settlement>? _settled;
+  StreamSubscription<AccountSnapshot>? _balance;
+
+  /// Filing a trade is done one at a time. A contract sold by hand is also
+  /// seen leaving the portfolio a few seconds later, and the two paths must
+  /// not both check for a journal row, both find none, and both write one.
+  Future<void> _filing = Future.value();
+
+  Future<T> _serially<T>(Future<T> Function() body) {
+    final next = _filing.then((_) => body());
+    _filing = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
 
   Future<AccountSnapshot> connect(BrokerCredentials credentials) async {
     final snapshot = await broker.connect(credentials);
@@ -83,6 +96,23 @@ class TradingDesk {
       (open) => db.replacePositions(open),
       onError: (Object _) {},
     );
+
+    // Contracts that ended on their own. On Deriv that is nearly all of them
+    // -- they expire in minutes -- and a desk that filed only the ones it
+    // closed by hand would count none of them against the day's loss cap.
+    await _settled?.cancel();
+    _settled = broker.settlements().listen(
+      (s) => unawaited(_file(s)),
+      onError: (Object _) {},
+    );
+
+    // The balance moves with every stake and every payout, and the limits
+    // written as a share of it are only as good as the last figure heard.
+    await _balance?.cancel();
+    _balance = broker.account().listen((a) {
+      _account = a;
+      unawaited(db.rememberAccount(broker.name, a));
+    }, onError: (Object _) {});
 
     final d = await db.db;
     await PosCoreSchema.audit(
@@ -108,6 +138,10 @@ class TradingDesk {
   Future<void> disconnect() async {
     await _mirror?.cancel();
     _mirror = null;
+    await _settled?.cancel();
+    _settled = null;
+    await _balance?.cancel();
+    _balance = null;
     await broker.disconnect();
     _account = null;
   }
@@ -172,6 +206,9 @@ class TradingDesk {
           stopLoss: request.stopLoss,
           takeProfit: request.takeProfit,
           reference: ref,
+          // What the trader agreed to. Dropping it here would let the
+          // adapter fill at a worse payout than the one on the screen.
+          minPayout: request.minPayout,
         ),
       );
     } on BrokerException catch (e) {
@@ -196,6 +233,36 @@ class TradingDesk {
     return ack;
   }
 
+  /// What [request] would cost and pay, asked before it is sent.
+  ///
+  /// The rules run first, so a trader is never shown a price for an order
+  /// the desk would refuse, and a refusal here is recorded exactly as one at
+  /// [place] would be -- it is the same attempt, stopped a step earlier.
+  Future<QuoteResult> quote(OrderRequest request) async {
+    final operator = _operator;
+    final ref = 'FX-${DateTime.now().microsecondsSinceEpoch}';
+    final account = _account;
+    if (account == null) {
+      final ack = await _refuse(
+        ref,
+        request,
+        'No broker account is attached.',
+        operator,
+      );
+      return QuoteResult.refused(ack.error!);
+    }
+    final refusal = await _wouldBreach(request, account);
+    if (refusal != null) {
+      await _refuse(ref, request, refusal, operator);
+      return QuoteResult.refused(refusal);
+    }
+    try {
+      return QuoteResult.priced(await broker.quote(request));
+    } on BrokerException catch (e) {
+      return QuoteResult.refused(e.toString());
+    }
+  }
+
   /// The rules, in one place. Null means the order may go.
   Future<String?> _wouldBreach(
     OrderRequest request,
@@ -207,12 +274,45 @@ class TradingDesk {
       return 'This is a live account and live trading is not armed. '
           'Arm it under Risk before trading real money.';
     }
+
+    // Real money waits until practice has shown an edge. Not a formality:
+    // a strategy that loses on the practice account loses faster on a real
+    // one, and this is the only point at which that is free to find out.
+    if (!account.isDemo && limits.minDemoTrades > 0) {
+      final record = await db.trackRecord(
+        demo: true,
+        last: limits.minDemoTrades,
+      );
+      if (record.trades < limits.minDemoTrades) {
+        return 'Live trading opens after ${limits.minDemoTrades} practice '
+            'trades that are profitable overall. ${record.trades} are on '
+            'record so far.';
+      }
+      if (record.net <= 0) {
+        return 'The last ${record.trades} practice trades netted '
+            '${record.net.toStringAsFixed(2)}. Live trading opens once they '
+            'are profitable overall -- a method that loses on practice money '
+            'loses faster on real money.';
+      }
+    }
+
     if (request.size <= 0) {
       return 'A position size must be greater than zero.';
     }
     if (request.size > limits.maxPositionSize) {
       return 'Size ${request.size} is over the limit of '
           '${limits.maxPositionSize}.';
+    }
+
+    // Only where the size is a stake: a share of the balance means nothing
+    // when the size is a count of units whose result follows the price.
+    if (broker.sizeIsStake && limits.maxStakePct > 0) {
+      final most = account.balance * limits.maxStakePct / 100;
+      if (request.size > most) {
+        return 'A stake of ${request.size} is over ${_pct(limits.maxStakePct)} '
+            'of the ${account.balance.toStringAsFixed(2)} balance '
+            '(${most.toStringAsFixed(2)}).';
+      }
     }
 
     final open = await db.openPositionCount();
@@ -224,13 +324,41 @@ class TradingDesk {
     // Realised losses only, and only on accounts of the same kind. A demo
     // loss must not stop a live order and a demo win must not permit one.
     final realised = await db.realisedToday(demo: account.isDemo);
-    if (realised <= -limits.dailyLossCap) {
-      return 'The day\'s loss cap of ${limits.dailyLossCap} has been reached '
-          '(${realised.toStringAsFixed(2)} realised). Trading is stopped '
-          'until tomorrow.';
+    var cap = limits.dailyLossCap;
+    if (limits.dailyLossPct > 0) {
+      // The balance the day opened on, near enough: today's results taken
+      // back out of the one the broker last reported.
+      final opening = account.balance - realised;
+      final share = opening * limits.dailyLossPct / 100;
+      if (share < cap) cap = share;
+    }
+    if (realised <= -cap) {
+      return 'The day\'s loss cap of ${cap.toStringAsFixed(2)} has been '
+          'reached (${realised.toStringAsFixed(2)} realised). Trading is '
+          'stopped until tomorrow.';
+    }
+
+    if (limits.lossStreak > 0 && limits.cooldownMinutes > 0) {
+      final streak = await db.lossStreak(demo: account.isDemo);
+      final last = streak.lastLossAt;
+      if (streak.count >= limits.lossStreak && last != null) {
+        final until = last.add(Duration(minutes: limits.cooldownMinutes));
+        if (DateTime.now().isBefore(until)) {
+          return '${streak.count} losing trades in a row. Trading is paused '
+              'until ${_clock(until)} -- the trade taken to win it back is '
+              'the one that turns a bad hour into a bad month.';
+        }
+      }
     }
     return null;
   }
+
+  static String _pct(double v) =>
+      '${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString()}%';
+
+  static String _clock(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}';
 
   Future<OrderAck> _refuse(
     String ref,
@@ -300,6 +428,26 @@ class TradingDesk {
       return ack;
     }
 
+    final held = before;
+    return _serially(() async {
+      if (await db.hasTrade(positionId)) {
+        // Already filed: the contract was seen settling while the sale was
+        // on its way. One row per contract, whichever path got there first.
+        await db.forgetPosition(positionId);
+        return ack;
+      }
+      await _fileClose(positionId, held, ack, operator, account);
+      return ack;
+    });
+  }
+
+  Future<void> _fileClose(
+    String positionId,
+    Position before,
+    OrderAck ack,
+    String operator,
+    AccountSnapshot? account,
+  ) async {
     final exit = ack.price ?? before.entry;
     // The broker's own figure where there is one. The fallback is the
     // spot-FX arithmetic, which is right for an adapter that quotes prices
@@ -334,8 +482,40 @@ class TradingDesk {
       '$positionId ${before.side.label} ${before.size} ${before.symbol} '
           'at $exit, net ${net.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
     );
-    return ack;
   }
+
+  /// File a contract that ended without this desk closing it.
+  Future<void> _file(Settlement s) => _serially(() async {
+    if (await db.hasTrade(s.brokerId)) {
+      await db.forgetPosition(s.brokerId);
+      return;
+    }
+    final operator = _operator;
+    final account = _account;
+    final isDemo = account?.isDemo ?? true;
+    await db.recordTrade(
+      brokerId: s.brokerId,
+      symbol: s.symbol,
+      side: s.side,
+      size: s.size,
+      entry: s.entry,
+      exit: s.exit,
+      net: s.realised,
+      isDemo: isDemo,
+      openedAt: s.openedAt,
+      closedAt: s.closedAt,
+      operator: operator,
+      currency: account?.currency ?? 'USD',
+      note: 'settled at expiry',
+    );
+    await db.forgetPosition(s.brokerId);
+    await _audit(
+      operator,
+      'position-settled',
+      '${s.brokerId} ${s.side.label} ${s.size} ${s.symbol} '
+          'net ${s.realised.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
+    );
+  });
 
   /// Close everything and put the connection down. Bound to Ctrl+Shift+K.
   ///
@@ -371,4 +551,15 @@ class TradingDesk {
       details: details,
     );
   }
+}
+
+/// A price for an order, or the reason there is none.
+class QuoteResult {
+  const QuoteResult.priced(Quote this.quote) : refusal = null;
+  const QuoteResult.refused(String this.refusal) : quote = null;
+
+  final Quote? quote;
+
+  /// Why not, in words a trader can act on.
+  final String? refusal;
 }

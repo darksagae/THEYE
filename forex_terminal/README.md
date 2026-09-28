@@ -70,6 +70,31 @@ the seam a second adapter goes behind, and no screen changes.
   loss cap, a maximum position size and a maximum open-position count. A
   breach refuses the order, says why, and writes an audit row. Enforced in a
   screen it would be theatre — the next screen would not go through it.
+- **Limits that scale with the account.** No single stake may be more than a
+  share of the balance (2% by default), and the day's loss cap also applies
+  as a share of the balance the day opened on (5%). The lower of the fixed
+  and the percentage figure wins.
+- **A pause after a losing run.** After three losses in a row, trading stops
+  for thirty minutes. The trade taken to win it back is the one that turns a
+  bad hour into a bad month.
+- **Live waits for practice to show an edge.** A live order is refused until
+  200 practice trades are on record and, taken together, made money. The
+  Risk screen shows that record — win rate, the win rate needed to break
+  even, average win and loss, per-trade expectancy — and will not arm live
+  trading before it qualifies. Every one of these can be set, and 0 turns it
+  off.
+- **Every buy is priced first.** The ticket asks the desk for a quote, which
+  runs the rules before the broker is asked. For a fixed-payout contract it
+  shows the stake, what winning pays, the loss if wrong and the win rate
+  needed to break even (about 53% at Deriv's usual 1.9x), and nothing is
+  bought until that is confirmed. If the payout has fallen by the time of
+  buying, the adapter refuses rather than filling at the worse price.
+- **Deriv is watched, not only asked.** While connected, the adapter reads the
+  portfolio, the balance and every contract that has left it every few
+  seconds. Positions reach the desk whichever screen is open, so the
+  open-position limit and Ctrl+Shift+K work. Contracts that expire are filed
+  as trades with Deriv's own profit, so the day's loss cap counts them. A
+  contract sold by hand and then seen leaving is filed once, not twice.
 - **Every order attempt is written down**, including the ones that were never
   sent. The row that explains why money did *not* move is the one somebody
   will come looking for.

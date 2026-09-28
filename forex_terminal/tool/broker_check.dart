@@ -272,7 +272,9 @@ Future<void> _stageB(
     'limits      : max size ${limitsBefore.maxPositionSize}, '
     'max open ${limitsBefore.maxOpenPositions}, '
     'daily loss cap ${limitsBefore.dailyLossCap}, '
-    'live armed ${limitsBefore.liveArmed}',
+    'live armed ${limitsBefore.liveArmed}, '
+    'stake ${limitsBefore.maxStakePct}% of balance, '
+    'practice trades before live ${limitsBefore.minDemoTrades}',
   );
 
   // Arm live exactly as the Risk screen does, and put it back afterwards.

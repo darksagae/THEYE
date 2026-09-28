@@ -168,9 +168,33 @@ class _TerminalScreenState extends State<TerminalScreen> {
       return;
     }
     setState(() => _sending = true);
-    final ack = await TradingDesk.instance.place(
-      OrderRequest(symbol: _symbol, side: side, size: size),
-    );
+    final desk = TradingDesk.instance;
+    var request = OrderRequest(symbol: _symbol, side: side, size: size);
+
+    // Priced first, through the same rules as the order itself, so nobody is
+    // shown a payout for something the desk would then refuse.
+    final priced = await desk.quote(request);
+    if (!mounted) return;
+    final quote = priced.quote;
+    if (quote == null) {
+      setState(() => _sending = false);
+      _say(priced.refusal ?? 'Refused.', bad: true);
+      return;
+    }
+
+    // A fixed payout is the case that needs saying out loud: all of the stake
+    // is gone if wrong, and being right half the time is not enough.
+    if (quote.payout != null) {
+      final go = await _confirm(side, quote);
+      if (!mounted) return;
+      if (go != true) {
+        setState(() => _sending = false);
+        return;
+      }
+      request = request.withMinPayout(quote.payout);
+    }
+
+    final ack = await desk.place(request);
     if (!mounted) return;
     setState(() => _sending = false);
 
@@ -184,6 +208,83 @@ class _TerminalScreenState extends State<TerminalScreen> {
       bad: !ack.accepted,
     );
   }
+
+  Future<bool?> _confirm(Side side, Quote q) {
+    final c = q.currency;
+    final breakEven = q.breakEvenWinRate;
+    Widget row(String label, String value, {Color? colour}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(
+            value,
+            style: TextStyle(fontWeight: FontWeight.bold, color: colour),
+          ),
+        ],
+      ),
+    );
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${side.label} ${symbolLabel(_symbol)}'),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(q.description),
+              const SizedBox(height: 12),
+              row('Stake', '$c ${_money.format(q.stake)}'),
+              row('Pays if right', '$c ${_money.format(q.payout)}'),
+              row(
+                'Profit if right',
+                '$c ${_money.format(q.profitIfRight)}',
+                colour: GlassLiquidTheme.accentGreen,
+              ),
+              row(
+                'Loss if wrong',
+                '$c ${_money.format(q.stake)}',
+                colour: GlassLiquidTheme.accentRed,
+              ),
+              if (breakEven != null) ...[
+                const Divider(height: 20),
+                row(
+                  'Must win to break even',
+                  '${(breakEven * 100).toStringAsFixed(1)}%',
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Right half the time loses money on this contract. '
+                  'Only a method that wins more often than this over '
+                  'hundreds of trades makes anything.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: GlassLiquidTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('${side.label} for $c ${_money.format(q.stake)}'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Whether the ticket's number is a stake rather than a size.
+  bool get _stakes =>
+      TradingDesk.isConfigured && TradingDesk.instance.broker.sizeIsStake;
 
   void _say(String message, {bool bad = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -365,8 +466,12 @@ class _TerminalScreenState extends State<TerminalScreen> {
           controller: _size,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: 'Size',
-            helperText: account == null ? null : 'in ${account.currency}',
+            labelText: _stakes ? 'Stake' : 'Size',
+            helperText: account == null
+                ? null
+                : _stakes
+                ? 'in ${account.currency} — all of it lost if wrong'
+                : 'in ${account.currency}',
             border: const OutlineInputBorder(),
             isDense: true,
           ),

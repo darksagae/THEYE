@@ -28,6 +28,7 @@ class DerivBroker implements Broker {
   DerivBroker({
     this.endpoint = 'wss://ws.derivws.com/websockets/v3',
     this.pollInterval = const Duration(seconds: 5),
+    this.sweepInterval = const Duration(seconds: 4),
     WebSocketChannel Function(Uri)? connectTo,
   }) : _connect = connectTo ?? WebSocketChannel.connect;
 
@@ -37,6 +38,18 @@ class DerivBroker implements Broker {
   /// seconds is a compromise: Deriv's published limit is generous, and a
   /// chart that redraws more often than a trader can act on is only heat.
   final Duration pollInterval;
+
+  /// How often [sweep] reads the portfolio and the balance while an account
+  /// is attached. Two requests every four seconds is thirty a minute, well
+  /// inside Deriv's general limit, and a contract that settles is seen within
+  /// four seconds of it happening.
+  final Duration sweepInterval;
+
+  /// How long every contract this adapter buys runs for. Fixed rather than
+  /// chosen per order, because the ticket has nowhere to choose it -- and a
+  /// duration the trader cannot see is one they cannot have agreed to, so
+  /// [quote] names it.
+  static const contractMinutes = 5;
 
   final WebSocketChannel Function(Uri) _connect;
 
@@ -54,9 +67,31 @@ class DerivBroker implements Broker {
   AccountSnapshot? _account;
   final _accounts = StreamController<AccountSnapshot>.broadcast();
   final _positions = StreamController<List<Position>>.broadcast();
+  final _settlements = StreamController<Settlement>.broadcast();
+
+  Timer? _sweeper;
+  bool _sweeping = false;
+
+  /// Everything seen open on the last sweep, by contract id. Kept so that a
+  /// contract which has gone from the portfolio still has a symbol and an
+  /// opening time to settle against if Deriv's own reply leaves one out.
+  final Map<String, Position> _lastOpen = {};
+
+  /// Contracts that have left the portfolio but have not yet been reported
+  /// sold, with how many sweeps have asked. Deriv takes a moment to settle an
+  /// expiry; the answer is asked for again rather than guessed.
+  final Map<String, int> _awaitingSettlement = {};
+
+  /// After this many sweeps without a sale, stop asking. A minute of asking
+  /// is far longer than Deriv takes; something that has not settled by then
+  /// is not going to be settled by asking again.
+  static const _settleAttempts = 15;
 
   @override
   String get name => 'Deriv';
+
+  @override
+  bool get sizeIsStake => true;
 
   @override
   bool get isConnected => _socket != null;
@@ -93,6 +128,9 @@ class DerivBroker implements Broker {
     }
     _streams.clear();
     _socket = null;
+    // The sweep keeps its timer. It no-ops with no socket, and stopping it
+    // here would leave a desk that reconnected without anything watching its
+    // contracts.
   }
 
   void _onMessage(dynamic raw) {
@@ -177,21 +215,128 @@ class DerivBroker implements Broker {
     );
     _account = snapshot;
     _accounts.add(snapshot);
+
+    // Watch the account from here on, whichever screen is open. Before this,
+    // nothing ever asked Deriv what was open: the Positions screen stayed
+    // empty, the panic key closed nothing, the open-position limit counted
+    // zero, and a contract that expired was never filed -- so the day's loss
+    // cap read nothing while the account lost.
+    _sweeper?.cancel();
+    _sweeper = Timer.periodic(sweepInterval, (_) => sweep());
+    unawaited(sweep());
     return snapshot;
   }
 
   @override
   Future<void> disconnect() async {
+    _sweeper?.cancel();
+    _sweeper = null;
     await _reader?.cancel();
     await _socket?.sink.close();
     _reader = null;
     _socket = null;
     _account = null;
+    _lastOpen.clear();
+    _awaitingSettlement.clear();
     for (final s in _streams.values) {
       s.close();
     }
     _streams.clear();
   }
+
+  /// One look at the account: what is open, what has settled since the last
+  /// look, and the balance.
+  ///
+  /// Runs on a timer while connected. Public so a test can drive it one step
+  /// at a time instead of waiting on the clock.
+  Future<void> sweep() async {
+    if (_socket == null || _account == null || _sweeping) return;
+    _sweeping = true;
+    try {
+      final open = await refreshPositions();
+      final nowOpen = {for (final p in open) p.brokerId};
+      for (final id in _lastOpen.keys) {
+        if (!nowOpen.contains(id)) _awaitingSettlement.putIfAbsent(id, () => 0);
+      }
+      for (final p in open) {
+        _lastOpen[p.brokerId] = p;
+      }
+      for (final id in _awaitingSettlement.keys.toList()) {
+        await _settle(id);
+      }
+      await _refreshBalance();
+    } on BrokerException {
+      // A dropped line or a slow reply. The next sweep asks again; nothing
+      // here is lost by missing one.
+    } finally {
+      _sweeping = false;
+    }
+  }
+
+  /// Ask how a contract that has left the portfolio ended, and publish it.
+  Future<void> _settle(String id) async {
+    final contractId = int.tryParse(id);
+    if (contractId == null) {
+      _awaitingSettlement.remove(id);
+      return;
+    }
+    final reply = await _ask({
+      'proposal_open_contract': 1,
+      'contract_id': contractId,
+    });
+    final c = reply['proposal_open_contract'] as Map<String, Object?>?;
+    final sold = c != null && (c['is_sold'] == 1 || c['is_sold'] == true);
+    if (!sold) {
+      final tries = (_awaitingSettlement[id] ?? 0) + 1;
+      if (tries >= _settleAttempts) {
+        _awaitingSettlement.remove(id);
+        _lastOpen.remove(id);
+      } else {
+        _awaitingSettlement[id] = tries;
+      }
+      return;
+    }
+
+    final known = _lastOpen[id];
+    final paid = (c['buy_price'] as num?)?.toDouble() ?? known?.entry ?? 0;
+    final got = (c['sell_price'] as num?)?.toDouble() ?? 0;
+    final type = c['contract_type'] as String?;
+    _settlements.add(
+      Settlement(
+        brokerId: id,
+        symbol: c['underlying'] as String? ?? known?.symbol ?? '',
+        side: type == null
+            ? (known?.side ?? Side.buy)
+            : type.startsWith('PUT')
+            ? Side.sell
+            : Side.buy,
+        size: paid,
+        entry: paid,
+        exit: got,
+        // Deriv's own profit where it gives one. It is sell minus buy, but
+        // the broker's figure is the one a statement will show.
+        realised: (c['profit'] as num?)?.toDouble() ?? got - paid,
+        openedAt: _epoch(c['date_start']) ?? known?.openedAt ?? DateTime.now(),
+        closedAt: _epoch(c['sell_time']) ?? DateTime.now(),
+      ),
+    );
+    _awaitingSettlement.remove(id);
+    _lastOpen.remove(id);
+  }
+
+  Future<void> _refreshBalance() async {
+    final current = _account;
+    if (current == null) return;
+    final reply = await _ask({'balance': 1});
+    final b = (reply['balance'] as Map?)?['balance'] as num?;
+    if (b == null || b.toDouble() == current.balance) return;
+    _account = current.withBalance(b.toDouble());
+    _accounts.add(_account!);
+  }
+
+  static DateTime? _epoch(Object? seconds) => seconds is num && seconds > 0
+      ? DateTime.fromMillisecondsSinceEpoch(seconds.toInt() * 1000)
+      : null;
 
   @override
   Future<List<Candle>> candles(
@@ -336,6 +481,37 @@ class DerivBroker implements Broker {
   @override
   Stream<List<Position>> positions() => _positions.stream;
 
+  @override
+  Stream<Settlement> settlements() => _settlements.stream;
+
+  /// The terms every order is priced on. One place, so the quote the trader
+  /// agreed to and the order that is bought cannot drift apart.
+  Map<String, Object?> _proposalFor(OrderRequest request) => {
+    'proposal': 1,
+    'amount': request.size,
+    'basis': 'stake',
+    'contract_type': request.side == Side.buy ? 'CALL' : 'PUT',
+    'currency': _account?.currency ?? 'USD',
+    'duration': contractMinutes,
+    'duration_unit': 'm',
+    'symbol': request.symbol,
+  };
+
+  static String _describe(Side side) =>
+      '${side == Side.buy ? 'Rise' : 'Fall'}, $contractMinutes minutes';
+
+  @override
+  Future<Quote> quote(OrderRequest request) async {
+    final reply = await _ask(_proposalFor(request));
+    final p = reply['proposal'] as Map<String, Object?>;
+    return Quote(
+      stake: (p['ask_price'] as num?)?.toDouble() ?? request.size,
+      payout: (p['payout'] as num?)?.toDouble(),
+      currency: _account?.currency ?? 'USD',
+      description: _describe(request.side),
+    );
+  }
+
   /// Ask the broker what is open, and publish it.
   Future<List<Position>> refreshPositions() async {
     final reply = await _ask({'portfolio': 1});
@@ -366,19 +542,23 @@ class DerivBroker implements Broker {
     // price, and `buy` accepts that id at a stated maximum. The two-step is
     // not ceremony -- it is what stops a fill at a price nobody agreed to.
     try {
-      final proposal = await _ask({
-        'proposal': 1,
-        'amount': request.size,
-        'basis': 'stake',
-        'contract_type': request.side == Side.buy ? 'CALL' : 'PUT',
-        'currency': _account?.currency ?? 'USD',
-        'duration': 5,
-        'duration_unit': 'm',
-        'symbol': request.symbol,
-      });
+      final proposal = await _ask(_proposalFor(request));
       final p = proposal['proposal'] as Map<String, Object?>;
       final id = p['id'] as String;
       final ask = (p['ask_price'] as num).toDouble();
+
+      // Priced again at the moment of buying, so the price may have moved
+      // since the trader saw it. Buying anyway at a worse payout would make
+      // the confirmation a formality.
+      final agreed = request.minPayout;
+      final payout = (p['payout'] as num?)?.toDouble();
+      if (agreed != null && (payout == null || payout < agreed - 1e-9)) {
+        return OrderAck.refused(
+          'The payout fell from ${agreed.toStringAsFixed(2)} to '
+          '${payout?.toStringAsFixed(2) ?? 'nothing'} since it was quoted. '
+          'Nothing was bought; ask for a new quote.',
+        );
+      }
 
       final bought = await _ask({'buy': id, 'price': ask});
       final b = bought['buy'] as Map<String, Object?>;

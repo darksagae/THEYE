@@ -49,6 +49,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  # A fake Deriv socket for the adapter tests. Already in the lock through
+  # web_socket_channel; named here because the tests import it directly.
+  stream_channel: ^2.1.4
 
 flutter:
   uses-material-design: true

@@ -22,7 +22,7 @@ class ForexDatabase {
   /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create] -- a desk that upgrades and one
   /// installed fresh must end up with identical schemas.
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   Database? _db;
   static String? debugDatabasePath;
@@ -179,6 +179,22 @@ class ForexDatabase {
     );
   }
 
+  /// Added in version 2, and appended in this order both by [_create] and by
+  /// the upgrade, so a desk that upgraded and one installed fresh end up with
+  /// the same table.
+  ///
+  /// The defaults are the ones a careful trader would pick for themselves: at
+  /// most 2% of the balance on one contract, a day stopped at 5% down, half an
+  /// hour off after three losses in a row, and two hundred practice trades
+  /// before real money.
+  static const _riskColumnsV2 = [
+    'max_stake_pct REAL NOT NULL DEFAULT 2',
+    'daily_loss_pct REAL NOT NULL DEFAULT 5',
+    'loss_streak INTEGER NOT NULL DEFAULT 3',
+    'cooldown_minutes INTEGER NOT NULL DEFAULT 30',
+    'min_demo_trades INTEGER NOT NULL DEFAULT 200',
+  ];
+
   /// A single row, id 1. There is one desk per installation, so limits are a
   /// setting rather than a table of them.
   static Future<void> _createRiskLimits(Database d) async {
@@ -188,7 +204,8 @@ class ForexDatabase {
         max_position_size REAL NOT NULL,
         max_open_positions INTEGER NOT NULL,
         daily_loss_cap REAL NOT NULL,
-        live_armed INTEGER NOT NULL DEFAULT 0)
+        live_armed INTEGER NOT NULL DEFAULT 0,
+        ${_riskColumnsV2.join(',\n        ')})
     ''');
 
     // Defaults that refuse rather than permit. A desk that has never been
@@ -201,8 +218,14 @@ class ForexDatabase {
   }
 
   Future<void> _upgrade(Database d, int from, int to) async {
-    // Nothing yet. The ladder starts at the first schema change after
-    // release; each step calls the same static helper [_create] uses.
+    if (from < 2) {
+      // Share-of-balance limits, the cooling-off pause and the practice
+      // record live trading waits for. An existing desk gets the defaults,
+      // which is stricter than it was -- on purpose.
+      for (final column in _riskColumnsV2) {
+        await d.execute('ALTER TABLE risk_limits ADD COLUMN $column');
+      }
+    }
   }
 
   // ------------------------------------------------------------- instruments
@@ -425,9 +448,12 @@ class ForexDatabase {
     double swap = 0,
     String currency = 'USD',
     String note = '',
+    DateTime? closedAt,
   }) async {
     final d = await db;
-    final closedAt = DateTime.now();
+    // The broker's own time when it gave one: a contract that expired while
+    // the line was down closed then, not when this desk heard about it.
+    closedAt ??= DateTime.now();
     final gross = net + commission + swap;
 
     final id = await d.insert('trades', {
@@ -520,6 +546,76 @@ class ForexDatabase {
     return ((r.first['net'] as num?) ?? 0).toDouble();
   }
 
+  /// Whether a trade has already been filed for this broker id. A contract
+  /// sold by hand is also seen leaving the portfolio a moment later, and both
+  /// paths arriving at the journal must not file it twice.
+  Future<bool> hasTrade(String brokerId) async {
+    final d = await db;
+    final r = await d.rawQuery(
+      'SELECT 1 FROM trades WHERE broker_id = ? LIMIT 1',
+      [brokerId],
+    );
+    return r.isNotEmpty;
+  }
+
+  /// The most recent [last] closed trades of one kind, summed up. With no
+  /// [last], every one of them.
+  Future<TrackRecord> trackRecord({required bool demo, int? last}) async {
+    final d = await db;
+    final rows = await d.query(
+      'trades',
+      columns: ['net'],
+      where: 'is_demo = ?',
+      whereArgs: [demo ? 1 : 0],
+      orderBy: 'closed_at DESC, id DESC',
+      limit: last,
+    );
+    var wins = 0, losses = 0;
+    var won = 0.0, lost = 0.0;
+    for (final r in rows) {
+      final net = (r['net'] as num).toDouble();
+      if (net > 0) {
+        wins++;
+        won += net;
+      } else if (net < 0) {
+        losses++;
+        lost += -net;
+      }
+    }
+    return TrackRecord(
+      trades: rows.length,
+      wins: wins,
+      losses: losses,
+      grossWin: won,
+      grossLoss: lost,
+    );
+  }
+
+  /// How many of the latest trades of one kind lost, in an unbroken run, and
+  /// when the most recent of them closed. A trade that did not lose -- a win
+  /// or a scratch -- ends the run.
+  Future<({int count, DateTime? lastLossAt})> lossStreak({
+    required bool demo,
+  }) async {
+    final d = await db;
+    final rows = await d.query(
+      'trades',
+      columns: ['net', 'closed_at'],
+      where: 'is_demo = ?',
+      whereArgs: [demo ? 1 : 0],
+      orderBy: 'closed_at DESC, id DESC',
+      limit: 50,
+    );
+    var count = 0;
+    DateTime? lastLossAt;
+    for (final r in rows) {
+      if ((r['net'] as num).toDouble() >= 0) break;
+      lastLossAt ??= DateTime.parse(r['closed_at'] as String);
+      count++;
+    }
+    return (count: count, lastLossAt: lastLossAt);
+  }
+
   // -------------------------------------------------------------------- risk
 
   Future<RiskLimits> limits() async {
@@ -532,6 +628,11 @@ class ForexDatabase {
       maxOpenPositions: row['max_open_positions'] as int,
       dailyLossCap: (row['daily_loss_cap'] as num).toDouble(),
       liveArmed: (row['live_armed'] as int) == 1,
+      maxStakePct: (row['max_stake_pct'] as num).toDouble(),
+      dailyLossPct: (row['daily_loss_pct'] as num).toDouble(),
+      lossStreak: row['loss_streak'] as int,
+      cooldownMinutes: row['cooldown_minutes'] as int,
+      minDemoTrades: row['min_demo_trades'] as int,
     );
   }
 
@@ -542,6 +643,11 @@ class ForexDatabase {
       'max_open_positions': l.maxOpenPositions,
       'daily_loss_cap': l.dailyLossCap,
       'live_armed': l.liveArmed ? 1 : 0,
+      'max_stake_pct': l.maxStakePct,
+      'daily_loss_pct': l.dailyLossPct,
+      'loss_streak': l.lossStreak,
+      'cooldown_minutes': l.cooldownMinutes,
+      'min_demo_trades': l.minDemoTrades,
     }, where: 'id = 1');
     await PosCoreSchema.audit(
       d,
@@ -549,7 +655,10 @@ class ForexDatabase {
       action: 'risk-limits-changed',
       details:
           'size ${l.maxPositionSize}, open ${l.maxOpenPositions}, '
-          'cap ${l.dailyLossCap}, live ${l.liveArmed}',
+          'cap ${l.dailyLossCap}, live ${l.liveArmed}, '
+          'stake ${l.maxStakePct}%, day ${l.dailyLossPct}%, '
+          'pause ${l.cooldownMinutes}m after ${l.lossStreak} losses, '
+          'practice ${l.minDemoTrades}',
     );
   }
 
@@ -589,10 +698,36 @@ class RiskLimits {
     this.maxOpenPositions = 5,
     this.dailyLossCap = 100,
     this.liveArmed = false,
+    this.maxStakePct = 2,
+    this.dailyLossPct = 5,
+    this.lossStreak = 3,
+    this.cooldownMinutes = 30,
+    this.minDemoTrades = 200,
   });
 
   final double maxPositionSize;
   final int maxOpenPositions;
+
+  /// The most one order may stake, as a percentage of the balance. Applied
+  /// alongside [maxPositionSize], and the lower of the two wins. A fixed
+  /// dollar limit is the same on a $50 account as on a $5,000 one; this is
+  /// the one that scales. Zero turns it off.
+  final double maxStakePct;
+
+  /// The day's loss cap as a percentage of the day's opening balance.
+  /// Applied alongside [dailyLossCap]; the lower wins. Zero turns it off.
+  final double dailyLossPct;
+
+  /// After this many losing trades in a row, pause for [cooldownMinutes].
+  /// The trade after a run of losses is the one most often taken to win it
+  /// back, which is how a bad hour becomes a bad month. Zero turns it off.
+  final int lossStreak;
+  final int cooldownMinutes;
+
+  /// How many practice trades must be on record -- and, taken together,
+  /// profitable -- before a live order is sent. Twenty trades is luck;
+  /// a couple of hundred begins to say something. Zero turns it off.
+  final int minDemoTrades;
 
   /// A positive number. Trading stops for the day once realised losses reach
   /// it -- stored positive and compared against a negative sum, because a
@@ -609,10 +744,58 @@ class RiskLimits {
     int? maxOpenPositions,
     double? dailyLossCap,
     bool? liveArmed,
+    double? maxStakePct,
+    double? dailyLossPct,
+    int? lossStreak,
+    int? cooldownMinutes,
+    int? minDemoTrades,
   }) => RiskLimits(
     maxPositionSize: maxPositionSize ?? this.maxPositionSize,
     maxOpenPositions: maxOpenPositions ?? this.maxOpenPositions,
     dailyLossCap: dailyLossCap ?? this.dailyLossCap,
     liveArmed: liveArmed ?? this.liveArmed,
+    maxStakePct: maxStakePct ?? this.maxStakePct,
+    dailyLossPct: dailyLossPct ?? this.dailyLossPct,
+    lossStreak: lossStreak ?? this.lossStreak,
+    cooldownMinutes: cooldownMinutes ?? this.cooldownMinutes,
+    minDemoTrades: minDemoTrades ?? this.minDemoTrades,
   );
+}
+
+/// A run of closed trades, summed up.
+class TrackRecord {
+  const TrackRecord({
+    required this.trades,
+    required this.wins,
+    required this.losses,
+    required this.grossWin,
+    required this.grossLoss,
+  });
+
+  final int trades;
+  final int wins;
+  final int losses;
+
+  /// Everything the winners made, and everything the losers lost, both as
+  /// positive numbers.
+  final double grossWin;
+  final double grossLoss;
+
+  double get net => grossWin - grossLoss;
+  double? get winRate => trades == 0 ? null : wins / trades;
+  double? get averageWin => wins == 0 ? null : grossWin / wins;
+  double? get averageLoss => losses == 0 ? null : grossLoss / losses;
+
+  /// What each trade made or lost on average. Below zero, more of the same
+  /// is a slower way to the same place.
+  double? get expectancy => trades == 0 ? null : net / trades;
+
+  /// The win rate at which these average wins and losses would net to zero.
+  /// Compared with [winRate] it answers the only question that matters:
+  /// is this better than chance plus the broker's cut?
+  double? get breakEvenWinRate {
+    final w = averageWin, l = averageLoss;
+    if (w == null || l == null || w + l == 0) return null;
+    return l / (w + l);
+  }
 }

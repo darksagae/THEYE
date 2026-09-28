@@ -57,11 +57,33 @@ abstract class Broker {
   Stream<AccountSnapshot> account();
 
   /// Open positions, whenever they change.
+  ///
+  /// An adapter must publish on its own, not only when asked. The desk counts
+  /// the open-position limit and the panic close from this, so an adapter
+  /// that stayed silent would switch both off without anything looking
+  /// wrong.
   Stream<List<Position>> positions();
+
+  /// Positions that ended without the desk closing them: expiries, mostly.
+  /// The desk files each one as a trade, which is what the day's loss cap is
+  /// counted from.
+  Stream<Settlement> settlements();
+
+  /// What [request] would cost and pay, without buying it.
+  Future<Quote> quote(OrderRequest request);
+
+  /// Whether an order's size is money at risk -- a stake, all of it lost if
+  /// wrong -- rather than units whose result follows the price. It decides
+  /// what the ticket calls the field, and whether a limit written as a share
+  /// of the balance can be applied to it.
+  bool get sizeIsStake;
 
   /// Send an order. Never throws for a refusal -- a refusal is an
   /// [OrderAck.refused], because it has to be recorded just as carefully as a
   /// fill. Throws only when the connection itself failed.
+  ///
+  /// If [OrderRequest.minPayout] is set and the price has moved so the order
+  /// would now pay less, the adapter refuses rather than filling.
   Future<OrderAck> place(OrderRequest request);
 
   /// Close one position by its broker id.
