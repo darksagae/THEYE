@@ -216,11 +216,19 @@ class Engine:
                 self.say('voided (no exit tick)', o['key'])
         self.open = keep; self._save_open()
 
+    def opened(self, contract):
+        """A paper contract has its entry tick. demo.py buys it for real here."""
+
+    async def connected(self, feed):
+        """After every (re)connect. demo.py authorises the demo account here."""
+
     def on_tick(self, s, epoch, q):
         # 1. Fill anything waiting for its entry tick.
         for p in [p for p in self.pending if p['symbol'] == s]:
             self.pending.remove(p)
-            self.open.append({**p, 'entry_epoch': epoch, 'entry': q, 'expiry': epoch + 60 * p['minutes']})
+            o = {**p, 'entry_epoch': epoch, 'entry': q, 'expiry': epoch + 60 * p['minutes']}
+            self.open.append(o)
+            self.opened(o)
         # 2. Settle what has expired. The exit spot is the last tick at or
         #    before expiry, so a tick exactly on it counts and a later one
         #    does not.
@@ -272,6 +280,8 @@ class Engine:
         try:
             await self.seed(feed)
             await self.settle_missed(feed)
+            self.feed = feed
+            await self.connected(feed)
             self.pending.clear(); self.minute = {}; self.last = {}
             # Deriv will not stream ticks to this server, but it serves tick
             # history. Reading it every few seconds loses nothing: each tick
