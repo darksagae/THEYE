@@ -14,7 +14,11 @@ import asyncio, json, os, time
 import engine
 from engine import Engine, Feed, FOREX, SYNTH
 
-WINDOW = 3000  # seconds per history request: under Deriv's 5,000-tick cap
+# Seconds per history request, sized so a window holds well under Deriv's
+# 5,000-tick cap; a window that comes back full is split, so none is lost.
+WINDOW = {'R_75': 7200, 'R_100': 7200, '1HZ100V': 3600}
+FOREX_WINDOW = 3600
+PARALLEL = 4   # history requests in flight at once
 # Optional: replay only up to this epoch (a fixed past period), and stop
 # after this many seconds of work, saving state, so a long replay can be run
 # in pieces. Run again to continue.
@@ -68,6 +72,25 @@ class Catchup(Engine):
         self.say('catch-up: first run from', time.strftime('%H:%M:%S', time.gmtime(start)))
         return {s: start for s in FOREX + SYNTH}
 
+    async def fetch(self, feed, s, lo, hi):
+        """Every tick in (lo, hi], whatever it takes: waits out Deriv's rate
+        limit, and splits a window that hit the 5,000-tick cap."""
+        delay = 15
+        while True:
+            r = await feed.ask({'ticks_history': s, 'start': lo + 1, 'end': hi, 'count': 5000, 'style': 'ticks'}, timeout=60)
+            err = r.get('error')
+            if not err:
+                break
+            if err.get('code') == 'RateLimit':
+                await asyncio.sleep(delay); delay = min(delay * 2, 120); continue
+            raise RuntimeError(f"history refused {s}: {err.get('message')}")
+        h = r.get('history') or {}
+        ticks = [(int(e), float(p)) for e, p in zip(h.get('times', []), h.get('prices', []))]
+        if len(ticks) >= 5000 and hi - lo > 60:
+            mid = (lo + hi) // 2
+            return await self.fetch(feed, s, lo, mid) + await self.fetch(feed, s, mid, hi)
+        return ticks
+
     async def run(self):
         feed = Feed(); await feed.open()
         try:
@@ -82,17 +105,21 @@ class Catchup(Engine):
                 while t < now:
                     if stop_at and time.time() > stop_at:
                         break
-                    end = min(t + WINDOW, now)
-                    r = await feed.ask({'ticks_history': s, 'start': t + 1, 'end': end,
-                                        'count': 5000, 'style': 'ticks'})
-                    if 'error' in r:
-                        self.say('catch-up: history refused', s, r['error'].get('message')); break
-                    h = r.get('history') or {}
-                    for e, p in zip(h.get('times', []), h.get('prices', [])):
-                        e = int(e)
-                        if e > t:
-                            self.on_tick(s, e, float(p)); count += 1; t = e
-                    t = max(t, end)
+                    # Several windows asked for at once, then replayed in
+                    # order: the wait is the network, not the arithmetic.
+                    spans = []
+                    a = t; width = WINDOW.get(s, FOREX_WINDOW)
+                    while a < now and len(spans) < PARALLEL:
+                        spans.append((a, min(a + width, now))); a = spans[-1][1]
+                    try:
+                        batches = await asyncio.gather(*[self.fetch(feed, s, lo, hi) for lo, hi in spans])
+                    except RuntimeError as e:
+                        self.say('catch-up:', e); break
+                    for (lo, hi), ticks in zip(spans, batches):
+                        for e, p in ticks:
+                            if e > t:
+                                self.on_tick(s, e, p); count += 1; t = e
+                        t = max(t, hi)
                     since[s] = t
                 self.saving = True; self.save(since); self.saving = False
             reached = min(since.values())
