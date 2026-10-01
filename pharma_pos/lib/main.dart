@@ -47,7 +47,21 @@ void main() async {
   // without the copy.
   GlassLiquidTheme.configure(
     dark: GlassPalettes.neutralDark.withNeutralPrimaryAction(),
-    light: GlassPalettes.neutralLight.withNeutralPrimaryAction(),
+    // neutralLight's surfacePanel is a faint black wash, meant for glass
+    // floating over imagery -- over this till's plain light page it read as
+    // grey rather than a card. Solid white, the same fix car_sales_system's
+    // charcoal palette already made for the same reason.
+    light: GlassPalettes.neutralLight.withNeutralPrimaryAction().copyWith(
+      surfacePanel: Colors.white,
+      surfaceSubtle: Colors.white,
+      surfaceDialog: Colors.white,
+      glassOverlay: Colors.white,
+      // Left a step off white, not whitened alongside the four above: this
+      // is what an input field or a selected nav row sits on *inside* an
+      // already-white card, and left at neutralLight's default (a 7% black
+      // wash) it read as a dark pill against the now-solid-white card.
+      surfaceChip: const Color(0xFFF3F4F6),
+    ),
   );
 
   // The online replica. The allowlist lives in db/cloud_tables.dart,

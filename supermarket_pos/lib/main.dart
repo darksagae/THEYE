@@ -41,6 +41,26 @@ void main() async {
   // it would throw the first time somebody attached a picture.
   PhotoStore.configureDirectory(TheyeStorage.photos);
 
+  // neutralLight's surfacePanel is a faint black wash, meant for glass
+  // floating over imagery -- over this till's plain light page it read as
+  // grey rather than a card. Solid white, the same fix car_sales_system's
+  // charcoal palette already made for the same reason. (Dark mode already
+  // looked right, since it's the same neutralDark this defaults to.)
+  GlassLiquidTheme.configure(
+    dark: GlassPalettes.neutralDark,
+    light: GlassPalettes.neutralLight.copyWith(
+      surfacePanel: Colors.white,
+      surfaceSubtle: Colors.white,
+      surfaceDialog: Colors.white,
+      glassOverlay: Colors.white,
+      // Left a step off white, not whitened alongside the four above: this
+      // is what an input field or a selected nav row sits on *inside* an
+      // already-white card, and left at neutralLight's default (a 7% black
+      // wash) it read as a dark pill against the now-solid-white card.
+      surfaceChip: const Color(0xFFF3F4F6),
+    ),
+  );
+
   // The online replica. The allowlist lives in db/cloud_tables.dart,
   // next to the schema it describes and where a test can read it.
   CloudSync.configure(

@@ -221,15 +221,16 @@ set_mode() {
 }
 
 # Car sales puts Payments, Demand Letters, Reminders and Reports behind a PIN
-# (AccessGate, default 5216), and prompts again on every visit — there is no
-# "unlocked for this session". The dialog is modal and refuses a barrier tap,
-# so a walker that ignores it photographs the same locked dialog for every tab
-# after the first, which is exactly what the first run of this did: nine tabs
-# came back as six screens.
+# (AccessGate, default 235711 -- see lib/utils/access_gate.dart, guarded by
+# its own test/access_gate_test.dart), and prompts again on every visit --
+# there is no "unlocked for this session". The dialog is modal and refuses a
+# barrier tap, so a walker that ignores it photographs the same locked dialog
+# for every tab after the first, which is exactly what the first run of this
+# did: nine tabs came back as six screens.
 #
 # Only the rows that are actually gated get the code. Typing it at an ungated
-# screen would put "5216" in whatever search box had the focus and filter the
-# list out from under the screenshot.
+# screen would put "235711" in whatever search box had the focus and filter
+# the list out from under the screenshot.
 gated_rows() {
   case "$1" in
     yard) echo 389 439 489 539 ;;
@@ -248,10 +249,18 @@ answer_gate() {
   # whatever had focus before -- the PIN never arrived, the dialog stayed open
   # and modal, and every row after it photographed the same blocked screen.
   # That is what turned nine tabs into four.
+  #
+  # And the PIN itself was wrong for a long time: this used to type "5216",
+  # a stale code left over from when home_screen.dart hardcoded
+  # `_kAccessCode = '5216'` directly, before AccessGate took over the four
+  # tabs with its own persisted, changeable code -- default "235711". The
+  # dialog never accepted "5216", so every attempt failed silently and each
+  # following gated row just appended another wrong "5216" onto the same
+  # still-open field.
   sleep 3
   click_in_window $kGateFieldX $kGateFieldY
   sleep 1
-  xdotool type --delay 40 "5216"
+  xdotool type --delay 40 "235711"
   sleep 1
   click_in_window $kGateOkX $kGateOkY
   sleep 3

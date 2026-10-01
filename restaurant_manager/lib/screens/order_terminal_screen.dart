@@ -96,6 +96,12 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   String _method = 'cash';
   bool _loading = true;
 
+  /// What the customer handed over, cash only -- read purely for the change
+  /// it lets the waiter compute before the drawer opens. It is never sent
+  /// to [_settle]: a restaurant bill settles for what it owes, same as
+  /// before, so a mistyped figure here cannot record the wrong takings.
+  final _cashTendered = TextEditingController();
+
   /// Line ids ticked for a split. Kept per ticket: switching tickets clears it,
   /// because carrying a selection across would let a waiter move a line off a
   /// bill they are no longer looking at.
@@ -123,6 +129,7 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _cashTendered.dispose();
     super.dispose();
   }
 
@@ -166,7 +173,10 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
     final match = _orders.where((o) => o['id'] == orderId);
     if (!mounted) return;
     setState(() {
-      if (_orderId != orderId) _selected.clear();
+      if (_orderId != orderId) {
+        _selected.clear();
+        _cashTendered.clear();
+      }
       _orderId = orderId;
       _ticketNo = match.isEmpty
           ? _ticketNo
@@ -1067,6 +1077,35 @@ class _OrderTerminalScreenState extends State<OrderTerminalScreen> {
             ],
             onChanged: (v) => setState(() => _method = v),
           ),
+          if (_method == 'cash') ...[
+            const SizedBox(height: GlassLiquidTheme.spacingSmall),
+            TextField(
+              controller: _cashTendered,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(labelText: 'Cash received'),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 4),
+            Builder(
+              builder: (context) {
+                final given = double.tryParse(_cashTendered.text);
+                final change = given == null ? null : given - _outstanding;
+                return Text(
+                  change == null
+                      ? 'Change due: —'
+                      : 'Change due: ${money.format(change < 0 ? 0 : change)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: change != null && change < 0
+                        ? GlassLiquidTheme.accentRed
+                        : GlassLiquidTheme.textTertiary,
+                  ),
+                );
+              },
+            ),
+          ],
           const SizedBox(height: GlassLiquidTheme.spacingSmall),
           Row(
             children: [

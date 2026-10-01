@@ -42,6 +42,7 @@ dist/
 # The reviewable form is the single page scripts/build_screenshot_gallery.py
 # folds them into.
 docs/screenshots/
+docs/screenshots_4k/
 gallery.html
 
 # Locally built release artifacts. The Linux AppImages and tarballs are built
@@ -49,3 +50,6 @@ gallery.html
 # they are output, not source, and each one is tens of megabytes.
 /_dist/
 __pycache__/
+
+# Downloaded market data for forex_terminal/tool/backtest (hundreds of MB).
+forex_terminal/tool/backtest/raw/

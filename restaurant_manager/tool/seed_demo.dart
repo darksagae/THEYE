@@ -27,6 +27,9 @@ Future<void> main() async {
     ..vatRate = 18
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/restaurant_manager/login.jpg',
+  );
 
   final rng = Random(31);
   for (final t in ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'Bar 1', 'Bar 2']) {
@@ -34,22 +37,42 @@ Future<void> main() async {
   }
 
   final menu = <int>[];
+  final menuNames = <int, String>{};
   for (final (name, price, cat) in [
-    ('Pilau with beef', 18000.0, 'Mains'),
-    ('Grilled tilapia', 32000.0, 'Mains'),
-    ('Chicken luwombo', 26000.0, 'Mains'),
-    ('Matoke and groundnut', 15000.0, 'Mains'),
-    ('Rolex', 6000.0, 'Snacks'),
-    ('Chips masala', 12000.0, 'Snacks'),
-    ('Soda', 2500.0, 'Drinks'),
-    ('Bottled water', 2000.0, 'Drinks'),
-    ('Fresh juice', 7000.0, 'Drinks'),
-    ('Coffee', 5000.0, 'Drinks'),
+    // Mains
+    ('Beef Burger', 24000.0, 'mains'),
+    ('Club Sandwich', 20000.0, 'mains'),
+    ('Pizza', 35000.0, 'mains'),
+    ('Chicken Wings', 26000.0, 'mains'),
+    ('Hot Dog', 15000.0, 'mains'),
+    ('Grilled Tilapia', 38000.0, 'mains'),
+    ('Roast Chicken', 32000.0, 'mains'),
+    ('Beef Curry', 28000.0, 'mains'),
+    ('Spaghetti', 22000.0, 'mains'),
+    ('Fried Rice', 18000.0, 'mains'),
+    // Sides
+    ('French Fries', 8000.0, 'sides'),
+    ('Onion Rings', 9000.0, 'sides'),
+    ('Chapati', 3000.0, 'sides'),
+    ('Samosa', 4000.0, 'sides'),
+    // Starters
+    ('Garden Salad', 12000.0, 'starters'),
+    ('Vegetable Soup', 10000.0, 'starters'),
+    // Puddings
+    ('Chocolate Cake', 11000.0, 'desserts'),
+    ('Ice Cream', 8000.0, 'desserts'),
+    ('Doughnut', 5000.0, 'desserts'),
+    // Drinks
+    ('Passion Juice', 6000.0, 'drinks'),
+    ('Milkshake', 12000.0, 'drinks'),
+    ('Coffee', 5000.0, 'drinks'),
   ]) {
-    menu.add(await db.addMenuItem(name, price, category: cat));
+    final id = await db.addMenuItem(name, price, category: cat);
+    menu.add(id);
+    menuNames[id] = name;
   }
 
-  await _photographDishes(db, menu);
+  await _photographDishes(db, menu, menuNames);
 
   // Tickets in every state, so the terminal and the kitchen board both have
   // something realistic on them.
@@ -86,62 +109,42 @@ Future<void> main() async {
   await db.close();
 }
 
-/// Puts the demo photographs on the dishes that have one.
+/// Puts the demo photographs on the dishes.
 ///
-/// Copied from `docs/demo_photos/` rather than fetched: these products work
-/// with no connection at all, and a seeder that needed one would be a poor
-/// advertisement for that. `scripts/fetch_demo_photos.py` is what put them
-/// there, once.
-///
-/// **Not every dish gets one, on purpose.** A real kitchen photographs some of
-/// its menu and never gets round to the rest, and both states have to look
-/// right — so the screenshots exercise the initials fallback rather than
-/// leaving it to the tests alone.
-Future<void> _photographDishes(RestaurantDatabase db, List<int> menu) async {
-  // Parallel to the menu list above, by position, and the same length as it.
-  // Both matter: one entry short at the front and every dish after the gap
-  // wears its neighbour's photograph, which is how this list first shipped --
-  // grilled tilapia showed a picture of chicken luwombo, and the coffee at the
-  // end fell off and showed its initials.
-  const slugs = <String?>[
-    null, //                0  Pilau with beef -- nothing usable in the public
-    //                         domain
-    null, //                1  Grilled tilapia -- likewise
-    'chicken-luwombo', //   2  Chicken luwombo
-    'matoke-groundnut', //  3  Matoke and groundnut
-    null, //                4  Rolex
-    'chips-masala', //      5  Chips masala
-    'soda', //              6  Soda
-    'bottled-water', //     7  Bottled water
-    'fresh-juice', //       8  Fresh juice
-    'coffee', //            9  Coffee
-  ];
-
+/// Copied from `tool/sample_photos/` rather than fetched: these products
+/// work with no connection at all, and a seeder that needed one would be a
+/// poor advertisement for that. Real photographs, not coloured placeholders
+/// with initials on them -- the whole argument for a picture-led grid is
+/// that a waiter recognises the dish by sight. CC0 and public-domain shots
+/// from Wikimedia Commons; see tool/sample_photos/SOURCES.txt. Full
+/// coverage this time, so the grid is never caught proving the initials
+/// fallback instead of the dish.
+Future<void> _photographDishes(
+  RestaurantDatabase db,
+  List<int> menu,
+  Map<int, String> menuNames,
+) async {
   final root = Directory.current.path;
+  final photoDir = Directory('$root/tool/sample_photos');
   final photos = await PhotoStore.directory();
   var put = 0;
 
-  for (var i = 0; i < menu.length && i < slugs.length; i++) {
-    final slug = slugs[i];
-    if (slug == null) continue;
-
-    final from = File('$root/../docs/demo_photos/restaurant_manager/$slug.jpg');
+  for (final id in menu) {
+    final slug = menuNames[id]!.toLowerCase().replaceAll(' ', '_');
+    final from = File('${photoDir.path}/$slug.jpg');
     if (!from.existsSync()) {
       print('  no photograph for $slug at ${from.path}');
       continue;
     }
-    final to = File('${photos.path}/dish_${menu[i]}.jpg');
+    final to = File('${photos.path}/dish_$id.jpg');
     await from.copy(to.path);
-    await db.setMenuItemImage(menu[i], to.path);
+    await db.setMenuItemImage(id, to.path);
     put++;
   }
 
-  // Loud rather than quiet: a photograph that failed to copy would otherwise
-  // show up as initials in a screenshot nobody looks at twice.
-  final wanted = slugs.where((s) => s != null).length;
   print(
-    put == wanted
+    put == menu.length
         ? '  $put dishes photographed'
-        : '  WARNING: $put of $wanted photographs copied',
+        : '  WARNING: $put of ${menu.length} photographs copied',
   );
 }

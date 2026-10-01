@@ -23,6 +23,9 @@ Future<void> main() async {
     ..vatRate = 0
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/membership_manager/login.jpg',
+  );
 
   final rng = Random(23);
   final monthly = await db.addPlan('Monthly', 120000, 30);

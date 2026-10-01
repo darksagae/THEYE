@@ -49,6 +49,9 @@ Future<void> main() async {
     ..vatRate = 0
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/secondary_manager/login.jpg',
+  );
 
   final rng = Random(11);
 

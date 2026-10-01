@@ -167,6 +167,26 @@ class ReplayBroker implements Broker {
   @override
   Stream<List<Position>> positions() => _positions.stream;
 
+  /// Replay positions never expire; they end only when closed.
+  final _settlements = StreamController<Settlement>.broadcast();
+
+  @override
+  Stream<Settlement> settlements() => _settlements.stream;
+
+  @override
+  bool get sizeIsStake => false;
+
+  @override
+  Future<Quote> quote(OrderRequest request) async => Quote(
+    stake: request.size,
+    currency: _account?.currency ?? 'USD',
+    // No fixed payout: the result is the price difference times the size.
+    // Saying so is better than inventing a break-even rate.
+    description:
+        '${request.side == Side.buy ? 'Long' : 'Short'}, '
+        'result follows the price',
+  );
+
   @override
   Future<OrderAck> place(OrderRequest request) async {
     final price = _priceAt(request.symbol, 100000);

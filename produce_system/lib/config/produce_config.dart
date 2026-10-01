@@ -30,6 +30,11 @@ class ProduceProfile {
   double bagThresholdKg;
   double payBelowThreshold;
   double payAtOrAboveThreshold;
+
+  /// Labour charged per bag on a Point of Entry sheet, deducted from the
+  /// seller's cash. Flat, unlike the truck pay rule above: the POE sheets
+  /// charge every bag the same whatever it weighs.
+  double poeLaborPerBag;
   String currency;
   String neonDatabaseUrl;
   /// The company's portal, e.g. `https://acme.7void.uk`. An address, not a
@@ -74,6 +79,7 @@ class ProduceProfile {
     this.bagThresholdKg = 150,
     this.payBelowThreshold = 1000,
     this.payAtOrAboveThreshold = 1500,
+    this.poeLaborPerBag = 1500,
     this.currency = 'UGX',
     this.neonDatabaseUrl = '',
     this.portalUrl = '',
@@ -103,6 +109,7 @@ class ProduceProfile {
         'bagThresholdKg': bagThresholdKg,
         'payBelowThreshold': payBelowThreshold,
         'payAtOrAboveThreshold': payAtOrAboveThreshold,
+        'poeLaborPerBag': poeLaborPerBag,
         'currency': currency,
         'portalUrl': portalUrl,
         'cloudToken': cloudToken,
@@ -133,6 +140,7 @@ class ProduceProfile {
         payBelowThreshold: (j['payBelowThreshold'] ?? 1000).toDouble(),
         payAtOrAboveThreshold:
             (j['payAtOrAboveThreshold'] ?? 1500).toDouble(),
+        poeLaborPerBag: (j['poeLaborPerBag'] ?? 1500).toDouble(),
         currency: j['currency'] ?? 'UGX',
         portalUrl: j['portalUrl'] ?? '',
         cloudToken: j['cloudToken'] ?? '',

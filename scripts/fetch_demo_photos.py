@@ -69,6 +69,8 @@ LONG_EDGE = 600
 # never heard of.
 WANTED = {
     'restaurant_manager': [
+        ('login', 'restaurant dining room interior', ['restaurant','dining','table']),
+        ('pilau-with-beef', 'pilaf rice', ['pilaf','pilau','rice']),
         ('grilled-tilapia', 'grilled tilapia fish', ['tilapia','fish']),
         ('chicken-luwombo', 'chicken stew bowl', ['chicken','stew']),
         ('matoke-groundnut', 'cooked green banana', ['banana','plantain','matoke']),
@@ -80,6 +82,7 @@ WANTED = {
         ('coffee', 'cup of coffee', ['coffee']),
     ],
     'pharma_pos': [
+        ('login', 'pharmacy shelves medicine', ['pharmacy','medicine','shelf']),
         ('paracetamol', 'white tablets pills', ['tablet','pill']),
         ('ibuprofen', 'ibuprofen tablets', ['ibuprofen','tablet','pill']),
         ('amoxicillin', 'capsules medicine', ['capsule']),
@@ -93,6 +96,7 @@ WANTED = {
         ('syringes', 'medical syringe', ['syringe']),
     ],
     'supermarket_pos': [
+        ('login', 'supermarket grocery aisle shelves', ['supermarket','grocery','aisle','shelf']),
         ('rice', 'white rice grains', ['rice']),
         ('posho', 'maize flour', ['flour','maize','meal']),
         ('sugar', 'white sugar', ['sugar']),
@@ -107,24 +111,69 @@ WANTED = {
         ('washing-powder', 'laundry detergent powder', ['detergent','washing powder','laundry']),
     ],
     'agri_pos': [
+        ('login', 'farm field crops agriculture', ['farm','field','crop']),
         ('maize-seed', 'corn kernels', ['maize','corn']),
         ('bean-seed', 'kidney beans dried', ['bean']),
-        ('dap-fertiliser', 'fertilizer', ['fertilizer','fertiliser']),
-        ('urea', 'urea fertilizer', ['urea','fertilizer','fertiliser']),
-        ('npk', 'fertilizer sack', ['fertilizer','fertiliser','sack','bag']),
-        ('pesticide', 'spray bottle garden', ['spray','pesticide','insecticide']),
-        ('layers-mash', 'poultry feed grain', ['feed','poultry','grain','wheat']),
-        ('knapsack-sprayer', 'knapsack sprayer', ['sprayer','spray']),
         ('watering-can', 'watering can', ['watering can','can']),
-        ('vaccine', 'glass vial medicine', ['vial','vaccine','ampoule']),
+        # No CC0/PDM photograph exists of a 50kg fertiliser sack (DAP, Urea,
+        # NPK all show initials for this reason -- a former 'dap-fertiliser'
+        # slug here was a title-filter false positive, "Nature's Fertilizer",
+        # an unrelated hiking-trail sign that had "fertilizer" in its title
+        # and nothing else to do with the product), a knapsack sprayer, or
+        # blue copper-fungicide powder -- searched under a dozen phrasings
+        # each, nothing but wrong subjects (salmon, saints, graffiti
+        # removal). Those rows keep the initials fallback.
+        # These three are pinned (searches turn up nothing worth a title
+        # filter): a grocer's sacks of grain and beans, a rack of amber
+        # dropper bottles, and three antique apothecary bottles. Generic
+        # rather than exact-product photographs, reused across the several
+        # catalogue rows that are visually the same kind of thing (any bag
+        # of granular fertiliser or feed looks like any other in a photo;
+        # the same is true of a bottle of liquid chemical or medicine) --
+        # true to what the row *is* without claiming to be that exact SKU.
+        ('grain-sacks', 'bag of grain', ['sack','bag','grain']),
+        ('medicine-bottles', 'brown glass bottle', ['bottle']),
+        ('chemical-bottles', 'brown glass bottle', ['bottle']),
     ],
     'car_sales_system': [
+        ('login', 'car dealership showroom lot', ['dealership','showroom','car lot','cars']),
         ('toyota-prado', 'toyota land cruiser prado', ['prado','land cruiser','toyota']),
         ('subaru-forester', 'subaru forester', ['forester','subaru']),
         ('mitsubishi-pajero', 'mitsubishi pajero', ['pajero','mitsubishi']),
         ('toyota-wish', 'toyota minivan', ['toyota','van','minivan']),
         ('honda-fit', 'honda fit hatchback', ['honda','fit','jazz']),
         ('toyota-coaster', 'toyota coaster bus', ['coaster','bus','toyota']),
+    ],
+    # These eight have no catalogue of their own -- their "stock" is pupils,
+    # members, tenants or trades, which is exactly the case this script's
+    # module docstring explains never gets a photograph. A single login-panel
+    # picture of the place or the desk, not a person, is a different thing.
+    'produce_system': [
+        ('login', 'fresh vegetables market crates', ['vegetable','produce','market','crate']),
+    ],
+    'movie_box': [
+        ('login', 'cinema theatre seats screen', ['cinema','theatre','theater','screen']),
+    ],
+    'school_manager': [
+        ('login', 'empty primary school classroom', ['classroom','school','desk']),
+    ],
+    'secondary_manager': [
+        ('login', 'secondary school building exterior', ['school','building']),
+    ],
+    'campus_manager': [
+        ('login', 'university campus building', ['university','campus','college']),
+    ],
+    'property_manager': [
+        ('login', 'modern house exterior real estate', ['house','property','home','building']),
+    ],
+    'membership_manager': [
+        ('login', 'gym fitness equipment interior', ['gym','fitness','equipment']),
+    ],
+    'social_manager': [
+        ('login', 'laptop computer desk office', ['laptop','computer','desk','office']),
+    ],
+    'forex_terminal': [
+        ('login', 'stock market candlestick chart', ['chart','candlestick','trading','market','stock']),
     ],
 }
 
@@ -137,12 +186,138 @@ WANTED = {
 # search is not consulted for it again. Reviewed, reproducible, and the reason
 # `--candidates` exists.
 PINNED = {
+    # First pull for "pharmacy shelves medicine" was a hand-painted museum
+    # vase with a running dog on it -- of no pharmacy whatsoever. This is an
+    # apothecary's own shelf of labelled bottles; old-fashioned, but it is
+    # actually medicine on actually a pharmacy shelf, and no one is in it.
+    'pharma_pos/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJwaGFybWFjeV9tZWRpY2luZV9ibGVzc195b3UtaW1hZ2Uta3ljZno3ZGcuanBn.jpg',
+        'title': 'Pharmacy shelf, medicine bottles', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/6046140/free-photo-image-pharmacy-medicine-bottles',
+    },
+    # First pull was a Volvo showroom -- another company's trademark on our
+    # demo login screen. This is an ordinary car park with no dealership
+    # signage at all, just cars.
+    'car_sales_system/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg3MTM1NDItaW1hZ2Uta3d2eGd5NmIuanBn.jpg',
+        'title': 'Vehicles, transportation, automobile photo', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/5401542/free-photo-image-cars-parking-lot-aerial',
+    },
+    # First pull was a real bingo hall with its own signage plastered over a
+    # former cinema's facade -- not a cinema, and somebody else's branding.
+    # This is the inside of an actual auditorium: red seats, nobody in them.
+    'movie_box/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxODU3MTI4LXdpa2ltZWRpYS1pbWFnZS1rb3dka2RqYy5qcGc.jpg',
+        'title': 'Theatre seats, rows', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8577128/free-photo-image-cinema-theatre-seats',
+    },
+    # First pull was a close crop of a beach hut's roofline -- nothing like
+    # a house. This is an ordinary residential street, no one on it.
+    'property_manager/login': {
+        'url': 'https://cdn.stocksnap.io/img-thumbs/960w/JDQIGEGDBB.jpg',
+        'title': 'Suburban Street', 'licence': 'cc0',
+        'source': 'https://stocksnap.io/photo/suburban-street-JDQIGEGDBB',
+    },
+    # "supermarket grocery aisle shelves" turns up nothing titled for an
+    # aisle; this is a supermarket's vegetable section, close enough for a
+    # login-panel picture of the place.
+    'supermarket_pos/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmwyMzIyMjM4MDU2NC1pbWFnZS1reWNqcXdzeC5qcGc.jpg',
+        'title': 'Vegetables in a supermarket', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/3524223/free-photo-image-supermarket-vegetables-food',
+    },
+    # "farm field crops agriculture" returns dated agency stills with people
+    # working the land; this is an empty field of a real crop, no one in it.
+    'agri_pos/login': {
+        'url': 'https://live.staticflickr.com/65535/2288311189_fb0cb14fa3.jpg',
+        'title': 'Rapeseed and sky, Yellow Mellow', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/16210667@N02/2288311189',
+    },
+    # A market stall's sacks of beans and grain -- stands in for any bagged
+    # feed row (layers mash, broiler starter): no CC0 photograph of the
+    # specific product exists, but this is genuinely a real photograph of
+    # bagged grain, not a stock illustration.
+    # Not the same photo as bean-seed.jpg's own sacks (which already used
+    # "Large sacks various beans seeds") -- this one for a visibly different
+    # row of open sacks, so two unrelated catalogue rows don't show pixel-
+    # identical pictures next to each other on the same POS grid.
+    'agri_pos/grain-sacks': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMTU5MDU3LWltYWdlLWt3dnc4ZTE2LmpwZw.jpg',
+        'title': 'Free variety beans, lentils, bags', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/1159057/free-photo-image-beans-lentils-bag',
+    },
+    # A rack of amber dropper bottles -- stands in for a veterinary medicine
+    # row (Newcastle vaccine, Oxytetracycline). First searches for "vaccine"
+    # or "medicine vial" return museum art and Getty stills of people being
+    # jabbed; this is genuinely bottled medicine, nobody in frame.
+    'agri_pos/medicine-bottles': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2MTE1MzYtaW1hZ2Uta3d2eG56bjIuanBn.jpg',
+        'title': 'Free medicine bottles image', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/611536/free-photo-image-medicine-bottle-pharmacy',
+    },
+    # Three coloured glass bottles -- stands in for a liquid-pesticide row
+    # (Rocket 44 EC, Dudu Acelamectin). "Pesticide bottle" and "insecticide"
+    # return a WWII mortar shell and NGO field photographs with people in
+    # them; this is real glass bottles of liquid, nothing else in frame.
+    'agri_pos/chemical-bottles': {
+        'url': 'https://cdn.stocksnap.io/img-thumbs/960w/0CPMDNMOIV.jpg',
+        'title': 'Clear, green and amber glass bottles', 'licence': 'cc0',
+        'source': 'https://stocksnap.io/photo/glass-bottles-0CPMDNMOIV',
+    },
+    # "vegetable market stall" search proper: this one is exactly that, and
+    # nobody is in the frame.
+    'produce_system/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzk2MjQyLXdpa2ltZWRpYS1pbWFnZS1rb3dib2JtZS5qcGc.jpg',
+        'title': 'Colorful fruit vegetables market stall', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8506742/free-photo-image-fruit-vegetable-market',
+    },
+    # "empty primary school classroom" finds nothing plain; this is rows of
+    # empty tables and chairs set up for exams, which reads as a classroom
+    # closely enough and has no one in it.
+    'school_manager/login': {
+        'url': 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA1L2ZsNjc2NjU2ODk4NS1pbWFnZS1rd2tmbmVpcS5qcGc.jpg',
+        'title': 'Exam hall tables chairs', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/3617879/free-photo-image-classroom-school-desk',
+    },
+    # A literal title match for once.
+    'secondary_manager/login': {
+        'url': 'https://live.staticflickr.com/65535/55394969103_e4a2c61d55_b.jpg',
+        'title': 'Secondary School Building', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/statelibraryofsouthaustralia/55394969103',
+    },
     # Search + title filter returns three wartime photographs and a Kermit
     # meme for this; the fifth was the only real cup of coffee in it.
     'restaurant_manager/coffee': {
         'url': 'https://live.staticflickr.com/65535/52556563265_1d8e116d9e_b.jpg',
         'title': 'Coffee', 'licence': 'cc0',
         'source': 'https://www.flickr.com/photos/196222237@N08/52556563265',
+    },
+    # "grilled tilapia fish" turns up almost nothing on Openverse, and what
+    # it does turn up under that title is a USDA plate of fried tofu. This is
+    # the one plated, lit, watermark-free grilled fish fillet the broader
+    # "grilled fish" search found.
+    'restaurant_manager/grilled-tilapia': {
+        'url': 'https://live.staticflickr.com/65535/53664020134_3716760900_b.jpg',
+        'title': 'Grilled Fish', 'licence': 'pdm',
+        'source': 'https://www.flickr.com/photos/42751184@N06/53664020134',
+    },
+    # No archive has a photograph titled for a Uganda-style beef pilau. This
+    # is spiced rice with no beef pieces visible in this particular bowl --
+    # close enough to stand in for the dish on a menu tile, and honestly
+    # closer to it than initials are.
+    'restaurant_manager/pilau-with-beef': {
+        'url': 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAzL2ZsNTE2NjgwNTU3NjEtaW1hZ2UuanBn.jpg',
+        'title': 'Savory Rice Pilaf', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/8735076/savory-rice-pilaf',
+    },
+    # "malaria medicine tablets" turns up wartime propaganda posters and
+    # public-health campaign photos, never a plain capsule. This is a
+    # generic blue/white capsule -- close enough for a shelf photo, and it
+    # is what the box would actually contain.
+    'pharma_pos/antimalarial': {
+        'url': 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJjYXBzdWxlX3doaXRlX2JsdWVfcGlsbC1pbWFnZS1reWJlNWUxZC5qcGc.jpg',
+        'title': 'Medicine capsule', 'licence': 'cc0',
+        'source': 'https://www.rawpixel.com/image/6040294/medicine-capsule-free-public-domain-cc0-photo',
     },
 }
 

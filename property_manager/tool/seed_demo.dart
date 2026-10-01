@@ -24,6 +24,9 @@ Future<void> main() async {
     ..vatRate = 0
     ..setupComplete = true;
   await config.save();
+  await config.importLoginImage(
+    '../docs/demo_photos/property_manager/login.jpg',
+  );
 
   var tickets = 0;
   final rng = Random(11);

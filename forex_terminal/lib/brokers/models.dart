@@ -142,6 +142,7 @@ class OrderRequest {
     this.stopLoss,
     this.takeProfit,
     this.reference,
+    this.minPayout,
   });
 
   final String symbol;
@@ -153,6 +154,88 @@ class OrderRequest {
   /// The local `orders` row this belongs to, so an acknowledgement or a
   /// rejection can be filed against the attempt that caused it.
   final String? reference;
+
+  /// The payout the trader was shown and agreed to. An adapter that prices
+  /// again at the moment of buying must refuse if the new price pays less --
+  /// otherwise the confirmation was of a number nobody traded at.
+  final double? minPayout;
+
+  OrderRequest withMinPayout(double? payout) => OrderRequest(
+    symbol: symbol,
+    side: side,
+    size: size,
+    stopLoss: stopLoss,
+    takeProfit: takeProfit,
+    reference: reference,
+    minPayout: payout,
+  );
+}
+
+/// What an order would cost and pay, asked before it is sent.
+///
+/// For a fixed-payout contract every field is set, and [breakEvenWinRate] is
+/// the number this whole object exists to put in front of the trader: how
+/// often they must be right just to stand still. For a position whose result
+/// follows the price there is no fixed payout, and the nullable fields say so
+/// rather than inventing one.
+class Quote {
+  const Quote({
+    required this.stake,
+    required this.currency,
+    required this.description,
+    this.payout,
+  });
+
+  /// What is at risk. On a fixed-payout contract, all of it is lost if wrong.
+  final double stake;
+  final String currency;
+
+  /// Returned in full if right, stake included. Null when the result is not
+  /// fixed in advance.
+  final double? payout;
+
+  /// What is being bought, in words: 'Rise, 5 minutes'.
+  final String description;
+
+  double? get profitIfRight => payout == null ? null : payout! - stake;
+
+  /// The fraction of trades that must win for the account to stand still:
+  /// stake / payout. At a payout of 1.9x that is 52.6%, and a coin flip loses.
+  double? get breakEvenWinRate =>
+      (payout == null || payout! <= 0) ? null : stake / payout!;
+}
+
+/// A position that ended without this desk closing it -- a contract that ran
+/// to expiry, most often.
+///
+/// Every figure is the broker's own. A desk that recorded only the trades it
+/// closed by hand would miss every one that settled on its own, and on a
+/// broker whose contracts expire in minutes that is almost all of them: the
+/// day's loss cap would read nothing while the account emptied.
+class Settlement {
+  const Settlement({
+    required this.brokerId,
+    required this.symbol,
+    required this.side,
+    required this.size,
+    required this.entry,
+    required this.exit,
+    required this.realised,
+    required this.openedAt,
+    required this.closedAt,
+  });
+
+  final String brokerId;
+  final String symbol;
+  final Side side;
+  final double size;
+  final double entry;
+  final double exit;
+
+  /// What the account gained or lost, in its own currency.
+  final double realised;
+  final DateTime openedAt;
+  final DateTime closedAt;
 }
 
 /// What came back. An order that was refused is still an answer, and is
@@ -218,6 +301,18 @@ class AccountSnapshot {
   /// anything the trader typed -- a demo account that says it is live is a
   /// nuisance; a live account that says it is demo is somebody's money.
   final bool isDemo;
+
+  /// The same account with a new balance. The practice flag is carried over
+  /// and never re-derived: a balance update must not be able to change it.
+  AccountSnapshot withBalance(double next) => AccountSnapshot(
+    accountId: accountId,
+    currency: currency,
+    balance: next,
+    isDemo: isDemo,
+    equity: equity,
+    margin: margin,
+    freeMargin: freeMargin,
+  );
 }
 
 /// What an adapter needs to open a connection. Only the account id is ever

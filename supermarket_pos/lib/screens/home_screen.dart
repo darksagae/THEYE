@@ -536,9 +536,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+              border: Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
             ),
             child: Row(
               children: [
@@ -598,9 +598,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+              border: Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.25),
@@ -641,10 +641,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(20),
                   border:
-                      Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+                      Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,12 +715,12 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: isHovered
                   ? const Color(0xFFFFF1E6)
-                  : (isSelected ? Colors.white.withOpacity(0.14) : Colors.transparent),
+                  : (isSelected ? GlassLiquidTheme.surfaceChip : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
               border: isHovered
                   ? Border.all(color: const Color(0xFFFFE4C7), width: 1)
                   : (isSelected
-                      ? Border.all(color: Colors.white.withOpacity(0.4), width: 1)
+                      ? Border.all(color: GlassLiquidTheme.borderStandard, width: 1)
                       : null),
               boxShadow: isHovered
                   ? [
@@ -733,7 +733,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   : (isSelected
                       ? [
                           BoxShadow(
-                            color: Colors.white.withOpacity(0.15),
+                            color: GlassLiquidTheme.surfaceChip,
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -746,7 +746,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon,
                   color: isHovered
                       ? Colors.black
-                      : (isSelected ? GlassLiquidTheme.textPrimary : Colors.white.withOpacity(0.7)),
+                      : (isSelected ? GlassLiquidTheme.textPrimary : GlassLiquidTheme.textSecondary),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -789,9 +789,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+              border: Border.all(color: GlassLiquidTheme.borderStandard, width: 1),
             ),
             child: Row(
               children: [
@@ -849,7 +849,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           children: [
                             FaIcon(FontAwesomeIcons.phone,
-                                size: 10, color: Colors.white.withOpacity(0.7)),
+                                size: 10, color: GlassLiquidTheme.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               _userPhone!,

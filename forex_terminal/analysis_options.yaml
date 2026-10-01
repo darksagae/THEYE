@@ -26,3 +26,12 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# `control_app/` is its own package with its own pubspec and its own CI job.
+# Analysed from here it cannot resolve `control_core` -- CI checks out fresh
+# and nothing has run `pub get` there -- so it failed this job on code that
+# is not this package's. Excluding it loses no coverage, and matches the
+# other products.
+analyzer:
+  exclude:
+    - control_app/**

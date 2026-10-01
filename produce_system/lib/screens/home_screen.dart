@@ -14,8 +14,10 @@ import 'package:theye_ui/theye_ui.dart';
 import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import 'expenses_loans_tab.dart';
 import 'history_screen.dart';
 import 'login_screen.dart';
+import 'poe_tab.dart';
 import 'settings_screen.dart';
 import 'trucks_tab.dart';
 import 'package:theye_ui/theme.dart';
@@ -206,19 +208,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<(String, IconData, Widget)> get _tabs => [
-    (
-      'Offloading',
+  /// The sidebar, filtered to what this account may open.
+  ///
+  /// The list itself is [TabAccess.visibleTo]; this only pairs each tab with
+  /// its icon and screen.
+  static const _screens = <String, (IconData, Widget)>{
+    TabAccess.poe: (FontAwesomeIcons.clipboardList, PoeTab()),
+    TabAccess.offloading: (
       FontAwesomeIcons.truckRampBox,
-      const TrucksTab(kind: 'offloading'),
+      TrucksTab(kind: 'offloading'),
     ),
-    (
-      'Onloading',
+    TabAccess.onloading: (
       FontAwesomeIcons.truckFast,
-      const TrucksTab(kind: 'onloading'),
+      TrucksTab(kind: 'onloading'),
     ),
-    ('Trucks', FontAwesomeIcons.truck, const HistoryScreen()),
-    ('Settings', FontAwesomeIcons.gear, const SettingsScreen()),
+    TabAccess.trucks: (FontAwesomeIcons.truck, HistoryScreen()),
+    TabAccess.expenses: (FontAwesomeIcons.wallet, ExpensesLoansTab()),
+    TabAccess.settings: (FontAwesomeIcons.gear, SettingsScreen()),
+  };
+
+  List<(String, IconData, Widget)> get _tabs => [
+    for (final (id, label) in TabAccess.visibleTo(Session.instance))
+      (label, _screens[id]!.$1, _screens[id]!.$2),
   ];
 
   /// The sidebar restated as sections the keyboard layer can bind.
@@ -235,9 +246,12 @@ class _HomeScreenState extends State<HomeScreen> {
   };
 
   static const _aliases = <String, List<String>>{
+    'POE': ['point of entry', 'entry', 'sheet', 'farmers', 'sellers'],
     'Offloading': ['in', 'intake', 'receive', 'unload', 'weigh in'],
     'Onloading': ['out', 'dispatch', 'load', 'weigh out'],
     'Trucks': ['history', 'lorries', 'vehicles', 'weighbridge', 'tickets'],
+    'Expenses & Loans': ['expenses', 'loans', 'advances', 'spending', 'money'],
+    'Expenses': ['spending', 'money', 'costs'],
     'Settings': ['configure', 'setup', 'staff', 'preferences'],
   };
 
@@ -397,7 +411,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       _buildSidebar(),
-                      Expanded(child: _tabs[_index].$3),
+                      // Clamped: the sidebar is built from what this account
+                      // may open, and a manager signing out and a staff
+                      // member signing in leaves the old index past its end.
+                      Expanded(
+                        child: _tabs[_index.clamp(0, _tabs.length - 1)].$3,
+                      ),
                       if (_barVisible)
                         ShortcutButtonBar(
                           screenActions: ShortcutBus.instance.actions,
@@ -425,10 +444,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
                 width: 1,
               ),
               boxShadow: [
@@ -471,10 +490,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassLiquidTheme.surfacePanel,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.25),
+                    color: GlassLiquidTheme.borderStandard,
                     width: 1,
                   ),
                 ),
@@ -544,14 +563,14 @@ class _HomeScreenState extends State<HomeScreen> {
               color: isHovered
                   ? const Color(0xFFFFF1E6)
                   : (isSelected
-                        ? Colors.white.withOpacity(0.14)
+                        ? GlassLiquidTheme.surfaceChip
                         : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
               border: isHovered
                   ? Border.all(color: const Color(0xFFFFE4C7), width: 1)
                   : (isSelected
                         ? Border.all(
-                            color: Colors.white.withOpacity(0.4),
+                            color: GlassLiquidTheme.borderStandard,
                             width: 1,
                           )
                         : null),
@@ -566,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   : (isSelected
                         ? [
                             BoxShadow(
-                              color: Colors.white.withOpacity(0.15),
+                              color: GlassLiquidTheme.surfaceChip,
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -581,7 +600,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? Colors.black
                       : (isSelected
                             ? GlassLiquidTheme.textPrimary
-                            : Colors.white.withOpacity(0.7)),
+                            : GlassLiquidTheme.textSecondary),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -599,6 +618,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           : FontWeight.normal,
                       fontSize: 14,
                     ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -631,10 +651,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: GlassLiquidTheme.surfacePanel,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withOpacity(0.25),
+                color: GlassLiquidTheme.borderStandard,
                 width: 1,
               ),
             ),
@@ -703,7 +723,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             FaIcon(
                               FontAwesomeIcons.phone,
                               size: 10,
-                              color: Colors.white.withOpacity(0.7),
+                              color: GlassLiquidTheme.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(

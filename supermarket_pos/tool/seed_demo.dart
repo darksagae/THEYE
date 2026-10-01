@@ -43,6 +43,12 @@ void main() {
     p.currency = 'UGX';
     p.receiptFooter = 'Thank you. Please keep your receipt for exchanges.';
     p.setupComplete = true;
+    // The config method only copies the file and hands back where it landed;
+    // it does not touch the profile itself, so the caller is the one that
+    // has to record the path before saving.
+    p.loginImagePath = await PosConfig.instance.importLoginImage(
+      '../docs/demo_photos/supermarket_pos/login.jpg',
+    );
     await PosConfig.instance.save();
 
     final db = PosDatabase.instance;

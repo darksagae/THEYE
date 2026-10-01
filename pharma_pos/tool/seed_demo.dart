@@ -43,6 +43,12 @@ void main() {
     p.currency = 'UGX';
     p.receiptFooter = 'Goods once sold are not returnable without a receipt.';
     p.setupComplete = true;
+    // The config method only copies the file and hands back where it landed;
+    // it does not touch the profile itself, so the caller is the one that
+    // has to record the path before saving.
+    p.loginImagePath = await PosConfig.instance.importLoginImage(
+      '../docs/demo_photos/pharma_pos/login.jpg',
+    );
     await PosConfig.instance.save();
 
     final db = PosDatabase.instance;
@@ -321,21 +327,22 @@ Future<void> _photographStock(List<int> ids) async {
   const slugs = <String?>[
     'paracetamol', // 0  Paracetamol 500mg
     'ibuprofen', //    1  Ibuprofen 400mg
-    // Nothing in the public domain that reads as a box of amoxicillin at
-    // thumbnail size -- the best match was an unidentifiable pink blur,
-    // which is worse than the initials it would have replaced.
-    null, //           2  Amoxicillin 250mg
-    null, //           3  Coartem
+    'amoxicillin', //  2  Amoxicillin 250mg
+    'antimalarial', // 3  Coartem
+    // Still nothing usable in the public domain for these three -- ORS
+    // sachets, surgical spirit and gauze all turn up nothing that is
+    // recognisably the product rather than a generic bottle or a wartime
+    // bandaging illustration, which would mislead worse than initials.
     null, //           4  ORS sachets
     null, //           5  Zinc
     null, //           6  Cetirizine
     null, //           7  Metformin
     null, //           8  Amlodipine
-    null, //           9  Cough syrup
+    'cough-syrup', //  9  Cough syrup
     null, //          10  Surgical spirit
     null, //          11  Gauze roll
     'gloves', //      12  Latex gloves
-    null, //          13  Digital thermometer
+    'thermometer', // 13  Digital thermometer
     'syringes', //    14  Insulin syringes
   ];
 

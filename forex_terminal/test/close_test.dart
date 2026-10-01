@@ -124,7 +124,9 @@ void main() {
   test('a live close posts a matching pair of ledger lines', () async {
     await startOn(_LiveReplayBroker());
     await ForexDatabase.instance.saveLimits(
-      const RiskLimits(liveArmed: true),
+      // The practice gate is tested on its own in risk_test. Here it would
+      // only stand between this test and the ledger branch it is about.
+      const RiskLimits(liveArmed: true, minDemoTrades: 0),
       operator: 'manager',
     );
 

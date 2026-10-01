@@ -100,6 +100,10 @@ class _LoginScreenState extends State<LoginScreen>
       s.accountId = row['id'] as int;
       s.username = row['username'] as String;
       s.role = row['role'] as String;
+      // What the manager has granted this account beyond POE. Read at
+      // sign-in, so a grant takes effect the next time they sign in rather
+      // than under their hands mid-shift.
+      s.tabs = TabAccess.parse(row['tabs'] as String?);
       await ProduceDatabase.instance.audit(s.username, 'login', 'role=${s.role}');
 
       if (!mounted) return;
@@ -270,9 +274,9 @@ class _LoginScreenState extends State<LoginScreen>
         width: 450,
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
+          color: GlassLiquidTheme.surfacePanel,
           borderRadius: BorderRadius.circular(GlassLiquidTheme.radiusXXLarge),
-          border: Border.all(color: Colors.white.withOpacity(0.25)),
+          border: Border.all(color: GlassLiquidTheme.borderStandard),
           boxShadow: [
             BoxShadow(
               color: GlassLiquidTheme.glassShadowLarge,
@@ -499,15 +503,19 @@ class _LoginScreenState extends State<LoginScreen>
       child: GlassButton(
         onPressed: _isLoading ? null : _handleLogin,
         isEnabled: !_isLoading,
-        backgroundColor: GlassLiquidTheme.accentBlue.withOpacity(0.2),
-        borderColor: GlassLiquidTheme.accentBlue.withOpacity(0.5),
+        // Was a 20%-opacity fill under textPrimary text -- washed-out grey
+        // on the light theme's white card, and near-invisible in dark mode
+        // too. Solid accentBlue with white text, the same fix car sales'
+        // login button already made for the same reason.
+        backgroundColor: GlassLiquidTheme.accentBlue,
+        borderColor: GlassLiquidTheme.accentBlue,
         child: _isLoading
-            ? SizedBox(
+            ? const SizedBox(
                 height: 20,
                 width: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(GlassLiquidTheme.textPrimary),
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
             : Row(
@@ -517,13 +525,13 @@ class _LoginScreenState extends State<LoginScreen>
                     'Sign In',
                     style: GlassLiquidTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: GlassLiquidTheme.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(width: GlassLiquidTheme.spacingSmall),
-                  FaIcon(
+                  const FaIcon(
                     FontAwesomeIcons.arrowRight,
-                    color: GlassLiquidTheme.textPrimary,
+                    color: Colors.white,
                     size: 16,
                   ),
                 ],

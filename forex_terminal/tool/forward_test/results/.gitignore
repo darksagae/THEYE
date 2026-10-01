@@ -1,0 +1,4 @@
+engine.log
+stdout.log
+engine.pid
+*.tmp

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:theye_ui/theye_ui.dart';
 
+import '../config/produce_config.dart';
 import '../db/produce_database.dart';
 import '../models/models.dart';
+import 'day_picker.dart';
+import 'poe_sheet_screen.dart';
 import 'truck_entry_screen.dart';
 
 /// Offloading and Onloading share this tab — the same weighing workflow in
-/// opposite directions. Open trucks continue where they stopped; registered
-/// trucks are viewable from History.
+/// opposite directions. A day at a time: POE sheets filed to this side and
+/// trucks registered on the chosen date, with any truck still being weighed
+/// kept at the top whatever day it was started.
 class TrucksTab extends StatefulWidget {
   final String kind; // 'offloading' | 'onloading'
   const TrucksTab({super.key, required this.kind});
@@ -19,15 +24,50 @@ class TrucksTab extends StatefulWidget {
 }
 
 class _TrucksTabState extends State<TrucksTab> {
+  final _money = NumberFormat('#,##0');
+  DateTime _day = dayOf(DateTime.now());
   List<Map<String, dynamic>> _open = [];
+
+  /// Everything filed here on [_day]: POE sheets saved to this side, and
+  /// trucks registered on it. Newest first.
+  List<({bool poe, String at, Map<String, dynamic> row})> _records = [];
 
   Future<void> _load() async {
     final d = await ProduceDatabase.instance.db;
-    final rows = await d.query('trucks',
+    final key = dayKey(_day);
+    final open = await d.query('trucks',
         where: "kind = ? AND status = 'open'",
         whereArgs: [widget.kind],
         orderBy: 'started_at DESC');
-    setState(() => _open = rows);
+    final trucks = await d.rawQuery('''
+      SELECT t.*, COALESCE(SUM(b.kg), 0) AS total_kg, COUNT(b.id) AS bags
+        FROM trucks t
+        LEFT JOIN bag_weights b ON b.truck_id = t.id
+       WHERE t.kind = ? AND t.status = 'registered'
+         AND substr(COALESCE(t.registered_at, t.started_at), 1, 10) = ?
+       GROUP BY t.id''', [widget.kind, key]);
+    final sheets = await d.rawQuery('''
+      SELECT s.*, COALESCE(SUM(b.kg), 0) AS total_kg,
+             COUNT(CASE WHEN b.kg > 0 THEN 1 END) AS bags
+        FROM poe_sheets s
+        LEFT JOIN poe_bags b ON b.sheet_id = s.id
+       WHERE s.filed_as = ? AND substr(s.registered_at, 1, 10) = ?
+       GROUP BY s.id''', [widget.kind, key]);
+    final records = [
+      for (final t in trucks)
+        (
+          poe: false,
+          at: (t['registered_at'] ?? t['started_at']) as String,
+          row: t,
+        ),
+      for (final s in sheets)
+        (poe: true, at: s['registered_at'] as String, row: s),
+    ]..sort((a, b) => b.at.compareTo(a.at));
+    if (!mounted) return;
+    setState(() {
+      _open = open;
+      _records = records;
+    });
   }
 
   @override
@@ -138,14 +178,49 @@ class _TrucksTabState extends State<TrucksTab> {
   @override
   Widget build(BuildContext context) {
     final offloading = widget.kind == 'offloading';
+    final colour =
+        offloading ? GlassLiquidTheme.accentGreen : GlassLiquidTheme.accentOrange;
+    final currency = ProduceConfig.instance.profile.currency;
+    final kg = _records.fold<num>(0, (a, r) => a + (r.row['total_kg'] as num));
+    final poeNet = _records
+        .where((r) => r.poe)
+        .fold<double>(0, (a, r) => a + poeRowNet(r.row));
+    final dayLabel = DateFormat('EEE d MMM').format(_day);
+
+    Widget sectionTitle(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          child: Text(text,
+              style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: GlassLiquidTheme.textSecondary)),
+        );
+
+    Future<void> openTruck(Map<String, dynamic> t) async {
+      await Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => TruckEntryScreen(
+                  truckId: t['id'] as int,
+                  readOnly: t['status'] == 'registered')));
+      _load();
+    }
+
     return GlassScreen(
       header: GlassHeader(
         icon: offloading ? Icons.download : Icons.upload,
         title: offloading
             ? 'Offloading — goods coming in'
             : 'Onloading — goods going out',
-        pill: '${_open.length} open',
+        pill: '${_records.length} on $dayLabel',
         actions: [
+          DayPicker(
+            day: _day,
+            onChanged: (d) {
+              setState(() => _day = d);
+              _load();
+            },
+          ),
           GlassActionButton(
             icon: FontAwesomeIcons.truck,
             label: 'New truck',
@@ -153,37 +228,61 @@ class _TrucksTabState extends State<TrucksTab> {
           ),
         ],
       ),
-      child: _open.isEmpty
-          ? const GlassEmptyState(
+      child: ListView(children: [
+        if (_open.isNotEmpty) ...[
+          sectionTitle('Still open'),
+          for (final t in _open)
+            GlassListCard(
               icon: FontAwesomeIcons.truck,
-              title: 'No open trucks',
-              subtitle: 'Start a truck to begin weighing',
-            )
-          : ListView.builder(
-              itemCount: _open.length,
-              itemBuilder: (_, i) {
-                final t = _open[i];
-                return GlassListCard(
-                  icon: FontAwesomeIcons.truck,
-                  iconColor: offloading
-                      ? GlassLiquidTheme.accentGreen
-                      : GlassLiquidTheme.accentOrange,
-                  title:
-                      '${t['truck_plate']} · ${t['seller']} → ${t['buyer']}',
+              iconColor: colour,
+              title: '${t['truck_plate']} · ${t['seller']} → ${t['buyer']}',
+              subtitle:
+                  '${t['commodity']} · started ${DateFormat('dd MMM HH:mm').format(DateTime.parse(t['started_at'] as String))} · ${t['operator']}',
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openTruck(t),
+            ),
+        ],
+        sectionTitle(_records.isEmpty
+            ? 'Nothing recorded on $dayLabel'
+            : 'Recorded on $dayLabel · ${_records.length} · '
+                '${_money.format(kg)} kg'
+                '${poeNet != 0 ? ' · POE net $currency ${_money.format(poeNet)}' : ''}'),
+        for (final r in _records)
+          r.poe
+              ? GlassListCard(
+                  icon: FontAwesomeIcons.clipboardList,
+                  iconColor: colour,
+                  title: r.row['name'] as String,
+                  chips: [GlassChip(label: 'POE', color: colour)],
                   subtitle:
-                      '${t['commodity']} · started ${DateFormat('dd MMM HH:mm').format(DateTime.parse(t['started_at'] as String))} · ${t['operator']}',
-                  trailing: const Icon(Icons.chevron_right),
+                      '${_money.format(r.row['total_kg'])} kg · ${r.row['bags']} bags · '
+                      'Net $currency ${_money.format(poeRowNet(r.row))}'
+                      '${Session.instance.seesLoans && ((r.row['loan_settled'] as num?) ?? 0) > 0 ? ' · settled ${_money.format(r.row['loan_settled'])} of ${r.row['trader']}\'s loan' : ''}'
+                      ' · ${DateFormat('HH:mm').format(DateTime.parse(r.at))} · ${r.row['operator']}',
+                  trailing: const Icon(Icons.visibility),
                   onTap: () async {
                     await Navigator.push(
                         context,
                         MaterialPageRoute(
                             builder: (_) =>
-                                TruckEntryScreen(truckId: t['id'] as int)));
+                                PoeSheetScreen(sheetId: r.row['id'] as int)));
                     _load();
                   },
-                );
-              },
-            ),
+                )
+              : GlassListCard(
+                  icon: FontAwesomeIcons.truck,
+                  iconColor: colour,
+                  title:
+                      '${r.row['truck_plate']} · ${r.row['seller']} → ${r.row['buyer']}',
+                  chips: [GlassChip(label: 'TRUCK', color: colour)],
+                  subtitle:
+                      '${r.row['commodity']} · ${r.row['bags']} bags · '
+                      '${_money.format(r.row['total_kg'])} kg · '
+                      '${DateFormat('HH:mm').format(DateTime.parse(r.at))} · ${r.row['operator']}',
+                  trailing: const Icon(Icons.visibility),
+                  onTap: () => openTruck(r.row),
+                ),
+      ]),
     );
   }
 }

@@ -70,6 +70,12 @@ void main() {
     p.payBelowThreshold = 1000;
     p.payAtOrAboveThreshold = 1500;
     p.setupComplete = true;
+    // Mirrors what the setup wizard's own upload button does: the config
+    // method only copies the file, the caller is the one that records where
+    // it landed.
+    p.loginImagePath = await ProduceConfig.instance.importLoginImage(
+      '../docs/demo_photos/produce_system/login.jpg',
+    );
     await ProduceConfig.instance.save();
 
     final d = await ProduceDatabase.instance.db;
