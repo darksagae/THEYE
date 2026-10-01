@@ -7,7 +7,8 @@
 //   PORTAL_USER=... PORTAL_PASS=... flutter test tool/screenshot_live.dart
 //
 // Writes PNGs to build/screenshots/. A one-off demo tool, not shipped code.
-// ignore_for_file: avoid_print
+// ignore_for_file: avoid_print, depend_on_referenced_packages
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 
 import 'dart:io';
 import 'dart:ui' as ui;
