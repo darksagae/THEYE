@@ -1,0 +1,106 @@
+Data:
+  EURUSD: 2026-03-02 .. 2026-08-28, out-of-sample from 2026-06-30
+  GBPUSD: 2026-03-02 .. 2026-08-28, out-of-sample from 2026-06-30
+  USDJPY: 2026-03-02 .. 2026-08-28, out-of-sample from 2026-06-30
+  AUDUSD: 2026-03-02 .. 2026-08-28, out-of-sample from 2026-06-30
+  XAUUSD: 2026-03-02 .. 2026-08-28, out-of-sample from 2026-06-30
+
+==== 1-minute contracts: all five instruments pooled ====
+strategy                              trades   win%  ties%    in%   out% z vs 50% $/100 @1.90
+Bollinger 20,2 reversal               105636  50.17   5.37  50.52  49.46     1.11       -4.68
+RSI 14 reversal (30/70)                79626  49.56   5.28  49.68  49.32    -2.47       -5.83
+3 same candles, then reverse          181469  49.45   4.90  49.86  48.60    -4.73       -6.05
+Trend + RSI pullback                   51933  49.38   5.76  49.52  49.11    -2.82       -6.18
+Stochastic 14,3 reversal (20/80)      366958  48.29   5.94  48.55  47.78   -20.75       -8.25
+Fade last 5 min                       880623  48.08   5.84  48.35  47.52   -36.09       -8.65
+Always Rise                           901380  47.11   5.99  47.27  46.79   -54.83      -10.49
+Random coin flip (baseline)           901380  47.01   5.99  47.17  46.68   -56.80      -10.68
+Engulfing candle                       56568  46.46   4.18  46.47  46.44   -16.84      -11.73
+Follow last 5 min                     880623  46.08   5.84  46.21  45.82   -73.60      -12.45
+Trend: price vs EMA 50                901380  46.04   5.99  46.23  45.64   -75.26      -12.53
+Follow last candle                    846314  45.86   5.53  45.97  45.64   -76.18      -12.87
+3 same candles, then follow           181469  45.65   4.90  45.57  45.83   -37.04      -13.26
+MACD 12,26,9 signal cross              73232  45.23   5.85  45.26  45.17   -25.81      -14.06
+RSI 14 momentum (70/30)                79626  45.16   5.28  45.33  44.84   -27.31      -14.19
+15-min breakout                       125956  44.92   5.06  45.01  44.73   -36.07      -14.65
+EMA 9/21 crossover                     42815  44.49   5.91  44.67  44.12   -22.81      -15.47
+Bollinger 20,2 breakout               105636  44.46   5.37  44.55  44.27   -36.04      -15.53
+
+  Best in-sample per instrument, then traded out-of-sample (1 min):
+   EURUSD: Bollinger 20,2 reversal            in 49.51% (14229)  ->  out 48.02% (6972)
+   GBPUSD: Bollinger 20,2 reversal            in 50.28% (14414)  ->  out 48.38% (7083)
+   USDJPY: Bollinger 20,2 reversal            in 50.35% (14022)  ->  out 49.46% (7156)
+   AUDUSD: Bollinger 20,2 reversal            in 49.65% (14180)  ->  out 48.43% (7029)
+   XAUUSD: Bollinger 20,2 reversal            in 52.92% (13684)  ->  out 53.09% (6867)
+
+==== 5-minute contracts: all five instruments pooled ====
+strategy                              trades   win%  ties%    in%   out% z vs 50% $/100 @1.90
+RSI 14 reversal (30/70)                27164  52.63   2.09  52.83  52.23     8.66       -0.01
+Trend + RSI pullback                   21377  51.92   2.09  52.16  51.45     5.60       -1.36
+Bollinger 20,2 reversal                47823  51.90   2.21  52.08  51.53     8.30       -1.39
+Stochastic 14,3 reversal (20/80)      103483  50.93   2.31  50.96  50.87     6.00       -3.23
+3 same candles, then reverse           87003  50.73   2.03  50.84  50.50     4.30       -3.62
+Fade last 5 min                       179843  50.26   2.33  50.24  50.30     2.20       -4.51
+Random coin flip (baseline)           180773  48.91   2.29  48.90  48.93    -9.29       -7.08
+Always Rise                           180773  48.90   2.29  48.76  49.18    -9.36       -7.09
+Engulfing candle                       45381  48.36   1.86  48.34  48.39    -7.00       -8.12
+Follow last candle                    178221  47.97   2.28  47.91  48.10   -17.12       -8.85
+Follow last 5 min                     179843  47.41   2.33  47.57  47.09   -21.97       -9.92
+MACD 12,26,9 signal cross              57283  47.36   2.39  47.24  47.60   -12.64      -10.02
+Trend: price vs EMA 50                180773  47.29   2.29  47.31  47.25   -23.04      -10.15
+3 same candles, then follow            87003  47.24   2.03  47.20  47.32   -16.28      -10.24
+EMA 9/21 crossover                     34836  46.47   2.37  46.48  46.46   -13.16      -11.70
+15-min breakout                        67087  46.47   2.11  46.49  46.41   -18.31      -11.72
+Bollinger 20,2 breakout                47823  45.89   2.21  45.84  45.99   -17.96      -12.80
+RSI 14 momentum (70/30)                27164  45.28   2.09  45.23  45.38   -15.57      -13.97
+
+  Best in-sample per instrument, then traded out-of-sample (5 min):
+   EURUSD: Bollinger 20,2 reversal            in 51.55% (6399)  ->  out 51.14% (3160)
+   GBPUSD: Bollinger 20,2 reversal            in 51.51% (6562)  ->  out 51.44% (3219)
+   USDJPY: RSI 14 reversal (30/70)            in 52.58% (3669)  ->  out 50.84% (1961)
+   AUDUSD: RSI 14 reversal (30/70)            in 54.47% (3554)  ->  out 53.59% (1799)
+   XAUUSD: RSI 14 reversal (30/70)            in 54.94% (3262)  ->  out 52.27% (1739)
+
+==== 15-minute contracts: all five instruments pooled ====
+strategy                              trades   win%  ties%    in%   out% z vs 50% $/100 @1.90
+RSI 14 reversal (30/70)                16547  52.69   1.11  52.71  52.64     6.91        0.10
+Bollinger 20,2 reversal                33121  52.11   1.07  52.36  51.62     7.70       -0.98
+Trend + RSI pullback                   16044  51.83   1.24  52.09  51.31     4.63       -1.53
+Stochastic 14,3 reversal (20/80)       47700  51.02   1.14  51.01  51.04     4.45       -3.06
+3 same candles, then reverse           44130  50.75   1.19  51.12  50.01     3.17       -3.57
+Fade last 5 min                        60217  50.72   1.21  50.81  50.54     3.54       -3.63
+Always Rise                            60285  49.46   1.29  49.35  49.69    -2.64       -6.02
+Random coin flip (baseline)            60285  49.34   1.29  49.27  49.49    -3.24       -6.25
+Follow last candle                     60034  48.80   1.28  48.95  48.49    -5.89       -7.28
+Engulfing candle                       29537  48.71   1.04  48.70  48.74    -4.43       -7.45
+MACD 12,26,9 signal cross              37093  48.67   1.29  48.50  49.03    -5.10       -7.52
+Follow last 5 min                      60217  48.06   1.21  48.00  48.19    -9.50       -8.68
+3 same candles, then follow            44130  48.05   1.19  47.81  48.54    -8.19       -8.70
+EMA 9/21 crossover                     24924  47.94   1.18  47.81  48.19    -6.51       -8.92
+Trend: price vs EMA 50                 60285  47.89   1.29  47.95  47.76   -10.38       -9.02
+15-min breakout                        39575  47.19   1.21  47.04  47.49   -11.18      -10.34
+Bollinger 20,2 breakout                33121  46.82   1.07  46.70  47.05   -11.58      -11.04
+RSI 14 momentum (70/30)                16547  46.21   1.11  46.28  46.07    -9.76      -12.21
+
+  Best in-sample per instrument, then traded out-of-sample (15 min):
+   EURUSD: RSI 14 reversal (30/70)            in 52.43% (2262)  ->  out 54.19% (1087)
+   GBPUSD: Trend + RSI pullback               in 52.14% (2223)  ->  out 51.06% (1130)
+   USDJPY: RSI 14 reversal (30/70)            in 53.13% (2221)  ->  out 51.48% (1183)
+   AUDUSD: RSI 14 reversal (30/70)            in 54.56% (2205)  ->  out 51.91% (1100)
+   XAUUSD: RSI 14 reversal (30/70)            in 53.66% (2022)  ->  out 51.13% (1062)
+
+==== Cells beating 52.63% (1.90x break-even) ====
+  cells tested: 255
+  above break-even in-sample: 11
+  ... and still above out-of-sample: 4
+     AUDUSD 5m RSI 14 reversal (30/70): in 54.47% (3554) out 53.59% (1799)
+     AUDUSD 15m Bollinger 20,2 reversal: in 52.95% (4465) out 52.86% (2238)
+     XAUUSD 1m Bollinger 20,2 reversal: in 52.92% (13684) out 53.09% (6867)
+     XAUUSD 5m Bollinger 20,2 reversal: in 53.56% (6187) out 53.15% (3110)
+  ... and significantly so (z>1.96) in both halves: 0
+
+==== Staking plans, $1,000 account, 1.90x payout, 2,000 trades, 20,000 runs ====
+  true win rate 50.00%:  flat 1% stake -> median $    336,  99.5% end below start | martingale $1 base ->  80.2% wiped out, median $    497
+  true win rate 52.00%:  flat 1% stake -> median $    719,  78.5% end below start | martingale $1 base ->  68.2% wiped out, median $    591
+  true win rate 52.63%:  flat 1% stake -> median $    903,  59.1% end below start | martingale $1 base ->  63.8% wiped out, median $    636
+  true win rate 54.00%:  flat 1% stake -> median $   1538,  15.8% end below start | martingale $1 base ->  54.3% wiped out, median $    761

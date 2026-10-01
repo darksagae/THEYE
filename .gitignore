@@ -50,3 +50,6 @@ gallery.html
 # they are output, not source, and each one is tens of megabytes.
 /_dist/
 __pycache__/
+
+# Downloaded market data for forex_terminal/tool/backtest (hundreds of MB).
+forex_terminal/tool/backtest/raw/
