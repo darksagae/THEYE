@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 7286 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 22:56 UTC
+Forward test on Deriv's live feed: 7332 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 23:55 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -24,12 +24,12 @@ RSI14 30/70                                     291   46.7  [41.0- 52.5]  -2.0  
 == synthetic, 5-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
 BB20 3.0 reversal                                25   56.0  [36.5- 75.5]  +0.3    +9.2   +6.4   +3.6
-RSI14 30/70                                     327   53.2  [47.8- 58.6]  +0.2    +3.8   +1.1   -1.6
-RSI7 20/80 + BB20 2.5                            83   53.0  [42.3- 63.7]  +0.1    +3.4   +0.7   -1.9
-RSI7 15/85                                      120   52.5  [43.6- 61.4]  -0.0    +2.4   -0.3   -2.9
-Coin flip (control)                            1914   51.8  [49.5- 54.0]  -0.7    +1.0   -1.6   -4.2
-EMA 9/21 cross (control)                        414   51.2  [46.4- 56.0]  -0.6    -0.1   -2.7   -5.3
-RSI14 20/80                                      26   50.0  [30.8- 69.2]  -0.3    -2.5   -5.0   -7.5
+RSI7 15/85                                      123   52.8  [44.0- 61.7]  +0.0    +3.0   +0.4   -2.2
+RSI14 30/70                                     332   52.7  [47.3- 58.1]  +0.0    +2.8   +0.2   -2.5
+RSI7 20/80 + BB20 2.5                            84   52.4  [41.7- 63.1]  -0.0    +2.1   -0.5   -3.1
+Coin flip (control)                            1944   51.6  [49.4- 53.9]  -0.9    +0.7   -1.9   -4.5
+EMA 9/21 cross (control)                        420   51.2  [46.4- 56.0]  -0.6    -0.2   -2.7   -5.3
+RSI14 20/80                                      27   48.1  [29.3- 67.0]  -0.5    -6.1   -8.5  -10.9
 
 == RSI14 20/80 on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
