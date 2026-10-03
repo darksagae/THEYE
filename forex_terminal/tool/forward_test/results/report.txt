@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 6732 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 10:54 UTC
+Forward test on Deriv's live feed: 6787 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 11:54 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -23,13 +23,13 @@ RSI14 30/70                                     291   46.7  [41.0- 52.5]  -2.0  
 
 == synthetic, 5-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
-RSI14 30/70                                     270   53.3  [47.4- 59.3]  +0.2    +4.0   +1.3   -1.3
-EMA 9/21 cross (control)                        325   51.7  [46.3- 57.1]  -0.3    +0.8   -1.8   -4.4
-Coin flip (control)                            1554   51.5  [49.0- 54.0]  -0.9    +0.4   -2.2   -4.8
-RSI7 15/85                                       96   51.0  [41.0- 61.0]  -0.3    -0.5   -3.0   -5.6
-RSI7 20/80 + BB20 2.5                            67   50.7  [38.8- 62.7]  -0.3    -1.0   -3.6   -6.1
-BB20 3.0 reversal                                19   47.4  [24.9- 69.8]  -0.5    -7.6  -10.0  -12.4
+RSI14 30/70                                     279   53.4  [47.6- 59.3]  +0.3    +4.1   +1.5   -1.2
+EMA 9/21 cross (control)                        331   51.7  [46.3- 57.0]  -0.4    +0.7   -1.8   -4.4
+Coin flip (control)                            1584   51.5  [49.0- 53.9]  -0.9    +0.3   -2.2   -4.8
+RSI7 15/85                                      101   50.5  [40.7- 60.2]  -0.4    -1.5   -4.1   -6.6
+RSI7 20/80 + BB20 2.5                            71   49.3  [37.7- 60.9]  -0.6    -3.9   -6.3   -8.8
 RSI14 20/80                                      24   45.8  [25.9- 65.8]  -0.7   -10.6  -12.9  -15.2
+BB20 3.0 reversal                                20   45.0  [23.2- 66.8]  -0.7   -12.3  -14.5  -16.8
 
 == RSI14 20/80 on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
