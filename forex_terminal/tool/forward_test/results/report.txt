@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 6503 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 05:54 UTC
+Forward test on Deriv's live feed: 6553 settled paper contracts, 2026-10-01 06:59 .. 2026-10-03 06:52 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -23,13 +23,13 @@ RSI14 30/70                                     291   46.7  [41.0- 52.5]  -2.0  
 
 == synthetic, 5-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
-RSI14 30/70                                     238   55.0  [48.7- 61.4]  +0.7    +7.3   +4.6   +1.8
-RSI7 15/85                                       87   52.9  [42.4- 63.4]  +0.0    +3.1   +0.5   -2.2
-EMA 9/21 cross (control)                        297   51.5  [45.8- 57.2]  -0.4    +0.5   -2.1   -4.7
-Coin flip (control)                            1404   51.1  [48.5- 53.8]  -1.1    -0.3   -2.8   -5.4
-BB20 3.0 reversal                                18   50.0  [26.9- 73.1]  -0.2    -2.5   -5.0   -7.5
-RSI14 20/80                                      20   50.0  [28.1- 71.9]  -0.2    -2.5   -5.0   -7.5
-RSI7 20/80 + BB20 2.5                            62   50.0  [37.6- 62.4]  -0.4    -2.5   -5.0   -7.5
+RSI14 30/70                                     247   55.1  [48.9- 61.3]  +0.8    +7.4   +4.6   +1.9
+RSI14 20/80                                      21   52.4  [31.0- 73.7]  -0.0    +2.1   -0.5   -3.1
+EMA 9/21 cross (control)                        302   52.0  [46.4- 57.6]  -0.2    +1.4   -1.2   -3.8
+RSI7 15/85                                       89   51.7  [41.3- 62.1]  -0.2    +0.8   -1.8   -4.4
+Coin flip (control)                            1434   51.5  [48.9- 54.1]  -0.9    +0.4   -2.2   -4.8
+RSI7 20/80 + BB20 2.5                            64   50.0  [37.8- 62.3]  -0.4    -2.5   -5.0   -7.5
+BB20 3.0 reversal                                19   47.4  [24.9- 69.8]  -0.5    -7.6  -10.0  -12.4
 
 == RSI14 20/80 on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
