@@ -1,11 +1,11 @@
-Forward test on Deriv's live feed: 45 settled paper contracts, 2026-10-07 04:12 .. 2026-10-07 05:47 UTC
+Forward test on Deriv's live feed: 75 settled paper contracts, 2026-10-07 04:12 .. 2026-10-07 06:51 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
-Coin flip (control)                              30   40.0  [22.5- 57.5]  -1.4   -22.0  -24.0  -26.0
+Coin flip (control)                              50   40.0  [26.4- 53.6]  -1.8   -22.0  -24.0  -26.0
 
 == forex, 30-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
-Coin flip (control)                              15   60.0  [35.2- 84.8]  +0.6   +17.0  +14.0  +11.0
+Coin flip (control)                              25   44.0  [24.5- 63.5]  -0.9   -14.2  -16.4  -18.6
 
