@@ -1,0 +1,4 @@
+data/
+results/grid_*.json
+results/*.pkl
+__pycache__/

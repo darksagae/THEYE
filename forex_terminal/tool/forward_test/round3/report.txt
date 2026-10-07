@@ -1,0 +1,11 @@
+Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
+
+== forex, 15-minute contracts ==
+                                             trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
+
+== forex, 5-minute contracts ==
+                                             trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
+
+== synthetic, 5-minute contracts ==
+                                             trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
+

@@ -6,7 +6,9 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else 'forward'
 BE = 1 / 1.90
 SESSIONS = (('Asia 00-07', 0, 7), ('Europe 07-12', 7, 12), ('US 12-17', 12, 17), ('Late 17-24', 17, 24))
 # What March-August history said, for comparison.
-EXPECTED = {('RSI14 20/80', 15): 56.1, ('RSI14 20/80', 5): 54.7}
+EXPECTED = {('RSI14 20/80', 15): 56.1, ('RSI14 20/80', 5): 54.7,
+            # round 3: the 1 Sep - 7 Oct hold-out
+            ('BB20 3.0 NY 17-18h', 15): 65.5, ('BB20 3.0 NY 17-18h', 30): 71.7}
 
 rows = list(csv.DictReader(open(f'{OUT}/trades.csv')))
 
@@ -38,7 +40,8 @@ groups = defaultdict(list)
 for r in rows:
     groups[(market(r), int(r['minutes']), r['strategy'])].append(r)
 
-for mk, mins in (('forex', 15), ('forex', 5), ('synthetic', 5)):
+sections = sorted({k[:2] for k in groups}, key=lambda k: (k[0] != 'forex', k[1] != 15, -k[1])) or [('forex', 15), ('forex', 5), ('synthetic', 5)]
+for mk, mins in sections:
     print(f'== {mk}, {mins}-minute contracts ==')
     print(head)
     keys = sorted({k[2] for k in groups if k[:2] == (mk, mins)},
@@ -48,13 +51,14 @@ for mk, mins in (('forex', 15), ('forex', 5), ('synthetic', 5)):
         print(line(s + (f'  (history {exp}%)' if exp else ''), groups[(mk, mins, s)]))
     print()
 
-champ = [r for r in rows if r['strategy'] == 'RSI14 20/80' and market(r) == 'forex']
+CHAMP = 'RSI14 20/80' if any(r['strategy'] == 'RSI14 20/80' for r in rows) else 'BB20 3.0 NY 17-18h'
+champ = [r for r in rows if r['strategy'] == CHAMP and market(r) == 'forex']
 if champ:
-    print('== RSI14 20/80 on forex: by instrument ==')
+    print(f'== {CHAMP} on forex: by instrument ==')
     print(head)
     for sym in sorted({r['symbol'] for r in champ}):
         print(line(f'{sym}', [r for r in champ if r['symbol'] == sym]))
-    print('\n== RSI14 20/80 on forex: by session (entry time, UTC) ==')
+    print(f'\n== {CHAMP} on forex: by session (entry time, UTC) ==')
     print(head)
     for name, a, b in SESSIONS:
         print(line(name, [r for r in champ if a <= time.gmtime(int(r['entry_epoch'])).tm_hour < b]))

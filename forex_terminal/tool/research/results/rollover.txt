@@ -1,0 +1,16 @@
+BB20x3.5 H=15 17-18 New York       disc 216/277 78.0% | val 88/111 79.3% | HOLD 46/67 68.7%
+BB20x3.5 H=15 other hours 07+ UTC  disc 476/843 56.5% | val 146/260 56.2% | HOLD 84/152 55.3%
+BB20x3.5 H=30 17-18 New York       disc 210/267 78.7% | val 87/105 82.9% | HOLD 48/62 77.4%
+BB20x3.5 H=30 other hours 07+ UTC  disc 458/818 56.0% | val 149/254 58.7% | HOLD 80/149 53.7%
+BB20x3.0 H=15 17-18 New York       disc 347/483 71.8% | val 126/177 71.2% | HOLD 74/113 65.5%
+BB20x3.0 H=15 other hours 07+ UTC  disc 1938/3643 53.2% | val 654/1195 54.7% | HOLD 340/620 54.8%
+BB20x3.0 H=30 17-18 New York       disc 332/441 75.3% | val 121/161 75.2% | HOLD 71/99 71.7%
+BB20x3.0 H=30 other hours 07+ UTC  disc 1788/3382 52.9% | val 582/1100 52.9% | HOLD 312/582 53.6%
+BB50x3.5 H=15 17-18 New York       disc 162/187 86.6% | val 61/76 80.3% | HOLD 36/49 73.5%
+BB50x3.5 H=15 other hours 07+ UTC  disc 869/1535 56.6% | val 281/515 54.6% | HOLD 146/294 49.7%
+BB50x3.5 H=30 17-18 New York       disc 162/186 87.1% | val 63/76 82.9% | HOLD 42/49 85.7%
+BB50x3.5 H=30 other hours 07+ UTC  disc 822/1502 54.7% | val 278/508 54.7% | HOLD 147/289 50.9%
+BB20 3.0, 30 min, 17-18 NY, all periods, by minute of the hour:
+  :00 318/87% :05 19/79% :10 5/100% :15 17/82% :20 14/64% :25 25/80% :30 35/60% :35 50/48% :40 50/72% :45 45/56% :50 46/67% :55 77/61%
+  by instrument: EURUSD 93/138 67% GBPUSD 135/167 81% USDJPY 127/192 66% AUDUSD 169/204 83%
+  by NY weekday (0=Mon): 0:131/184 71% 1:137/179 77% 2:126/168 75% 3:130/170 76%

@@ -117,6 +117,48 @@ STRATEGIES = {
 }
 
 
+# Round 3 (research/README.md): a separate test in its own directory, run with
+# ROSTER=round3. Every rule of the 116,640 searched that reached 60% did so
+# almost only in the hour after the 5 pm New York rollover; outside it the
+# best was 54-56%. These rules are fixed before their first live tick.
+_NY = None
+
+
+def ny_hour(epoch):
+    global _NY
+    if _NY is None:
+        from zoneinfo import ZoneInfo
+        _NY = ZoneInfo('America/New_York')
+    import datetime as _dt
+    return _dt.datetime.fromtimestamp(epoch, _dt.timezone.utc).astimezone(_NY).hour
+
+
+def _bb_extreme(n, k, rollover):
+    """Fade a close beyond k standard deviations of the n-bar mean, only in the
+    17:00-18:00 New York hour (rollover=True) or only outside it, from 07 UTC."""
+    def f(c, bar_start):
+        roll = ny_hour(bar_start) == 17
+        if rollover != roll or (not rollover and (bar_start // 3600) % 24 < 7):
+            return 0
+        b = bands(c, n, k)
+        return 0 if b is None else (1 if c[-1] < b[0] else -1 if c[-1] > b[1] else 0)
+    f.timed = True
+    return f
+
+
+ROUND3 = {
+    'BB20 3.0 NY 17-18h': _bb_extreme(20, 3.0, True),
+    'BB20 3.5 NY 17-18h': _bb_extreme(20, 3.5, True),
+    'BB50 3.5 NY 17-18h': _bb_extreme(50, 3.5, True),
+    'BB20 3.5 other hours': _bb_extreme(20, 3.5, False),   # the same rule away from the rollover
+    'Coin flip (control)': s_coin,
+}
+if os.environ.get('ROSTER') == 'round3':
+    STRATEGIES = ROUND3
+    SYNTH = []
+    DURATIONS = {s: (15, 30) for s in FOREX}
+
+
 # ----------------------------------------------------------------- feed
 
 class Feed:
@@ -250,7 +292,7 @@ class Engine:
             closes = self.bars.setdefault(s, [])
             closes.append(self.building[s]); del closes[:-400]
             for name, fn in STRATEGIES.items():
-                sig = fn(closes)
+                sig = fn(closes, self.minute[s] * 60) if getattr(fn, 'timed', False) else fn(closes)
                 if not sig:
                     continue
                 for minutes in DURATIONS[s]:

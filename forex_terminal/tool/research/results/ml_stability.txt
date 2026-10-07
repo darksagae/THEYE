@@ -1,0 +1,22 @@
+
+=== H=15, threshold 0.70: validation + HOLDOUT ===
+  EURUSD  val  39/ 56 69.6%   HOLD  21/ 33 63.6%
+  GBPUSD  val  54/ 77 70.1%   HOLD  32/ 40 80.0%
+  USDJPY  val  50/ 76 65.8%   HOLD  14/ 23 60.9%
+  AUDUSD  val  52/ 73 71.2%   HOLD  21/ 35 60.0%
+  XAUUSD  val  13/ 24 54.2%   HOLD   3/ 10 30.0%
+  by month: 07:68%(160)  08:68%(146)  09:65%(114)  10:63%(27)
+  trades that are also a BB20 3.5 signal: 70/447
+
+=== H=30, threshold 0.70: validation + HOLDOUT ===
+  EURUSD  val  41/ 61 67.2%   HOLD  27/ 42 64.3%
+  GBPUSD  val  46/ 67 68.7%   HOLD  30/ 38 78.9%
+  USDJPY  val  64/ 95 67.4%   HOLD  21/ 37 56.8%
+  AUDUSD  val  49/ 64 76.6%   HOLD  30/ 41 73.2%
+  XAUUSD  val  21/ 29 72.4%   HOLD   7/ 12 58.3%
+  by month: 07:70%(174)  08:70%(142)  09:67%(148)  10:73%(22)
+  trades that are also a BB20 3.5 signal: 97/486
+H=15 trades by UTC hour (Jul-Oct): 00:24/42% 01:16/69% 02:15/47% 03:13/54% 04:3/100% 05:1/100% 06:4/100% 07:3/33% 08:3/100% 09:6/67% 10:2/50% 11:1/100% 12:7/71% 13:16/50% 14:8/38% 15:1/100% 16:8/38% 17:2/0% 18:3/67% 19:4/0% 20:10/60% 21:237/79% 22:36/53% 23:24/50%
+   Rise share 0.41  median BB20 z (x direction) -2.1  median 1-min move/ATR (x dir) -0.72  median RSI14 62.5
+H=30 trades by UTC hour (Jul-Oct): 00:15/40% 01:18/67% 02:12/58% 03:2/0% 04:3/67% 06:8/50% 07:7/57% 08:4/75% 09:3/100% 10:5/40% 11:5/60% 12:13/85% 13:12/42% 14:8/38% 15:5/40% 16:9/67% 17:5/40% 18:7/57% 19:11/45% 20:18/61% 21:238/82% 22:38/66% 23:40/52%
+   Rise share 0.48  median BB20 z (x direction) -2.23  median 1-min move/ATR (x dir) -1.03  median RSI14 46.9
