@@ -77,6 +77,56 @@ than half of its trades are in it.
   used. That makes it a hypothesis, not a result. It is now in its own
   forward test (`forward_test/round3`, `ROSTER=round3`).
 
+## The uploaded Deriv Bot: Wil Bot (8 October)
+
+`wil-bot.xml` is a Deriv Bot file. Read from its blocks, it buys **Rise on
+Volatility 25 (1s), 5 ticks, every time** -- there is no signal -- the next
+contract as soon as the last has ended. The stake starts at 0.35 and goes
+back to 0.35 after a win; after a loss it becomes the stake plus 1.5x the
+loss (2.5x the stake lost). A single loss of 1,000 or more puts it back to
+0.35, and the bot stops once the session has made 1,000.
+
+`fetch_ticks.py` downloaded every tick of the 30 days to 00:00 UTC on 8
+October: 2,592,016 ticks. `wilbot.py` replays the bot on them exactly
+(`results/wilbot.txt`). Deriv would not price a contract from this server,
+so the payout is assumed at 1.95x, with 1.90x and 1.96x shown.
+
+| | |
+|---|---|
+| Contracts, back to back | 370,288, one every 7.0 s |
+| Rise won | 50.05% -- a coin (z +0.57 against 50%) |
+| Needed to break even at 1.95x | 51.28% (z -15.0) |
+| At one even stake | -2.41% of every stake (-4.91% at 1.90x) |
+| Ten losses in a row, the stake ladder's end | 182 times, about every 4 hours, -2,238.09 each |
+| Left running for the 30 days | -56,199 (-110,070 at 1.90x; -45,256 at 1.96x) |
+
+The losing runs are exactly what a coin produces (the table is in
+`results/wilbot.txt`): the index does not lean either way over five ticks,
+so no stake rule can make the calls beat the payout. What the rule does is
+change the shape: most sessions finish +1,000 within a few hours, and the
+ones that meet a ten-loss run give back more than many sessions make.
+
+Sessions as the file runs them, with "restart on error" from 0.35 when a
+stake cannot be paid, 20,000 independent sessions each:
+
+| Starting balance | Reached +1,000 | Lost the whole balance | Average session |
+|---|---|---|---|
+| 500 | 24.5% | 75.5% | -126 |
+| 1,000 | 40.0% | 60.0% | -191 |
+| 2,500 | 63.8% | 36.2% | -231 |
+| 10,000 | 83.4% | 16.6% | -775 |
+
+On the real ticks themselves only about 155 sessions can be started, and
+they overlap: from 10,000 they reached +1,000 in 91% and lost the balance in
+9%. That is luckier than the 20,000 independent sessions, and the weaker of
+the two samples. A larger balance does not remove the loss; it makes it
+rarer and larger. It is in the Strategies tab as **Behind**.
+
+Its live paper test runs on every tick from 00:00 UTC on 8 October, the
+first ticks the history test did not see: `forward_test/tickbot.py`, in
+`forward_test/wilbot/` (`report.txt`, a line a day in `days.csv`, every
+session in `sessions.csv`), checked in hourly with the forex test.
+
 ## Files
 
 | file | what it does |
@@ -88,3 +138,5 @@ than half of its trades are in it.
 | `finalcheck.py` | per-instrument and per-month results for the finalists, plus the one hold-out look (`results/finalists_holdout.txt`) |
 | `ml.py`, `stab.py`, `hours.py` | the gradient-boosting model, its stability, and its trades by hour (`results/ml.txt`) |
 | `hours_bb.py`, `rollover.py`, `rollover_min.py` | the hour breakdowns (`results/hours.txt`, `results/rollover.txt`) |
+| `fetch_ticks.py` | downloads every Deriv tick of a symbol, a day per file, to `data/` (not committed) |
+| `wilbot.py` | the uploaded Wil Bot replayed on 30 days of 1HZ25V ticks (`results/wilbot.txt`) |

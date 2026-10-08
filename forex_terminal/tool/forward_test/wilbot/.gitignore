@@ -1,0 +1,4 @@
+engine.log
+*.tmp
+# About 12,000 rows a day; rebuilt from Deriv's ticks if ever needed.
+trades.csv

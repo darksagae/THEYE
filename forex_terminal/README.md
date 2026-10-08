@@ -22,10 +22,14 @@ forex_terminal/
 │   ├── brokers/                     broker.dart is the interface; deriv and
 │   │                                replay are the two implementations
 │   ├── trading/desk.dart            every order in the product goes through it
+│   ├── strategies/                  the tested strategies, and the runner that
+│   │                                sends their orders through the desk
 │   ├── db/forex_terminal_database.dart
 │   ├── widgets/candle_chart.dart    a CustomPainter, not a charting package
 │   └── screens/                     one file per sidebar tab
 ├── tool/seed_demo.dart              a month of practice trades, for screenshots
+├── tool/research/                   strategy research on Deriv's own prices
+├── tool/forward_test/               the live paper tests, checked in hourly
 ├── tool/broker_check.dart           prove it against a real account
 ├── linux/ macos/ windows/
 └── test/
@@ -78,11 +82,14 @@ the seam a second adapter goes behind, and no screen changes.
   for thirty minutes. The trade taken to win it back is the one that turns a
   bad hour into a bad month.
 - **Live waits for practice to show an edge.** A live order is refused until
-  200 practice trades are on record and, taken together, made money. The
-  Risk screen shows that record — win rate, the win rate needed to break
-  even, average win and loss, per-trade expectancy — and will not arm live
-  trading before it qualifies. Every one of these can be set, and 0 turns it
-  off.
+  200 practice trades are on record and, taken together, made money — both
+  at the stakes taken and at one even stake each, because raising the stake
+  after a loss makes most practice runs of a coin flip finish ahead. A
+  strategy's orders are judged on that strategy's own practice trades. The
+  Risk screen shows the record — win rate, the win rate needed to break
+  even, average win and loss, per-trade expectancy, the result at one even
+  stake — and will not arm live trading before it qualifies. Every one of
+  these can be set, and 0 turns it off.
 - **Every buy is priced first.** The ticket asks the desk for a quote, which
   runs the rules before the broker is asked. For a fixed-payout contract it
   shows the stake, what winning pays, the loss if wrong and the win rate
@@ -99,8 +106,43 @@ the seam a second adapter goes behind, and no screen changes.
   sent. The row that explains why money did *not* move is the one somebody
   will come looking for.
 - **Ctrl+Shift+K** closes every position and disconnects.
-- No signals, no advice, no auto-trading, no copy-trading. The product records
-  and executes what the trader decides.
+- **Strategies run inside the same rules.** A strategy started from the
+  Strategies tab sends every order through `TradingDesk.place()`, exactly as
+  the ticket does, and the first refusal stops it — it never retries. The
+  panic key and a disconnect stop it at once. Nothing starts on its own:
+  opening the app never resumes one. No copy-trading, and no strategy that
+  has not been tested.
+
+## Strategies
+
+The Strategies tab (F5) lists every strategy this desk has tested, one of
+which can run at a time:
+
+| Strategy | Trades | Standing |
+|---|---|---|
+| Wil Bot (uploaded Deriv Bot file) | Rise on Volatility 25 (1s), 5 ticks, back to back, stake +1.5x the loss after each loss | Behind |
+| RSI14 20/80 reversal | forex majors and gold, 15 or 5 minutes, on the 1-minute close | Not decided |
+| BB20 3.0 at the New York rollover | the same, 17:00–18:00 New York only, 30 or 15 minutes | Not decided |
+| BB20 3.0 reversal | the same, any hour | Not decided |
+| RSI7 15/85 reversal | the same | Not decided |
+| RSI7 20/80 with BB20 2.5 | the same | Behind |
+| RSI14 30/70 reversal | the same | Behind |
+
+Each shows what its testing found — the history, the hold-out and the live
+paper test, the losing ones saying so — beside this desk's own practice
+record with it and the result at one even stake. "Ahead" and "Behind" mean
+more than two standard errors from break-even on contracts the rule was not
+chosen on; nothing is ahead yet. The indicators are ported line for line
+from `tool/forward_test/engine.py`, and `test/strategy_test.dart` holds
+figures from that Python so the two cannot drift.
+
+Start prices one contract first and shows the payout, the win rate needed to
+break even, what testing found and — for a strategy that raises its stake
+after a loss — the stake ladder against the Risk limits, marking the one
+that will stop it. With the default limits the Wil Bot stops at its third
+loss in a row (the pause), which comes round every few minutes; running it
+as the file does needs a manager to loosen four limits under Risk, and the
+tab says which. Its 30-day test is in `tool/research/README.md`.
 
 ## Money
 
