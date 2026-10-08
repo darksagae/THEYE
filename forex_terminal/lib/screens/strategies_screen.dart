@@ -991,7 +991,7 @@ class _StrategiesScreenState extends State<StrategiesScreen> {
       TextEditingController c,
       String label,
       String helper, {
-      double width = 200,
+      double width = 220,
     }) => SizedBox(
       width: width,
       child: TextField(
@@ -1001,7 +1001,7 @@ class _StrategiesScreenState extends State<StrategiesScreen> {
         decoration: InputDecoration(
           labelText: label,
           helperText: helper,
-          helperMaxLines: 3,
+          helperMaxLines: 4,
           border: const OutlineInputBorder(),
           isDense: true,
         ),
@@ -1051,7 +1051,7 @@ class _StrategiesScreenState extends State<StrategiesScreen> {
             crossAxisAlignment: WrapCrossAlignment.start,
             children: [
               SizedBox(
-                width: 200,
+                width: 220,
                 child: DropdownButtonFormField<ContractDuration>(
                   // Keyed, so choosing another strategy shows its length
                   // rather than the field keeping the last one's.
@@ -1061,6 +1061,7 @@ class _StrategiesScreenState extends State<StrategiesScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Contract length',
                     helperText: 'Only the lengths it was tested at.',
+                    helperMaxLines: 2,
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -1093,9 +1094,9 @@ class _StrategiesScreenState extends State<StrategiesScreen> {
                 ),
                 field(
                   _reset,
-                  'Back to the first stake after a loss of',
-                  'One loss this big ends the run of raises.',
-                  width: 240,
+                  'Reset after one loss of',
+                  'One loss this big puts the stake back to the first, '
+                      'ending the run of raises.',
                 ),
               ],
               field(
