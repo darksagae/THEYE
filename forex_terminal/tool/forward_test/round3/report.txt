@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 932 settled paper contracts, 2026-10-07 04:12 .. 2026-10-08 11:56 UTC
+Forward test on Deriv's live feed: 958 settled paper contracts, 2026-10-07 04:12 .. 2026-10-08 12:55 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -6,7 +6,7 @@ Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyon
 BB50 3.5 NY 17-18h                                3  100.0  [100.0-100.0]  +1.6   +95.0  +90.0  +85.0
 BB20 3.5 NY 17-18h                                5  100.0  [100.0-100.0]  +2.1   +95.0  +90.0  +85.0
 BB20 3.0 NY 17-18h  (history 65.5%)               6   83.3  [53.5-113.2]  +1.5   +62.5  +58.3  +54.2
-Coin flip (control)                             591   50.8  [46.7- 54.8]  -0.9    -1.0   -3.6   -6.1
+Coin flip (control)                             607   50.4  [46.4- 54.4]  -1.1    -1.7   -4.2   -6.7
 BB20 3.5 other hours                              5   40.0  [-2.9- 82.9]  -0.6   -22.0  -24.0  -26.0
 
 == forex, 30-minute contracts ==
@@ -14,8 +14,8 @@ BB20 3.5 other hours                              5   40.0  [-2.9- 82.9]  -0.6  
 BB20 3.0 NY 17-18h  (history 71.7%)               6  100.0  [100.0-100.0]  +2.3   +95.0  +90.0  +85.0
 BB50 3.5 NY 17-18h                                3  100.0  [100.0-100.0]  +1.6   +95.0  +90.0  +85.0
 BB20 3.5 NY 17-18h                                5  100.0  [100.0-100.0]  +2.1   +95.0  +90.0  +85.0
-BB20 3.5 other hours                              4   50.0  [ 1.0- 99.0]  -0.1    -2.5   -5.0   -7.5
-Coin flip (control)                             304   49.3  [43.7- 55.0]  -1.1    -3.8   -6.2   -8.7
+BB20 3.5 other hours                              5   60.0  [17.1-102.9]  +0.3   +17.0  +14.0  +11.0
+Coin flip (control)                             313   49.2  [43.7- 54.7]  -1.2    -4.1   -6.5   -9.0
 
 == BB20 3.0 NY 17-18h on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
@@ -34,6 +34,6 @@ Late 17-24                                       12   91.7  [76.0-107.3]  +2.7  
 == every reversal strategy on forex: by session ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
 Asia 00-07                                        0
-Europe 07-12                                      1  100.0  [100.0-100.0]  +0.9   +95.0  +90.0  +85.0
+Europe 07-12                                      2  100.0  [100.0-100.0]  +1.3   +95.0  +90.0  +85.0
 US 12-17                                          2   50.0  [-19.3-119.3]  -0.1    -2.5   -5.0   -7.5
 Late 17-24                                       34   85.3  [73.4- 97.2]  +3.8   +66.3  +62.1  +57.8
