@@ -67,6 +67,39 @@ class TradingDesk {
   StreamSubscription<Settlement>? _settled;
   StreamSubscription<AccountSnapshot>? _balance;
 
+  /// Which strategy bought each contract still in flight, by position id.
+  /// Read back when the contract is filed, so the trade carries the strategy
+  /// that placed it. The orders table holds the same thing for a contract
+  /// that outlives this process.
+  final Map<String, String> _strategyOf = {};
+
+  /// Every contract once it has been filed: run to expiry, or sold. A
+  /// strategy waits on this rather than on the broker, so the result it acts
+  /// on is one the risk rules have already counted.
+  final _filed = StreamController<FiledTrade>.broadcast();
+  Stream<FiledTrade> get filed => _filed.stream;
+
+  /// The last few filed, by position id, for a caller that starts waiting
+  /// after the contract has already been filed.
+  final Map<String, FiledTrade> _recentlyFiled = {};
+
+  /// Told when the desk stops trading for everybody: a disconnect, or the
+  /// panic key. A strategy left running past either would be the one thing
+  /// on the desk still buying.
+  final List<void Function(String why)> _haltListeners = [];
+
+  void addHaltListener(void Function(String why) listener) =>
+      _haltListeners.add(listener);
+
+  void removeHaltListener(void Function(String why) listener) =>
+      _haltListeners.remove(listener);
+
+  void _halt(String why) {
+    for (final l in List.of(_haltListeners)) {
+      l(why);
+    }
+  }
+
   /// Filing a trade is done one at a time. A contract sold by hand is also
   /// seen leaving the portfolio a few seconds later, and the two paths must
   /// not both check for a journal row, both find none, and both write one.
@@ -136,6 +169,7 @@ class TradingDesk {
   }
 
   Future<void> disconnect() async {
+    _halt('The broker was disconnected.');
     await _mirror?.cancel();
     _mirror = null;
     await _settled?.cancel();
@@ -198,19 +232,10 @@ class TradingDesk {
 
     final OrderAck ack;
     try {
-      ack = await broker.place(
-        OrderRequest(
-          symbol: request.symbol,
-          side: request.side,
-          size: request.size,
-          stopLoss: request.stopLoss,
-          takeProfit: request.takeProfit,
-          reference: ref,
-          // What the trader agreed to. Dropping it here would let the
-          // adapter fill at a worse payout than the one on the screen.
-          minPayout: request.minPayout,
-        ),
-      );
+      // Every term carried: the payout the trader agreed to, how long the
+      // contract runs, and which strategy sent it. Dropping one here would
+      // let the adapter fill something other than what was asked for.
+      ack = await broker.place(request.withReference(ref));
     } on BrokerException catch (e) {
       final failed = OrderAck.refused(e.toString());
       await db.settleAttempt(ref, failed);
@@ -222,6 +247,11 @@ class TradingDesk {
       return failed;
     }
 
+    final strategy = request.strategy;
+    final position = ack.positionId;
+    if (ack.accepted && strategy != null && position != null) {
+      _strategyOf[position] = strategy;
+    }
     await db.settleAttempt(ref, ack);
     await _audit(
       operator,
@@ -279,20 +309,41 @@ class TradingDesk {
     // a strategy that loses on the practice account loses faster on a real
     // one, and this is the only point at which that is free to find out.
     if (!account.isDemo && limits.minDemoTrades > 0) {
+      // A strategy is judged on its own practice trades. A hundred good
+      // manual trades say nothing about a bot that has never run.
+      final strategy = request.strategy;
+      final whose = strategy == null
+          ? 'practice trades'
+          : 'practice trades of this strategy';
       final record = await db.trackRecord(
         demo: true,
         last: limits.minDemoTrades,
+        strategy: strategy,
       );
       if (record.trades < limits.minDemoTrades) {
-        return 'Live trading opens after ${limits.minDemoTrades} practice '
-            'trades that are profitable overall. ${record.trades} are on '
-            'record so far.';
+        return 'Live trading opens after ${limits.minDemoTrades} $whose '
+            'that are profitable overall. ${record.trades} are on record '
+            'so far.';
       }
       if (record.net <= 0) {
-        return 'The last ${record.trades} practice trades netted '
+        return 'The last ${record.trades} $whose netted '
             '${record.net.toStringAsFixed(2)}. Live trading opens once they '
             'are profitable overall -- a method that loses on practice money '
             'loses faster on real money.';
+      }
+      // Profit can come from the stakes rather than the calls: raising the
+      // stake after a loss wins most runs of a coin flip and loses the rest
+      // in one go. So where a size is a stake, the same trades must also
+      // have made money at one even stake each.
+      final perStake = record.perStakeAverage ?? 0;
+      if (broker.sizeIsStake && perStake <= 0) {
+        final atEven = perStake == 0
+            ? 'made nothing'
+            : 'lost ${(-perStake * 100).toStringAsFixed(1)}% of every stake';
+        return 'The last ${record.trades} $whose made money only because of '
+            'how the stakes were sized. At one even stake each they would '
+            'have $atEven -- the calls themselves did not beat the payout. '
+            'Live trading opens once they do.';
       }
     }
 
@@ -448,6 +499,7 @@ class TradingDesk {
     String operator,
     AccountSnapshot? account,
   ) async {
+    final strategy = await _strategyFor(positionId);
     final exit = ack.price ?? before.entry;
     // The broker's own figure where there is one. The fallback is the
     // spot-FX arithmetic, which is right for an adapter that quotes prices
@@ -473,6 +525,7 @@ class TradingDesk {
       openedAt: before.openedAt,
       operator: operator,
       currency: account?.currency ?? 'USD',
+      strategy: strategy,
     );
     await db.forgetPosition(positionId);
 
@@ -482,7 +535,32 @@ class TradingDesk {
       '$positionId ${before.side.label} ${before.size} ${before.symbol} '
           'at $exit, net ${net.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
     );
+    // A strategy waiting on this contract hears the sale as its result, the
+    // same as an expiry. Otherwise selling one by hand would leave it
+    // waiting for a settlement that is never coming.
+    _announce(
+      FiledTrade(
+        settlement: Settlement(
+          brokerId: positionId,
+          symbol: before.symbol,
+          side: before.side,
+          size: before.size,
+          entry: before.entry,
+          exit: exit,
+          realised: net,
+          openedAt: before.openedAt,
+          closedAt: DateTime.now(),
+        ),
+        strategy: strategy,
+        sold: true,
+      ),
+    );
   }
+
+  /// Which strategy bought a contract: from memory while this process has
+  /// been running, from the order that bought it otherwise.
+  Future<String> _strategyFor(String positionId) async =>
+      _strategyOf.remove(positionId) ?? await db.strategyOfPosition(positionId);
 
   /// File a contract that ended without this desk closing it.
   Future<void> _file(Settlement s) => _serially(() async {
@@ -493,6 +571,7 @@ class TradingDesk {
     final operator = _operator;
     final account = _account;
     final isDemo = account?.isDemo ?? true;
+    final strategy = await _strategyFor(s.brokerId);
     await db.recordTrade(
       brokerId: s.brokerId,
       symbol: s.symbol,
@@ -507,15 +586,55 @@ class TradingDesk {
       operator: operator,
       currency: account?.currency ?? 'USD',
       note: 'settled at expiry',
+      strategy: strategy,
     );
     await db.forgetPosition(s.brokerId);
     await _audit(
       operator,
       'position-settled',
       '${s.brokerId} ${s.side.label} ${s.size} ${s.symbol} '
-          'net ${s.realised.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
+          'net ${s.realised.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}'
+          '${strategy.isEmpty ? '' : ' ($strategy)'}',
     );
+    _announce(FiledTrade(settlement: s, strategy: strategy));
   });
+
+  void _announce(FiledTrade done) {
+    _recentlyFiled[done.settlement.brokerId] = done;
+    if (_recentlyFiled.length > 200) {
+      _recentlyFiled.remove(_recentlyFiled.keys.first);
+    }
+    _filed.add(done);
+  }
+
+  /// How one contract ended, once the desk has filed it -- or null if it is
+  /// not filed within [timeout].
+  ///
+  /// For a strategy deciding its next stake from this result. Waiting on the
+  /// filing rather than on the broker means the day's loss cap and the run
+  /// of losses already include it when the next order is checked.
+  Future<FiledTrade?> settled(
+    String positionId, {
+    Duration timeout = const Duration(minutes: 2),
+  }) async {
+    final already = _recentlyFiled[positionId];
+    if (already != null) return already;
+    final completer = Completer<FiledTrade?>();
+    late final StreamSubscription<FiledTrade> sub;
+    sub = _filed.stream.listen((f) {
+      if (f.settlement.brokerId == positionId && !completer.isCompleted) {
+        completer.complete(f);
+      }
+    });
+    // Filed between the check above and the listener starting.
+    final raced = _recentlyFiled[positionId];
+    if (raced != null && !completer.isCompleted) completer.complete(raced);
+    try {
+      return await completer.future.timeout(timeout, onTimeout: () => null);
+    } finally {
+      await sub.cancel();
+    }
+  }
 
   /// Close everything and put the connection down. Bound to Ctrl+Shift+K.
   ///
@@ -523,6 +642,9 @@ class TradingDesk {
   /// first error would leave the rest open, which is the opposite of what the
   /// person pressing it wants.
   Future<int> closeEverything() async {
+    // Strategies first, so nothing buys a new contract while the open ones
+    // are being closed.
+    _halt('Everything was closed with the panic key.');
     final d = await db.db;
     final rows = await d.query('positions', columns: ['broker_id']);
     var closed = 0;
@@ -533,6 +655,12 @@ class TradingDesk {
     await _audit(_operator, 'panic-close', 'closed $closed of ${rows.length}');
     return closed;
   }
+
+  /// Put something in the audit trail that is not an order: a strategy
+  /// starting or stopping. [place] audits the orders a strategy sends; this
+  /// says why they began and why they ended.
+  Future<void> note(String action, String details) =>
+      _audit(_operator, action, details);
 
   /// Who to file this against. `Session.username` is a plain String that is
   /// empty before anybody signs in, not a null, so an empty one is the case
@@ -551,6 +679,25 @@ class TradingDesk {
       details: details,
     );
   }
+}
+
+/// A contract that has ended, as the desk filed it.
+class FiledTrade {
+  const FiledTrade({
+    required this.settlement,
+    required this.strategy,
+    this.sold = false,
+  });
+
+  final Settlement settlement;
+
+  /// The strategy that bought it, or empty if a person did.
+  final String strategy;
+
+  /// Sold before it ran to expiry: by hand, or by the panic key.
+  final bool sold;
+
+  bool get won => settlement.realised > 0;
 }
 
 /// A price for an order, or the reason there is none.

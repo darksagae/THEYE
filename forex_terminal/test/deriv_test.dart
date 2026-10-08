@@ -46,6 +46,8 @@ void main() {
       connectTo: (_) => deriv.socket(),
       // The tests drive every sweep by hand; the clock never does.
       sweepInterval: const Duration(hours: 1),
+      // A contract's own watch, though, runs as it would: quickly.
+      watchInterval: const Duration(milliseconds: 20),
     );
     desk = TradingDesk(broker: broker);
     TradingDesk.use(desk);
@@ -165,6 +167,72 @@ void main() {
     expect(deriv.bought, 0);
   });
 
+  const fiveTicks = OrderRequest(
+    symbol: '1HZ25V',
+    side: Side.buy,
+    size: 1,
+    duration: ContractDuration.ticks(5),
+  );
+
+  test('a contract is priced and bought for the length asked', () async {
+    final ack = await desk.place(fiveTicks);
+    expect(ack.accepted, isTrue, reason: ack.error);
+
+    expect(deriv.lastProposal!['contract_type'], 'CALL');
+    expect(deriv.lastProposal!['symbol'], '1HZ25V');
+    expect(deriv.lastProposal!['duration'], 5);
+    expect(deriv.lastProposal!['duration_unit'], 't');
+  });
+
+  test('an order that names no length is bought for five minutes', () async {
+    // What the order ticket has always bought, so it still does.
+    await desk.place(ten);
+    expect(deriv.lastProposal!['duration'], 5);
+    expect(deriv.lastProposal!['duration_unit'], 'm');
+  });
+
+  test(
+    'a tick contract is filed as it ends, without waiting for a sweep',
+    () async {
+      final ack = await desk.place(fiveTicks);
+      expect(ack.accepted, isTrue, reason: ack.error);
+      deriv.expire(int.parse(ack.positionId!), won: true);
+
+      // No sweep is run: the watch the purchase started asks after the
+      // contract itself, so a strategy hears the result in about a second
+      // rather than at the next four-second sweep.
+      final filed = await desk.settled(
+        ack.positionId!,
+        timeout: const Duration(seconds: 2),
+      );
+      expect(filed, isNotNull);
+      expect(filed!.won, isTrue);
+      expect(filed.settlement.realised, closeTo(0.9, 1e-9));
+      expect(await tradeCount(), 1);
+    },
+  );
+
+  test(
+    'a contract the watch and the sweep both see end is filed once',
+    () async {
+      var published = 0;
+      final sub = broker.settlements().listen((_) => published++);
+      addTearDown(sub.cancel);
+
+      final ack = await desk.place(fiveTicks);
+      await broker.sweep();
+      deriv.expire(int.parse(ack.positionId!), won: false);
+      // Both paths at once: the sweep sees it leave the portfolio while the
+      // watch is asking after it.
+      await broker.sweep();
+      await _until(() async => await tradeCount() == 1);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(published, 1);
+      expect(await tradeCount(), 1);
+    },
+  );
+
   test('a contract sold by hand and then seen leaving is filed once', () async {
     final ack = await desk.place(ten);
     await broker.sweep();
@@ -204,6 +272,9 @@ class _FakeDeriv {
   double payoutFactor = 1.9;
   int bought = 0;
   int _next = 5000;
+
+  /// The last `proposal` asked for, as sent.
+  Map<String, Object?>? lastProposal;
 
   final Map<int, Map<String, Object?>> _contracts = {};
 
@@ -259,6 +330,7 @@ class _FakeDeriv {
       };
     }
     if (m.containsKey('proposal')) {
+      lastProposal = m;
       final stake = (m['amount']! as num).toDouble();
       return {
         'msg_type': 'proposal',

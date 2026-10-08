@@ -138,8 +138,21 @@ class _RiskScreenState extends State<RiskScreen> {
           '${r.net.toStringAsFixed(2)}. A method that loses on practice '
           'money loses faster on real money.';
     }
+    // The desk's own second test: where a size is a stake, the same trades
+    // at one even stake each must have made money too, or the profit came
+    // from raising stakes after losses rather than from the calls.
+    final even = r.perStakeAverage ?? 0;
+    if (_sizeIsStake && even <= 0) {
+      return 'The last ${r.trades} practice trades made money only because of '
+          'how the stakes were sized. At one even stake each they would have '
+          '${even == 0 ? 'made nothing' : 'lost ${(-even * 100).toStringAsFixed(1)}% of every stake'}'
+          ' -- the calls themselves did not beat the payout.';
+    }
     return null;
   }
+
+  bool get _sizeIsStake =>
+      TradingDesk.isConfigured && TradingDesk.instance.broker.sizeIsStake;
 
   /// Arming live trading takes more than a toggle. The account id has to be
   /// typed back, because the mistake this is guarding against is somebody
@@ -317,8 +330,10 @@ class _RiskScreenState extends State<RiskScreen> {
                       _practice,
                       'Practice trades before live',
                       'A live order is refused until this many practice trades '
-                          'are on record and, together, made money. 0 turns it '
-                          'off.',
+                          'are on record and, together, made money -- at the '
+                          'stakes taken and at one even stake each. A '
+                          'strategy\'s orders are judged on its own trades. '
+                          '0 turns it off.',
                     ),
                     const SizedBox(height: 18),
                     FilledButton.icon(
@@ -401,7 +416,9 @@ class _RiskScreenState extends State<RiskScreen> {
           Text(
             n > 0
                 ? 'The last $n practice trades. Live trading opens when '
-                      'there are $n of them and they made money together.'
+                      'there are $n of them and they made money together, '
+                      'and at one even stake each. A strategy is judged on '
+                      'its own practice trades: see Strategies.'
                 : 'Every practice trade on record.',
             style: TextStyle(
               fontSize: 12,
@@ -428,6 +445,23 @@ class _RiskScreenState extends State<RiskScreen> {
                 ? GlassLiquidTheme.accentGreen
                 : null,
           ),
+          if (_sizeIsStake)
+            // Net with the stake sizes taken out. A run of raised stakes can
+            // make the net positive on calls that lost to the payout; this
+            // line cannot be moved that way.
+            line(
+              'At one even stake',
+              r.perStakeAverage == null
+                  ? '—'
+                  : '${r.perStakeAverage! > 0 ? '+' : ''}'
+                        '${(r.perStakeAverage! * 100).toStringAsFixed(1)}% '
+                        'a trade',
+              colour: (r.perStakeAverage ?? 0) < 0
+                  ? GlassLiquidTheme.accentRed
+                  : (r.perStakeAverage ?? 0) > 0
+                  ? GlassLiquidTheme.accentGreen
+                  : null,
+            ),
           const SizedBox(height: 10),
           Row(
             children: [

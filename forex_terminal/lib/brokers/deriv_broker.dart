@@ -29,6 +29,7 @@ class DerivBroker implements Broker {
     this.endpoint = 'wss://ws.derivws.com/websockets/v3',
     this.pollInterval = const Duration(seconds: 5),
     this.sweepInterval = const Duration(seconds: 4),
+    this.watchInterval = const Duration(seconds: 1),
     WebSocketChannel Function(Uri)? connectTo,
   }) : _connect = connectTo ?? WebSocketChannel.connect;
 
@@ -45,11 +46,22 @@ class DerivBroker implements Broker {
   /// four seconds of it happening.
   final Duration sweepInterval;
 
-  /// How long every contract this adapter buys runs for. Fixed rather than
-  /// chosen per order, because the ticket has nowhere to choose it -- and a
-  /// duration the trader cannot see is one they cannot have agreed to, so
-  /// [quote] names it.
+  /// How often a contract this adapter bought is asked about while it is
+  /// ending. The sweep's four seconds is fine for a contract that runs five
+  /// minutes; a five-tick contract is over in about five seconds, and a
+  /// strategy that buys the next one when it hears the last one ended would
+  /// otherwise spend most of its time waiting to hear.
+  final Duration watchInterval;
+
+  /// How long a contract runs when the order does not say. The ticket has
+  /// nowhere to choose one, so what it buys is this -- and a duration the
+  /// trader cannot see is one they cannot have agreed to, so [quote] names it.
   static const contractMinutes = 5;
+  static const defaultDuration = ContractDuration.minutes(contractMinutes);
+
+  /// How many times a watched contract is asked about before it is left to
+  /// the sweep. A tick contract is sold within seconds of its last tick.
+  static const _watchAttempts = 30;
 
   final WebSocketChannel Function(Uri) _connect;
 
@@ -86,6 +98,12 @@ class DerivBroker implements Broker {
   /// is far longer than Deriv takes; something that has not settled by then
   /// is not going to be settled by asking again.
   static const _settleAttempts = 15;
+
+  /// Contracts already published as settled. The sweep and the watch on a
+  /// freshly bought contract can both see one end, and it must be reported
+  /// once: the desk files what it is told, and a contract filed twice is a
+  /// loss counted twice against the day's cap.
+  final Set<String> _published = {};
 
   @override
   String get name => 'Deriv';
@@ -238,6 +256,7 @@ class DerivBroker implements Broker {
     _account = null;
     _lastOpen.clear();
     _awaitingSettlement.clear();
+    _published.clear();
     for (final s in _streams.values) {
       s.close();
     }
@@ -275,18 +294,18 @@ class DerivBroker implements Broker {
 
   /// Ask how a contract that has left the portfolio ended, and publish it.
   Future<void> _settle(String id) async {
+    if (_published.contains(id)) {
+      _awaitingSettlement.remove(id);
+      _lastOpen.remove(id);
+      return;
+    }
     final contractId = int.tryParse(id);
     if (contractId == null) {
       _awaitingSettlement.remove(id);
       return;
     }
-    final reply = await _ask({
-      'proposal_open_contract': 1,
-      'contract_id': contractId,
-    });
-    final c = reply['proposal_open_contract'] as Map<String, Object?>?;
-    final sold = c != null && (c['is_sold'] == 1 || c['is_sold'] == true);
-    if (!sold) {
+    final c = await _soldContract(contractId);
+    if (c == null) {
       final tries = (_awaitingSettlement[id] ?? 0) + 1;
       if (tries >= _settleAttempts) {
         _awaitingSettlement.remove(id);
@@ -296,6 +315,27 @@ class DerivBroker implements Broker {
       }
       return;
     }
+    _publish(id, c);
+  }
+
+  /// The contract, if Deriv says it has been sold; null while it runs.
+  Future<Map<String, Object?>?> _soldContract(int contractId) async {
+    final reply = await _ask({
+      'proposal_open_contract': 1,
+      'contract_id': contractId,
+    });
+    final c = reply['proposal_open_contract'] as Map<String, Object?>?;
+    final sold = c != null && (c['is_sold'] == 1 || c['is_sold'] == true);
+    return sold ? c : null;
+  }
+
+  /// Report one ended contract, once.
+  void _publish(String id, Map<String, Object?> c) {
+    if (!_published.add(id)) return;
+    // Bounded, oldest first: a desk left running for a week buys tens of
+    // thousands of five-tick contracts, and only the recent ones can still
+    // be seen twice.
+    if (_published.length > 2000) _published.remove(_published.first);
 
     final known = _lastOpen[id];
     final paid = (c['buy_price'] as num?)?.toDouble() ?? known?.entry ?? 0;
@@ -322,6 +362,36 @@ class DerivBroker implements Broker {
     );
     _awaitingSettlement.remove(id);
     _lastOpen.remove(id);
+  }
+
+  /// Watch one contract this adapter has just bought until Deriv says how it
+  /// ended, and publish that the moment it does.
+  ///
+  /// A minute contract is left alone until a second before it is due; a tick
+  /// contract is asked about every [watchInterval] from the start. Whatever
+  /// is not settled after [_watchAttempts] questions is left to the sweep,
+  /// which goes on asking for another minute.
+  Future<void> _watch(String id, ContractDuration duration) async {
+    final contractId = int.tryParse(id);
+    if (contractId == null) return;
+    if (duration.unit == DurationUnit.minutes) {
+      await Future<void>.delayed(Duration(seconds: duration.amount * 60 - 1));
+    }
+    for (var i = 0; i < _watchAttempts; i++) {
+      if (_socket == null || _account == null || _published.contains(id)) {
+        return;
+      }
+      try {
+        final c = await _soldContract(contractId);
+        if (c != null) {
+          _publish(id, c);
+          return;
+        }
+      } on BrokerException {
+        // A slow reply or a dropped line. Ask again next time round.
+      }
+      await Future<void>.delayed(watchInterval);
+    }
   }
 
   Future<void> _refreshBalance() async {
@@ -486,19 +556,23 @@ class DerivBroker implements Broker {
 
   /// The terms every order is priced on. One place, so the quote the trader
   /// agreed to and the order that is bought cannot drift apart.
-  Map<String, Object?> _proposalFor(OrderRequest request) => {
-    'proposal': 1,
-    'amount': request.size,
-    'basis': 'stake',
-    'contract_type': request.side == Side.buy ? 'CALL' : 'PUT',
-    'currency': _account?.currency ?? 'USD',
-    'duration': contractMinutes,
-    'duration_unit': 'm',
-    'symbol': request.symbol,
-  };
+  Map<String, Object?> _proposalFor(OrderRequest request) {
+    final d = request.duration ?? defaultDuration;
+    return {
+      'proposal': 1,
+      'amount': request.size,
+      'basis': 'stake',
+      'contract_type': request.side == Side.buy ? 'CALL' : 'PUT',
+      'currency': _account?.currency ?? 'USD',
+      'duration': d.amount,
+      'duration_unit': d.unit.code,
+      'symbol': request.symbol,
+    };
+  }
 
-  static String _describe(Side side) =>
-      '${side == Side.buy ? 'Rise' : 'Fall'}, $contractMinutes minutes';
+  static String _describe(Side side, ContractDuration? duration) =>
+      '${side == Side.buy ? 'Rise' : 'Fall'}, '
+      '${(duration ?? defaultDuration).label}';
 
   @override
   Future<Quote> quote(OrderRequest request) async {
@@ -508,7 +582,7 @@ class DerivBroker implements Broker {
       stake: (p['ask_price'] as num?)?.toDouble() ?? request.size,
       payout: (p['payout'] as num?)?.toDouble(),
       currency: _account?.currency ?? 'USD',
-      description: _describe(request.side),
+      description: _describe(request.side, request.duration),
     );
   }
 
@@ -562,6 +636,12 @@ class DerivBroker implements Broker {
 
       final bought = await _ask({'buy': id, 'price': ask});
       final b = bought['buy'] as Map<String, Object?>;
+      // Watched from here rather than left to the sweep, so the desk -- and
+      // a strategy waiting to buy its next contract -- hears the result as
+      // soon as Deriv has it.
+      unawaited(
+        _watch('${b['contract_id']}', request.duration ?? defaultDuration),
+      );
       return OrderAck.filled(
         brokerOrderId: '${b['transaction_id']}',
         positionId: '${b['contract_id']}',

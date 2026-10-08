@@ -22,7 +22,7 @@ class ForexDatabase {
   /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create] -- a desk that upgrades and one
   /// installed fresh must end up with identical schemas.
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   Database? _db;
   static String? debugDatabasePath;
@@ -171,6 +171,7 @@ class ForexDatabase {
     ''');
 
     await _createRiskLimits(d);
+    await _addStrategyColumns(d);
 
     await d.execute('CREATE INDEX idx_trades_closed ON trades(closed_at)');
     await d.execute('CREATE INDEX idx_orders_sent ON orders(sent_at)');
@@ -217,6 +218,45 @@ class ForexDatabase {
     );
   }
 
+  /// Added in version 3: which strategy sent an order and how long its
+  /// contract ran, carried onto the trade it became, and each strategy's
+  /// saved settings. Run by [_create] and by the upgrade alike, so a desk
+  /// that upgraded and one installed fresh have the same tables. Each step is
+  /// skipped if it is already there, so an upgrade that was cut off halfway
+  /// can simply run again.
+  static Future<void> _addStrategyColumns(Database d) async {
+    Future<void> add(String table, String column, String type) async {
+      final have = await d.rawQuery('PRAGMA table_info($table)');
+      if (have.any((c) => c['name'] == column)) return;
+      await d.execute('ALTER TABLE $table ADD COLUMN $column $type');
+    }
+
+    // Empty for everything placed by hand from the ticket, which is every
+    // order written before strategies existed.
+    await add('orders', 'strategy', "TEXT NOT NULL DEFAULT ''");
+    await add('orders', 'duration', "TEXT NOT NULL DEFAULT ''");
+    // The broker's id for the contract an order bought. The broker order id
+    // is the transaction, which a settlement does not carry; this is what
+    // ties a contract that ended on its own back to the order that bought it.
+    await add('orders', 'position_id', 'TEXT');
+    await add('trades', 'strategy', "TEXT NOT NULL DEFAULT ''");
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS strategy_settings(
+        strategy TEXT PRIMARY KEY,
+        params TEXT NOT NULL DEFAULT '{}',
+        active INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL)
+    ''');
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_orders_position ON orders(position_id)',
+    );
+    // Each strategy's record is read on its own.
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_trades_strategy '
+      'ON trades(strategy, is_demo, closed_at)',
+    );
+  }
+
   Future<void> _upgrade(Database d, int from, int to) async {
     if (from < 2) {
       // Share-of-balance limits, the cooling-off pause and the practice
@@ -225,6 +265,9 @@ class ForexDatabase {
       for (final column in _riskColumnsV2) {
         await d.execute('ALTER TABLE risk_limits ADD COLUMN $column');
       }
+    }
+    if (from < 3) {
+      await _addStrategyColumns(d);
     }
   }
 
@@ -332,6 +375,8 @@ class ForexDatabase {
       'is_demo': isDemo ? 1 : 0,
       'operator': operator,
       'sent_at': DateTime.now().toIso8601String(),
+      'strategy': request.strategy ?? '',
+      'duration': request.duration?.code ?? '',
     });
   }
 
@@ -342,6 +387,7 @@ class ForexDatabase {
       {
         'status': ack.accepted ? 'filled' : 'refused',
         'broker_order_id': ack.brokerOrderId,
+        'position_id': ack.positionId,
         'fill_price': ack.price,
         'error': ack.error,
         'settled_at': DateTime.now().toIso8601String(),
@@ -353,6 +399,20 @@ class ForexDatabase {
 
   Future<List<Map<String, Object?>>> recentOrders({int limit = 100}) async =>
       (await db).query('orders', orderBy: 'sent_at DESC', limit: limit);
+
+  /// Which strategy bought this contract, from the order that bought it.
+  /// Empty when a person did, or when no order on record bought it.
+  Future<String> strategyOfPosition(String positionId) async {
+    final d = await db;
+    final r = await d.query(
+      'orders',
+      columns: ['strategy'],
+      where: 'position_id = ?',
+      whereArgs: [positionId],
+      limit: 1,
+    );
+    return r.isEmpty ? '' : (r.first['strategy'] as String? ?? '');
+  }
 
   // --------------------------------------------------------------- positions
 
@@ -448,6 +508,7 @@ class ForexDatabase {
     double swap = 0,
     String currency = 'USD',
     String note = '',
+    String strategy = '',
     DateTime? closedAt,
   }) async {
     final d = await db;
@@ -472,6 +533,7 @@ class ForexDatabase {
       'opened_at': openedAt.toIso8601String(),
       'closed_at': closedAt.toIso8601String(),
       'note': note,
+      'strategy': strategy,
     });
 
     if (!isDemo) {
@@ -559,27 +621,37 @@ class ForexDatabase {
   }
 
   /// The most recent [last] closed trades of one kind, summed up. With no
-  /// [last], every one of them.
-  Future<TrackRecord> trackRecord({required bool demo, int? last}) async {
+  /// [last], every one of them. With a [strategy], only the trades that
+  /// strategy placed.
+  Future<TrackRecord> trackRecord({
+    required bool demo,
+    int? last,
+    String? strategy,
+  }) async {
     final d = await db;
     final rows = await d.query(
       'trades',
-      columns: ['net'],
-      where: 'is_demo = ?',
-      whereArgs: [demo ? 1 : 0],
+      columns: ['net', 'size'],
+      where: strategy == null ? 'is_demo = ?' : 'is_demo = ? AND strategy = ?',
+      whereArgs: strategy == null ? [demo ? 1 : 0] : [demo ? 1 : 0, strategy],
       orderBy: 'closed_at DESC, id DESC',
       limit: last,
     );
     var wins = 0, losses = 0;
-    var won = 0.0, lost = 0.0;
+    var won = 0.0, lost = 0.0, staked = 0.0, perStake = 0.0;
     for (final r in rows) {
       final net = (r['net'] as num).toDouble();
+      final size = (r['size'] as num).toDouble();
       if (net > 0) {
         wins++;
         won += net;
       } else if (net < 0) {
         losses++;
         lost += -net;
+      }
+      if (size > 0) {
+        staked += size;
+        perStake += net / size;
       }
     }
     return TrackRecord(
@@ -588,6 +660,8 @@ class ForexDatabase {
       losses: losses,
       grossWin: won,
       grossLoss: lost,
+      staked: staked,
+      perStake: perStake,
     );
   }
 
@@ -659,6 +733,68 @@ class ForexDatabase {
           'stake ${l.maxStakePct}%, day ${l.dailyLossPct}%, '
           'pause ${l.cooldownMinutes}m after ${l.lossStreak} losses, '
           'practice ${l.minDemoTrades}',
+    );
+  }
+
+  // -------------------------------------------------------------- strategies
+
+  /// Each strategy's saved settings, as the JSON the Strategies screen
+  /// wrote, and which one is the desk's active strategy.
+  Future<({Map<String, String> params, String? active})>
+  strategySettings() async {
+    final d = await db;
+    final rows = await d.query('strategy_settings');
+    String? active;
+    final params = <String, String>{};
+    for (final r in rows) {
+      final id = r['strategy'] as String;
+      params[id] = r['params'] as String? ?? '{}';
+      if ((r['active'] as int? ?? 0) == 1) active = id;
+    }
+    return (params: params, active: active);
+  }
+
+  /// Save one strategy's settings, and optionally make it the active one.
+  /// Only one strategy is active at a time, so making one active clears the
+  /// flag on every other.
+  Future<void> saveStrategy(
+    String strategy,
+    String params, {
+    bool? active,
+    required String operator,
+  }) async {
+    final d = await db;
+    await d.transaction((t) async {
+      if (active == true) {
+        await t.update('strategy_settings', {'active': 0});
+      }
+      final existing = await t.query(
+        'strategy_settings',
+        where: 'strategy = ?',
+        whereArgs: [strategy],
+      );
+      final row = <String, Object?>{
+        'strategy': strategy,
+        'params': params,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (active != null) row['active'] = active ? 1 : 0;
+      if (existing.isEmpty) {
+        await t.insert('strategy_settings', row);
+      } else {
+        await t.update(
+          'strategy_settings',
+          row,
+          where: 'strategy = ?',
+          whereArgs: [strategy],
+        );
+      }
+    });
+    await PosCoreSchema.audit(
+      d,
+      operator: operator,
+      action: 'strategy-settings-changed',
+      details: '$strategy${active == true ? ' (made active)' : ''} $params',
     );
   }
 
@@ -770,11 +906,27 @@ class TrackRecord {
     required this.losses,
     required this.grossWin,
     required this.grossLoss,
+    this.staked = 0,
+    this.perStake = 0,
   });
 
   final int trades;
   final int wins;
   final int losses;
+
+  /// Every stake put up, summed. Only meaningful where an order's size is a
+  /// stake, as it is on Deriv.
+  final double staked;
+
+  /// What the trades made per unit staked, summed trade by trade: a win at
+  /// 1.95x adds 0.95 whatever its stake, a loss takes off 1.
+  ///
+  /// This is the record with the stake sizes taken out, and it is the one
+  /// that says whether the *calls* beat the payout. Net profit alone can be
+  /// made positive by sizing -- raising the stake after every loss wins most
+  /// runs of a coin flip and loses the rest all at once -- without a single
+  /// prediction being better than chance.
+  final double perStake;
 
   /// Everything the winners made, and everything the losers lost, both as
   /// positive numbers.
@@ -782,6 +934,11 @@ class TrackRecord {
   final double grossLoss;
 
   double get net => grossWin - grossLoss;
+
+  /// [perStake] per trade: what an even one-unit stake on every one of these
+  /// trades would have made each time. Below zero, the calls lost to the
+  /// payout, whatever the stakes did.
+  double? get perStakeAverage => trades == 0 ? null : perStake / trades;
   double? get winRate => trades == 0 ? null : wins / trades;
   double? get averageWin => wins == 0 ? null : grossWin / wins;
   double? get averageLoss => losses == 0 ? null : grossLoss / losses;

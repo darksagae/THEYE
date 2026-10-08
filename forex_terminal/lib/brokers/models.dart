@@ -133,6 +133,63 @@ class Position {
   final DateTime openedAt;
 }
 
+/// How a fixed-payout contract is measured: in ticks (each price the
+/// instrument publishes) or in minutes.
+///
+/// The unit is part of the strategy, not a detail of it. Five ticks on an
+/// index that publishes every second is about five seconds; five minutes is
+/// sixty times longer, and a rule tested on one is a different rule on the
+/// other.
+enum DurationUnit {
+  ticks('t', 'tick', 'ticks'),
+  minutes('m', 'minute', 'minutes');
+
+  const DurationUnit(this.code, this.singular, this.plural);
+
+  /// The broker's own letter for it: Deriv's `duration_unit`.
+  final String code;
+  final String singular;
+  final String plural;
+}
+
+/// How long one contract runs.
+class ContractDuration {
+  const ContractDuration(this.amount, this.unit);
+  const ContractDuration.ticks(this.amount) : unit = DurationUnit.ticks;
+  const ContractDuration.minutes(this.amount) : unit = DurationUnit.minutes;
+
+  final int amount;
+  final DurationUnit unit;
+
+  /// For a person: '5 ticks', '15 minutes'.
+  String get label => '$amount ${amount == 1 ? unit.singular : unit.plural}';
+
+  /// For a database row: '5t', '15m'.
+  String get code => '$amount${unit.code}';
+
+  /// The inverse of [code]. Null for anything else, including the empty
+  /// string an order placed before durations existed carries.
+  static ContractDuration? parse(String? code) {
+    if (code == null || code.length < 2) return null;
+    final amount = int.tryParse(code.substring(0, code.length - 1));
+    if (amount == null || amount <= 0) return null;
+    for (final u in DurationUnit.values) {
+      if (code.endsWith(u.code)) return ContractDuration(amount, u);
+    }
+    return null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ContractDuration && other.amount == amount && other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(amount, unit);
+
+  @override
+  String toString() => label;
+}
+
 /// What the trader is asking for.
 class OrderRequest {
   const OrderRequest({
@@ -143,6 +200,8 @@ class OrderRequest {
     this.takeProfit,
     this.reference,
     this.minPayout,
+    this.duration,
+    this.strategy,
   });
 
   final String symbol;
@@ -160,6 +219,15 @@ class OrderRequest {
   /// otherwise the confirmation was of a number nobody traded at.
   final double? minPayout;
 
+  /// How long a fixed-payout contract should run. Null means the adapter's
+  /// own default, which is what the order ticket has always bought.
+  final ContractDuration? duration;
+
+  /// Which strategy sent this, by its id. Null for an order a person placed
+  /// from the ticket. Carried through to the trade it becomes, so each
+  /// strategy's record can be read on its own.
+  final String? strategy;
+
   OrderRequest withMinPayout(double? payout) => OrderRequest(
     symbol: symbol,
     side: side,
@@ -168,6 +236,23 @@ class OrderRequest {
     takeProfit: takeProfit,
     reference: reference,
     minPayout: payout,
+    duration: duration,
+    strategy: strategy,
+  );
+
+  /// The same order, filed under [ref]. Everything else is carried, because
+  /// a field dropped between the desk and the broker is a term the trader
+  /// agreed to and was not given.
+  OrderRequest withReference(String ref) => OrderRequest(
+    symbol: symbol,
+    side: side,
+    size: size,
+    stopLoss: stopLoss,
+    takeProfit: takeProfit,
+    reference: ref,
+    minPayout: minPayout,
+    duration: duration,
+    strategy: strategy,
   );
 }
 

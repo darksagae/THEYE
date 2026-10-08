@@ -9,6 +9,7 @@ import 'package:theye_ui/theye_ui.dart';
 import '../brokers/broker.dart';
 import '../db/forex_terminal_database.dart';
 import '../instruments.dart';
+import '../strategies/runner.dart';
 import '../trading/desk.dart';
 import '../widgets/candle_chart.dart';
 import '../widgets/watchlist_panel.dart';
@@ -525,6 +526,43 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 ? FontWeight.bold
                 : FontWeight.normal,
           ),
+        ),
+        // A strategy buying in the background is the thing a trader at this
+        // ticket most needs to know about, and to be able to stop from here.
+        ListenableBuilder(
+          listenable: StrategyRunner.instance,
+          builder: (context, _) {
+            final runner = StrategyRunner.instance;
+            final spec = runner.spec;
+            if (runner.isIdle || spec == null) return const SizedBox.shrink();
+            final stopping = runner.state == RunState.stopping;
+            return Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.smart_toy_outlined,
+                    size: 16,
+                    color: GlassLiquidTheme.accentOrange,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${spec.name} ${stopping ? 'is stopping' : 'is running'}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: GlassLiquidTheme.accentOrange,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => runner.stop(),
+                    child: Text(stopping ? 'Stop waiting' : 'Stop'),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
         const Spacer(),
         if (account != null) ...[

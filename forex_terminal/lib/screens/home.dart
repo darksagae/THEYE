@@ -9,6 +9,7 @@ import 'account_screen.dart';
 import 'journal_screen.dart';
 import 'positions_screen.dart';
 import 'risk_screen.dart';
+import 'strategies_screen.dart';
 import 'terminal_screen.dart';
 
 class ForexHome extends StatelessWidget {
@@ -27,6 +28,7 @@ class ForexHome extends StatelessWidget {
       // books. The rest count up from F2.
       sectionKeys: const {
         'Terminal': SingleActivator(LogicalKeyboardKey.f8),
+        'Strategies': SingleActivator(LogicalKeyboardKey.f5),
         'Positions': SingleActivator(LogicalKeyboardKey.f9),
         'Journal': SingleActivator(LogicalKeyboardKey.f4),
         'Account': SingleActivator(LogicalKeyboardKey.f3),
@@ -42,6 +44,15 @@ class ForexHome extends StatelessWidget {
           label: 'Terminal',
           icon: FontAwesomeIcons.chartLine,
           screen: const TerminalScreen(),
+          managerOnly: false,
+        ),
+        // Not manager only: running a strategy is placing orders, which a
+        // trader may do. The limits it runs inside are the manager's, under
+        // Risk, and every order it sends is checked against them.
+        (
+          label: 'Strategies',
+          icon: FontAwesomeIcons.robot,
+          screen: const StrategiesScreen(),
           managerOnly: false,
         ),
         (

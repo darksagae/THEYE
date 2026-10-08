@@ -34,4 +34,7 @@ const List<CloudTable> cloudTables = [
   CloudTable('trades', appendOnly: true),
   CloudTable('account_snapshots', appendOnly: true),
   CloudTable('risk_limits'),
+  // Which strategy runs, and how it stakes: the owner should be able to see
+  // that a strategy was set to raise its stake after every loss.
+  CloudTable('strategy_settings'),
 ];
