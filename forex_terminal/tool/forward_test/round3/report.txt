@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 1669 settled paper contracts, 2026-10-07 04:12 .. 2026-10-09 12:56 UTC
+Forward test on Deriv's live feed: 1699 settled paper contracts, 2026-10-07 04:12 .. 2026-10-09 13:47 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -6,16 +6,16 @@ Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyon
 BB50 3.5 NY 17-18h                                4  100.0  [100.0-100.0]  +1.9   +95.0  +90.0  +85.0
 BB20 3.5 NY 17-18h                                8   87.5  [64.6-110.4]  +2.0   +70.6  +66.2  +61.9
 BB20 3.0 NY 17-18h  (history 65.5%)              12   75.0  [50.5- 99.5]  +1.6   +46.2  +42.5  +38.8
-BB20 3.5 other hours                             13   53.8  [26.7- 80.9]  +0.1    +5.0   +2.3   -0.4
-Coin flip (control)                            1055   50.2  [47.2- 53.3]  -1.6    -2.0   -4.5   -7.1
+BB20 3.5 other hours                             14   57.1  [31.2- 83.1]  +0.3   +11.4   +8.6   +5.7
+Coin flip (control)                            1073   50.1  [47.1- 53.1]  -1.6    -2.2   -4.7   -7.2
 
 == forex, 30-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
 BB20 3.0 NY 17-18h  (history 71.7%)              10   80.0  [55.2-104.8]  +1.7   +56.0  +52.0  +48.0
 BB50 3.5 NY 17-18h                                4   75.0  [32.6-117.4]  +0.9   +46.2  +42.5  +38.8
 BB20 3.5 NY 17-18h                                8   62.5  [29.0- 96.0]  +0.6   +21.9  +18.8  +15.6
-BB20 3.5 other hours                             13   53.8  [26.7- 80.9]  +0.1    +5.0   +2.3   -0.4
-Coin flip (control)                             542   49.3  [45.1- 53.5]  -1.6    -3.9   -6.4   -8.9
+BB20 3.5 other hours                             14   50.0  [23.8- 76.2]  -0.2    -2.5   -5.0   -7.5
+Coin flip (control)                             552   49.3  [45.1- 53.4]  -1.6    -3.9   -6.4   -8.8
 
 == BB20 3.0 NY 17-18h on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
@@ -35,5 +35,5 @@ Late 17-24                                       22   77.3  [59.8- 94.8]  +2.3  
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
 Asia 00-07                                        0
 Europe 07-12                                      6   83.3  [53.5-113.2]  +1.5   +62.5  +58.3  +54.2
-US 12-17                                          8   62.5  [29.0- 96.0]  +0.6   +21.9  +18.8  +15.6
+US 12-17                                         10   60.0  [29.6- 90.4]  +0.5   +17.0  +14.0  +11.0
 Late 17-24                                       58   69.0  [57.1- 80.9]  +2.5   +34.5  +31.0  +27.6
