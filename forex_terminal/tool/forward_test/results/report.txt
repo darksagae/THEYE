@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 29789 settled paper contracts, 2026-10-01 06:59 .. 2026-10-11 13:56 UTC
+Forward test on Deriv's live feed: 29842 settled paper contracts, 2026-10-01 06:59 .. 2026-10-11 14:58 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -24,11 +24,11 @@ EMA 9/21 cross (control)                       1639   48.3  [45.9- 50.7]  -3.5  
 == synthetic, 5-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
 BB20 3.0 reversal                                97   53.6  [43.7- 63.5]  +0.2    +4.5   +1.9   -0.8
-Coin flip (control)                            7404   50.1  [49.0- 51.3]  -4.3    -2.3   -4.8   -7.3
-EMA 9/21 cross (control)                       1634   49.6  [47.2- 52.1]  -2.4    -3.2   -5.7   -8.2
-RSI14 30/70                                    1204   49.1  [46.3- 51.9]  -2.5    -4.3   -6.7   -9.2
-RSI7 15/85                                      443   48.3  [43.7- 53.0]  -1.8    -5.8   -8.2  -10.6
-RSI7 20/80 + BB20 2.5                           306   47.7  [42.1- 53.3]  -1.7    -7.0   -9.3  -11.7
+Coin flip (control)                            7437   50.2  [49.0- 51.3]  -4.3    -2.2   -4.7   -7.2
+EMA 9/21 cross (control)                       1644   49.7  [47.3- 52.1]  -2.4    -3.1   -5.6   -8.1
+RSI14 30/70                                    1210   49.0  [46.2- 51.8]  -2.5    -4.4   -6.9   -9.3
+RSI7 15/85                                      445   48.3  [43.7- 53.0]  -1.8    -5.8   -8.2  -10.6
+RSI7 20/80 + BB20 2.5                           308   48.1  [42.5- 53.6]  -1.6    -6.3   -8.7  -11.1
 RSI14 20/80                                     106   40.6  [31.2- 49.9]  -2.5   -20.9  -22.9  -25.0
 
 == RSI14 20/80 on forex: by instrument ==
