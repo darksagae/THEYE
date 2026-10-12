@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 2428 settled paper contracts, 2026-10-07 04:12 .. 2026-10-12 17:51 UTC
+Forward test on Deriv's live feed: 2459 settled paper contracts, 2026-10-07 04:12 .. 2026-10-12 18:55 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -6,8 +6,8 @@ Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyon
 BB50 3.5 NY 17-18h                                4  100.0  [100.0-100.0]  +1.9   +95.0  +90.0  +85.0
 BB20 3.5 NY 17-18h                                8   87.5  [64.6-110.4]  +2.0   +70.6  +66.2  +61.9
 BB20 3.0 NY 17-18h  (history 65.5%)              12   75.0  [50.5- 99.5]  +1.6   +46.2  +42.5  +38.8
-BB20 3.5 other hours                             21   57.1  [36.0- 78.3]  +0.4   +11.4   +8.6   +5.7
-Coin flip (control)                            1543   49.9  [47.4- 52.4]  -2.1    -2.7   -5.2   -7.7
+BB20 3.5 other hours                             22   59.1  [38.5- 79.6]  +0.6   +15.2  +12.3   +9.3
+Coin flip (control)                            1563   50.0  [47.5- 52.4]  -2.1    -2.6   -5.1   -7.6
 
 == forex, 30-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
@@ -15,7 +15,7 @@ BB20 3.0 NY 17-18h  (history 71.7%)              10   80.0  [55.2-104.8]  +1.7  
 BB50 3.5 NY 17-18h                                4   75.0  [32.6-117.4]  +0.9   +46.2  +42.5  +38.8
 BB20 3.5 NY 17-18h                                8   62.5  [29.0- 96.0]  +0.6   +21.9  +18.8  +15.6
 BB20 3.5 other hours                             21   61.9  [41.1- 82.7]  +0.9   +20.7  +17.6  +14.5
-Coin flip (control)                             797   48.2  [44.7- 51.6]  -2.5    -6.0   -8.5  -10.9
+Coin flip (control)                             807   48.1  [44.6- 51.5]  -2.6    -6.2   -8.6  -11.1
 
 == BB20 3.0 NY 17-18h on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
@@ -36,4 +36,4 @@ Late 17-24                                       22   77.3  [59.8- 94.8]  +2.3  
 Asia 00-07                                        0
 Europe 07-12                                      8   87.5  [64.6-110.4]  +2.0   +70.6  +66.2  +61.9
 US 12-17                                         12   58.3  [30.4- 86.2]  +0.4   +13.8  +10.8   +7.9
-Late 17-24                                       68   69.1  [58.1- 80.1]  +2.7   +34.8  +31.3  +27.9
+Late 17-24                                       69   69.6  [58.7- 80.4]  +2.8   +35.7  +32.2  +28.7
