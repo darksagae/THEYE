@@ -1,4 +1,4 @@
-Forward test on Deriv's live feed: 2773 settled paper contracts, 2026-10-07 04:12 .. 2026-10-13 04:55 UTC
+Forward test on Deriv's live feed: 2802 settled paper contracts, 2026-10-07 04:12 .. 2026-10-13 05:57 UTC
 Break-even at 1.90x is 52.6%. z>BE above +2 means "better than break-even, beyond luck".
 
 == forex, 15-minute contracts ==
@@ -7,7 +7,7 @@ BB50 3.5 NY 17-18h                                7  100.0  [100.0-100.0]  +2.5 
 BB20 3.5 NY 17-18h                               11   90.9  [73.9-107.9]  +2.5   +77.3  +72.7  +68.2
 BB20 3.0 NY 17-18h  (history 65.5%)              19   73.7  [53.9- 93.5]  +1.8   +43.7  +40.0  +36.3
 BB20 3.5 other hours                             26   57.7  [38.7- 76.7]  +0.5   +12.5   +9.6   +6.7
-Coin flip (control)                            1745   50.0  [47.6- 52.3]  -2.2    -2.6   -5.1   -7.6
+Coin flip (control)                            1764   49.8  [47.4- 52.1]  -2.4    -2.9   -5.4   -7.9
 
 == forex, 30-minute contracts ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
@@ -15,7 +15,7 @@ BB20 3.0 NY 17-18h  (history 71.7%)              16   81.2  [62.1-100.4]  +2.3  
 BB50 3.5 NY 17-18h                                7   71.4  [38.0-104.9]  +1.0   +39.3  +35.7  +32.1
 BB20 3.5 NY 17-18h                               11   63.6  [35.2- 92.1]  +0.7   +24.1  +20.9  +17.7
 BB20 3.5 other hours                             26   61.5  [42.8- 80.2]  +0.9   +20.0  +16.9  +13.8
-Coin flip (control)                             905   47.8  [44.6- 51.1]  -2.9    -6.7   -9.1  -11.5
+Coin flip (control)                             915   48.1  [44.9- 51.3]  -2.8    -6.2   -8.6  -11.0
 
 == BB20 3.0 NY 17-18h on forex: by instrument ==
                                              trades   win%    95% range  z>BE  $ per 100 at 1.95 1.90 1.85
