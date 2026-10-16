@@ -1,18 +1,18 @@
-Wil Bot live paper test: every 1HZ25V tick from 2026-10-08 00:00:00 UTC to 2026-10-13 13:58:16 UTC (134.0 h),
+Wil Bot live paper test: every 1HZ25V tick from 2026-10-08 00:00:00 UTC to 2026-10-16 09:06:09 UTC (201.1 h),
 the first ticks after the 30 days of history. The bot's own rules; nothing is bought;
 the payout is assumed at 1.95x (Deriv will not price from this server).
 
-Contracts       68,898 (one every 7.0 s), 4 ties
-Rise won        34,590 = 50.20%; needed 51.28% at 1.95x  (z vs break-even -5.7; vs a coin +1.07)
-At one stake    -2.22% of every stake (at 1.90x: -4.61%)
-Losing runs     longest 10; ten-loss runs (-2,238.09 each): 25 (one every 5.4 h)
+Contracts       103,423 (one every 7.0 s), 5 ties
+Rise won        51,723 = 50.01%; needed 51.28% at 1.95x  (z vs break-even -8.2; vs a coin +0.07)
+At one stake    -2.60% of every stake (at 1.90x: -4.98%)
+Losing runs     longest 10; ten-loss runs (-2,238.09 each): 41 (one every 4.9 h)
 
 The money, from 10,000 accounts:
-  net over the test     +8,339.68   (deepest fall -9,323.65)
-  sessions to +1,000    10
+  net over the test     +5,914.15   (deepest fall -12,883.04)
+  sessions to +1,000    15
   accounts lost         0
   restarts (a stake the account could not pay)  0
-  now                   session 11 at -2,566.22, next stake 0.88, account 1 balance 18,339.68
+  now                   session 16 at -10,246.29, next stake 0.35, account 1 balance 15,914.15
 
 What the 30 days of history said: Rise won 50.05% of 370,288 (z -15.0 against 51.28%);
 left running, -56,199 with 182 ten-loss runs (one every 4.0 h); from 10,000, about 1
