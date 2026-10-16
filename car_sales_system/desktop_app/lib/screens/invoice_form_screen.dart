@@ -4235,7 +4235,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                       TableRow(
                         children: [
                           _buildTableCell(Text('Import Duty ('
-                              '{${_selectedVehicleClass == 'Car' ? '25' : (_importDutyPctController.text.isEmpty ? '25' : _importDutyPctController.text)}%}'
+                              '${_selectedVehicleClass == 'Car' ? '25' : (_importDutyPctController.text.isEmpty ? '25' : _importDutyPctController.text)}%'
                               ')', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                           _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(importDuty)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                         ],
@@ -4262,7 +4262,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                         TableRow(
                           children: [
                             _buildTableCell(Text('Environmental Levy ('
-                                '{${_selectedVehicleClass == 'Car' ? '50' : (_envLevyPctController.text.isEmpty ? '50' : _envLevyPctController.text)}%}'
+                                '${_selectedVehicleClass == 'Car' ? '50' : (_envLevyPctController.text.isEmpty ? '50' : _envLevyPctController.text)}%'
                                 ')', style: GoogleFonts.poppins(color: GlassLiquidTheme.textSecondary))),
                             _buildTableCellRight(Text('${NumberFormat('#,##0.00').format(envLevy)}', style: GoogleFonts.poppins(color: GlassLiquidTheme.textPrimary))),
                           ],
