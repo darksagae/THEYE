@@ -2,33 +2,36 @@
  "symbol": "1HZ25V",
  "payout": 1.95,
  "started": 1791417600,
- "fetched_to": 1792220235,
- "last_tick": 1792220235,
+ "fetched_to": 1792223864,
+ "last_tick": 1792223864,
  "phase": {
-  "skip": 1
+  "entry_time": 1792223863,
+  "entry": 867811.42,
+  "after": 1,
+  "stake": 0.35
  },
  "bot": {
   "session": 16,
   "account": 1,
   "start": 1792071144,
   "stake": 0.35,
-  "total": -12209.97,
+  "total": -11880.48,
   "streak": 0,
   "longest": 10,
-  "contracts": 21299,
+  "contracts": 21817,
   "busts": 15,
   "restarts": 0
  },
  "account": {
   "number": 1,
-  "balance": 13950.47
+  "balance": 14279.96
  },
  "counts": {
-  "contracts": 114661,
-  "wins": 57358,
+  "contracts": 115179,
+  "wins": 57621,
   "ties": 5,
-  "per_stake": -2949.61505708725,
-  "net": 3950.47,
+  "per_stake": -2955.427311796774,
+  "net": 4279.96,
   "peak": 16319.9,
   "deepest": -13059.92,
   "busts": 47,
@@ -37,7 +40,7 @@
   "sessions_done": 15,
   "targets": 15,
   "ruined": 0,
-  "ticks": 802627
+  "ticks": 806256
  },
  "days": {
   "2026-10-08": {
@@ -113,9 +116,9 @@
    "ruined": 0
   },
   "2026-10-17": {
-   "contracts": 3577,
-   "wins": 1785,
-   "net": -3498.96,
+   "contracts": 4095,
+   "wins": 2048,
+   "net": -3169.47,
    "busts": 3,
    "targets": 0,
    "ruined": 0
