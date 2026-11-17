@@ -125,3 +125,9 @@ class InstrumentInfo {
     digits: r['digits'] as int?,
   );
 }
+
+/// Brokers that can reconcile accepted contracts after a restart.
+abstract class RecoverableBroker {
+  Future<void> recoverPositions(List<Position> known);
+  Future<List<Position>> synchronize();
+}

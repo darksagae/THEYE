@@ -50,8 +50,15 @@ class _AccountScreenState extends State<AccountScreen> {
       token: _token.text.trim(),
     );
     try {
+      await TradingDesk.instance.disconnect();
       await TradingDesk.instance.connect(credentials);
-      await _vault.save(credentials);
+      try {
+        await _vault.save(credentials);
+      } catch (_) {
+        _trouble =
+            'Connected for this session. The system keyring is unavailable, '
+            'so credentials were not saved. Reconnect after restarting.';
+      }
       // Cleared as soon as it is banked. A token left in a text field is a
       // token on the screen behind whoever walks past.
       _token.clear();

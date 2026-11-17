@@ -23,9 +23,15 @@ class BrokerVault {
 
   final FlutterSecureStorage _store;
 
-  static const _appIdKey = 'forex_terminal.broker.app_id';
-  static const _tokenKey = 'forex_terminal.broker.token';
-  static const _labelKey = 'forex_terminal.broker.label';
+  static String _namespace = 'forex_terminal';
+
+  /// Select once at startup, so the demo app never reads or overwrites the
+  /// production app's saved broker token.
+  static void configureNamespace(String namespace) => _namespace = namespace;
+
+  static String get _appIdKey => '$_namespace.broker.app_id';
+  static String get _tokenKey => '$_namespace.broker.token';
+  static String get _labelKey => '$_namespace.broker.label';
 
   Future<void> save(BrokerCredentials credentials) async {
     await _store.write(key: _appIdKey, value: credentials.appId);

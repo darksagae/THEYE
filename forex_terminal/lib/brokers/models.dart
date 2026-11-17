@@ -247,9 +247,10 @@ class OrderAck {
     this.positionId,
     this.realised,
   }) : accepted = true,
+       uncertain = false,
        error = null;
 
-  const OrderAck.refused(this.error)
+  const OrderAck.refused(this.error, {this.uncertain = false})
     : accepted = false,
       brokerOrderId = null,
       price = null,
@@ -257,6 +258,7 @@ class OrderAck {
       realised = null;
 
   final bool accepted;
+  final bool uncertain;
   final String? brokerOrderId;
   final String? positionId;
   final double? price;

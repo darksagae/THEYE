@@ -150,7 +150,7 @@ class PosCoreSchema {
   /// Appends to the audit trail. Every product should call this for anything a
   /// manager might later need to explain.
   static Future<void> audit(
-    Database d, {
+    DatabaseExecutor d, {
     required String operator,
     required String action,
     String details = '',
