@@ -10,6 +10,7 @@ int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 class FakeDeriv {
   double balance = 1000;
   int virtualFlag = 1;
+  bool currentApi = false;
   String loginId = 'VRTC100';
   DateTime now = DateTime.now().toUtc();
   List<double> closes = List.filled(210, 1.1);
@@ -88,7 +89,19 @@ class FakeDeriv {
       };
     }
     if (m.containsKey('active_symbols')) {
-      return {'msg_type': 'active_symbols', 'active_symbols': <Object>[]};
+      return {
+        'msg_type': 'active_symbols',
+        'active_symbols': currentApi
+            ? [
+                {
+                  'underlying_symbol': 'frxEURUSD',
+                  'underlying_symbol_name': 'EUR/USD',
+                  'pip_size': .0001,
+                  'market': 'forex',
+                },
+              ]
+            : <Object>[],
+      };
     }
     if (m.containsKey('balance')) {
       return {
@@ -198,7 +211,35 @@ class _FakeSocket with StreamChannelMixin<dynamic> implements WebSocketChannel {
 
   void _receive(String raw) {
     final m = jsonDecode(raw) as Map<String, Object?>;
-    final answer = _deriv.answer(m);
+    final original = _deriv.answer(m);
+    dynamic convert(dynamic value) {
+      if (value is List) {
+        return value.map(convert).toList();
+      }
+      if (value is Map) {
+        return {
+          for (final entry in value.entries)
+            (entry.key == 'symbol' || entry.key == 'underlying'
+                    ? 'underlying_symbol'
+                    : entry.key):
+                ([
+                      'buy_price',
+                      'sell_price',
+                      'profit',
+                      'ask_price',
+                      'payout',
+                      'sold_for',
+                      'balance',
+                    ].contains(entry.key) &&
+                    entry.value is num
+                ? '${entry.value}'
+                : convert(entry.value)),
+        };
+      }
+      return value;
+    }
+
+    final answer = _deriv.currentApi ? convert(original) as Map : original;
     if (m.containsKey('buy') && _deriv.loseBuyReply) {
       _replies.addError(StateError('Connection lost after buy'));
       return;

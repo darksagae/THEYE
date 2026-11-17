@@ -324,11 +324,17 @@ class BrokerCredentials {
     required this.appId,
     required this.token,
     this.label,
+    this.usePat = false,
+    this.demo = true,
+    this.accountId,
   });
 
   final String appId;
   final String token;
   final String? label;
+  final bool usePat;
+  final bool demo;
+  final String? accountId;
 }
 
 /// Thrown when the broker refuses or the connection fails. Carries the

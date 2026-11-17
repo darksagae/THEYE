@@ -6,10 +6,10 @@ Linux x64 desktop build with **demo and real Deriv trading-account support**. It
 
 1. Extract the entire archive, then run `./run-terminal.sh` from the extracted folder. Keep `data/` and `lib/` beside the executable. Requires a Linux x64 desktop with GTK 3 and libsecret; built and smoke-tested on Debian 13. This is not an Android APK or Windows program.
 2. Complete the company setup. The local starter login is `manager` / `manager`; change it before regular use.
-3. In **Account**, enter your registered **legacy Deriv application ID** and a trading-account API token privately in the app. Read and Trade scopes are needed. Start with a **demo trading account**, not a Wallet account. Tokens are stored in the OS secret service when available; otherwise the connection lasts for that session.
-4. Check the account ID, currency, demo/live label and balance against Deriv. An authenticated real trading-account token selects real mode; a virtual token selects demo. The software does not transfer funds or convert demo money into real money.
+3. In **Account**, enter your registered **PAT application ID** and Personal Access Token privately in the app. Enable the Trade scope and the read access required by Deriv. Select **Current API (PAT)** and **Demo**. If multiple Options accounts match, enter the exact Options account ID. Start with a **demo trading account**, not a Wallet account. Tokens are stored in the OS secret service when available; otherwise the connection lasts for that session.
+4. Check the account ID, currency, demo/live label and balance against Deriv. For PAT connections the explicit Demo/Real selection is checked against the account type reported by Deriv. The demo selection never falls back to a real account. The software does not transfer funds or convert demo money into real money.
 
-This adapter uses legacy WebSocket v3 and its application-ID/token authorization. The newer Deriv PAT/OAuth/OTP workflow is different and is not implemented here. A paid ChatGPT subscription does not supply broker credentials or trading funds.
+The default connection method uses current Deriv PAT authentication: REST account discovery with Bearer and Deriv-App-ID headers, followed by a one-use OTP WebSocket session. Legacy WebSocket v3 authorization remains available only for older legacy API tokens. Do not send a PAT through the legacy login method. OAuth browser redirects are not implemented. A paid ChatGPT subscription does not supply broker credentials or trading funds.
 
 ## Automatic trading
 
@@ -29,7 +29,7 @@ Orders, durable contract tracking, automatic state, and daily risk calculations 
 
 ## What was verified
 
-Static analysis, unit/regression tests with a simulated Deriv WebSocket server, a native Linux build and a clean UI launch. Tests cover automatic demo and eligible real-mode order flows, concurrent position limits, stale data, duplicate candles, stopping, uncertain replies, offline expiries, process restart, migration, account isolation and transactional accounting.
+Static analysis, unit/regression tests with simulated Deriv REST/WebSocket services, a native Linux build and a clean UI launch. A real, unauthenticated current Deriv public WebSocket ping returned pong; it sent no order and does not verify private account authorization. Tests cover automatic demo and eligible real-mode order flows, concurrent position limits, stale data, duplicate candles, stopping, uncertain replies, offline expiries, process restart, migration, account isolation and transactional accounting.
 
 **No authenticated Deriv demo or real transaction was performed during this build.** The user's credentials were unavailable. Product availability, actual broker execution, permissions, settlement timing and real-account reconciliation still require authenticated demo testing before considering live use. No profitable strategy or live readiness is claimed.
 
@@ -47,6 +47,8 @@ flutter build linux --release --target lib/main_trading.dart
 
 `lib/main_demo.dart` remains available as a separately guarded demo-only build. `lib/main_trading.dart` is the dual-mode test entry point. The bundle uses SQLite from the system; the provided launcher includes its native library. On this environment a local `pubspec.yaml` hook selects system SQLite because the native asset downloader cannot use its network proxy. That environment-only override is not a production dependency change.
 
-Legacy account setup: https://legacy-docs.deriv.com/docs/account-setup
+Current Options accounts: https://developers.deriv.com/docs/options/get-accounts/
+
+OTP WebSocket authentication: https://developers.deriv.com/docs/options/websocket/
 
 Current authentication workflows: https://developers.deriv.com/docs/intro/authentication/
