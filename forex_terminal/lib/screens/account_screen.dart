@@ -17,6 +17,9 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   final _appId = TextEditingController();
   final _token = TextEditingController();
+  final _accountId = TextEditingController();
+  bool _usePat = true;
+  bool _demo = true;
   final _money = NumberFormat('#,##0.00');
   final _vault = BrokerVault();
 
@@ -28,7 +31,12 @@ class _AccountScreenState extends State<AccountScreen> {
     super.initState();
     _vault.read().then((saved) {
       if (saved != null && mounted) {
-        setState(() => _appId.text = saved.appId);
+        setState(() {
+          _appId.text = saved.appId;
+          _usePat = saved.usePat;
+          _demo = saved.demo;
+          _accountId.text = saved.accountId ?? '';
+        });
       }
     });
   }
@@ -37,6 +45,7 @@ class _AccountScreenState extends State<AccountScreen> {
   void dispose() {
     _appId.dispose();
     _token.dispose();
+    _accountId.dispose();
     super.dispose();
   }
 
@@ -48,15 +57,28 @@ class _AccountScreenState extends State<AccountScreen> {
     final credentials = BrokerCredentials(
       appId: _appId.text.trim(),
       token: _token.text.trim(),
+      usePat: _usePat,
+      demo: _demo,
+      accountId: _accountId.text.trim().isEmpty ? null : _accountId.text.trim(),
     );
     try {
+      await TradingDesk.instance.disconnect();
       await TradingDesk.instance.connect(credentials);
-      await _vault.save(credentials);
+      try {
+        await _vault.save(credentials);
+      } catch (_) {
+        _trouble =
+            'Connected for this session. The system keyring is unavailable, '
+            'so credentials were not saved. Reconnect after restarting.';
+      }
       // Cleared as soon as it is banked. A token left in a text field is a
       // token on the screen behind whoever walks past.
       _token.clear();
     } on BrokerException catch (e) {
       _trouble = e.toString();
+    } catch (_) {
+      _trouble =
+          'Connection failed. Check your account details and try again. No order was sent.';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,66 +180,109 @@ class _AccountScreenState extends State<AccountScreen> {
   );
 
   Widget _attach() => GlassPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Attach an account',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: GlassLiquidTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Register an application id with your broker, then create an API '
-          'token on the account you want to trade. Use a practice account '
-          'until you have watched the whole flow work.',
-          style: TextStyle(fontSize: 12, color: GlassLiquidTheme.textTertiary),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _appId,
-          decoration: const InputDecoration(
-            labelText: 'Application id',
-            border: OutlineInputBorder(),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _token,
-          obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'API token',
-            border: OutlineInputBorder(),
-            isDense: true,
-            helperText:
-                'Kept in this machine\'s keychain, never in the '
-                'database and never synced.',
-            helperMaxLines: 3,
-          ),
-        ),
-        if (_trouble != null) ...[
-          const SizedBox(height: 10),
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Text(
-            _trouble!,
-            style: TextStyle(fontSize: 12, color: GlassLiquidTheme.accentRed),
+            'Attach an account',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: GlassLiquidTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Use Current API (PAT) for tokens created on home.deriv.com. Register a PAT application in the developer portal. Start with demo funds.',
+            style: TextStyle(
+              fontSize: 12,
+              color: GlassLiquidTheme.textTertiary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<bool>(
+            initialValue: _usePat,
+            decoration: const InputDecoration(labelText: 'Connection method'),
+            items: const [
+              DropdownMenuItem(value: true, child: Text('Current API (PAT)')),
+              DropdownMenuItem(value: false, child: Text('Legacy API token')),
+            ],
+            onChanged: _busy ? null : (v) => setState(() => _usePat = v!),
+          ),
+          if (_usePat) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<bool>(
+              initialValue: _demo,
+              decoration: const InputDecoration(
+                labelText: 'Trading account mode',
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: true,
+                  child: Text('Demo — virtual funds'),
+                ),
+                DropdownMenuItem(
+                  value: false,
+                  child: Text('Real — real money'),
+                ),
+              ],
+              onChanged: _busy ? null : (v) => setState(() => _demo = v!),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _accountId,
+              enabled: !_busy,
+              decoration: const InputDecoration(
+                labelText: 'Options trading account ID (optional)',
+                helperText: 'Required when more than one account matches.',
+                helperMaxLines: 2,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          TextField(
+            controller: _appId,
+            decoration: const InputDecoration(
+              labelText: 'Application id',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _token,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'API token',
+              border: OutlineInputBorder(),
+              isDense: true,
+              helperText:
+                  'Kept in this machine\'s keychain, never in the '
+                  'database and never synced.',
+              helperMaxLines: 3,
+            ),
+          ),
+          if (_trouble != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _trouble!,
+              style: TextStyle(fontSize: 12, color: GlassLiquidTheme.accentRed),
+            ),
+          ],
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: _busy ? null : _connect,
+            icon: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.link, size: 18),
+            label: Text(_busy ? 'Connecting…' : 'Connect'),
           ),
         ],
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          onPressed: _busy ? null : _connect,
-          icon: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.link, size: 18),
-          label: Text(_busy ? 'Connecting…' : 'Connect'),
-        ),
-      ],
+      ),
     ),
   );
 

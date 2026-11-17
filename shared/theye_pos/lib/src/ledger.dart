@@ -108,11 +108,14 @@ class Ledger {
     required String operator,
     required List<Map<String, dynamic>> lines,
     DateTime? at,
+    DatabaseExecutor? executor,
   }) async {
     final kept = lines
-        .where((l) =>
-            ((l['debit'] as num?)?.toDouble() ?? 0).abs() > 0.0001 ||
-            ((l['credit'] as num?)?.toDouble() ?? 0).abs() > 0.0001)
+        .where(
+          (l) =>
+              ((l['debit'] as num?)?.toDouble() ?? 0).abs() > 0.0001 ||
+              ((l['credit'] as num?)?.toDouble() ?? 0).abs() > 0.0001,
+        )
         .toList();
     if (kept.isEmpty) return -1;
 
@@ -123,11 +126,11 @@ class Ledger {
     }
     if ((debits - credits).abs() > 0.01) {
       throw StateError(
-          'Ledger.post: unbalanced $type $ref — debits=$debits credits=$credits');
+        'Ledger.post: unbalanced $type $ref — debits=$debits credits=$credits',
+      );
     }
 
-    final d = await _db;
-    return d.transaction((txn) async {
+    Future<int> write(DatabaseExecutor txn) async {
       final entryId = await txn.insert('journal_entries', {
         'at': (at ?? DateTime.now()).toIso8601String(),
         'type': type,
@@ -144,7 +147,10 @@ class Ledger {
         });
       }
       return entryId;
-    });
+    }
+
+    if (executor != null) return write(executor);
+    return (await _db).transaction(write);
   }
 
   // ---------------------------------------------------------------------------

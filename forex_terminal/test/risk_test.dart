@@ -149,6 +149,7 @@ void main() {
 
     // A losing day, recorded the way a real close does it.
     await ForexDatabase.instance.recordTrade(
+      accountKey: desk.accountKey,
       brokerId: 'T1',
       symbol: 'frxEURUSD',
       side: Side.buy,
@@ -172,6 +173,7 @@ void main() {
     // The two are counted apart on purpose: a demo blow-up must not lock a
     // real account, and a demo win must not unlock one.
     await ForexDatabase.instance.recordTrade(
+      accountKey: desk.accountKey,
       brokerId: 'T1',
       symbol: 'frxEURUSD',
       side: Side.buy,
@@ -227,6 +229,7 @@ void main() {
 
   Future<void> practiceTrade(double net, {DateTime? at}) =>
       ForexDatabase.instance.recordTrade(
+        accountKey: desk.accountKey,
         brokerId: 'P-${DateTime.now().microsecondsSinceEpoch}',
         symbol: 'frxEURUSD',
         side: Side.buy,
@@ -235,6 +238,7 @@ void main() {
         exit: 1,
         net: net,
         isDemo: true,
+        brokerVerified: true,
         openedAt: DateTime.now(),
         closedAt: at,
         operator: 'trader',
@@ -385,6 +389,11 @@ void main() {
       await ForexDatabase.instance.close();
       final d = await ForexDatabase.instance.db;
       await d.execute('DROP TABLE risk_limits');
+      await d.execute('DROP TABLE tracked_contracts');
+      await d.execute('DROP TABLE auto_runs');
+      await d.execute('ALTER TABLE trades DROP COLUMN broker_verified');
+      await d.execute('ALTER TABLE trades DROP COLUMN account_key');
+      await d.execute('ALTER TABLE orders DROP COLUMN account_key');
       await d.execute('''
         CREATE TABLE risk_limits(
           id INTEGER PRIMARY KEY CHECK (id = 1),

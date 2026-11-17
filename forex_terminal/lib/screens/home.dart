@@ -5,6 +5,8 @@ import 'package:theye_pos/theye_pos.dart';
 
 import '../db/forex_terminal_database.dart';
 import '../trading/desk.dart';
+import '../trading/automatic.dart';
+import 'automatic_screen.dart';
 import 'account_screen.dart';
 import 'journal_screen.dart';
 import 'positions_screen.dart';
@@ -43,6 +45,12 @@ class ForexHome extends StatelessWidget {
           icon: FontAwesomeIcons.chartLine,
           screen: const TerminalScreen(),
           managerOnly: false,
+        ),
+        (
+          label: 'Automatic',
+          icon: Icons.auto_graph,
+          screen: const AutomaticScreen(),
+          managerOnly: true,
         ),
         (
           label: 'Positions',
@@ -100,6 +108,7 @@ class ForexHome extends StatelessWidget {
         ),
       ],
       onLogout: () {
+        AutomaticTrader.stopCurrent();
         // Put the socket down on the way out. A terminal left connected under
         // a signed-out session is an open line to somebody's money.
         if (TradingDesk.isConfigured) {

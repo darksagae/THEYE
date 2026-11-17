@@ -5,18 +5,25 @@ import 'package:theye_ui/theye_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'brokers/deriv_broker.dart';
+import 'brokers/broker.dart';
 import 'db/cloud_tables.dart';
 import 'db/forex_terminal_database.dart';
 import 'screens/home.dart';
 import 'trading/desk.dart';
 import 'trading/vault.dart';
 
-Future<void> main() async {
+Future<void> main() => startForex();
+
+Future<void> startForex({
+  Broker? broker,
+  String productFolder = 'ForexTerminal',
+  String? buildLabel,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Names this product's own folder under ~/Theye. Two THEYE products on one
   // machine must not share a database.
-  TheyeStorage.configure('ForexTerminal');
+  TheyeStorage.configure(productFolder);
 
   // The books need to know which database they are writing to, and what rate
   // to split out of a taxed amount.
@@ -41,7 +48,7 @@ Future<void> main() async {
   // The desk, on Deriv. Every screen goes through this rather than touching a
   // broker, so the risk limits cannot be walked around by a screen that
   // forgot to ask.
-  TradingDesk.use(TradingDesk(broker: DerivBroker()));
+  TradingDesk.use(TradingDesk(broker: broker ?? DerivBroker()));
 
   await windowManager.ensureInitialized();
   await windowManager.waitUntilReadyToShow(
@@ -64,7 +71,9 @@ Future<void> main() async {
   unawaited(_reconnect());
 
   CloudSync.instance.startPeriodic();
-  runApp(ForexApp(setupComplete: profile.setupComplete));
+  runApp(
+    ForexApp(setupComplete: profile.setupComplete, buildLabel: buildLabel),
+  );
 }
 
 /// Fire-and-forget, on purpose. Nothing here is allowed to stop the app
@@ -85,9 +94,10 @@ Future<void> _reconnect() async {
 }
 
 class ForexApp extends StatelessWidget {
-  const ForexApp({super.key, required this.setupComplete});
+  const ForexApp({super.key, required this.setupComplete, this.buildLabel});
 
   final bool setupComplete;
+  final String? buildLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +109,14 @@ class ForexApp extends StatelessWidget {
               ? 'THEYE Forex Terminal'
               : PosConfig.instance.profile.companyName,
           debugShowCheckedModeBanner: false,
+          builder: buildLabel == null
+              ? null
+              : (context, child) => Banner(
+                  message: buildLabel!,
+                  location: BannerLocation.topEnd,
+                  color: Colors.green.shade800,
+                  child: child!,
+                ),
           theme: GlassLiquidTheme.materialTheme(Brightness.light),
           darkTheme: GlassLiquidTheme.materialTheme(Brightness.dark),
           // Resolved here rather than handed ThemeMode.system, which Flutter

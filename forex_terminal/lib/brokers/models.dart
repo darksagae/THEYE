@@ -247,9 +247,10 @@ class OrderAck {
     this.positionId,
     this.realised,
   }) : accepted = true,
+       uncertain = false,
        error = null;
 
-  const OrderAck.refused(this.error)
+  const OrderAck.refused(this.error, {this.uncertain = false})
     : accepted = false,
       brokerOrderId = null,
       price = null,
@@ -257,6 +258,7 @@ class OrderAck {
       realised = null;
 
   final bool accepted;
+  final bool uncertain;
   final String? brokerOrderId;
   final String? positionId;
   final double? price;
@@ -322,11 +324,17 @@ class BrokerCredentials {
     required this.appId,
     required this.token,
     this.label,
+    this.usePat = false,
+    this.demo = true,
+    this.accountId,
   });
 
   final String appId;
   final String token;
   final String? label;
+  final bool usePat;
+  final bool demo;
+  final String? accountId;
 }
 
 /// Thrown when the broker refuses or the connection fails. Carries the

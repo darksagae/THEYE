@@ -78,6 +78,31 @@ class TradingDesk {
     return next;
   }
 
+  Future<void> _orders = Future.value();
+  String get accountKey => _accountKey;
+  String get _accountKey => '${broker.name}:${_account?.accountId ?? ''}';
+
+  Future<T> _orderSerial<T>(Future<T> Function() action) {
+    final next = _orders.then((_) => action());
+    _orders = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<void> synchronize() async {
+    final transport = broker;
+    if (transport is! RecoverableBroker || _account == null) return;
+    final tracked = await db.trackedContracts(_accountKey);
+    await (transport as RecoverableBroker).recoverPositions(tracked);
+    final open = await (transport as RecoverableBroker).synchronize();
+    await db.replacePositions(open);
+    for (final p in open) {
+      await db.trackContract(_accountKey, p);
+    }
+    // Delivery of settlement events precedes this queue barrier.
+    await Future<void>.delayed(Duration.zero);
+    await _filing;
+  }
+
   Future<AccountSnapshot> connect(BrokerCredentials credentials) async {
     final snapshot = await broker.connect(credentials);
     _account = snapshot;
@@ -102,7 +127,11 @@ class TradingDesk {
     // closed by hand would count none of them against the day's loss cap.
     await _settled?.cancel();
     _settled = broker.settlements().listen(
-      (s) => unawaited(_file(s)),
+      (s) => unawaited(
+        _file(s).catchError((Object _) {
+          // Keep durable tracking intact; the next sweep retries filing.
+        }),
+      ),
       onError: (Object _) {},
     );
 
@@ -114,6 +143,7 @@ class TradingDesk {
       unawaited(db.rememberAccount(broker.name, a));
     }, onError: (Object _) {});
 
+    await synchronize();
     final d = await db.db;
     await PosCoreSchema.audit(
       d,
@@ -135,7 +165,9 @@ class TradingDesk {
     return snapshot;
   }
 
-  Future<void> disconnect() async {
+  Future<void> disconnect() => _orderSerial(_disconnect);
+
+  Future<void> _disconnect() async {
     await _mirror?.cancel();
     _mirror = null;
     await _settled?.cancel();
@@ -143,6 +175,7 @@ class TradingDesk {
     await _balance?.cancel();
     _balance = null;
     await broker.disconnect();
+    await _filing;
     _account = null;
   }
 
@@ -175,7 +208,10 @@ class TradingDesk {
   /// Returns an [OrderAck] either way. A refusal is recorded exactly as
   /// carefully as a fill — the row that explains why money did not move is
   /// the one somebody will come looking for.
-  Future<OrderAck> place(OrderRequest request) async {
+  Future<OrderAck> place(OrderRequest request) =>
+      _orderSerial(() => _place(request));
+
+  Future<OrderAck> _place(OrderRequest request) async {
     final operator = _operator;
     final ref = 'FX-${DateTime.now().microsecondsSinceEpoch}';
     final account = _account;
@@ -184,12 +220,18 @@ class TradingDesk {
       return _refuse(ref, request, 'No broker account is attached.', operator);
     }
 
+    try {
+      await synchronize();
+    } on BrokerException catch (e) {
+      return _refuse(ref, request, 'Cannot reconcile the broker: $e', operator);
+    }
     final refusal = await _wouldBreach(request, account);
     if (refusal != null) {
       return _refuse(ref, request, refusal, operator);
     }
 
     await db.recordAttempt(
+      accountKey: _accountKey,
       ref: ref,
       request: request,
       isDemo: account.isDemo,
@@ -222,6 +264,19 @@ class TradingDesk {
       return failed;
     }
 
+    if (ack.accepted && ack.positionId != null) {
+      await db.trackContract(
+        _accountKey,
+        Position(
+          brokerId: ack.positionId!,
+          symbol: request.symbol,
+          side: request.side,
+          size: request.size,
+          entry: ack.price ?? request.size,
+          openedAt: DateTime.now(),
+        ),
+      );
+    }
     await db.settleAttempt(ref, ack);
     await _audit(
       operator,
@@ -269,6 +324,24 @@ class TradingDesk {
     AccountSnapshot account,
   ) async {
     final limits = await db.limits();
+    final uncertain = await (await db.db).query(
+      'orders',
+      columns: ['id'],
+      where:
+          "status IN ('sent', 'uncertain') AND (account_key = ? OR account_key = '')",
+      whereArgs: [_accountKey],
+      limit: 1,
+    );
+    if (uncertain.isNotEmpty) {
+      return 'An order has an uncertain result. Reconcile it with Deriv before sending another.';
+    }
+    if (broker is RecoverableBroker) {
+      final tracked = await db.trackedContracts(_accountKey);
+      final openIds = (await db.openPositions()).map((p) => p.brokerId).toSet();
+      if (tracked.any((p) => !openIds.contains(p.brokerId))) {
+        return 'A contract is awaiting settlement reconciliation. New entries are paused.';
+      }
+    }
 
     if (!account.isDemo && !limits.liveArmed) {
       return 'This is a live account and live trading is not armed. '
@@ -281,6 +354,8 @@ class TradingDesk {
     if (!account.isDemo && limits.minDemoTrades > 0) {
       final record = await db.trackRecord(
         demo: true,
+        verifiedOnly: true,
+        currency: account.currency,
         last: limits.minDemoTrades,
       );
       if (record.trades < limits.minDemoTrades) {
@@ -296,8 +371,8 @@ class TradingDesk {
       }
     }
 
-    if (request.size <= 0) {
-      return 'A position size must be greater than zero.';
+    if (!request.size.isFinite || request.size <= 0) {
+      return 'A position size must be greater than zero and finite.';
     }
     if (request.size > limits.maxPositionSize) {
       return 'Size ${request.size} is over the limit of '
@@ -323,7 +398,10 @@ class TradingDesk {
 
     // Realised losses only, and only on accounts of the same kind. A demo
     // loss must not stop a live order and a demo win must not permit one.
-    final realised = await db.realisedToday(demo: account.isDemo);
+    final realised = await db.realisedToday(
+      demo: account.isDemo,
+      accountKey: _accountKey,
+    );
     var cap = limits.dailyLossCap;
     if (limits.dailyLossPct > 0) {
       // The balance the day opened on, near enough: today's results taken
@@ -339,7 +417,10 @@ class TradingDesk {
     }
 
     if (limits.lossStreak > 0 && limits.cooldownMinutes > 0) {
-      final streak = await db.lossStreak(demo: account.isDemo);
+      final streak = await db.lossStreak(
+        demo: account.isDemo,
+        accountKey: _accountKey,
+      );
       final last = streak.lastLossAt;
       if (streak.count >= limits.lossStreak && last != null) {
         final until = last.add(Duration(minutes: limits.cooldownMinutes));
@@ -370,6 +451,7 @@ class TradingDesk {
     // stopped is the most interesting kind, and leaving no trace of it would
     // make the limits unauditable.
     await db.recordAttempt(
+      accountKey: _accountKey,
       ref: ref,
       request: request,
       isDemo: _account?.isDemo ?? true,
@@ -470,11 +552,17 @@ class TradingDesk {
       // Straight from the broker, never from anything typed. This one flag
       // decides whether real money reaches the owner's profit and loss.
       isDemo: isDemo,
+      brokerVerified: broker is RecoverableBroker,
+      accountKey: '${broker.name}:${account?.accountId ?? ''}',
       openedAt: before.openedAt,
       operator: operator,
       currency: account?.currency ?? 'USD',
     );
     await db.forgetPosition(positionId);
+    await db.untrackContract(
+      '${broker.name}:${account?.accountId ?? ''}',
+      positionId,
+    );
 
     await _audit(
       operator,
@@ -485,37 +573,45 @@ class TradingDesk {
   }
 
   /// File a contract that ended without this desk closing it.
-  Future<void> _file(Settlement s) => _serially(() async {
-    if (await db.hasTrade(s.brokerId)) {
+  Future<void> _file(Settlement s) {
+    final accountAtSettlement = _account;
+    final scope = _accountKey;
+    return _serially(() async {
+      if (await db.hasTrade(s.brokerId)) {
+        await db.forgetPosition(s.brokerId);
+        await db.untrackContract(scope, s.brokerId);
+        return;
+      }
+      final operator = _operator;
+      final account = accountAtSettlement;
+      final isDemo = account?.isDemo ?? true;
+      await db.recordTrade(
+        brokerId: s.brokerId,
+        symbol: s.symbol,
+        side: s.side,
+        size: s.size,
+        entry: s.entry,
+        exit: s.exit,
+        net: s.realised,
+        isDemo: isDemo,
+        brokerVerified: broker is RecoverableBroker,
+        accountKey: scope,
+        openedAt: s.openedAt,
+        closedAt: s.closedAt,
+        operator: operator,
+        currency: account?.currency ?? 'USD',
+        note: 'settled at expiry',
+      );
       await db.forgetPosition(s.brokerId);
-      return;
-    }
-    final operator = _operator;
-    final account = _account;
-    final isDemo = account?.isDemo ?? true;
-    await db.recordTrade(
-      brokerId: s.brokerId,
-      symbol: s.symbol,
-      side: s.side,
-      size: s.size,
-      entry: s.entry,
-      exit: s.exit,
-      net: s.realised,
-      isDemo: isDemo,
-      openedAt: s.openedAt,
-      closedAt: s.closedAt,
-      operator: operator,
-      currency: account?.currency ?? 'USD',
-      note: 'settled at expiry',
-    );
-    await db.forgetPosition(s.brokerId);
-    await _audit(
-      operator,
-      'position-settled',
-      '${s.brokerId} ${s.side.label} ${s.size} ${s.symbol} '
-          'net ${s.realised.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
-    );
-  });
+      await db.untrackContract(scope, s.brokerId);
+      await _audit(
+        operator,
+        'position-settled',
+        '${s.brokerId} ${s.side.label} ${s.size} ${s.symbol} '
+            'net ${s.realised.toStringAsFixed(2)}${isDemo ? '' : ' [LIVE]'}',
+      );
+    });
+  }
 
   /// Close everything and put the connection down. Bound to Ctrl+Shift+K.
   ///

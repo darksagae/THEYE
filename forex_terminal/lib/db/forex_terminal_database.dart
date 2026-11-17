@@ -22,7 +22,7 @@ class ForexDatabase {
   /// Bumped whenever a table changes. Every bump needs a step in [_upgrade]
   /// *and* the same DDL in [_create] -- a desk that upgrades and one
   /// installed fresh must end up with identical schemas.
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   Database? _db;
   static String? debugDatabasePath;
@@ -171,6 +171,7 @@ class ForexDatabase {
     ''');
 
     await _createRiskLimits(d);
+    await _createTracked(d);
 
     await d.execute('CREATE INDEX idx_trades_closed ON trades(closed_at)');
     await d.execute('CREATE INDEX idx_orders_sent ON orders(sent_at)');
@@ -226,6 +227,66 @@ class ForexDatabase {
         await d.execute('ALTER TABLE risk_limits ADD COLUMN $column');
       }
     }
+    if (from < 3) {
+      await _createTracked(d);
+    }
+  }
+
+  static Future<void> _createTracked(Database d) async {
+    await d.execute(
+      "ALTER TABLE trades ADD COLUMN account_key TEXT NOT NULL DEFAULT ''",
+    );
+    await d.execute(
+      "ALTER TABLE orders ADD COLUMN account_key TEXT NOT NULL DEFAULT ''",
+    );
+    await d.execute(
+      'ALTER TABLE trades ADD COLUMN broker_verified INTEGER NOT NULL DEFAULT 0',
+    );
+    await d.execute(
+      'CREATE TABLE auto_runs(account_key TEXT PRIMARY KEY, body TEXT NOT NULL)',
+    );
+    await d.execute(
+      'CREATE TABLE tracked_contracts(account_key TEXT NOT NULL, broker_id TEXT NOT NULL, symbol TEXT NOT NULL, side TEXT NOT NULL, size REAL NOT NULL, entry REAL NOT NULL, opened_at TEXT NOT NULL, PRIMARY KEY(account_key, broker_id))',
+    );
+  }
+
+  Future<void> trackContract(String accountKey, Position p) async {
+    await (await db).insert('tracked_contracts', {
+      'account_key': accountKey,
+      'broker_id': p.brokerId,
+      'symbol': p.symbol,
+      'side': p.side.label,
+      'size': p.size,
+      'entry': p.entry,
+      'opened_at': p.openedAt.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  Future<List<Position>> trackedContracts(String accountKey) async {
+    final rows = await (await db).query(
+      'tracked_contracts',
+      where: 'account_key = ?',
+      whereArgs: [accountKey],
+    );
+    return [
+      for (final r in rows)
+        Position(
+          brokerId: r['broker_id'] as String,
+          symbol: r['symbol'] as String,
+          side: r['side'] == Side.sell.label ? Side.sell : Side.buy,
+          size: (r['size'] as num).toDouble(),
+          entry: (r['entry'] as num).toDouble(),
+          openedAt: DateTime.parse(r['opened_at'] as String),
+        ),
+    ];
+  }
+
+  Future<void> untrackContract(String accountKey, String id) async {
+    await (await db).delete(
+      'tracked_contracts',
+      where: 'account_key = ? AND broker_id = ?',
+      whereArgs: [accountKey, id],
+    );
   }
 
   // ------------------------------------------------------------- instruments
@@ -319,10 +380,12 @@ class ForexDatabase {
     required OrderRequest request,
     required bool isDemo,
     required String operator,
+    String accountKey = '',
   }) async {
     final d = await db;
     await d.insert('orders', {
       'ref': ref,
+      'account_key': accountKey,
       'symbol': request.symbol,
       'side': request.side.label,
       'size': request.size,
@@ -340,7 +403,11 @@ class ForexDatabase {
     await d.update(
       'orders',
       {
-        'status': ack.accepted ? 'filled' : 'refused',
+        'status': ack.accepted
+            ? 'filled'
+            : ack.uncertain
+            ? 'uncertain'
+            : 'refused',
         'broker_order_id': ack.brokerOrderId,
         'fill_price': ack.price,
         'error': ack.error,
@@ -448,89 +515,102 @@ class ForexDatabase {
     double swap = 0,
     String currency = 'USD',
     String note = '',
+    bool brokerVerified = false,
+    String accountKey = '',
     DateTime? closedAt,
   }) async {
-    final d = await db;
-    // The broker's own time when it gave one: a contract that expired while
-    // the line was down closed then, not when this desk heard about it.
-    closedAt ??= DateTime.now();
-    final gross = net + commission + swap;
+    final database = await db;
+    final finishedAt = closedAt ?? DateTime.now();
+    return database.transaction((d) async {
+      // The broker's own time when it gave one: a contract that expired while
+      // the line was down closed then, not when this desk heard about it.
 
-    final id = await d.insert('trades', {
-      'broker_id': brokerId,
-      'symbol': symbol,
-      'side': side.label,
-      'size': size,
-      'entry': entry,
-      'exit': exit,
-      'gross': gross,
-      'commission': commission,
-      'swap': swap,
-      'net': net,
-      'currency': currency,
-      'is_demo': isDemo ? 1 : 0,
-      'opened_at': openedAt.toIso8601String(),
-      'closed_at': closedAt.toIso8601String(),
-      'note': note,
-    });
+      final gross = net + commission + swap;
 
-    if (!isDemo) {
-      // A win is money arriving; a loss is money spent. Both are one pair of
-      // legs, and the pair is chosen by the sign rather than by two different
-      // code paths, so a zero cannot fall between them.
-      final lines = net >= 0
-          ? [
-              {'account': Ledger.cash, 'debit': net, 'credit': 0.0},
-              {'account': Ledger.salesRevenue, 'debit': 0.0, 'credit': net},
-            ]
-          : [
-              {
-                'account': Ledger.operatingExpense,
-                'debit': -net,
-                'credit': 0.0,
-              },
-              {'account': Ledger.cash, 'debit': 0.0, 'credit': -net},
-            ];
+      final id = await d.insert('trades', {
+        'broker_id': brokerId,
+        'symbol': symbol,
+        'side': side.label,
+        'size': size,
+        'entry': entry,
+        'exit': exit,
+        'gross': gross,
+        'commission': commission,
+        'swap': swap,
+        'net': net,
+        'currency': currency,
+        'is_demo': isDemo ? 1 : 0,
+        'broker_verified': brokerVerified ? 1 : 0,
+        'account_key': accountKey,
+        'opened_at': openedAt.toIso8601String(),
+        'closed_at': finishedAt.toIso8601String(),
+        'note': note,
+      });
 
-      // Costs are their own legs rather than being netted into the result,
-      // so a desk that is profitable before commission and unprofitable
-      // after it can see which of the two it is.
-      if (commission + swap > 0) {
-        lines.addAll([
-          {
-            'account': Ledger.operatingExpense,
-            'debit': commission + swap,
-            'credit': 0.0,
-          },
-          {'account': Ledger.cash, 'debit': 0.0, 'credit': commission + swap},
-        ]);
+      if (!isDemo) {
+        // A win is money arriving; a loss is money spent. Both are one pair of
+        // legs, and the pair is chosen by the sign rather than by two different
+        // code paths, so a zero cannot fall between them.
+        final lines = gross >= 0
+            ? [
+                {'account': Ledger.cash, 'debit': gross, 'credit': 0.0},
+                {'account': Ledger.salesRevenue, 'debit': 0.0, 'credit': gross},
+              ]
+            : [
+                {
+                  'account': Ledger.operatingExpense,
+                  'debit': -gross,
+                  'credit': 0.0,
+                },
+                {'account': Ledger.cash, 'debit': 0.0, 'credit': -gross},
+              ];
+
+        // Costs are their own legs rather than being netted into the result,
+        // so a desk that is profitable before commission and unprofitable
+        // after it can see which of the two it is.
+        final costs = commission + swap;
+        if (costs != 0) {
+          lines.addAll([
+            {
+              'account': Ledger.operatingExpense,
+              'debit': costs > 0 ? costs : 0.0,
+              'credit': costs < 0 ? -costs : 0.0,
+            },
+            {
+              'account': Ledger.cash,
+              'debit': costs < 0 ? -costs : 0.0,
+              'credit': costs > 0 ? costs : 0.0,
+            },
+          ]);
+        }
+
+        await Ledger.post(
+          executor: d,
+          type: 'trade',
+          ref: brokerId,
+          memo: '${side.label} $size $symbol',
+          operator: operator,
+          lines: lines,
+        );
       }
 
-      await Ledger.post(
-        type: 'trade',
-        ref: brokerId,
-        memo: '${side.label} $size $symbol',
+      await PosCoreSchema.audit(
+        d,
         operator: operator,
-        lines: lines,
+        action: 'trade-closed',
+        details:
+            '$brokerId ${side.label} $size $symbol '
+            'in $entry out $exit net ${net.toStringAsFixed(2)}'
+            '${isDemo ? ' (practice, not posted)' : ''}',
       );
-    }
-
-    await PosCoreSchema.audit(
-      d,
-      operator: operator,
-      action: 'trade-closed',
-      details:
-          '$brokerId ${side.label} $size $symbol '
-          'in $entry out $exit net ${net.toStringAsFixed(2)}'
-          '${isDemo ? ' (practice, not posted)' : ''}',
-    );
-    return id;
+      return id;
+    });
   }
 
   /// Everything realised since midnight, which is what the daily loss cap is
   /// measured against. Demo trades are excluded: a practice loss must not
   /// stop a live order, and a practice win must not permit one.
-  Future<double> realisedToday({bool demo = false}) async {
+  Future<double> realisedToday({bool demo = false, String? accountKey}) async {
     final d = await db;
     final since = DateTime.now();
     final midnight = DateTime(
@@ -540,8 +620,8 @@ class ForexDatabase {
     ).toIso8601String();
     final r = await d.rawQuery(
       'SELECT COALESCE(SUM(net), 0) AS net FROM trades '
-      'WHERE closed_at >= ? AND is_demo = ?',
-      [midnight, demo ? 1 : 0],
+      'WHERE closed_at >= ? AND is_demo = ?${accountKey == null ? '' : ' AND account_key = ?'}',
+      [midnight, demo ? 1 : 0, if (accountKey != null) accountKey],
     );
     return ((r.first['net'] as num?) ?? 0).toDouble();
   }
@@ -560,13 +640,19 @@ class ForexDatabase {
 
   /// The most recent [last] closed trades of one kind, summed up. With no
   /// [last], every one of them.
-  Future<TrackRecord> trackRecord({required bool demo, int? last}) async {
+  Future<TrackRecord> trackRecord({
+    required bool demo,
+    int? last,
+    bool verifiedOnly = false,
+    String? currency,
+  }) async {
     final d = await db;
     final rows = await d.query(
       'trades',
       columns: ['net'],
-      where: 'is_demo = ?',
-      whereArgs: [demo ? 1 : 0],
+      where:
+          'is_demo = ?${verifiedOnly ? ' AND broker_verified = 1' : ''}${currency == null ? '' : ' AND currency = ?'}',
+      whereArgs: [demo ? 1 : 0, if (currency != null) currency],
       orderBy: 'closed_at DESC, id DESC',
       limit: last,
     );
@@ -596,13 +682,14 @@ class ForexDatabase {
   /// or a scratch -- ends the run.
   Future<({int count, DateTime? lastLossAt})> lossStreak({
     required bool demo,
+    String? accountKey,
   }) async {
     final d = await db;
     final rows = await d.query(
       'trades',
       columns: ['net', 'closed_at'],
-      where: 'is_demo = ?',
-      whereArgs: [demo ? 1 : 0],
+      where: 'is_demo = ?${accountKey == null ? '' : ' AND account_key = ?'}',
+      whereArgs: [demo ? 1 : 0, if (accountKey != null) accountKey],
       orderBy: 'closed_at DESC, id DESC',
       limit: 50,
     );

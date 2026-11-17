@@ -55,6 +55,8 @@ class _RiskScreenState extends State<RiskScreen> {
     final l = await db.limits();
     final record = await db.trackRecord(
       demo: true,
+      verifiedOnly: true,
+      currency: TradingDesk.instance.account?.currency,
       last: l.minDemoTrades > 0 ? l.minDemoTrades : null,
     );
     if (!mounted) return;

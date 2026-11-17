@@ -23,14 +23,32 @@ class BrokerVault {
 
   final FlutterSecureStorage _store;
 
-  static const _appIdKey = 'forex_terminal.broker.app_id';
-  static const _tokenKey = 'forex_terminal.broker.token';
-  static const _labelKey = 'forex_terminal.broker.label';
+  static String _namespace = 'forex_terminal';
+
+  /// Select once at startup, so the demo app never reads or overwrites the
+  /// production app's saved broker token.
+  static void configureNamespace(String namespace) => _namespace = namespace;
+
+  static String get _appIdKey => '$_namespace.broker.app_id';
+  static String get _tokenKey => '$_namespace.broker.token';
+  static String get _labelKey => '$_namespace.broker.label';
+  static String get _authKey => '$_namespace.broker.auth';
+  static String get _demoKey => '$_namespace.broker.demo';
+  static String get _accountKey => '$_namespace.broker.account';
 
   Future<void> save(BrokerCredentials credentials) async {
     await _store.write(key: _appIdKey, value: credentials.appId);
     await _store.write(key: _tokenKey, value: credentials.token);
     await _store.write(key: _labelKey, value: credentials.label ?? '');
+    await _store.write(
+      key: _authKey,
+      value: credentials.usePat ? 'pat' : 'legacy',
+    );
+    await _store.write(
+      key: _demoKey,
+      value: credentials.demo ? 'demo' : 'real',
+    );
+    await _store.write(key: _accountKey, value: credentials.accountId ?? '');
   }
 
   /// Null when nothing has been saved, which is the state a fresh install is
@@ -44,6 +62,9 @@ class BrokerVault {
     return BrokerCredentials(
       appId: appId,
       token: token,
+      usePat: await _store.read(key: _authKey) == 'pat',
+      demo: await _store.read(key: _demoKey) != 'real',
+      accountId: await _store.read(key: _accountKey),
       label: (label == null || label.isEmpty) ? null : label,
     );
   }
@@ -55,5 +76,8 @@ class BrokerVault {
     await _store.delete(key: _appIdKey);
     await _store.delete(key: _tokenKey);
     await _store.delete(key: _labelKey);
+    await _store.delete(key: _authKey);
+    await _store.delete(key: _demoKey);
+    await _store.delete(key: _accountKey);
   }
 }

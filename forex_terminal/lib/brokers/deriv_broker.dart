@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'broker.dart';
+import 'deriv_pat.dart';
 
 /// Deriv, over its public WebSocket API.
 ///
@@ -24,15 +25,23 @@ import 'broker.dart';
 /// refused. A trader with no app id still gets a moving chart; one with an
 /// app id gets a real stream, and neither is told which they are looking at,
 /// because it does not change what they should do.
-class DerivBroker implements Broker {
+class DerivBroker implements Broker, RecoverableBroker {
   DerivBroker({
     this.endpoint = 'wss://ws.derivws.com/websockets/v3',
+    this.demoOnly = false,
     this.pollInterval = const Duration(seconds: 5),
     this.sweepInterval = const Duration(seconds: 4),
     WebSocketChannel Function(Uri)? connectTo,
+    this.restCall,
   }) : _connect = connectTo ?? WebSocketChannel.connect;
 
   final String endpoint;
+  final DerivRestCall? restCall;
+  bool _pat = false;
+
+  /// Distribution guard: a demo build never attaches or sends orders to a
+  /// broker account unless Deriv explicitly reports is_virtual = 1.
+  final bool demoOnly;
 
   /// How often to re-read history when the broker will not stream. Five
   /// seconds is a compromise: Deriv's published limit is generous, and a
@@ -71,6 +80,7 @@ class DerivBroker implements Broker {
 
   Timer? _sweeper;
   bool _sweeping = false;
+  Future<void>? _activeSweep;
 
   /// Everything seen open on the last sweep, by contract id. Kept so that a
   /// contract which has gone from the portfolio still has a symbol and an
@@ -103,7 +113,11 @@ class DerivBroker implements Broker {
 
   Future<void> _open(String appId) async {
     if (_socket != null) return;
-    final socket = _connect(Uri.parse('$endpoint?app_id=$appId'));
+    await _openUrl(Uri.parse('$endpoint?app_id=$appId'));
+  }
+
+  Future<void> _openUrl(Uri uri) async {
+    final socket = _connect(uri);
     _socket = socket;
     _reader = socket.stream.listen(
       _onMessage,
@@ -111,6 +125,17 @@ class DerivBroker implements Broker {
       onDone: () => _onGone('the connection closed'),
       cancelOnError: false,
     );
+    try {
+      await socket.ready.timeout(const Duration(seconds: 12));
+      if (_socket != socket) {
+        throw const BrokerException('Deriv connection closed during setup.');
+      }
+    } catch (_) {
+      await disconnect();
+      throw const BrokerException(
+        'Could not open a secure Deriv connection. Check network access and the selected authentication method.',
+      );
+    }
   }
 
   void _onGone(Object error) {
@@ -157,10 +182,10 @@ class DerivBroker implements Broker {
   }
 
   Tick _tick(Map<String, Object?> t) => Tick(
-    symbol: t['symbol'] as String? ?? '',
-    quote: (t['quote'] as num).toDouble(),
-    bid: (t['bid'] as num?)?.toDouble(),
-    ask: (t['ask'] as num?)?.toDouble(),
+    symbol: (t['underlying_symbol'] ?? t['symbol']) as String? ?? '',
+    quote: _number(t['quote'])!,
+    bid: _number(t['bid']),
+    ask: _number(t['ask']),
     at: DateTime.fromMillisecondsSinceEpoch((t['epoch'] as int) * 1000),
   );
 
@@ -170,6 +195,13 @@ class DerivBroker implements Broker {
     Map<String, Object?> request, {
     Duration timeout = const Duration(seconds: 20),
   }) async {
+    if (demoOnly &&
+        (request.containsKey('buy') || request.containsKey('sell')) &&
+        _account?.isDemo != true) {
+      throw const BrokerException(
+        'Demo-only build: real-money orders are disabled.',
+      );
+    }
     final socket = _socket;
     if (socket == null) {
       throw const BrokerException('Not connected to Deriv.');
@@ -183,7 +215,9 @@ class DerivBroker implements Broker {
       timeout,
       onTimeout: () {
         _pending.remove(id);
-        throw BrokerException('Deriv did not answer ${request.keys.first}.');
+        throw BrokerException(
+          'Deriv did not answer ${request.keys.first}. ${_pat ? 'Reconnect to request a fresh authenticated session.' : 'For a Personal Access Token, select Current API (PAT) under Account; legacy authorization does not accept PATs.'}',
+        );
       },
     );
     final error = reply['error'] as Map<String, Object?>?;
@@ -200,9 +234,45 @@ class DerivBroker implements Broker {
 
   @override
   Future<AccountSnapshot> connect(BrokerCredentials credentials) async {
+    // Clear the previous authorization before switching accounts.
+    await disconnect();
+    _pat = credentials.usePat;
+    if (_pat) {
+      if (demoOnly && !credentials.demo) {
+        throw const BrokerException(
+          'This build accepts Deriv demo accounts only.',
+        );
+      }
+      final session = await DerivPatSession.open(
+        credentials,
+        request: restCall,
+      );
+      try {
+        await _openUrl(session.url);
+        _account = session.account;
+        await _refreshBalance();
+        _startWatching();
+        return _account!;
+      } catch (_) {
+        await disconnect();
+        rethrow;
+      }
+    }
     await _open(credentials.appId);
     final reply = await _ask({'authorize': credentials.token});
     final a = reply['authorize'] as Map<String, Object?>;
+    if ((a['is_virtual'] != 0 && a['is_virtual'] != 1) ||
+        a['loginid'] is! String ||
+        (a['loginid'] as String).isEmpty ||
+        a['currency'] is! String ||
+        (a['currency'] as String).isEmpty ||
+        a['balance'] is! num ||
+        !(a['balance'] as num).isFinite) {
+      await disconnect();
+      throw const BrokerException(
+        'Deriv did not identify a valid demo or real trading account. Demo-only builds require a virtual-account token.',
+      );
+    }
 
     // `is_virtual` is Deriv's word for a practice account, and it is taken
     // from the broker rather than from anything the trader typed. This one
@@ -210,11 +280,22 @@ class DerivBroker implements Broker {
     final snapshot = AccountSnapshot(
       accountId: a['loginid'] as String? ?? 'unknown',
       currency: a['currency'] as String? ?? 'USD',
-      balance: (a['balance'] as num?)?.toDouble() ?? 0,
+      balance: _number(a['balance']) ?? 0,
       isDemo: (a['is_virtual'] as num?) == 1,
     );
+    if (demoOnly && !snapshot.isDemo) {
+      await disconnect();
+      throw const BrokerException(
+        'This build accepts Deriv demo accounts only. Use a virtual-account token; real money is disabled.',
+      );
+    }
     _account = snapshot;
-    _accounts.add(snapshot);
+    _startWatching();
+    return snapshot;
+  }
+
+  void _startWatching() {
+    _accounts.add(_account!);
 
     // Watch the account from here on, whichever screen is open. Before this,
     // nothing ever asked Deriv what was open: the Positions screen stayed
@@ -224,15 +305,17 @@ class DerivBroker implements Broker {
     _sweeper?.cancel();
     _sweeper = Timer.periodic(sweepInterval, (_) => sweep());
     unawaited(sweep());
-    return snapshot;
   }
 
   @override
   Future<void> disconnect() async {
     _sweeper?.cancel();
     _sweeper = null;
+    final oldSocket = _socket;
+    _onGone('disconnected');
     await _reader?.cancel();
-    await _socket?.sink.close();
+    await oldSocket?.sink.close();
+    await _activeSweep;
     _reader = null;
     _socket = null;
     _account = null;
@@ -249,7 +332,23 @@ class DerivBroker implements Broker {
   ///
   /// Runs on a timer while connected. Public so a test can drive it one step
   /// at a time instead of waiting on the clock.
-  Future<void> sweep() async {
+  Future<void> sweep() =>
+      _activeSweep ??= _runSweep().whenComplete(() => _activeSweep = null);
+
+  @override
+  Future<void> recoverPositions(List<Position> known) async {
+    for (final p in known) {
+      _lastOpen.putIfAbsent(p.brokerId, () => p);
+    }
+  }
+
+  @override
+  Future<List<Position>> synchronize() async {
+    await sweep();
+    return refreshPositions();
+  }
+
+  Future<void> _runSweep() async {
     if (_socket == null || _account == null || _sweeping) return;
     _sweeping = true;
     try {
@@ -289,8 +388,9 @@ class DerivBroker implements Broker {
     if (!sold) {
       final tries = (_awaitingSettlement[id] ?? 0) + 1;
       if (tries >= _settleAttempts) {
-        _awaitingSettlement.remove(id);
-        _lastOpen.remove(id);
+        // Keep unresolved contracts for later reconciliation. Never silently
+        // discard a loss merely because the broker was slow.
+        _awaitingSettlement[id] = _settleAttempts;
       } else {
         _awaitingSettlement[id] = tries;
       }
@@ -298,13 +398,16 @@ class DerivBroker implements Broker {
     }
 
     final known = _lastOpen[id];
-    final paid = (c['buy_price'] as num?)?.toDouble() ?? known?.entry ?? 0;
-    final got = (c['sell_price'] as num?)?.toDouble() ?? 0;
+    final paid = _number(c['buy_price']) ?? known?.entry ?? 0;
+    final got = _number(c['sell_price']) ?? 0;
     final type = c['contract_type'] as String?;
     _settlements.add(
       Settlement(
         brokerId: id,
-        symbol: c['underlying'] as String? ?? known?.symbol ?? '',
+        symbol:
+            (c['underlying_symbol'] ?? c['underlying']) as String? ??
+            known?.symbol ??
+            '',
         side: type == null
             ? (known?.side ?? Side.buy)
             : type.startsWith('PUT')
@@ -315,7 +418,7 @@ class DerivBroker implements Broker {
         exit: got,
         // Deriv's own profit where it gives one. It is sell minus buy, but
         // the broker's figure is the one a statement will show.
-        realised: (c['profit'] as num?)?.toDouble() ?? got - paid,
+        realised: _number(c['profit']) ?? got - paid,
         openedAt: _epoch(c['date_start']) ?? known?.openedAt ?? DateTime.now(),
         closedAt: _epoch(c['sell_time']) ?? DateTime.now(),
       ),
@@ -328,10 +431,15 @@ class DerivBroker implements Broker {
     final current = _account;
     if (current == null) return;
     final reply = await _ask({'balance': 1});
-    final b = (reply['balance'] as Map?)?['balance'] as num?;
+    final b = _number((reply['balance'] as Map?)?['balance']);
     if (b == null || b.toDouble() == current.balance) return;
     _account = current.withBalance(b.toDouble());
     _accounts.add(_account!);
+  }
+
+  static double? _number(Object? value) {
+    final parsed = value is num ? value.toDouble() : double.tryParse('$value');
+    return parsed != null && parsed.isFinite ? parsed : null;
   }
 
   static DateTime? _epoch(Object? seconds) => seconds is num && seconds > 0
@@ -356,10 +464,10 @@ class DerivBroker implements Broker {
       for (final r in rows.cast<Map<String, Object?>>())
         Candle(
           at: DateTime.fromMillisecondsSinceEpoch((r['epoch'] as int) * 1000),
-          open: (r['open'] as num).toDouble(),
-          high: (r['high'] as num).toDouble(),
-          low: (r['low'] as num).toDouble(),
-          close: (r['close'] as num).toDouble(),
+          open: _number(r['open'])!,
+          high: _number(r['high'])!,
+          low: _number(r['low'])!,
+          close: _number(r['close'])!,
         ),
     ];
   }
@@ -443,16 +551,21 @@ class DerivBroker implements Broker {
   Future<List<InstrumentInfo>> instruments() async {
     final reply = await _ask({
       'active_symbols': 'brief',
-      'product_type': 'basic',
+      if (!_pat) 'product_type': 'basic',
     });
     final rows = (reply['active_symbols'] as List?) ?? const [];
     return [
       for (final r in rows.cast<Map<String, Object?>>())
         InstrumentInfo(
-          symbol: r['symbol'] as String,
-          displayName: r['display_name'] as String? ?? r['symbol'] as String,
+          symbol: (r['underlying_symbol'] ?? r['symbol']) as String,
+          displayName:
+              (r['underlying_symbol_name'] ??
+                      r['display_name'] ??
+                      r['underlying_symbol'] ??
+                      r['symbol'])
+                  as String,
           market: r['market'] as String? ?? 'unknown',
-          pipSize: (r['pip'] as num?)?.toDouble(),
+          pipSize: _number(r['pip_size'] ?? r['pip']),
         ),
     ];
   }
@@ -468,7 +581,7 @@ class DerivBroker implements Broker {
     final reply = await _ask({
       'contracts_for': symbol,
       'currency': _account?.currency ?? 'USD',
-      'product_type': 'basic',
+      if (!_pat) 'product_type': 'basic',
     });
     final available =
         (reply['contracts_for'] as Map?)?['available'] as List? ?? const [];
@@ -494,7 +607,7 @@ class DerivBroker implements Broker {
     'currency': _account?.currency ?? 'USD',
     'duration': contractMinutes,
     'duration_unit': 'm',
-    'symbol': request.symbol,
+    (_pat ? 'underlying_symbol' : 'symbol'): request.symbol,
   };
 
   static String _describe(Side side) =>
@@ -505,8 +618,8 @@ class DerivBroker implements Broker {
     final reply = await _ask(_proposalFor(request));
     final p = reply['proposal'] as Map<String, Object?>;
     return Quote(
-      stake: (p['ask_price'] as num?)?.toDouble() ?? request.size,
-      payout: (p['payout'] as num?)?.toDouble(),
+      stake: _number(p['ask_price']) ?? request.size,
+      payout: _number(p['payout']),
       currency: _account?.currency ?? 'USD',
       description: _describe(request.side),
     );
@@ -521,12 +634,12 @@ class DerivBroker implements Broker {
       for (final r in rows.cast<Map<String, Object?>>())
         Position(
           brokerId: '${r['contract_id']}',
-          symbol: r['symbol'] as String? ?? '',
+          symbol: (r['underlying_symbol'] ?? r['symbol']) as String? ?? '',
           side: (r['contract_type'] as String? ?? '').startsWith('PUT')
               ? Side.sell
               : Side.buy,
-          size: (r['buy_price'] as num?)?.toDouble() ?? 0,
-          entry: (r['buy_price'] as num?)?.toDouble() ?? 0,
+          size: _number(r['buy_price']) ?? 0,
+          entry: _number(r['buy_price']) ?? 0,
           openedAt: DateTime.fromMillisecondsSinceEpoch(
             ((r['date_start'] as num?)?.toInt() ?? 0) * 1000,
           ),
@@ -541,17 +654,23 @@ class DerivBroker implements Broker {
     // Deriv prices first and buys second: `proposal` returns an id and a
     // price, and `buy` accepts that id at a stated maximum. The two-step is
     // not ceremony -- it is what stops a fill at a price nobody agreed to.
+    var buySent = false;
     try {
       final proposal = await _ask(_proposalFor(request));
       final p = proposal['proposal'] as Map<String, Object?>;
       final id = p['id'] as String;
-      final ask = (p['ask_price'] as num).toDouble();
+      final ask = _number(p['ask_price'])!;
+      if (!ask.isFinite || ask <= 0 || ask > request.size + 1e-9) {
+        return const OrderAck.refused(
+          'Quoted cost exceeds the requested stake or is invalid.',
+        );
+      }
 
       // Priced again at the moment of buying, so the price may have moved
       // since the trader saw it. Buying anyway at a worse payout would make
       // the confirmation a formality.
       final agreed = request.minPayout;
-      final payout = (p['payout'] as num?)?.toDouble();
+      final payout = _number(p['payout']);
       if (agreed != null && (payout == null || payout < agreed - 1e-9)) {
         return OrderAck.refused(
           'The payout fell from ${agreed.toStringAsFixed(2)} to '
@@ -560,15 +679,28 @@ class DerivBroker implements Broker {
         );
       }
 
+      buySent = true;
       final bought = await _ask({'buy': id, 'price': ask});
       final b = bought['buy'] as Map<String, Object?>;
+      final contractId = '${b['contract_id']}';
+      _lastOpen[contractId] = Position(
+        brokerId: contractId,
+        symbol: request.symbol,
+        side: request.side,
+        size: ask,
+        entry: _number(b['buy_price']) ?? ask,
+        openedAt: DateTime.now(),
+      );
       return OrderAck.filled(
         brokerOrderId: '${b['transaction_id']}',
         positionId: '${b['contract_id']}',
-        price: (b['buy_price'] as num?)?.toDouble() ?? ask,
+        price: _number(b['buy_price']) ?? ask,
       );
     } on BrokerException catch (e) {
-      return OrderAck.refused(e.toString());
+      return OrderAck.refused(
+        e.toString(),
+        uncertain: buySent && e.code == null,
+      );
     }
   }
 
@@ -587,8 +719,7 @@ class DerivBroker implements Broker {
           'proposal_open_contract': 1,
           'contract_id': contractId,
         });
-        paid = ((open['proposal_open_contract'] as Map?)?['buy_price'] as num?)
-            ?.toDouble();
+        paid = _number((open['proposal_open_contract'] as Map?)?['buy_price']);
       } on BrokerException {
         // Not a reason to refuse to sell. The desk falls back to the entry
         // price it already mirrored, and a position that cannot be closed is
@@ -597,7 +728,7 @@ class DerivBroker implements Broker {
 
       final reply = await _ask({'sell': contractId, 'price': 0});
       final s = reply['sell'] as Map<String, Object?>;
-      final soldFor = (s['sold_for'] as num?)?.toDouble();
+      final soldFor = _number(s['sold_for']);
       return OrderAck.filled(
         brokerOrderId: '${s['transaction_id']}',
         positionId: positionId,
